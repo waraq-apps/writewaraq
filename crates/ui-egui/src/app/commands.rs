@@ -949,12 +949,12 @@ impl WordApp {
             // MCP get an error.
             "ui.makeDefaultApp" => {
                 return Some(Err(
-                    "making WordCraft the default app needs a click in File › Options › General; scripts and agents can't change system defaults"
+                    "making WriteWaraq the default app needs a click in File › Options › General; scripts and agents can't change system defaults"
                         .into(),
                 ));
             }
             "ui.discord" => {
-                self.canvas.open_url = Some("https://discord.gg/artcraft".into());
+                self.canvas.open_url = Some("https://waraqapps.com".into());
                 json!({})
             }
             "ui.caretAnimation" => {
@@ -1072,15 +1072,15 @@ impl WordApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn make_default_app(&mut self) -> Result<Value, String> {
         let Some(hook) = self.services.make_default_app.as_ref() else {
-            return Err("WordCraft can't change the default apps here; use your system's settings".into());
+            return Err("WriteWaraq can't change the default apps here; use your system's settings".into());
         };
         match hook() {
             Ok(DefaultApp::SettingsOpened) => {
-                self.status(tl!("In Default apps, choose WordCraft for the document types you want it to open."));
+                self.status(tl!("In Default apps, choose WriteWaraq for the document types you want it to open."));
                 Ok(json!({"settingsOpened": true}))
             }
             Ok(DefaultApp::MadeDefault) => {
-                self.status(tl!("WordCraft is now the default app for Word documents."));
+                self.status(tl!("WriteWaraq is now the default app for Word documents."));
                 Ok(json!({"default": true}))
             }
             Err(e) => {
@@ -1090,8 +1090,8 @@ impl WordApp {
                     _ => "",
                 };
                 let msg = match e.text() {
-                    Some(text) => i18n::fmt(tl!(text.english), &[("app", "WordCraft"), ("error", detail)]),
-                    None => i18n::fmt(tl!("Couldn't make WordCraft the default: {error}"), &[("error", detail)]),
+                    Some(text) => i18n::fmt(tl!(text.english), &[("app", "WriteWaraq"), ("error", detail)]),
+                    None => i18n::fmt(tl!("Couldn't make WriteWaraq the default: {error}"), &[("error", detail)]),
                 };
                 self.status(msg.clone());
                 Err(msg)

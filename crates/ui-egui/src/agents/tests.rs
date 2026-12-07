@@ -31,7 +31,7 @@ impl Folder {
     }
 
     fn agent_folder(&self) -> PathBuf {
-        self.0.join("Agents").join("WordCraft")
+        self.0.join("Agents").join("WriteWaraq")
     }
 }
 
@@ -44,7 +44,7 @@ impl Drop for Folder {
 /// An app whose agent link keeps its files in `dir`'s settings folder and whose default agent
 /// folder is in `dir`, with `switch` as the launcher's switch.
 fn linked(dir: &Folder, switch: AgentSwitch) -> WordApp {
-    let link = AgentLink::new(Some(dir.settings()), "WordCraft test");
+    let link = AgentLink::new(Some(dir.settings()), "WriteWaraq test");
     let agents = Agents::new(link, switch).with_default_folder(Some(dir.agent_folder()));
     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default()).with_agents(agents);
     app.fonts_frames = 2;
@@ -78,7 +78,7 @@ fn the_launcher_switch_starts_and_stops_the_agent_link() {
     assert!(on.is_some() && app.control.is_some(), "on in the launcher: the link serves");
     assert!(dir.settings().join(CONNECTION_FILE).is_file(), "and says where");
     let roots = app.agent_roots().expect("agent requests are confined");
-    assert!(roots.write_root().is_some_and(|root| root.ends_with("WordCraft")), "to the agent folder");
+    assert!(roots.write_root().is_some_and(|root| root.ends_with("WriteWaraq")), "to the agent folder");
     app.sync_agents(&ctx);
     assert_eq!(port(&app), on, "no change, no restart");
     assert_eq!(app.agent_link_json()["port"], json!(on));
@@ -89,7 +89,7 @@ fn the_launcher_switch_starts_and_stops_the_agent_link() {
     assert!(!dir.settings().join(CONNECTION_FILE).exists(), "and the file goes");
 }
 
-/// Without the AI-MCP flag the launcher's list means nothing, and WordCraft had no consent of its
+/// Without the AI-MCP flag the launcher's list means nothing, and WriteWaraq had no consent of its
 /// own before the switch: agents stay out.
 #[test]
 fn without_the_flag_agents_stay_out() {
@@ -108,7 +108,7 @@ fn an_agent_saves_inside_its_folder_and_is_refused_outside() {
     let ctx = crate::test_harness::context();
     let mut app = linked(&dir, AgentSwitch::fixed(true, true));
     app.sync_agents(&ctx);
-    let window = find_window(&dir.settings(), "WordCraft").unwrap().expect("the window accepts agents");
+    let window = find_window(&dir.settings(), "WriteWaraq").unwrap().expect("the window accepts agents");
     let addr = window.addr().parse().unwrap();
     let token = window.token.clone();
     let inside = dir.agent_folder().join("inside.docx");
@@ -169,4 +169,28 @@ fn an_agents_shortcut_saves_only_inside_its_folder() {
 
     h.state_mut().run("file.save", json!({})).unwrap();
     assert!(outside.is_file(), "the person's own save writes it");
+}
+
+/// The library's Agents page names another program's launcher in `agents.intro` and `agents.off`; the overlay in
+/// `page` replaces both, so nothing on the drawn page says "ArtCraft". If the library's id or English text ever
+/// changes, the rows no longer match and this fails instead of the page silently showing the old words.
+#[test]
+fn the_agents_page_shows_waraq_words_not_the_launchers() {
+    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("")), Default::default());
+    a.run("ui.backstage", json!({"value": true, "page": "options", "pane": super::PAGE})).unwrap();
+    let mut h = crate::test_harness::builder().build_ui_state(
+        |ui, app: &mut WordApp| {
+            let ctx = ui.ctx().clone();
+            app.logic(&ctx);
+            app.ui(ui);
+        },
+        a,
+    );
+    for _ in 0..4 {
+        let ctx = h.ctx.clone();
+        craft::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
+        h.step();
+    }
+    assert!(h.query_all_by_label_contains("Let AI agents use this window").next().is_some(), "the overlaid Agents words are shown");
+    assert!(h.query_all_by_label_contains("ArtCraft").next().is_none(), "no label on the Agents page names ArtCraft");
 }

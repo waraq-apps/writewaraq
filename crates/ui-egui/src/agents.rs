@@ -21,6 +21,8 @@ use craft::automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, Agent
 use craft::automation::control::ControlChannel;
 use craft::automation::ui::agents::AgentsPage;
 use craft::ui::patterns::preferences::SettingsDraft;
+use craft::i18n::{Word, WordRows};
+use craft::ui::runtime::env::{WordsOverride, with_env};
 use craft::ui::runtime::windows::WindowHost;
 use wordcraft_engine::file_access::AutomationRoots;
 
@@ -29,7 +31,7 @@ use crate::{WordApp, i18n};
 /// The id the ArtCraft Launcher's app list names WordCraft by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "wordcraft";
 /// WordCraft's name in its default agent folder, `Documents/ArtCraft/Agents/WordCraft`.
-pub const AGENT_APP_NAME: &str = "WordCraft";
+pub const AGENT_APP_NAME: &str = "WriteWaraq";
 /// The settings section and Options page the agent settings live in.
 pub const PAGE: &str = "integrations";
 
@@ -158,7 +160,14 @@ pub(crate) fn page(app: &mut WordApp, ui: &mut egui::Ui) -> bool {
     if draft.replace(&serde_json::json!({ PAGE: app.ui.integrations })).is_err() {
         return false;
     }
-    let out = AgentsPage::new(PAGE, &mut draft, &status).mcp_flag(mcp_flag).show(ui);
+    // The library's Agents page names another program's launcher in two of its words. Overlay them with Waraq's text; the
+    // id and English text of each row are the library's (craft-libs 476e89ca, `automation/src/ui/agents/words.rs`), or the
+    // row is silently ignored: `the_agents_page_shows_waraq_words_not_the_launchers` checks that on the drawn page.
+    let out = with_env(
+        ui,
+        |o| o.words = Some(WordsOverride::Overlay(agents_word_rows())),
+        |ui| AgentsPage::new(PAGE, &mut draft, &status).mcp_flag(mcp_flag).show(ui),
+    );
     if !out.changed {
         return false;
     }
@@ -169,6 +178,23 @@ pub(crate) fn page(app: &mut WordApp, ui: &mut egui::Ui) -> bool {
         }
         None => false,
     }
+}
+
+/// The library's two Agents-page words that name another program's launcher. The id and the English text are the
+/// library's, byte for byte.
+pub(crate) const LIBRARY_AGENTS_INTRO: Word = Word::keyed(
+    "agents.intro",
+    "AI apps such as Claude can open, edit and save documents in this window while ArtCraft Launcher › Settings › AI agents › Let AI agents use Craft apps is on. Only programs on this computer can connect.",
+);
+pub(crate) const LIBRARY_AGENTS_OFF: Word = Word::keyed("agents.off", "Off: turn on AI agents in ArtCraft Launcher › Settings › AI agents.");
+
+/// Waraq's English for those two words; the interface language's catalog translates them.
+pub(crate) const WARAQ_AGENTS_INTRO: &str =
+    "AI apps such as Claude can open, edit and save documents in this window while Let AI agents use this window is on. Only programs on this computer can connect.";
+pub(crate) const WARAQ_AGENTS_OFF: &str = "Off: turn on Let AI agents use this window.";
+
+pub(crate) fn agents_word_rows() -> WordRows {
+    WordRows::new().row(LIBRARY_AGENTS_INTRO, i18n::t(WARAQ_AGENTS_INTRO)).row(LIBRARY_AGENTS_OFF, i18n::t(WARAQ_AGENTS_OFF))
 }
 
 #[cfg(test)]
