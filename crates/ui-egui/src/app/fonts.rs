@@ -27,7 +27,7 @@ pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
 pub(crate) fn ui_fonts_with_optional_faces(lang: Lang, faces: &[EmbeddedFace]) -> UiFonts<'static> {
     let codes: Vec<&str> = Lang::all().map(Lang::code).collect();
     let os_locale = wordcraft_engine::system_locale();
-    let fonts = UiFonts::new(&I18nScripts).craft_faces(&own_inter()).craft_faces(faces).languages(&codes).ui_language(lang.code());
+    let fonts = UiFonts::new(&I18nScripts).craft_faces(&own_inter()).craft_faces(&plex_arabic()).craft_faces(faces).languages(&codes).ui_language(lang.code());
     let fonts = match os_locale {
         Some(locale) => fonts.os_locale(locale),
         None => fonts,
@@ -35,6 +35,19 @@ pub(crate) fn ui_fonts_with_optional_faces(lang: Lang, faces: &[EmbeddedFace]) -
     #[cfg(not(target_arch = "wasm32"))]
     let fonts = fonts.on_demand(Arc::new(SystemCandidates));
     fonts
+}
+
+/// IBM Plex Sans Arabic Regular and SemiBold (SIL OFL 1.1, `assets/fonts/OFL-IBMPlexSansArabic.txt`): the Arabic
+/// interface face of the Waraq family. Listed before the optional craft faces, so Arabic text draws in it first;
+/// Inter stays the Latin face.
+pub(crate) const PLEX_ARABIC_FAMILY: &str = "IBM Plex Sans Arabic";
+
+fn plex_arabic() -> [EmbeddedFace; 2] {
+    [
+        ("Regular", include_bytes!("../../../../assets/fonts/IBMPlexSansArabic-Regular.ttf").as_slice()),
+        ("SemiBold", include_bytes!("../../../../assets/fonts/IBMPlexSansArabic-SemiBold.ttf").as_slice()),
+    ]
+    .map(|(style, bytes)| EmbeddedFace { family: PLEX_ARABIC_FAMILY, style, scripts: &["Arab"], index: 0, bytes, role: None })
 }
 
 /// WordCraft's own Inter Regular and SemiBold, from the bytes the document fonts embed. The suite's interface face is
@@ -220,7 +233,8 @@ mod tests {
             assert!(spy.scripts().is_empty(), "{}: Latin UI text requests no system font candidates", lang.code());
         }
 
-        let embedded_arabic: Vec<String> = CRAFT_FONTS.iter().filter(|f| f.has_script("Arab")).map(EmbeddedFace::name).collect();
+        let embedded_arabic: Vec<String> =
+            CRAFT_FONTS.iter().chain(plex_arabic().iter()).filter(|f| f.has_script("Arab")).map(EmbeddedFace::name).collect();
         let ar_ctx = egui::Context::default();
         let ar_stack = ui_fonts(ar).install(&ar_ctx);
         let en_stack = ui_fonts(en).stack();
