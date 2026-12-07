@@ -1,0 +1,12 @@
+# locale <TAB> context <TAB> English (as in the code) <TAB> translation. Appended by patch_i18n.py.
+# The interface wording of the Waraq family, checked against the Waraq Language Pattern by the family session.
+ar		Waraq	ورق
+ar		Waraq apps	تطبيقات ورق
+ar		Waraq Apps	تطبيقات ورق
+ar		Waraq apps on waraqapps.com	تطبيقات ورق على waraqapps.com
+ar		Waraq\nApps	تطبيقات\nورق
+ar		waraqapps.com	waraqapps.com
+ar		Source code: github.com/waraq-apps/writewaraq	الشيفرة المصدرية: github.com/waraq-apps/writewaraq
+ar		A free word processor for Arabic and English.\nPart of the Waraq apps.	معالج نصوص مجاني للعربية والإنجليزية.\nجزء من تطبيقات ورق.
+ar		AI apps such as Claude can open, edit and save documents in this window while Let AI agents use this window is on. Only programs on this computer can connect.	يمكن لتطبيقات الذكاء الاصطناعي مثل Claude فتح المستندات وتحريرها وحفظها في هذه النافذة ما دام خيار «السماح لوكلاء الذكاء الاصطناعي باستخدام هذه النافذة» مفعّلًا. لا يمكن الاتصال إلا من البرامج الموجودة على هذا الحاسوب.
+ar		Off: turn on Let AI agents use this window.	متوقف: فعّل «السماح لوكلاء الذكاء الاصطناعي باستخدام هذه النافذة».

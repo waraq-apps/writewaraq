@@ -1,0 +1,193 @@
+# WriteWaraq: the only workflow of this repository. Every inherited workflow (CI, nightly, release,
+# signing, notifications) was removed. It builds the Windows x64 portable zip (no installer, no
+# signing), uploads it as an artifact and attaches it to a GitHub release tagged
+# v<version>-waraq.<run number> -- but only after the build AND the tests passed.
+name: Build Windows (WriteWaraq)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+# One run at a time; a newer push cancels a stale run so Windows minutes are not wasted.
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Optional build inputs: interface fonts and interface catalogs (patched to the WriteWaraq wording).
+  CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  tests:
+    name: UI tests
+    runs-on: windows-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Interface catalogs
+        shell: pwsh
+        run: |
+          $rev = (Get-Content craft-i18n.rev -TotalCount 1).Trim()
+          git clone --quiet https://github.com/storytold/craft-i18n.git "$env:RUNNER_TEMP/i18n"
+          git -C "$env:RUNNER_TEMP/i18n" checkout --quiet $rev
+          python packaging/waraq/patch_i18n.py "$env:RUNNER_TEMP/i18n"
+          "CRAFT_I18N_DIR=$env:RUNNER_TEMP/i18n" >> $env:GITHUB_ENV
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: writewaraq
+          cache-on-failure: true
+      - name: UI tests (no GPU)
+        # A fast subset of wordcraft-ui-egui that needs no GPU: the runner has only a software adapter.
+        # Covers the Agents page overlay, About, updater texts, fonts (Arabic UI face), Arabic mirroring,
+        # the title bar / backstage / options labels and the window title.
+        run: >
+          cargo test --locked -p wordcraft-ui-egui --lib --
+          agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows::
+          --skip gpu
+      - name: Agent and MCP text tests
+        run: cargo test --locked -p wordcraft-mcp --lib
+
+  build:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.pack.outputs.name }}
+      tag: ${{ steps.pack.outputs.tag }}
+      sha: ${{ steps.pack.outputs.sha }}
+      size: ${{ steps.pack.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Interface catalogs and fonts
+        shell: pwsh
+        run: |
+          $rev = (Get-Content craft-i18n.rev -TotalCount 1).Trim()
+          git clone --quiet https://github.com/storytold/craft-i18n.git "$env:RUNNER_TEMP/i18n"
+          git -C "$env:RUNNER_TEMP/i18n" checkout --quiet $rev
+          python packaging/waraq/patch_i18n.py "$env:RUNNER_TEMP/i18n"
+          git clone --quiet https://github.com/storytold/craft-fonts.git "$env:RUNNER_TEMP/fonts"
+          git -C "$env:RUNNER_TEMP/fonts" checkout --quiet $env:CRAFT_FONTS_REF
+          "CRAFT_I18N_DIR=$env:RUNNER_TEMP/i18n" >> $env:GITHUB_ENV
+          "CRAFT_FONTS_DIR=$env:RUNNER_TEMP/fonts" >> $env:GITHUB_ENV
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: writewaraq
+          cache-on-failure: true
+      - name: Build (release, static CRT)
+        shell: pwsh
+        env:
+          WORDCRAFT_BUILD_CHANNEL: stable
+          WORDCRAFT_REQUIRE_WINRES: "1"
+          CRAFT_I18N_REQUIRED: "1"
+          WORDCRAFT_BUILD_SHA: ${{ github.sha }}
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo build --release --locked -p wordcraft -p wordcraft-cli --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: Package portable zip
+        id: pack
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inPkg = $false; $Version = $null
+          foreach ($line in Get-Content Cargo.toml) {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+          }
+          if (-not $Version) { throw 'no workspace version' }
+          $Tag = "v$Version-waraq.${{ github.run_number }}"
+          $Bin = "target\x86_64-pc-windows-msvc\release"
+          # PE checks: x64, GUI subsystem for the app, console for the CLI.
+          function Get-PeHeader([string] $Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
+          }
+          foreach ($check in @(@('wordcraft.exe', 2), @('wordcraft-cli.exe', 3))) {
+            $h = Get-PeHeader (Join-Path $Bin $check[0])
+            if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
+            if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
+          }
+          $info = (Get-Item (Join-Path $Bin 'wordcraft.exe')).VersionInfo
+          Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)"
+          if ($info.ProductName -ne 'WriteWaraq') { throw "unexpected ProductName $($info.ProductName)" }
+          $Name = "WriteWaraq-$Version-waraq.${{ github.run_number }}-windows-x64-portable"
+          $Dir = Join-Path 'dist' $Name
+          New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+          Copy-Item (Join-Path $Bin 'wordcraft.exe') (Join-Path $Dir 'WriteWaraq.exe')
+          Copy-Item (Join-Path $Bin 'wordcraft-cli.exe') $Dir
+          # The licence files go in unchanged; the other notices are the repository's.
+          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md') { Copy-Item $f $Dir }
+          # Licences of the embedded interface fonts (OFL).
+          foreach ($ofl in Get-ChildItem -Path (Join-Path $env:CRAFT_FONTS_DIR 'fonts\*\OFL.txt') -ErrorAction SilentlyContinue) {
+            Copy-Item $ofl.FullName (Join-Path $Dir "OFL-$($ofl.Directory.Name).txt")
+          }
+          Copy-Item assets/fonts/OFL-IBMPlexSansArabic.txt $Dir
+          Copy-Item assets/fonts/OFL-Inter.txt $Dir
+          $Zip = "dist\$Name.zip"
+          Compress-Archive -Path $Dir -DestinationPath $Zip
+          & (Join-Path $Dir 'wordcraft-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'wordcraft-cli --version failed' }
+          $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          $Size = (Get-Item $Zip).Length
+          Get-ChildItem $Dir | Format-Table Name, Length
+          Write-Output "$Name.zip  $Size bytes  sha256 $Sha"
+          "zip=$Zip" >> $env:GITHUB_OUTPUT
+          "name=$Name" >> $env:GITHUB_OUTPUT
+          "tag=$Tag" >> $env:GITHUB_OUTPUT
+          "sha=$Sha" >> $env:GITHUB_OUTPUT
+          "size=$Size" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 1
+
+  # Publishes only when the build AND the tests passed: a failing test never publishes.
+  release:
+    name: GitHub release
+    needs: [build, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+          TAG: ${{ needs.build.outputs.tag }}
+          SHA256: ${{ needs.build.outputs.sha }}
+          SIZE: ${{ needs.build.outputs.size }}
+        run: |
+          set -euo pipefail
+          zip="dist/$NAME.zip"
+          echo "$SHA256  $zip" | sha256sum -c -
+          {
+            echo "WriteWaraq portable build for Windows x64."
+            echo
+            echo "- File: \`$NAME.zip\` ($SIZE bytes)"
+            echo "- SHA-256: \`$SHA256\`"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Not code-signed."
+          } > notes.md
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "WriteWaraq $TAG" --notes-file notes.md
