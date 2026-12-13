@@ -141,6 +141,8 @@ pub(crate) fn cjk_stand_in(ctx: &egui::Context) {
                 | 0xF900..=0xFAFF
                 | 0xFF00..=0xFFEF
                 | 0x20000..=0x2FA1F
+                // Devanagari: the language list names Hindi in its own script.
+                | 0x0900..=0x097F
         )
     }
     ctx.add_glyph_rasterizer(egui::GlyphRasterizer::new("writewaraq::test_harness::cjk", |req| {

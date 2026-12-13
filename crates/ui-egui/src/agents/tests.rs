@@ -177,7 +177,8 @@ fn an_agents_shortcut_saves_only_inside_its_folder() {
 /// changes, the rows no longer match and this fails instead of the page silently showing the old words.
 #[test]
 fn the_agents_page_shows_waraq_words_not_the_launchers() {
-    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("")), Default::default());
+    let dir = Folder::new("page");
+    let mut a = linked(&dir, AgentSwitch::fixed(true, false));
     a.run("ui.backstage", json!({"value": true, "page": "options", "pane": super::PAGE})).unwrap();
     let mut h = crate::test_harness::builder().build_ui_state(
         |ui, app: &mut WordApp| {

@@ -192,6 +192,10 @@ mod tests {
     /// tracked in `waraq-apps/waraq-libs#3372`.
     #[test]
     fn models_table_refits_to_narrower_window() {
+        // A build with no contributors list bakes no models, so the page has no table to refit.
+        if MODELS.is_empty() {
+            return;
+        }
         let wide = egui::vec2(1400.0, 800.0);
         let narrow = egui::vec2(660.0, 800.0);
 
