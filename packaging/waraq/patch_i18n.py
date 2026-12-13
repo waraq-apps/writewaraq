@@ -38,10 +38,12 @@ def patch_file(path: pathlib.Path, locale: str) -> tuple[int, int, set]:
         if BRAND.search(cols[1]) or BRAND.search("\t".join(cols[2:])):
             dropped += 1
             continue
-        if OLD in line:
+        arabic = locale == "ar" and any(NEW in c or OLD in c for c in cols[2:])
+        if OLD in line or arabic:
             cols[1] = cols[1].replace(OLD, NEW)
             cols[0] = cols[0].replace(OLD, NEW)
-            cols[2:] = [c.replace(OLD, ARABIC_NAME if locale == "ar" else NEW) for c in cols[2:]]
+            name = ARABIC_NAME if locale == "ar" else NEW
+            cols[2:] = [c.replace(OLD, name).replace(NEW, name) for c in cols[2:]]
             renamed += 1
         keys.add((cols[0], cols[1]))
         out.append("\t".join(cols))
