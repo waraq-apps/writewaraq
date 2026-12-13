@@ -31,6 +31,8 @@ macro_rules! tl {
     };
 }
 
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod waraq_screens;
 pub mod a11y;
 pub mod a11y_pane;
 pub mod backstage;

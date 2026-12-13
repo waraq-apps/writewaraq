@@ -78,6 +78,21 @@ jobs:
       - name: Agent and MCP text tests
         run: cargo test --locked -p writewaraq-mcp --lib
 
+      # Two pictures of the window (Arabic, English) for review.
+      - name: Interface pictures
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $env:WARAQ_SCREENS_DIR = "$env:GITHUB_WORKSPACE\screens"
+          cargo test --locked -p writewaraq-ui-egui --lib -- --ignored --exact waraq_screens::interface_screens
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: screens
+          path: screens
+          if-no-files-found: warn
+          retention-days: 3
+
   build:
     name: Windows x64 portable
     if: ${{ !inputs.lock }}
