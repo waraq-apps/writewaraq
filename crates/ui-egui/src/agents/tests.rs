@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use egui_kittest::kittest::Queryable;
 use waraq::automation::agents::{AgentLink, AgentSwitch, CONNECTION_FILE, find_window};
 use waraq::automation::client::ControlClient;
 use waraq::automation::control::{ControlRequest, Reply};
@@ -172,7 +173,7 @@ fn an_agents_shortcut_saves_only_inside_its_folder() {
 }
 
 /// The library's Agents page names another program's launcher in `agents.intro` and `agents.off`; the overlay in
-/// `page` replaces both, so nothing on the drawn page says "Waraq". If the library's id or English text ever
+/// `page` replaces both, so nothing on the drawn page says "Waraq Hub". If the library's id or English text ever
 /// changes, the rows no longer match and this fails instead of the page silently showing the old words.
 #[test]
 fn the_agents_page_shows_waraq_words_not_the_launchers() {
@@ -192,5 +193,5 @@ fn the_agents_page_shows_waraq_words_not_the_launchers() {
         h.step();
     }
     assert!(h.query_all_by_label_contains("Let AI agents use this window").next().is_some(), "the overlaid Agents words are shown");
-    assert!(h.query_all_by_label_contains("Waraq").next().is_none(), "no label on the Agents page names Waraq");
+    assert!(h.query_all_by_label_contains("Waraq Hub").next().is_none(), "no label on the Agents page names the launcher");
 }

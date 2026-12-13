@@ -15,6 +15,10 @@ on:
         description: Only refresh Cargo.lock
         type: boolean
         default: false
+      from_run:
+        description: Release the zip an earlier run built (skips the build; the tests still run)
+        type: string
+        default: ''
 
 concurrency:
   group: build-windows-${{ github.ref }}
@@ -76,6 +80,7 @@ jobs:
           agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows::
           --skip gpu
       - name: Agent and MCP text tests
+        if: ${{ !cancelled() }}
         run: cargo test --locked -p writewaraq-mcp --lib
 
       # Two pictures of the window (Arabic, English) for review.
@@ -95,7 +100,7 @@ jobs:
 
   build:
     name: Windows x64 portable
-    if: ${{ !inputs.lock }}
+    if: ${{ !inputs.lock && !inputs.from_run }}
     runs-on: windows-latest
     timeout-minutes: 180
     outputs:
@@ -215,34 +220,44 @@ jobs:
 
   release:
     name: GitHub release
-    if: ${{ inputs.publish && !inputs.lock }}
+    if: ${{ !cancelled() && inputs.publish && !inputs.lock && needs.tests.result == 'success' && (needs.build.result == 'success' || inputs.from_run != '') }}
     needs: [build, tests]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ needs.build.outputs.name }}
+          pattern: WriteWaraq-*-windows-x64-portable
+          merge-multiple: true
           path: dist
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-          NAME: ${{ needs.build.outputs.name }}
-          TAG: ${{ needs.build.outputs.tag }}
-          SHA256: ${{ needs.build.outputs.sha }}
-          SIZE: ${{ needs.build.outputs.size }}
+          SOURCE_RUN: ${{ inputs.from_run || github.run_id }}
         run: |
           set -euo pipefail
-          zip="dist/$NAME.zip"
-          echo "$SHA256  $zip" | sha256sum -c -
+          # The release names the commit the zip was built from, and only a zip whose build job (word gate included) passed.
+          built=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs" --jq '.jobs[] | select(.name == "Windows x64 portable") | "\(.conclusion) \(.head_sha)"')
+          read -r conclusion commit <<< "$built"
+          test "$conclusion" = success
+          zip=$(ls dist/*.zip)
+          NAME=$(basename "$zip" .zip)
+          version=${NAME#WriteWaraq-}
+          TAG="v${version%-windows-x64-portable}"
+          SHA256=$(sha256sum "$zip" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "$zip")
           {
             echo "WriteWaraq portable build for Windows x64 (English and Arabic)."
             echo
             echo "- File: \`$NAME.zip\` ($SIZE bytes)"
             echo "- Program: \`WriteWaraq.exe\`"
             echo "- SHA-256: \`$SHA256\`"
-            echo "- Commit: $GITHUB_SHA"
+            echo "- Commit: $commit"
             echo "- Not code-signed."
           } > notes.md
-          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "WriteWaraq $TAG" --notes-file notes.md
+          cat notes.md
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$commit" --title "WriteWaraq $TAG" --notes-file notes.md
