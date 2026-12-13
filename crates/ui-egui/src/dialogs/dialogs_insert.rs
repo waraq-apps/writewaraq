@@ -4,14 +4,14 @@
 //! `insert.dateTime`, `insert.field`, `layout.columns`, `insert.dropCap`), so scripts and agents get
 //! the same result without the dialog.
 
-use craft::behavior::{Mixed, Selection, SelectionChange, keyed};
-use craft::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
-use craft::ui::dialog::DialogId;
-use craft::ui::form::Field;
-use craft::ui::list::{List, ListRow};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+use waraq::behavior::{Mixed, Selection, SelectionChange, keyed};
+use waraq::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::form::Field;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde_json::Value;
 

@@ -4,28 +4,28 @@
 //! never be mistaken for a user's data. It is not a document property, so it stays out of
 //! `docProps/custom.xml`.
 
-use craft_docx::DocxError;
-use wordcraft_doc::FitState;
+use waraq_docx::DocxError;
+use writewaraq_doc::FitState;
 
 /// The part this crate writes and reads back.
-pub(crate) const PART: &str = "customxml/wordcraftfit.xml";
+pub(crate) const PART: &str = "customxml/writewaraqfit.xml";
 /// Root element of the store.
-pub(crate) const ROOT: &str = "wordcraftFit";
+pub(crate) const ROOT: &str = "writewaraqFit";
 /// Namespace of the store.
-pub(crate) const NS: &str = "urn:wordcraft:fit";
+pub(crate) const NS: &str = "urn:writewaraq:fit";
 /// Marker attribute the parser keeps (namespace declarations are stripped from `El`).
-pub(crate) const KIND: &str = "wordcraft-fit-v1";
+pub(crate) const KIND: &str = "writewaraq-fit-v1";
 
 /// Serialize `fit` as the custom XML store.
 pub(crate) fn write(fit: &FitState) -> Result<Vec<u8>, DocxError> {
     let json = serde_json::to_string(fit).map_err(|e| DocxError::Xml(e.to_string()))?;
-    let esc_json = craft_xml::esc(&json);
+    let esc_json = waraq_xml::esc(&json);
     Ok(format!(r#"<?xml version="1.0" encoding="UTF-8"?><{ROOT} xmlns="{NS}" kind="{KIND}"><fitState>{}</fitState></{ROOT}>"#, esc_json).into_bytes())
 }
 
 /// Read the state from a custom XML part's bytes, if it is ours.
 pub(crate) fn read_from_bytes(bytes: &[u8]) -> Option<FitState> {
-    let root = craft_xml::parse(bytes).ok()?;
+    let root = waraq_xml::parse(bytes).ok()?;
     if root.local() != ROOT || root.attr("kind") != Some(KIND) {
         return None;
     }
@@ -36,7 +36,7 @@ pub(crate) fn read_from_bytes(bytes: &[u8]) -> Option<FitState> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wordcraft_doc::props::LineSpacing;
+    use writewaraq_doc::props::LineSpacing;
 
     fn state() -> FitState {
         FitState {
@@ -55,7 +55,7 @@ mod tests {
     /// The cumulative budget survives a real DOCX write and read, not just `serde_json`.
     #[test]
     fn fit_state_round_trips_through_docx() {
-        let mut doc = wordcraft_doc::Document::from_text("Alpha\nBeta");
+        let mut doc = writewaraq_doc::Document::from_text("Alpha\nBeta");
         doc.fit_state = Some(state());
         let bytes = crate::write(&doc).expect("write docx");
         let back = crate::read(&bytes).expect("read docx");

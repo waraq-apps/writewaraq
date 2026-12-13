@@ -2,7 +2,7 @@
 //! Estimates follow the pinned decoder implementations. They are debits against
 //! the alternate-image budget, separate from the limits passed to the codecs.
 
-use craft_image_codecs::{Format, TiffPage};
+use waraq_image_codecs::{Format, TiffPage};
 
 const KIB: u64 = 1024;
 const JPEG_FIXED: u64 = 96 * KIB;
@@ -17,7 +17,7 @@ pub(crate) fn decode(format: Format, bytes: &[u8], width: u32, height: u32, tiff
         // png/fdeflate: two live table pairs at an APNG frame reset, inflater
         // state, buffered input, and transformed/unfiltered scratch rows.
         Format::Png => 64 * KIB + 16 * row,
-        // zune-jpeg and craft-jpeg: DHT/DQT and arithmetic contexts, MCU row
+        // zune-jpeg and waraq-jpeg: DHT/DQT and arithmetic contexts, MCU row
         // and upsampler memory, and copies of APP data. Coefficients are separate.
         Format::Jpeg => (JPEG_FIXED + 256 * row.div_ceil(32) * 32).saturating_add(encoded.saturating_mul(4)),
         // image/gif/weezl: the 4096-entry link and depth tables, decode buffer,
@@ -116,8 +116,8 @@ fn jpeg_strip_decoder(bytes: &[u8], page: &TiffPage, directory: (u64, u64), samp
                 whole.and_then(|chunk| chunk.get(2..)).and_then(|suffix| finish_spliced_jpeg(prefix, suffix, *resume_at, prefix_state))
             }
             _ => whole.and_then(|chunk| {
-                let info = craft_image_codecs::jpeg_info(chunk)?;
-                let coefficients = craft_image_codecs::jpeg_worst_case_coefficients(chunk);
+                let info = waraq_image_codecs::jpeg_info(chunk)?;
+                let coefficients = waraq_image_codecs::jpeg_worst_case_coefficients(chunk);
                 Some((u64::from(info.width), u64::from(info.height), info.layout.channels() as u64, coefficients))
             }),
         };

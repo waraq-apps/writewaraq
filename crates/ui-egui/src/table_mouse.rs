@@ -11,17 +11,17 @@
 //! the drag. The press slot keeps the engine target the press began on, never a part index (the indices are only
 //! valid in one pass); the index kept beside it only names the held press's own part again.
 
-use craft::behavior::{Cursor, CursorIcon, HitLevel, HitPriority, Metrics, PaintedCursor, PartKey, PointerButton, PressPhase, PressStart, Sense};
-use craft::keymap::Mods;
-use craft::pages::ui::{PageBody, PlacedPage};
-use craft::ui::contract::{Common, Component, Cx, MeasureCx, PaintUi, PartsCx, Pointer as _, Props, Remember as _, Role, Show as _};
-use craft::ui::primitives::{Draw, PaintShape, StrokeWidth};
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx};
+use waraq::behavior::{Cursor, CursorIcon, HitLevel, HitPriority, Metrics, PaintedCursor, PartKey, PointerButton, PressPhase, PressStart, Sense};
+use waraq::keymap::Mods;
+use waraq::pages::ui::{PageBody, PlacedPage};
+use waraq::ui::contract::{Common, Component, Cx, MeasureCx, PaintUi, PartsCx, Pointer as _, Props, Remember as _, Role, Show as _};
+use waraq::ui::primitives::{Draw, PaintShape, StrokeWidth};
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx};
 use egui::{CornerRadius, Pos2, Rect, Response, Ui, Vec2, vec2};
 use serde_json::json;
-use wordcraft_engine::cmd::table_mouse::{self, InsertMark, Spot, Target};
-use wordcraft_engine::cmd::table_resize::{Edge, ResizeTarget};
-use wordcraft_layout::DocLayout;
+use writewaraq_engine::cmd::table_mouse::{self, InsertMark, Spot, Target};
+use writewaraq_engine::cmd::table_resize::{Edge, ResizeTarget};
+use writewaraq_layout::DocLayout;
 
 use crate::WordApp;
 use crate::table_resize::{REACH_PX, page_at, page_point, reach_on, screen_area, screen_of};
@@ -69,8 +69,8 @@ impl Default for TableDrag {
     fn default() -> Self {
         let geom = ResizeTarget {
             edge: Edge::Corner,
-            story: wordcraft_doc::StoryRef::Body,
-            table: wordcraft_doc::Path(Vec::new()),
+            story: writewaraq_doc::StoryRef::Body,
+            table: writewaraq_doc::Path(Vec::new()),
             cols: Vec::new(),
             rows: Vec::new(),
             ends_here: false,
@@ -111,8 +111,8 @@ fn available(app: &WordApp) -> bool {
 }
 
 /// Whether the selection's anchor (or its selected cells) is in the table at `tp`.
-fn in_table(app: &WordApp, tp: &wordcraft_doc::Path) -> bool {
-    let body = |story| story == wordcraft_doc::StoryRef::Body;
+fn in_table(app: &WordApp, tp: &writewaraq_doc::Path) -> bool {
+    let body = |story| story == writewaraq_doc::StoryRef::Body;
     app.session.cell_range().is_some_and(|c| body(c.story) && &c.table == tp)
         || (body(app.session.sel.anchor.story) && app.session.sel.anchor.path.cell().is_some_and(|(t, ..)| &t == tp))
 }
@@ -192,7 +192,7 @@ pub(crate) struct TableMouse<'a> {
     /// move handle of the table under it is drawn from it; no part is.
     pointer: Option<Pos2>,
     /// The move handles to draw this pass (page, page points).
-    handles: Vec<(usize, wordcraft_geom::Rect)>,
+    handles: Vec<(usize, writewaraq_geom::Rect)>,
     /// The insert button under the pointer, with its page.
     insert: Option<(usize, InsertMark)>,
     /// The drag as the pass's `update` left it, for the paint.
@@ -218,7 +218,7 @@ impl<'a> TableMouse<'a> {
         };
         let mut path = target.geom.table.0.clone();
         path.extend([u32::try_from(row).unwrap_or(u32::MAX), u32::try_from(last).unwrap_or(u32::MAX), 0]);
-        let pos = wordcraft_doc::Pos { story, path: wordcraft_doc::Path(path), off: 0 };
+        let pos = writewaraq_doc::Pos { story, path: writewaraq_doc::Path(path), off: 0 };
         if let Ok(pos) = serde_json::to_value(&pos)
             && let Err(e) = self.app.run("caret.set", json!({"pos": pos, "extend": true}))
         {

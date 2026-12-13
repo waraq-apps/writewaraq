@@ -1,8 +1,8 @@
-//! WordCraft fonts: the font database (bundled OFL families + user/system fonts), vertical
+//! WriteWaraq fonts: the font database (bundled OFL families + user/system fonts), vertical
 //! metrics, glyph outlines and OpenType shaping.
 //!
 //! Shaping here is style-agnostic: [`shape`] turns a string in one face into glyph ids, clusters
-//! and advances in font units. `wordcraft-compose` applies sizes, tracking, scaling and
+//! and advances in font units. `writewaraq-compose` applies sizes, tracking, scaling and
 //! justification on top.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
@@ -27,9 +27,9 @@ use skrifa::MetadataProvider;
 use skrifa::instance::Size;
 pub use ui_fallback::is_cjk;
 
-/// A font from the optional craft-fonts build input (https://github.com/storytold/craft-fonts;
-/// empty unless built with `CRAFT_FONTS_DIR`, see `build.rs`).
-pub struct CraftFont {
+/// A font from the optional waraq-fonts build input (https://github.com/storytold/craft-fonts;
+/// empty unless built with `WARAQ_FONTS_DIR`, see `build.rs`).
+pub struct WaraqFont {
     pub family: &'static str,
     pub style: &'static str,
     /// ISO 15924 scripts the font is for, e.g. `"Jpan"`.
@@ -37,16 +37,16 @@ pub struct CraftFont {
     pub bytes: &'static [u8],
 }
 
-include!(concat!(env!("OUT_DIR"), "/craft_fonts.rs"));
+include!(concat!(env!("OUT_DIR"), "/waraq_fonts.rs"));
 
-/// The craft-fonts faces for Japanese (`"Jpan"`), in manifest order. Empty without craft-fonts.
-pub fn japanese_fonts() -> impl Iterator<Item = &'static CraftFont> {
-    CRAFT_FONTS.iter().filter(|f| f.scripts.contains(&"Jpan"))
+/// The waraq-fonts faces for Japanese (`"Jpan"`), in manifest order. Empty without waraq-fonts.
+pub fn japanese_fonts() -> impl Iterator<Item = &'static WaraqFont> {
+    WARAQ_FONTS.iter().filter(|f| f.scripts.contains(&"Jpan"))
 }
 
 /// Japanese faces in document-fallback order: Mincho (serif) families first, matching the
 /// serif default text font, then the others; Regular before other styles.
-pub fn japanese_document_fonts() -> Vec<&'static CraftFont> {
+pub fn japanese_document_fonts() -> Vec<&'static WaraqFont> {
     let mut v: Vec<_> = japanese_fonts().collect();
     v.sort_by_key(|f| (!f.family.contains("Mincho"), f.style != "Regular"));
     v
@@ -499,13 +499,13 @@ mod tests {
     }
 
     #[test]
-    fn craft_fonts_japanese_faces_cover_japanese_and_have_vertical_forms() {
-        if CRAFT_FONTS.is_empty() {
-            eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a checkout)");
+    fn waraq_fonts_japanese_faces_cover_japanese_and_have_vertical_forms() {
+        if WARAQ_FONTS.is_empty() {
+            eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a checkout)");
             return;
         }
         let fonts = japanese_document_fonts();
-        assert!(!fonts.is_empty(), "craft-fonts has Japanese fonts");
+        assert!(!fonts.is_empty(), "waraq-fonts has Japanese fonts");
         assert!(fonts[0].family.contains("Mincho"), "documents fall back to a Mincho first");
 
         let db = FontDb::with_font_dirs(Vec::new());
@@ -523,18 +523,18 @@ mod tests {
             assert_eq!(horizontal.len(), vertical.len());
             assert!(horizontal.iter().zip(&vertical).any(|(h, v)| h.gid != v.gid), "{} has vertical forms", cf.family);
         }
-        // Japanese in a Latin face falls back to a craft-fonts Mincho, without system fonts.
+        // Japanese in a Latin face falls back to a waraq-fonts Mincho, without system fonts.
         let latin = db.face(DEFAULT_FAMILY, "Regular");
         let fb = db.fallback_for('語', latin.id()).unwrap();
         assert!(fb.family.contains("Mincho"), "{fb:?}");
     }
 
-    /// Arabic text in a document needs no system font: the craft-fonts Arabic face is the
+    /// Arabic text in a document needs no system font: the waraq-fonts Arabic face is the
     /// fallback (the browser build has no other), and its letters join when shaped.
     #[test]
-    fn craft_fonts_arabic_face_is_the_document_fallback_for_arabic() {
-        if !CRAFT_FONTS.iter().any(|f| f.scripts.contains(&"Arab")) {
-            eprintln!("skipped: built without a craft-fonts Arabic face (set CRAFT_FONTS_DIR to a checkout)");
+    fn waraq_fonts_arabic_face_is_the_document_fallback_for_arabic() {
+        if !WARAQ_FONTS.iter().any(|f| f.scripts.contains(&"Arab")) {
+            eprintln!("skipped: built without a waraq-fonts Arabic face (set WARAQ_FONTS_DIR to a checkout)");
             return;
         }
         let db = FontDb::with_font_dirs(Vec::new());
@@ -559,7 +559,7 @@ mod tests {
         let db = FontDb::with_font_dirs(Vec::new());
         db.set_system_fallback(false);
         let latin = db.face(DEFAULT_FAMILY, "Regular");
-        if CRAFT_FONTS.is_empty() {
+        if WARAQ_FONTS.is_empty() {
             // No bundled CJK font and no system fallback: nothing can draw the run.
             assert!(db.fallback_for_run(&['分', '类'], latin.id(), false, false).is_none());
             return;
@@ -579,10 +579,10 @@ mod tests {
     }
 
     #[test]
-    fn arabic_and_persian_fall_back_to_the_craft_fonts_arabic_face() {
+    fn arabic_and_persian_fall_back_to_the_waraq_fonts_arabic_face() {
         // #1652: with no system fonts (a headless CLI), Arabic and Persian drew as empty boxes.
-        let Some(arabic) = CRAFT_FONTS.iter().find(|f| f.scripts.contains(&"Arab")) else {
-            eprintln!("skipped: no Arabic face in the optional craft-fonts input");
+        let Some(arabic) = WARAQ_FONTS.iter().find(|f| f.scripts.contains(&"Arab")) else {
+            eprintln!("skipped: no Arabic face in the optional waraq-fonts input");
             return;
         };
         let db = FontDb::with_font_dirs(Vec::new());
@@ -595,13 +595,13 @@ mod tests {
     }
 
     #[test]
-    fn works_without_craft_fonts() {
-        // Always true without CRAFT_FONTS_DIR; with it, the bundled fonts must still all load.
+    fn works_without_waraq_fonts() {
+        // Always true without WARAQ_FONTS_DIR; with it, the bundled fonts must still all load.
         let db = FontDb::with_font_dirs(Vec::new());
         db.set_system_fallback(false);
         assert_eq!(db.face(DEFAULT_FAMILY, "Regular").family, DEFAULT_FAMILY);
         assert!(!shape(&db.face(DEFAULT_FAMILY, "Regular"), "Hello", &[], |c| c).is_empty());
-        if CRAFT_FONTS.is_empty() {
+        if WARAQ_FONTS.is_empty() {
             assert!(japanese_fonts().next().is_none() && japanese_document_fonts().is_empty());
             let latin = db.face(DEFAULT_FAMILY, "Regular");
             assert!(db.fallback_for('語', latin.id()).is_none(), "no bundled Japanese font");

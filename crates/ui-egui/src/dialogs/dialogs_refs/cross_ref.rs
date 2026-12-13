@@ -1,12 +1,12 @@
-use craft::behavior::{Mixed, Selection, keyed};
-use craft::ui::contract::{Bind, Entry, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::list::{List, ListRow};
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
+use waraq::behavior::{Mixed, Selection, keyed};
+use waraq::ui::contract::{Bind, Entry, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -33,7 +33,7 @@ pub(super) fn ref_types(app: &WordApp) -> Vec<(String, String)> {
 
 /// The document's targets of reference type `to`.
 fn targets_of(app: &WordApp, to: &str) -> Vec<String> {
-    wordcraft_engine::cmd::citations::ref_targets(&app.session, to).into_iter().map(|(t, _)| t).collect()
+    writewaraq_engine::cmd::citations::ref_targets(&app.session, to).into_iter().map(|(t, _)| t).collect()
 }
 
 /// Opens the Cross-reference dialog on type `to`. The dialog stays beside the document, so its

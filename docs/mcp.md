@@ -1,44 +1,44 @@
 # MCP server
 
-> **Last updated:** 2026-12-02 · Agents in the open window: while ArtCraft Launcher › Settings › AI agents is on, plain `wordcraft-cli mcp` sends each tool call to the open WordCraft window, confined to its agent folder, and `agent_folders` says where that is; `--connect` is deprecated (#8415). Earlier: `wordcraft-cli mcp` starts only with both `--automation-read-root` and `--automation-write-root` (#7124, shared rule 18). Earlier: The protocol core is the shared `craft-mcp-server` crate (#778); `click` and `key` list every argument they accept. Delivery review fixes for #2596: unknown outcomes are not replayed, including image exports to a path; invalid UTF-8 returns a parse error without stopping later requests.
+> **Last updated:** 2026-12-02 · Agents in the open window: while Waraq Hub › Settings › AI agents is on, plain `writewaraq-cli mcp` sends each tool call to the open WriteWaraq window, confined to its agent folder, and `agent_folders` says where that is; `--connect` is deprecated (#8415). Earlier: `writewaraq-cli mcp` starts only with both `--automation-read-root` and `--automation-write-root` (#7124, shared rule 18). Earlier: The protocol core is the shared `waraq-mcp-server` crate (#778); `click` and `key` list every argument they accept. Delivery review fixes for #2596: unknown outcomes are not replayed, including image exports to a path; invalid UTF-8 returns a parse error without stopping later requests.
 
-WordCraft speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio, so
+WriteWaraq speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio, so
 Claude and other agents can write and edit documents.
 
-## With the ArtCraft Launcher
+## With the Waraq Hub
 
-Turn on **ArtCraft Launcher › Settings › AI agents › Let AI agents use Craft apps**. The launcher
-adds one `ArtCraft` entry to your AI apps (Claude Desktop, Claude Code, Cursor, LM Studio), which
-reaches every Craft app installed; WordCraft writes no MCP client configuration itself. While the
+Turn on **Waraq Hub › Settings › AI agents › Let AI agents use Waraq apps**. The launcher
+adds one `Waraq` entry to your AI apps (Claude Desktop, Claude Code, Cursor, LM Studio), which
+reaches every Waraq app installed; WriteWaraq writes no MCP client configuration itself. While the
 switch is on:
 
-- The open WordCraft window takes agents. Its agent link listens on loopback (127.0.0.1) with a
+- The open WriteWaraq window takes agents. Its agent link listens on loopback (127.0.0.1) with a
   token kept in an owner-only file in the settings folder (`agent-control.token`), and publishes
   where in `agent-connection.json` there. Turning the switch off stops it and removes the file,
   with no restart. File › Options › Agents shows where it stands.
-- `wordcraft-cli mcp` (what the launcher starts) reads that file before every tool call, so
-  WordCraft may open, close or change port while the AI app stays connected. It signs in with the
+- `writewaraq-cli mcp` (what the launcher starts) reads that file before every tool call, so
+  WriteWaraq may open, close or change port while the AI app stays connected. It signs in with the
   challenge handshake: the window proves it holds the token before anything derived from the token
   is sent ([Token](control-protocol.md#token)). Calls then act in the window: the person sees the
   document change, and `screenshot`, `click`, `key` and `ui_inspect` work.
 - What agents do in the window reads and writes only in the **agent folders**: by default
-  `Documents/ArtCraft/Agents/WordCraft` (made when first used), or the folders chosen in File ›
+  `Documents/Waraq/Agents/WriteWaraq` (made when first used), or the folders chosen in File ›
   Options › Agents. That covers their commands, the screenshots they save, and the keys and clicks
   they send: an agent's Ctrl+S on a document saved elsewhere is refused, the person's own is not.
   The `agent_folders` tool tells an agent where they are. Agents can't change these settings.
-- While WordCraft is closed, File › Options › Agents › *When WordCraft is closed* decides what a
-  tool call does: **Open WordCraft** (the default; it starts the app and waits up to 45 s for it),
-  **Work without a window** (a headless session in the agent folders), or **Ask to open WordCraft**
+- While WriteWaraq is closed, File › Options › Agents › *When WriteWaraq is closed* decides what a
+  tool call does: **Open WriteWaraq** (the default; it starts the app and waits up to 45 s for it),
+  **Work without a window** (a headless session in the agent folders), or **Ask to open WriteWaraq**
   (the call fails and says so). `--when-closed launch|headless|error` overrides it for one server.
   A session that went headless stays headless, so documents don't move under the agent.
 
-Without the suite's `AI-MCP` flag (`ArtCraft/flags.toml`) the launcher's switch means nothing and
-`mcp` works as below. A WordCraft Nightly window takes no agents.
+Without the suite's `AI-MCP` flag (`Waraq/flags.toml`) the launcher's switch means nothing and
+`mcp` works as below. A WriteWaraq Nightly window takes no agents.
 
 ## Headless
 
 ```sh
-wordcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
+writewaraq-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
 With `--headless`, or while the launcher's switch is off, the server runs a headless session (no
@@ -48,7 +48,7 @@ on, roots given to `mcp` replace the agent folders for its headless sessions.
 
 `--connect HOST:PORT` is deprecated and will be removed in the next release: plain `mcp` finds the
 open window by itself. Until then `--connect` prints a note on standard error and is otherwise
-ignored. `wordcraft --control PORT` still starts a control channel for scripts and tests
+ignored. `writewaraq --control PORT` still starts a control channel for scripts and tests
 ([control protocol](control-protocol.md)); `mcp` doesn't use it, and it is not confined.
 
 The window client's calls are tried again once when nothing was sent yet or the call only reads;
@@ -70,8 +70,8 @@ On stdio, an invalid UTF-8 request line returns JSON-RPC parse error `-32700`. I
 the backend, and the server continues with the next line instead of substituting characters
 in text or paths.
 
-The protocol core (framing, lifecycle, `tools/*`, `resources/*`) is the shared `craft-mcp-server`
-crate; WordCraft supplies the tools, resources and instructions. What that means for a client:
+The protocol core (framing, lifecycle, `tools/*`, `resources/*`) is the shared `waraq-mcp-server`
+crate; WriteWaraq supplies the tools, resources and instructions. What that means for a client:
 
 - A request line over 1 MiB gets `-32600` "request too large" and the server keeps serving.
 - A JSON-RPC batch holds at most 1000 messages; a larger one gets `-32600` "batch too large".
@@ -83,7 +83,7 @@ crate; WordCraft supplies the tools, resources and instructions. What that means
 
 ## Scripts from the command line
 
-`wordcraft-cli run --script job.json` (`--script -` reads standard input) runs the commands in a
+`writewaraq-cli run --script job.json` (`--script -` reads standard input) runs the commands in a
 file, in order, exactly like repeated `--cmd`, and then saves. Use it to generate a DOCX and its
 PDF in one run without a window:
 
@@ -113,25 +113,25 @@ for framed JSON responses.
 
 ## Tracked changes by an agent
 
-Tracked changes and comments are recorded under the session's user name ("WordCraft User" by
+Tracked changes and comments are recorded under the session's user name ("WriteWaraq User" by
 default). Name the agent so reviewers can tell its edits from people's: start the headless server
-with `wordcraft-cli mcp --automation-read-root DIR --automation-write-root DIR --author "Claude (copyedit)"`, or run
+with `writewaraq-cli mcp --automation-read-root DIR --automation-write-root DIR --author "Claude (copyedit)"`, or run
 `file.setAuthor {"name": "Claude (copyedit)"}`. Turn tracking on explicitly with
 `review.trackChanges {"value": true}`; without `value` it toggles, which turns tracking *off* in
-a document that was saved with it on. `wordcraft-cli run` takes `--author` too.
+a document that was saved with it on. `writewaraq-cli run` takes `--author` too.
 
 ## Confining file access
 
 ```sh
-wordcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
+writewaraq-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
 ```
 
 ```json
-{"mcpServers": {"wordcraft": {"command": "/abs/path/target/release/wordcraft-cli",
+{"mcpServers": {"writewaraq": {"command": "/abs/path/target/release/writewaraq-cli",
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
-The two flags (VectorCraft, PhotoCraft and the other Craft apps take the same ones, so one client
+The two flags (VectorWaraq, PhotoWaraq and the other Waraq apps take the same ones, so one client
 config works across the suite) keep the agent to the folders you give it:
 
 - Every file a command reads must lie inside the **read root**: `open_document` and `file.open`,
@@ -151,7 +151,7 @@ config works across the suite) keep the agent to the folders you give it:
   the name it is given, so that name must be inside the write root as well as what it leads to:
   a link outside the root pointing in is refused (#3735).
 - Read and write access are separate. Give the same folder twice for both; a root left out grants
-  none of its access at the engine level. A headless `wordcraft-cli mcp` needs both flags and
+  none of its access at the engine level. A headless `writewaraq-cli mcp` needs both flags and
   refuses to start with one or neither.
 - A path is made absolute against the server's working directory, then its links are followed: a
   file (or folder) link that leads out of a root is outside it. For a file that doesn't exist yet,
@@ -169,8 +169,8 @@ config works across the suite) keep the agent to the folders you give it:
   given once (`--flag <dir>` or `--flag=<dir>`).
 
 The flags confine the headless server. In the open window the agent folders confine agents the
-same way ([With the ArtCraft Launcher](#with-the-artcraft-launcher)). A control channel started
-with `wordcraft --control` has no such flags yet and is not confined (#3695, #5819).
+same way ([With the Waraq Hub](#with-the-waraq-launcher)). A control channel started
+with `writewaraq --control` has no such flags yet and is not confined (#3695, #5819).
 
 What the roots do not cover: commands that take no path (`text.insert`, `execute` of anything that
 works on the open document) can still read and change that document, and `get_text` and
@@ -208,9 +208,9 @@ web build has no packs.
 A click or key sent with `click`/`key` on Add a language…, Install or Refresh never turns
 downloading on either: only the person's own click does; the app shows why instead.
 
-Installing reads the pinned index of craft-i18n's language-packs-2 release (75 languages). For
-testing packs before they are released, set `CRAFT_LANGUAGE_PACK_INDEX` to another index (a URL or a path
-to an `index.json`) when starting WordCraft or `wordcraft-cli`. That index isn't pinned, so the
+Installing reads the pinned index of waraq-i18n's language-packs-2 release (75 languages). For
+testing packs before they are released, set `WARAQ_LANGUAGE_PACK_INDEX` to another index (a URL or a path
+to an `index.json`) when starting WriteWaraq or `writewaraq-cli`. That index isn't pinned, so the
 sha256 of each archive only matches what that index says: it catches a broken download, not a
 changed pack. `proof.packs` then returns `"index_override": "<url or path>"`, and the app shows the
 test source in File › Options › Language and on the bar's Install.
@@ -260,7 +260,7 @@ window, so they work on the document on screen.
 `insert.picture` and `insert.icon` leave the caret after the new picture, so typing next doesn't
 replace it; Picture Format commands (`picture.*`, `arrange.*`) still act on it.
 
-Resources: `wordcraft://document` (inspect) and `wordcraft://commands`.
+Resources: `writewaraq://document` (inspect) and `writewaraq://commands`.
 
 The acceptance test `crates/mcp/src/tests.rs` writes a formatted document using MCP only.
 

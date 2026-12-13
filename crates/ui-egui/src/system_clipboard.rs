@@ -9,11 +9,11 @@
 
 use std::sync::Arc;
 
-use craft::platform::clipboard::{HTML, RTF, Written};
-// PLAN(app-hub): craft facade path of the framework's clipboard handle, and the craft-platform dependency
-use craft::ui::runtime::commands::{ClipItem, ClipboardHandle};
+use waraq::platform::clipboard::{HTML, RTF, Written};
+// PLAN(app-hub): waraq facade path of the framework's clipboard handle, and the waraq-platform dependency
+use waraq::ui::runtime::commands::{ClipItem, ClipboardHandle};
 use serde_json::Value;
-use wordcraft_engine::cmd::paste::{MAX_PASTE_BYTES, MAX_PICTURE_BYTES};
+use writewaraq_engine::cmd::paste::{MAX_PASTE_BYTES, MAX_PICTURE_BYTES};
 
 use crate::{WordApp, paste_picture};
 
@@ -77,8 +77,8 @@ fn srcset_urls(srcset: &str) -> impl Iterator<Item = &str> {
 
 /// A browser image copy can carry a source address or the image's alt text alongside the bitmap.
 fn single_image_offer(html: &str, text: Option<&str>) -> bool {
-    use craft_html::{Lexer, Token, unescape};
-    use wordcraft_engine::cmd::paste::html_fragment;
+    use waraq_html::{Lexer, Token, unescape};
+    use writewaraq_engine::cmd::paste::html_fragment;
 
     let fragment = html_fragment(html);
     if fragment.len() > 64 << 10 {
@@ -199,7 +199,7 @@ pub(crate) fn fill(app: &mut WordApp, id: &str, params: &mut Value) -> PasteFill
     if id == "edit.pasteSpecial"
         && let Some(png) = paste_picture::clipboard_png(app)
     {
-        let data = wordcraft_engine::cmd::insert::base64_encode(&png);
+        let data = writewaraq_engine::cmd::insert::base64_encode(&png);
         if data.len() <= MAX_PICTURE_BYTES {
             o.insert("picture".into(), Value::String(data));
         }
@@ -259,18 +259,18 @@ fn color_image(width: usize, height: usize, rgba: &[u8]) -> Result<egui::ColorIm
 
 /// Extract the single copied image from the clipboard fragment, if that is all that was copied.
 fn copied_image(app: &WordApp) -> Option<Result<egui::ColorImage, String>> {
-    use wordcraft_doc::{Block, para::InlineObject};
+    use writewaraq_doc::{Block, para::InlineObject};
     let fragment = app.session.clipboard.as_ref()?;
     let [Block::Para(para)] = fragment.blocks.as_slice() else { return None };
     let [InlineObject::Image { media, .. }] = para.objects.as_slice() else { return None };
-    if para.text != wordcraft_doc::para::OBJ.to_string() {
+    if para.text != writewaraq_doc::para::OBJ.to_string() {
         return None;
     }
     let bytes = fragment.media.get(media).or_else(|| app.session.doc.media.get(media))?;
-    Some(match wordcraft_render::metafile_size(bytes) {
+    Some(match writewaraq_render::metafile_size(bytes) {
         Some((w, h, _)) => {
-            let rect = wordcraft_geom::Rect::new(0.0, 0.0, w, h);
-            let items = [wordcraft_layout::display::Draw::Image {
+            let rect = writewaraq_geom::Rect::new(0.0, 0.0, w, h);
+            let items = [writewaraq_layout::display::Draw::Image {
                 rect,
                 media: media.clone(),
                 crop: [0.0; 4],
@@ -281,7 +281,7 @@ fn copied_image(app: &WordApp) -> Option<Result<egui::ColorImage, String>> {
                 decorative: false,
             }];
             let doc = fragment.to_document();
-            let image = wordcraft_render::render_items(&doc, &items, rect, 96.0 / 72.0, &Default::default());
+            let image = writewaraq_render::render_items(&doc, &items, rect, 96.0 / 72.0, &Default::default());
             color_image(image.width as usize, image.height as usize, &image.to_straight())
         }
         None => decode_image(bytes),
@@ -293,13 +293,13 @@ fn decode_image(bytes: &[u8]) -> Result<egui::ColorImage, String> {
     if bytes.len() as u64 > paste_picture::MAX_FILE_BYTES {
         return Err("the picture file is larger than 200 MB".into());
     }
-    let (w, h) = wordcraft_geom::picture::dimensions(bytes).ok_or_else(|| "unsupported or unreadable picture".to_string())?;
+    let (w, h) = writewaraq_geom::picture::dimensions(bytes).ok_or_else(|| "unsupported or unreadable picture".to_string())?;
     let pixels = (w as usize).checked_mul(h as usize);
     if w == 0 || h == 0 || w as usize > MAX_SIDE || h as usize > MAX_SIDE || pixels.is_none_or(|n| n > MAX_PIXELS) {
         return Err(format!("the picture is too large to copy ({w} × {h} pixels)"));
     }
     let budget = (MAX_PIXELS as u64).saturating_mul(8);
-    let img = wordcraft_geom::picture::decode_for_drawing(bytes, budget, MAX_SIDE as u32).map_err(|e| e.to_string())?;
+    let img = writewaraq_geom::picture::decode_for_drawing(bytes, budget, MAX_SIDE as u32).map_err(|e| e.to_string())?;
     color_image(w as usize, h as usize, &img.into_rgba8().into_raw())
 }
 
@@ -352,8 +352,8 @@ pub(crate) fn explain(app: &mut WordApp, id: &str, r: Result<Value, String>) -> 
 pub(crate) mod testing {
     use std::path::PathBuf;
 
-    use craft::platform::clipboard::{Clipboard, ClipboardBackend, ClipboardError, ClipboardImage, Flavor, MemoryClipboard, RGBA8, URI_LIST};
-    use wordcraft_engine::Session;
+    use waraq::platform::clipboard::{Clipboard, ClipboardBackend, ClipboardError, ClipboardImage, Flavor, MemoryClipboard, RGBA8, URI_LIST};
+    use writewaraq_engine::Session;
 
     use crate::{Services, WordApp};
 
@@ -409,9 +409,9 @@ pub(crate) mod testing {
             let _ = clipboard.write(flavors).unwrap();
         }
         let ctx = egui::Context::default();
-        // PLAN: assumed craft::ui::install(&Context, InstallSpec) and craft::ui::testing::install_spec() from craft-ui-contract
-        craft::ui::install(&ctx, crate::test_harness::install_spec().clipboard(clipboard)).unwrap();
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+        // PLAN: assumed waraq::ui::install(&Context, InstallSpec) and waraq::ui::testing::install_spec() from waraq-ui-contract
+        waraq::ui::install(&ctx, crate::test_harness::install_spec().clipboard(clipboard)).unwrap();
+        let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
         a.ctx = Some(ctx);
         a
     }
@@ -430,7 +430,7 @@ pub(crate) mod testing {
 mod tests {
     use super::testing::{app_holding, rgba8};
     use super::*;
-    use craft::platform::clipboard::{Flavor, TEXT};
+    use waraq::platform::clipboard::{Flavor, TEXT};
     use serde_json::json;
 
     fn bold_at(a: &WordApp, off: usize) -> bool {
@@ -512,7 +512,7 @@ mod tests {
         assert!(b.session.doc.media.is_empty(), "no picture is inserted from an unreadable one");
     }
 
-    const RGBA8_MIME: &str = craft::platform::clipboard::RGBA8;
+    const RGBA8_MIME: &str = waraq::platform::clipboard::RGBA8;
 
     /// The flavours written for an equation alone, text around an equation, and plain text.
     #[test]
@@ -548,7 +548,7 @@ mod tests {
     fn app_with_copied_picture() -> WordApp {
         let mut a = app_holding(&[]);
         let png = paste_picture::png_from_rgba(2, 2, vec![255; 16]).unwrap();
-        let data = wordcraft_engine::cmd::insert::base64_encode(&png);
+        let data = writewaraq_engine::cmd::insert::base64_encode(&png);
         a.run("insert.picture", json!({"data": data})).unwrap();
         a.run("select.all", json!({})).unwrap();
         let ctx = a.ctx.clone().unwrap();
@@ -573,7 +573,7 @@ mod tests {
     fn pasting_own_image_uses_private_clipboard_fragment() {
         let mut a = app_with_copied_picture();
         a.run("document.setText", json!({"text": ""})).unwrap();
-        assert!(a.session.doc.plain_text(wordcraft_doc::StoryRef::Body).is_empty());
+        assert!(a.session.doc.plain_text(writewaraq_doc::StoryRef::Body).is_empty());
         let mut params = json!({});
         fill(&mut a, "edit.paste", &mut params);
         assert_eq!(params.get("privateClipboard"), Some(&Value::Bool(true)));

@@ -1,13 +1,13 @@
 //! Agents in the open window (`agents.rs`): the agent link follows the launcher's switch, and what
 //! agents do reads and writes only inside their folders. The link, the switch and the Agents page
-//! have their own tests in craft-automation.
+//! have their own tests in waraq-automation.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use craft::automation::agents::{AgentLink, AgentSwitch, CONNECTION_FILE, find_window};
-use craft::automation::client::ControlClient;
-use craft::automation::control::{ControlRequest, Reply};
+use waraq::automation::agents::{AgentLink, AgentSwitch, CONNECTION_FILE, find_window};
+use waraq::automation::client::ControlClient;
+use waraq::automation::control::{ControlRequest, Reply};
 use serde_json::json;
 
 use super::Agents;
@@ -20,7 +20,7 @@ impl Folder {
     fn new(tag: &str) -> Self {
         use std::sync::atomic::{AtomicUsize, Ordering};
         static N: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("wordcraft-agents-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let dir = std::env::temp_dir().join(format!("writewaraq-agents-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
@@ -46,7 +46,7 @@ impl Drop for Folder {
 fn linked(dir: &Folder, switch: AgentSwitch) -> WordApp {
     let link = AgentLink::new(Some(dir.settings()), "WriteWaraq test");
     let agents = Agents::new(link, switch).with_default_folder(Some(dir.agent_folder()));
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default()).with_agents(agents);
+    let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Services::default()).with_agents(agents);
     app.fonts_frames = 2;
     app
 }
@@ -150,7 +150,7 @@ fn an_agents_shortcut_saves_only_inside_its_folder() {
     let frames = |h: &mut egui_kittest::Harness<'_, WordApp>, n: usize| {
         for _ in 0..n {
             let ctx = h.ctx.clone();
-            craft::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
+            waraq::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
             h.step();
         }
     };
@@ -172,11 +172,11 @@ fn an_agents_shortcut_saves_only_inside_its_folder() {
 }
 
 /// The library's Agents page names another program's launcher in `agents.intro` and `agents.off`; the overlay in
-/// `page` replaces both, so nothing on the drawn page says "ArtCraft". If the library's id or English text ever
+/// `page` replaces both, so nothing on the drawn page says "Waraq". If the library's id or English text ever
 /// changes, the rows no longer match and this fails instead of the page silently showing the old words.
 #[test]
 fn the_agents_page_shows_waraq_words_not_the_launchers() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("")), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("")), Default::default());
     a.run("ui.backstage", json!({"value": true, "page": "options", "pane": super::PAGE})).unwrap();
     let mut h = crate::test_harness::builder().build_ui_state(
         |ui, app: &mut WordApp| {
@@ -188,9 +188,9 @@ fn the_agents_page_shows_waraq_words_not_the_launchers() {
     );
     for _ in 0..4 {
         let ctx = h.ctx.clone();
-        craft::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
+        waraq::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
         h.step();
     }
     assert!(h.query_all_by_label_contains("Let AI agents use this window").next().is_some(), "the overlaid Agents words are shown");
-    assert!(h.query_all_by_label_contains("ArtCraft").next().is_none(), "no label on the Agents page names ArtCraft");
+    assert!(h.query_all_by_label_contains("Waraq").next().is_none(), "no label on the Agents page names Waraq");
 }

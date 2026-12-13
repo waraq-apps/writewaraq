@@ -2,24 +2,24 @@
 //! New Bullet's bullet. The form is a [`WordForm`]; OK runs one `format.set` with only what the user
 //! changed, or hands the form back to Define New Bullet when it was opened from there.
 
-use craft::behavior::ColumnWidth;
-use craft::font_manager::picker::FontPickerSettings;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Pad, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::{Picture, PictureSize, Text};
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::list::ThumbAspect;
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::sections::GroupBox;
-use craft::ui::style::SurfaceKind;
-use craft::ui::text::NumberField;
+use waraq::behavior::ColumnWidth;
+use waraq::font_manager::picker::FontPickerSettings;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Pad, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::{Picture, PictureSize, Text};
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::sections::GroupBox;
+use waraq::ui::style::SurfaceKind;
+use waraq::ui::text::NumberField;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::Rgb;
-use wordcraft_doc::props::{CharProps, TextColor, Underline, VertAlign};
+use writewaraq_doc::Rgb;
+use writewaraq_doc::props::{CharProps, TextColor, Underline, VertAlign};
 
 use super::dialogs_bullet::DefineBulletForm;
 use super::host::{Asks, ChildAnswer, WordForm, open_form};
@@ -249,7 +249,7 @@ impl FontForm {
 
     /// Recomputes the missing-font notes when either font box or the font database changes.
     fn sync_notes(&mut self, app: &mut WordApp) {
-        let font_gen = wordcraft_fonts::FontDb::global().generation();
+        let font_gen = writewaraq_fonts::FontDb::global().generation();
         if self.notes_for.as_ref().is_some_and(|(f, ea, g)| f == &self.font && ea == &self.font_ea && *g == font_gen) {
             return;
         }
@@ -274,7 +274,7 @@ impl FontForm {
         let next_font = app.font_dialog_warning(&stored_font);
         let next_ea = app.east_asian_font_box_warning(&stored_ea, &stored_font);
         if let Some((prev_name_font, prev_name_ea)) = prev_names {
-            let words = app.host.words().set::<craft::font_manager::missing::MissingFontsWords>();
+            let words = app.host.words().set::<waraq::font_manager::missing::MissingFontsWords>();
             let mut notes = Vec::new();
             for (family, prev_family, prev, next) in [
                 (self.font_ea.trim(), prev_name_ea.as_str(), &prev_ea, &next_ea),
@@ -468,14 +468,14 @@ impl WordForm for FontForm {
                 NumberField::new(Label::from(tl!("Size:")), Bind::bound(&mut self.size)).unit_kind(UnitKind::Points).range(1.0..=1638.0).show(ui);
                 Text::new(Label::from(tl!("Font color:"))).show(ui);
                 let face = if dark_paper(self.paper.unwrap_or(Rgb(255, 255, 255))) {
-                    craft::theme::Srgba::rgb(1.0, 1.0, 1.0)
+                    waraq::theme::Srgba::rgb(1.0, 1.0, 1.0)
                 } else {
-                    craft::theme::Srgba::rgb(0.0, 0.0, 0.0)
+                    waraq::theme::Srgba::rgb(0.0, 0.0, 0.0)
                 };
                 let empty = ColorFieldEmpty::Automatic { label: Label::from(tl!("Automatic")), value: "auto", face: AutoFace::One(face) };
                 let out = color_field(ui, &Label::from(tl!("Font color:")), &mut self.color, &empty, &self.palette);
                 if out.more_colors {
-                    asks.push(Asks::Color { field: "color", current: Rgb::parse(&self.color), tab: craft::color_ui::ui::ColorPickerTab::Standard });
+                    asks.push(Asks::Color { field: "color", current: Rgb::parse(&self.color), tab: waraq::color_ui::ui::ColorPickerTab::Standard });
                 }
                 Text::new(Label::from(tl!("Spacing (pt):"))).show(ui);
                 NumberField::new(Label::from(tl!("Spacing (pt):")), Bind::bound(&mut self.spacing))
@@ -599,7 +599,7 @@ mod tests {
 
     #[test]
     fn sync_notes_preserves_initial_localized_name_mapping_when_font_db_changes() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello")), crate::Services::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Hello")), crate::Services::default());
         let _ = app.run("select.all", json!({}));
         let _ = app.run("format.set", json!({"props": {"font": "SimSun", "fontCs": "SimSun"}}));
 
@@ -608,7 +608,7 @@ mod tests {
         form.font = "宋体".into();
         form.names.push(("宋体".into(), "SimSun".into()));
         form.start.insert("font".into(), json!("SimSun"));
-        form.notes_for = Some(("宋体".into(), form.font_ea.clone(), wordcraft_fonts::FontDb::global().generation().wrapping_sub(1)));
+        form.notes_for = Some(("宋体".into(), form.font_ea.clone(), writewaraq_fonts::FontDb::global().generation().wrapping_sub(1)));
 
         form.sync_notes(&mut app);
 
@@ -619,7 +619,7 @@ mod tests {
         // stored name must be removed on font-db refresh.
         let installed = app.previews.families().into_iter().find(|f| app.previews.font_stored(f) == *f).expect("at least one identity-mapped family");
         form.names.push((installed.clone(), "StaleStoredName".into()));
-        form.notes_for = Some((form.font.clone(), form.font_ea.clone(), wordcraft_fonts::FontDb::global().generation().wrapping_sub(1)));
+        form.notes_for = Some((form.font.clone(), form.font_ea.clone(), writewaraq_fonts::FontDb::global().generation().wrapping_sub(1)));
         form.sync_notes(&mut app);
         assert_eq!(form.stored(&installed), installed, "stale mapping for an installed identity family must be removed");
         assert_eq!(form.stored("宋体"), "SimSun", "uninstalled localized mapping must still be retained");
@@ -627,7 +627,7 @@ mod tests {
 
     #[test]
     fn sync_notes_and_props_use_box_stored_for_unedited_localized_font() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello")), crate::Services::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Hello")), crate::Services::default());
         let installed = app
             .previews
             .families()
@@ -639,7 +639,7 @@ mod tests {
 
         let mut form = FontForm::read(&mut app);
         form.open_on_localized(&installed, missing_stored);
-        form.notes_for = Some((form.font.clone(), form.font_ea.clone(), wordcraft_fonts::FontDb::global().generation().wrapping_sub(1)));
+        form.notes_for = Some((form.font.clone(), form.font_ea.clone(), writewaraq_fonts::FontDb::global().generation().wrapping_sub(1)));
 
         form.sync_notes(&mut app);
 
@@ -649,7 +649,7 @@ mod tests {
 
     #[test]
     fn bullet_font_request_does_not_announce_missing_note_on_open() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello")), crate::Services::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Hello")), crate::Services::default());
         const MISSING: &str = "MissingBulletFontXyz";
         assert!(app.font_dialog_warning(MISSING).is_some(), "missing bullet font must produce a warning");
 

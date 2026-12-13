@@ -10,24 +10,24 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, EditEvent, ItemSource, Selection, SelectionChange, keyed};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, EditEvent, ItemSource, Selection, SelectionChange, keyed};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, ToggleColumn, clicked,
     request_rename,
 };
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, PromptChoice, StackDialog, StandardPrompt, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::list::{List, ListRow, ToggleCell, ToggleState};
-use craft::ui::notices::Notice;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::SurfaceKind;
-use craft::ui::tabs::{Tab, TabKind, TabStrip};
-use craft::ui::text::TextField;
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, PromptChoice, StackDialog, StandardPrompt, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::list::{List, ListRow, ToggleCell, ToggleState};
+use waraq::ui::notices::Notice;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::style::SurfaceKind;
+use waraq::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::ui::text::TextField;
 use egui::{Context, Ui};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -376,7 +376,7 @@ fn word(text: &str) -> Label {
 
 /// The search box over the picker: filters as you type.
 fn search(ui: &mut Ui, filter: &mut String) {
-    craft::ui::form::Field::new(word("Search")).id_salt("rb_search").show(ui, |ui, _| {
+    waraq::ui::form::Field::new(word("Search")).id_salt("rb_search").show(ui, |ui, _| {
         TextField::new(word("Search"), Bind::bound(filter)).show(ui);
     });
 }
@@ -500,7 +500,7 @@ pub(crate) fn commands(app: &WordApp, category: &str) -> Vec<(&'static str, Stri
 /// translated label, case-insensitive (the id lets "file.save" or "save" find Save). Sorted as
 /// [`commands`].
 pub(crate) fn matching_commands(app: &WordApp, category: &str, query: &str) -> Vec<(String, String)> {
-    let fold = craft::i18n::Folder::new(crate::i18n::current().code());
+    let fold = waraq::i18n::Folder::new(crate::i18n::current().code());
     let q = query.trim();
     if q.is_empty() {
         return commands(app, category).into_iter().map(|(id, l)| (id.to_string(), l)).collect();
@@ -796,12 +796,12 @@ mod tests {
     use super::*;
     use egui_kittest::kittest::Queryable;
     use serde_json::json;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     use crate::{Services, WordApp};
 
     fn app() -> WordApp {
-        WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default())
+        WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default())
     }
 
     /// #379: Tools › Customize Ribbon opens the dialog; a custom tab with a group, a hidden tab and
@@ -872,7 +872,7 @@ mod tests {
     fn command_filter_narrows_the_picker_and_add_works() {
         let mut a = app();
         a.run("tools.customizeRibbon", json!({})).unwrap();
-        let id = craft::ui::dialog::dialog_id("customizeRibbon");
+        let id = waraq::ui::dialog::dialog_id("customizeRibbon");
         assert!(a.dialog_host.open_dialogs().iter().any(|d| d.id == id), "the dialog is open");
 
         let (category, current) = {

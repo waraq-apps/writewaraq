@@ -3,18 +3,18 @@
 use egui::{Context, Ui};
 use serde_json::{Value, json};
 
-use craft::behavior::ColumnWidth;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::form::{SliderField, SliderFieldLayout};
-use craft::ui::layout_components::{Grid, Row};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::value_drag::SliderScale;
+use waraq::behavior::ColumnWidth;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::form::{SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::{Grid, Row};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::value_drag::SliderScale;
 
 use super::host::{DialogHooks, Settle, open_with};
 use crate::WordApp;

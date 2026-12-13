@@ -2,8 +2,8 @@
 # Trusted signing step for the Apple-silicon Nightly, the stable release's macOS signing route
 # (import-cert.sh, then package.sh's codesign, notarytool and stapler steps):
 #
-#   nightly-sign.sh --arch aarch64 --input /abs/wordcraft-<version>-macos-aarch64-nightly.zip \
-#                   --output /abs/<dir>/wordcraft-<version>-macos-aarch64-nightly.zip
+#   nightly-sign.sh --arch aarch64 --input /abs/writewaraq-<version>-macos-aarch64-nightly.zip \
+#                   --output /abs/<dir>/writewaraq-<version>-macos-aarch64-nightly.zip
 #
 # Input: the unsigned archive nightly.sh made. Output: the same bundle signed with the Developer ID and
 # hardened runtime, notarized, with the ticket stapled into the bundle, zipped without extended
@@ -46,7 +46,7 @@ mac_nightly_require_secrets
 [[ "$(uname -s)" == Darwin ]] || mac_nightly_die 'signing needs macOS (codesign, notarytool, stapler)'
 
 BASE="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-WORK="$(mktemp -d "${BASE%/}/wordcraft-nightly-sign.XXXXXX")"
+WORK="$(mktemp -d "${BASE%/}/writewaraq-nightly-sign.XXXXXX")"
 cleanup() {
   # import-cert.sh makes its keychain in a private folder of its own under RUNNER_TEMP.
   if [[ -n "${MACOS_KEYCHAIN:-}" && -e "$MACOS_KEYCHAIN" ]]; then security delete-keychain "$MACOS_KEYCHAIN" >/dev/null 2>&1 || rm -f -- "$MACOS_KEYCHAIN"; fi
@@ -57,7 +57,7 @@ trap cleanup EXIT
 # ---- identity: import-cert.sh, into this run's private directory ------------------------------
 # An empty GITHUB_ENV makes it print the identity instead of exporting it to later steps. It keeps
 # its own private folder under RUNNER_TEMP and names the keychain it made; that path must stay
-# inside this work directory (this app's script differs from PhotoCraft's in that layout).
+# inside this work directory (this app's script differs from PhotoWaraq's in that layout).
 imported="$(GITHUB_ENV='' RUNNER_TEMP="$WORK" bash "$HERE/import-cert.sh")"
 IDENTITY="$(sed -n 's/^MACOS_SIGN_IDENTITY=//p' <<<"$imported")"
 MACOS_KEYCHAIN="$(sed -n 's/^MACOS_KEYCHAIN=//p' <<<"$imported")"
@@ -66,7 +66,7 @@ MACOS_KEYCHAIN="$(sed -n 's/^MACOS_KEYCHAIN=//p' <<<"$imported")"
   || mac_nightly_die 'import-cert.sh did not make its keychain inside this run private directory'
 mac_nightly_identity_is_team "$(security find-identity -v -p codesigning "$MACOS_KEYCHAIN" | grep -F " $IDENTITY " || true)" "$IDENTITY" "$APPLE_TEAM_ID" \
   || mac_nightly_die "the imported identity is not a Developer ID Application of team $APPLE_TEAM_ID"
-echo "==> WordCraft Nightly $VERSION for macOS (aarch64), identity: $IDENTITY"
+echo "==> WriteWaraq Nightly $VERSION for macOS (aarch64), identity: $IDENTITY"
 
 # ---- the unsigned bundle ---------------------------------------------------------------------------
 mac_nightly_check_zip_entries "$INPUT"
@@ -115,7 +115,7 @@ staple() {
 }
 
 # Inside-out: the executable, then the bundle (no --deep on the final signature).
-sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/WordCraft"
+sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/WriteWaraq"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 ditto -c -k --keepParent "$APP" "$WORK/notarize.zip"

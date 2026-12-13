@@ -2,20 +2,20 @@
 //! Symbol dialog), its font (in the app's Font dialog) and its alignment, with a preview. It
 //! ends in one command, `para.defineBullet`, so agents get the same result without the dialog.
 
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::{Picture, PictureSize, Text};
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::primitives::{ContentPainterCx, TextureCache};
-use craft::ui::runtime::env::Label;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::{Picture, PictureSize, Text};
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::primitives::{ContentPainterCx, TextureCache};
+use waraq::ui::runtime::env::Label;
 use egui::{Color32, Rect, Ui, pos2, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::props::Align;
+use writewaraq_doc::props::Align;
 
 use super::dialogs_insert::symbol::SymbolRequest;
 use super::font::FontRequest;
@@ -56,7 +56,7 @@ impl DefineBulletForm {
             .and_then(|p| doc.styles.resolve_para(&p.props).numbering)
             .filter(|n| n.num != 0)
             .and_then(|n| doc.numbering.level(n.num, n.level))
-            .filter(|l| l.format == wordcraft_doc::section::NumFormat::Bullet && l.text.chars().count() == 1);
+            .filter(|l| l.format == writewaraq_doc::section::NumFormat::Bullet && l.text.chars().count() == 1);
         match level {
             Some(l) => DefineBulletForm {
                 ch: l.text.clone(),
@@ -65,7 +65,7 @@ impl DefineBulletForm {
                 bold: l.chr.bold.unwrap_or(false),
                 italic: l.chr.italic.unwrap_or(false),
                 color: match l.chr.color {
-                    Some(wordcraft_doc::props::TextColor::Rgb(c)) => c.hex(),
+                    Some(writewaraq_doc::props::TextColor::Rgb(c)) => c.hex(),
                     _ => String::new(),
                 },
                 align: match l.align {
@@ -93,13 +93,13 @@ impl DefineBulletForm {
     }
 
     /// The bullet's formatting as the preview draws it, at [`Self::preview_pt`].
-    pub fn chr(&self) -> wordcraft_doc::props::CharProps {
-        wordcraft_doc::props::CharProps {
+    pub fn chr(&self) -> writewaraq_doc::props::CharProps {
+        writewaraq_doc::props::CharProps {
             size: Some(self.preview_pt()),
             font: (!self.font.is_empty()).then(|| self.font.clone()),
             bold: self.bold.then_some(true),
             italic: self.italic.then_some(true),
-            color: wordcraft_doc::Rgb::parse(&self.color).map(wordcraft_doc::props::TextColor::Rgb),
+            color: writewaraq_doc::Rgb::parse(&self.color).map(writewaraq_doc::props::TextColor::Rgb),
             ..Default::default()
         }
     }
@@ -122,7 +122,7 @@ impl DefineBulletForm {
                 _ => json!(size),
             };
         }
-        v["color"] = json!(if wordcraft_doc::Rgb::parse(&self.color).is_some() { self.color.as_str() } else { "auto" });
+        v["color"] = json!(if writewaraq_doc::Rgb::parse(&self.color).is_some() { self.color.as_str() } else { "auto" });
         v
     }
 
@@ -152,7 +152,7 @@ impl DefineBulletForm {
                     shapes.push(egui::Shape::rect_filled(r, 1.0, Color32::from_gray(gray)));
                 };
                 let glyph = preview_pt * scale / 0.7;
-                let sized = wordcraft_doc::props::CharProps { size: Some(preview_pt * scale), ..chr.clone() };
+                let sized = writewaraq_doc::props::CharProps { size: Some(preview_pt * scale), ..chr.clone() };
                 let ppp = cx.pixels_per_point();
                 let mut images = Vec::new();
                 for i in 0..7 {
@@ -269,17 +269,17 @@ mod tests {
     use crate::dialogs::host::FormHost;
     use crate::dialogs::host::testing::{confirm, harness};
     use egui_kittest::kittest::Queryable;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     fn app_with_bullet() -> WordApp {
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("One\nTwo")), crate::Services::default());
+        let mut a = WordApp::new(Session::new(writewaraq_doc::Document::from_text("One\nTwo")), crate::Services::default());
         a.run("para.bullets", json!({"kind": "▪"})).unwrap();
         a
     }
 
-    fn level_at(app: &WordApp, i: usize) -> wordcraft_doc::numbering::Level {
+    fn level_at(app: &WordApp, i: usize) -> writewaraq_doc::numbering::Level {
         let doc = &app.session.doc;
-        let n = doc.para_at(&wordcraft_doc::Pos::body(i, 0)).unwrap().props.numbering.unwrap();
+        let n = doc.para_at(&writewaraq_doc::Pos::body(i, 0)).unwrap().props.numbering.unwrap();
         doc.numbering.level(n.num, n.level).unwrap().clone()
     }
 
@@ -356,7 +356,7 @@ mod tests {
         h.run_steps(3);
         let back = form_of(&h, id).unwrap();
         assert_eq!((back.ch.as_str(), back.align.as_str()), ("†", "center"));
-        assert_eq!(h.state().session.doc.para_at(&wordcraft_doc::Pos::body(0, 0)).unwrap().text, "One");
+        assert_eq!(h.state().session.doc.para_at(&writewaraq_doc::Pos::body(0, 0)).unwrap().text, "One");
     }
 
     /// Closing the Symbol dialog leaves the bullet form open and unchanged.

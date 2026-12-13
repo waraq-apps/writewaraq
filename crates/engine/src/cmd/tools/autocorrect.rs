@@ -271,8 +271,8 @@ fn plain_word(w: &str) -> bool {
 #[derive(Clone, Debug)]
 pub(super) struct PronounCap {
     depth: u64,
-    story: wordcraft_doc::StoryRef,
-    path: wordcraft_doc::Path,
+    story: writewaraq_doc::StoryRef,
+    path: writewaraq_doc::Path,
     start: usize,
     caret: usize,
     backspaced: bool,
@@ -284,8 +284,8 @@ pub(super) struct PronounCap {
 pub struct AutoCap {
     /// Undo steps pushed (ever) right after the change (`u64::MAX` until the caller has pushed its step).
     pub(crate) depth: u64,
-    pub(super) story: wordcraft_doc::StoryRef,
-    pub(super) path: wordcraft_doc::Path,
+    pub(super) story: writewaraq_doc::StoryRef,
+    pub(super) path: writewaraq_doc::Path,
     /// Byte offset of the word in its paragraph.
     pub(super) start: usize,
     /// The token before a sentence capital's word, lowercase ("there."); empty when none or when
@@ -321,7 +321,7 @@ impl AutoCap {
         }
     }
 
-    pub(super) fn record_pronoun(slot: &mut Option<Self>, story: wordcraft_doc::StoryRef, path: wordcraft_doc::Path, start: usize, caret: usize) {
+    pub(super) fn record_pronoun(slot: &mut Option<Self>, story: writewaraq_doc::StoryRef, path: writewaraq_doc::Path, start: usize, caret: usize) {
         let pronoun = PronounCap { depth: u64::MAX, story, path: path.clone(), start, caret, backspaced: false };
         if let Some(c) = slot.as_mut().filter(|c| !c.prev.is_empty() || c.two_caps.is_some()) {
             c.pronoun = Some(pronoun);

@@ -1,13 +1,13 @@
 use super::common::menu_button;
 use super::{WordApp, json};
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::menu::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, IconButton};
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::MenuItem;
-use craft::ui::text::NumberField;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::menu::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, IconButton};
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::MenuItem;
+use waraq::ui::text::NumberField;
 
 pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Create", crate::tl!("Create"), IconId::new("envelope").into()), |ui| {

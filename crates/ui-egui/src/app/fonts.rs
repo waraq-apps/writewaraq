@@ -2,32 +2,32 @@
 use std::sync::Arc;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::fonts::SystemCandidates;
-use craft::ui::fonts::{EmbeddedFace, I18nScripts, UiFonts};
+use waraq::ui::fonts::SystemCandidates;
+use waraq::ui::fonts::{EmbeddedFace, I18nScripts, UiFonts};
 #[cfg(test)]
-use craft::ui::fonts::{FontRef, Stack};
+use waraq::ui::fonts::{FontRef, Stack};
 #[cfg(all(test, not(target_arch = "wasm32")))]
-use craft::ui::fonts::{OnDemandFonts, han_for_locale};
+use waraq::ui::fonts::{OnDemandFonts, han_for_locale};
 
 use super::WordApp;
 use crate::i18n::Lang;
 
-/// The craft-fonts faces embedded for the interface.
-// PLAN(chrome-w12): build.rs embeds the craft faces into `craft_fonts.rs`
-pub static CRAFT_FONTS: &[EmbeddedFace] = include!(concat!(env!("OUT_DIR"), "/craft_fonts.rs"));
+/// The waraq-fonts faces embedded for the interface.
+// PLAN(chrome-w12): build.rs embeds the waraq faces into `waraq_fonts.rs`
+pub static WARAQ_FONTS: &[EmbeddedFace] = include!(concat!(env!("OUT_DIR"), "/waraq_fonts.rs"));
 
-/// The interface fonts for `lang`: WordCraft's own Inter and the embedded craft faces, ordered by the language's
+/// The interface fonts for `lang`: WriteWaraq's own Inter and the embedded waraq faces, ordered by the language's
 /// scripts, and installed system fonts loaded on demand where the platform has them.
 pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
-    ui_fonts_with_optional_faces(lang, CRAFT_FONTS)
+    ui_fonts_with_optional_faces(lang, WARAQ_FONTS)
 }
 
-/// [`ui_fonts`] with `faces` as the optional craft-fonts faces. Tests pass none, so the faces a CI build embeds
+/// [`ui_fonts`] with `faces` as the optional waraq-fonts faces. Tests pass none, so the faces a CI build embeds
 /// can't hide a character the interface's own faces lack.
 pub(crate) fn ui_fonts_with_optional_faces(lang: Lang, faces: &[EmbeddedFace]) -> UiFonts<'static> {
     let codes: Vec<&str> = Lang::all().map(Lang::code).collect();
-    let os_locale = wordcraft_engine::system_locale();
-    let fonts = UiFonts::new(&I18nScripts).craft_faces(&own_inter()).craft_faces(&plex_arabic()).craft_faces(faces).languages(&codes).ui_language(lang.code());
+    let os_locale = writewaraq_engine::system_locale();
+    let fonts = UiFonts::new(&I18nScripts).waraq_faces(&own_inter()).waraq_faces(&plex_arabic()).waraq_faces(faces).languages(&codes).ui_language(lang.code());
     let fonts = match os_locale {
         Some(locale) => fonts.os_locale(locale),
         None => fonts,
@@ -38,7 +38,7 @@ pub(crate) fn ui_fonts_with_optional_faces(lang: Lang, faces: &[EmbeddedFace]) -
 }
 
 /// IBM Plex Sans Arabic Regular and SemiBold (SIL OFL 1.1, `assets/fonts/OFL-IBMPlexSansArabic.txt`): the Arabic
-/// interface face of the Waraq family. Listed before the optional craft faces, so Arabic text draws in it first;
+/// interface face of the Waraq family. Listed before the optional waraq faces, so Arabic text draws in it first;
 /// Inter stays the Latin face.
 pub(crate) const PLEX_ARABIC_FAMILY: &str = "IBM Plex Sans Arabic";
 
@@ -50,12 +50,12 @@ fn plex_arabic() -> [EmbeddedFace; 2] {
     .map(|(style, bytes)| EmbeddedFace { family: PLEX_ARABIC_FAMILY, style, scripts: &["Arab"], index: 0, bytes, role: None })
 }
 
-/// WordCraft's own Inter Regular and SemiBold, from the bytes the document fonts embed. The suite's interface face is
+/// WriteWaraq's own Inter Regular and SemiBold, from the bytes the document fonts embed. The suite's interface face is
 /// the same Inter release cut to Latin, Greek and Cyrillic; tagged with those scripts, these come right after the
 /// suite's faces and draw the rest of Inter (○ ✓ ★, the macOS key symbols) in the same design and row height, as the
 /// interface did before it moved onto the shared font stack (#7101).
 fn own_inter() -> [EmbeddedFace; 2] {
-    wordcraft_fonts::bundled_inter().map(|(style, bytes)| EmbeddedFace {
+    writewaraq_fonts::bundled_inter().map(|(style, bytes)| EmbeddedFace {
         family: "Inter",
         style,
         scripts: &["Latn", "Grek", "Cyrl"],
@@ -77,7 +77,7 @@ const MAX_FALLBACK_BYTES: usize = 16 << 20;
 /// user-added font covers still draws in file names, comments and search results.
 #[cfg(test)]
 pub fn add_document_fallbacks(stack: &mut Stack) {
-    let db = wordcraft_fonts::FontDb::global();
+    let db = writewaraq_fonts::FontDb::global();
     let families = [FontRef::proportional(), FontRef::named("medium"), FontRef::named("semibold")];
     for sample in FALLBACK_SAMPLES {
         let Some(f) = db.fallback_for(sample, u32::MAX) else { continue };
@@ -103,7 +103,7 @@ pub fn install_ui_fonts(ctx: &egui::Context, lang: Lang) -> Stack {
     stack.install(ctx);
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let os_locale = wordcraft_engine::system_locale();
+        let os_locale = writewaraq_engine::system_locale();
         OnDemandFonts::new(Arc::new(SystemCandidates), han_for_locale(lang.code(), os_locale)).install(ctx);
     }
     stack
@@ -113,7 +113,7 @@ impl WordApp {
     /// Fonts were added or removed (a command, the web shell loading stored fonts): lay out
     /// again and refresh the font lists and their previews.
     pub(crate) fn watch_fonts(&mut self, ctx: &egui::Context) {
-        let db = wordcraft_fonts::FontDb::global();
+        let db = writewaraq_fonts::FontDb::global();
         let generation = db.generation();
         if generation == self.font_generation {
             return;
@@ -129,7 +129,7 @@ impl WordApp {
 mod tests {
     use std::collections::BTreeSet;
 
-    use craft::ui::fonts::{Sample, missing_glyphs};
+    use waraq::ui::fonts::{Sample, missing_glyphs};
 
     use super::*;
 
@@ -141,8 +141,8 @@ mod tests {
         add_document_fallbacks(&mut stack);
         let names = [("Arab", "مرحبا"), ("Hebr", "שלום"), ("Thai", "สวัสดี"), ("Geor", "გამარჯობა"), ("Armn", "բարեւ"), ("Hans", "汉语")];
         for (script, name) in names {
-            if !CRAFT_FONTS.iter().any(|f| f.has_script(script)) {
-                eprintln!("skipped {script}: no embedded face (set CRAFT_FONTS_DIR)");
+            if !WARAQ_FONTS.iter().any(|f| f.has_script(script)) {
+                eprintln!("skipped {script}: no embedded face (set WARAQ_FONTS_DIR)");
                 continue;
             }
             let missing = missing_glyphs(&stack, &FontRef::proportional(), [Sample::new("en", script, name)], false);
@@ -151,7 +151,7 @@ mod tests {
     }
 
     /// Symbols written as text in the interface code must exist in the interface fonts, also in a build without the
-    /// optional craft-fonts faces; a missing glyph draws as an empty box, as the panes' "✕" close button once did.
+    /// optional waraq-fonts faces; a missing glyph draws as an empty box, as the panes' "✕" close button once did.
     /// Letters are the catalogs' business (see the i18n font tests).
     #[test]
     fn interface_symbols_have_glyphs() {
@@ -188,7 +188,7 @@ mod tests {
         symbols.retain(|(c, file)| !exempt(*c, file));
         let files: Vec<(char, String)> = symbols.into_iter().collect();
         let texts: Vec<(String, String)> = files.iter().map(|(c, f)| (c.to_string(), f.clone())).collect();
-        for family in [FontRef::proportional(), FontRef::named(craft::ui::fonts::SEMIBOLD)] {
+        for family in [FontRef::proportional(), FontRef::named(waraq::ui::fonts::SEMIBOLD)] {
             let samples = texts.iter().map(|(t, f)| Sample::new("en", f, t));
             let missing = missing_glyphs(&stack, &family, samples, false);
             assert!(missing.is_empty(), "symbols without a glyph in {family:?}: {missing:#?}");
@@ -202,7 +202,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn the_installed_arabic_font_is_asked_for_by_arabic_alone() {
-        use craft::ui::fonts::{FontCandidates, on_demand_registered};
+        use waraq::ui::fonts::{FontCandidates, on_demand_registered};
 
         use crate::test_harness::RecordingCandidates;
 
@@ -234,7 +234,7 @@ mod tests {
         }
 
         let embedded_arabic: Vec<String> =
-            CRAFT_FONTS.iter().chain(plex_arabic().iter()).filter(|f| f.has_script("Arab")).map(EmbeddedFace::name).collect();
+            WARAQ_FONTS.iter().chain(plex_arabic().iter()).filter(|f| f.has_script("Arab")).map(EmbeddedFace::name).collect();
         let ar_ctx = egui::Context::default();
         let ar_stack = ui_fonts(ar).install(&ar_ctx);
         let en_stack = ui_fonts(en).stack();
@@ -269,7 +269,7 @@ mod tests {
 
         // CJK on-demand lookup through `ui_fonts` never asks for an Arabic system font (U+3400 is
         // CJK Extension A, outside embedded catalog subsets, so it exercises CJK on-demand lookup
-        // even in builds with `CRAFT_FONTS_DIR`).
+        // even in builds with `WARAQ_FONTS_DIR`).
         let cjk_spy = RecordingCandidates::new();
         let cjk_ctx = egui::Context::default();
         ui_fonts(ja).on_demand(Arc::clone(&cjk_spy) as Arc<dyn FontCandidates>).install(&cjk_ctx);

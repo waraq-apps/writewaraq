@@ -1,13 +1,13 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use craft::automation::control::{ControlRequest, Reply};
-use craft::host::{Picked, ScriptedFiles};
-use craft_ui_test_kit::windows::Windows as Kit;
+use waraq::automation::control::{ControlRequest, Reply};
+use waraq::host::{Picked, ScriptedFiles};
+use waraq_ui_test_kit::windows::Windows as Kit;
 use egui::{ViewportCommand, ViewportEvent, ViewportId, ViewportInfo};
 use serde_json::json;
-use wordcraft_doc::StoryRef;
-use wordcraft_engine::Session;
+use writewaraq_doc::StoryRef;
+use writewaraq_engine::Session;
 
 use crate::{Services, WordApp};
 
@@ -33,14 +33,14 @@ impl Rig {
     }
 
     fn with_clipboard() -> Rig {
-        let spec = craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(craft::ui::testing::windows::FakeSystem::new()))
-            .clipboard(craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::MemoryClipboard::default()));
+        let spec = waraq::ui::InstallSpec::new(waraq::host::target::ShellInfo::default(), Arc::new(waraq::ui::testing::windows::FakeSystem::new()))
+            .clipboard(waraq::platform::clipboard::Clipboard::new(waraq::platform::clipboard::MemoryClipboard::default()));
         Rig { kit: Kit::with(spec), focused: None, closing: Vec::new(), commands: Vec::new(), drawn: Vec::new(), builders: Vec::new() }
     }
 
     /// A rig whose root is a windowless logical root: every document window is a child.
     fn windowless() -> Rig {
-        let spec = craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(craft::ui::testing::windows::FakeSystem::new()))
+        let spec = waraq::ui::InstallSpec::new(waraq::host::target::ShellInfo::default(), Arc::new(waraq::ui::testing::windows::FakeSystem::new()))
             .windowless_root();
         Rig { kit: Kit::with(spec), focused: None, closing: Vec::new(), commands: Vec::new(), drawn: Vec::new(), builders: Vec::new() }
     }
@@ -79,11 +79,11 @@ impl Rig {
             self.kit.close(closing);
         }
         // PLAN: assumed `embed::before_input(ctx, |out| app.frame_input(out))` (sh.A2) from app-hub.
-        craft::ui::shell::embed::before_input(&self.kit.ctx, |out| a.frame_input(out));
+        waraq::ui::shell::embed::before_input(&self.kit.ctx, |out| a.frame_input(out));
         let out = self.kit.frame(root, child, |ui| {
             a.logic(ui.ctx());
             // The root window's close request goes through the app's close decision, as the host's frame runs it.
-            craft::ui::shell::embed::logic(ui.ctx(), || a.close_decision());
+            waraq::ui::shell::embed::logic(ui.ctx(), || a.close_decision());
             a.ui(ui);
         });
         self.builders.extend(out.builders.into_iter().map(|(_, b)| b));
@@ -121,7 +121,7 @@ impl Rig {
 }
 
 fn app(text: &str) -> WordApp {
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
     a.run("text.insert", json!({"text": text})).unwrap();
     a
 }
@@ -237,7 +237,7 @@ fn a_host_without_native_windows_closes_the_document_it_shows() {
     a.run("file.new", json!({})).unwrap();
     a.run("text.insert", json!({"text": "Shown"})).unwrap();
     let shown = a.session.document_id();
-    assert_eq!(a.close_decision(), craft::ui::shell::embed::CloseDecision::Hold);
+    assert_eq!(a.close_decision(), waraq::ui::shell::embed::CloseDecision::Hold);
     assert_eq!(a.closing.as_ref().unwrap().guard.current(), Some(&shown));
     a.run("ui.saveChanges", json!({"answer": "dontSave"})).unwrap();
     assert!(!a.session.is_open(shown) && a.session.is_open(behind));
@@ -257,7 +257,7 @@ fn an_embedded_host_does_not_close_a_cached_child_viewport() {
     assert_ne!(a.active_viewport(), ViewportId::ROOT);
     rig.ctx().set_embed_viewports(true);
     assert_eq!(a.active_viewport(), ViewportId::ROOT, "the embedded document is drawn in the root, not its old OS viewport");
-    assert_eq!(a.close_decision(), craft::ui::shell::embed::CloseDecision::Hold);
+    assert_eq!(a.close_decision(), waraq::ui::shell::embed::CloseDecision::Hold);
     assert_eq!(a.closing.as_ref().unwrap().guard.current(), Some(&shown));
 }
 
@@ -318,7 +318,7 @@ fn native_close_events_address_only_the_requested_one_of_three_documents() {
 fn replacing_a_guarded_document_does_not_leave_a_permanent_close_hold() {
     let mut a = app("Replaced draft");
     a.run("file.close", json!({})).unwrap();
-    a.session.set_document(wordcraft_doc::Document::new());
+    a.session.set_document(writewaraq_doc::Document::new());
     a.sync_document();
     assert!(a.closing.is_none(), "a guard cannot keep waiting for a document that no longer exists");
     a.run("text.insert", json!({"text": "Replacement"})).unwrap();
@@ -349,7 +349,7 @@ fn a_queued_request_wakes_the_window_that_must_handle_it() {
 #[test]
 fn a_second_clean_window_close_waits_for_the_original_prompt() {
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
     let root_doc = a.session.document_id();
     rig.frames(&mut a, 2);
     a.run("file.new", json!({})).unwrap();
@@ -373,7 +373,7 @@ fn a_second_clean_window_close_waits_for_the_original_prompt() {
     assert!(!a.session.is_open(root_doc) && a.session.is_open(child_doc));
 }
 
-fn parked_prompt_answer(answer: craft::quit::CloseAnswer, name: &str, saved_text: &str) {
+fn parked_prompt_answer(answer: waraq::quit::CloseAnswer, name: &str, saved_text: &str) {
     let path = docx_on_disk(name, "First");
     let mut rig = Rig::new();
     let mut a = app("First");
@@ -392,7 +392,7 @@ fn parked_prompt_answer(answer: craft::quit::CloseAnswer, name: &str, saved_text
     rig.frame(&mut a);
     assert!(a.enter_window(first), "the recorded prompt owner remains open");
     let id = a.closing.as_ref().unwrap().prompt.unwrap();
-    a.dialog_host.get_mut_by_id::<craft::ui::dialog::HostedUnsavedChangesDialog>(id).unwrap().set_answer(answer);
+    a.dialog_host.get_mut_by_id::<waraq::ui::dialog::HostedUnsavedChangesDialog>(id).unwrap().set_answer(answer);
     assert!(a.dialog_host.confirm_by_id(&rig.ctx(), id));
     a.show_window(second);
     rig.frames(&mut a, 3);
@@ -400,7 +400,7 @@ fn parked_prompt_answer(answer: craft::quit::CloseAnswer, name: &str, saved_text
     assert!(!a.session.is_open(first_doc) && a.session.is_open(second_doc));
     assert_eq!(text(&a), "Second draft");
     assert!(a.session.dirty, "the other document must not be marked saved");
-    let mut saved = Session::new(wordcraft_doc::Document::new());
+    let mut saved = Session::new(writewaraq_doc::Document::new());
     saved.run("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
     assert_eq!(saved.doc.plain_text(StoryRef::Body).trim(), saved_text);
     std::fs::remove_dir_all(path.parent().unwrap()).ok();
@@ -408,12 +408,12 @@ fn parked_prompt_answer(answer: craft::quit::CloseAnswer, name: &str, saved_text
 
 #[test]
 fn save_answers_belong_to_the_prompt_window_even_after_another_window_is_shown() {
-    parked_prompt_answer(craft::quit::CloseAnswer::Save, "guard-owner-save", "First edited");
+    parked_prompt_answer(waraq::quit::CloseAnswer::Save, "guard-owner-save", "First edited");
 }
 
 #[test]
 fn discard_answers_belong_to_the_prompt_window_even_after_another_window_is_shown() {
-    parked_prompt_answer(craft::quit::CloseAnswer::DontSave, "guard-owner-discard", "First");
+    parked_prompt_answer(waraq::quit::CloseAnswer::DontSave, "guard-owner-discard", "First");
 }
 
 #[test]
@@ -448,7 +448,7 @@ enum RepeatedClose {
 fn repeat_close(a: &mut WordApp, call: RepeatedClose) -> serde_json::Value {
     match call {
         RepeatedClose::User => a.run("file.close", json!({})),
-        RepeatedClose::Guard => a.begin_closing(craft::quit::CloseScope::Close, vec![a.session.document_id()], "file.close".into(), json!({})),
+        RepeatedClose::Guard => a.begin_closing(waraq::quit::CloseScope::Close, vec![a.session.document_id()], "file.close".into(), json!({})),
         RepeatedClose::Direct => a.execute("file.close", json!({})),
     }
     .unwrap()
@@ -527,7 +527,7 @@ fn native_close_entries_consume_a_stale_operation_without_closing_another_window
         a.show_window(other);
         a.session.close_document(original).unwrap();
         if root {
-            assert!(matches!(a.close_decision(), craft::ui::shell::embed::CloseDecision::Hold));
+            assert!(matches!(a.close_decision(), waraq::ui::shell::embed::CloseDecision::Hold));
         } else {
             a.close_window(a.windows.shown());
         }
@@ -662,10 +662,10 @@ fn window_keys_differ_and_the_root_keeps_main() {
 }
 
 fn docx_on_disk(name: &str, body: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("wordcraft-windows-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-windows-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("{name}.docx"));
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     s.run("text.insert", &json!({"text": body})).unwrap();
     s.run("file.save", &json!({"path": path.to_string_lossy()})).unwrap();
     path
@@ -677,7 +677,7 @@ fn docx_on_disk(name: &str, body: &str) -> std::path::PathBuf {
 fn open_focuses_the_files_window_or_reuses_a_blank_one() {
     let path = docx_on_disk("report", "Report");
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
     rig.frames(&mut a, 2);
     let window = a.windows.shown();
     a.run("file.open", json!({"path": path.to_string_lossy()})).unwrap();
@@ -801,13 +801,13 @@ fn finishing_a_mail_merge_dismisses_the_dialog_in_the_source_window() {
 #[test]
 fn quitting_from_the_empty_window_asks_about_the_other_windows() {
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
     rig.frames(&mut a, 2);
     a.run("file.close", json!({})).unwrap();
     assert!(!a.has_document());
     let empty = a.windows.shown();
     let placeholder = a.session.document_id();
-    let other = a.session.with_document(placeholder, |s| s.add_document(wordcraft_doc::Document::new())).unwrap();
+    let other = a.session.with_document(placeholder, |s| s.add_document(writewaraq_doc::Document::new())).unwrap();
     a.session.with_document(other, |s| s.run("text.insert", &json!({"text": "Agent"}))).unwrap().unwrap();
     rig.frames(&mut a, 2);
     assert_eq!((a.window_count(), a.windows.shown()), (2, empty), "the agent's document has a window behind");
@@ -1042,8 +1042,8 @@ type Shown = Arc<ScriptedFiles>;
 fn blank_beside_a_document() -> (Rig, WordApp, Shown, u64) {
     let files: Shown = Arc::new(ScriptedFiles::held());
     let mut rig = Rig::new();
-    let host = Arc::new(craft::host::Host::builder(crate::APP).files(files.clone()).build());
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default()).with_host(host);
+    let host = Arc::new(waraq::host::Host::builder(crate::APP).files(files.clone()).build());
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default()).with_host(host);
     rig.frames(&mut a, 2);
     a.run("file.open", json!({"path": docx_on_disk("first", "First").to_string_lossy()})).unwrap();
     a.run("file.new", json!({})).unwrap();
@@ -1216,14 +1216,14 @@ fn nul_in_the_document_title_never_reaches_an_os_window_title() {
 }
 
 /// Issue #117: a viewport command schedules a repaint, so resending an unchanged window title every
-/// frame would keep the app redrawing at the monitor's refresh rate while idle. WordCraft supplies
-/// a stable `window_title()` to `AppShell` every frame so `craft-libs` (`ui-contract` windows
+/// frame would keep the app redrawing at the monitor's refresh rate while idle. WriteWaraq supplies
+/// a stable `window_title()` to `AppShell` every frame so `waraq-libs` (`ui-contract` windows
 /// `native.rs`) deduplicates `SetTitle` per viewport and idle frames emit no
 /// `ViewportCommand::Title`.
 #[test]
 fn window_title_is_sent_only_when_it_changes() {
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
     let titles = |rig: &mut Rig, a: &mut WordApp| -> Vec<(ViewportId, String)> {
         rig.frame(a);
         rig.commands
@@ -1246,14 +1246,14 @@ fn window_title_is_sent_only_when_it_changes() {
     assert!(titles(&mut rig, &mut a).is_empty(), "steady state after edit sends no title");
 }
 
-/// When the root window closes and WordCraft promotes another open window into the root viewport,
+/// When the root window closes and WriteWaraq promotes another open window into the root viewport,
 /// `WordApp::paint_window` supplies the promoted window's `window_title()` every frame so
 /// `ViewportId::ROOT` receives the new title once and emits no further `ViewportCommand::Title`
-/// while idle (per-viewport deduplication lives in `craft-libs` `ui-contract` windows `native.rs`).
+/// while idle (per-viewport deduplication lives in `waraq-libs` `ui-contract` windows `native.rs`).
 #[test]
 fn root_viewport_receives_promoted_windows_title_after_root_closes() {
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
     rig.frames(&mut a, 2);
     assert_eq!(a.window_title(), super::title("Document1", false));
 
@@ -1286,7 +1286,7 @@ fn root_viewport_receives_promoted_windows_title_after_root_closes() {
 /// the first, even when quickly tapped so modifiers release before `run_fired`.
 #[test]
 fn mod_shift_v_with_nothing_copied_pastes_text_in_second_window() {
-    use craft::ui::runtime::commands::{ClipItem, ClipboardHandle};
+    use waraq::ui::runtime::commands::{ClipItem, ClipboardHandle};
 
     let mut rig = Rig::with_clipboard();
     let mut a = app("First");
@@ -1349,7 +1349,7 @@ fn file_close_over_control_needs_save_or_force_and_save_writes_first() {
     let r = ctl(&mut a, &rig, "engine.execute", json!({"command": "file.close", "params": {"save": true}}));
     assert_eq!(r["ok"], true, "{r}");
     assert!(!a.session.is_open(first) && a.closing.is_none());
-    let mut saved = Session::new(wordcraft_doc::Document::new());
+    let mut saved = Session::new(writewaraq_doc::Document::new());
     saved.run("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
     assert_eq!(saved.doc.plain_text(StoryRef::Body).trim(), "First edited");
     std::fs::remove_dir_all(path.parent().unwrap()).ok();
@@ -1488,8 +1488,8 @@ fn ui_closewindow_reports_not_requested_while_a_prompt_is_up() {
 /// (View › New Window) runs there and copies its document, not the blank one.
 #[test]
 fn a_click_in_a_window_that_kept_focus_runs_its_command_there() {
-    use craft::ui::runtime::commands::{CommandRef, FirePhase, FireSource, Fired};
-    use craft::ui::runtime::frame::FrameOutput;
+    use waraq::ui::runtime::commands::{CommandRef, FirePhase, FireSource, Fired};
+    use waraq::ui::runtime::frame::FrameOutput;
     let mut rig = Rig::new();
     let mut a = app("Typed");
     rig.focus(ViewportId::ROOT);

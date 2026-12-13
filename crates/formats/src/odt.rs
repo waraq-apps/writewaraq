@@ -1,20 +1,20 @@
-//! OpenDocument Text (`.odt`, `.ott`, `.fodt`) import and export via `craft-odf`.
+//! OpenDocument Text (`.odt`, `.ott`, `.fodt`) import and export via `waraq-odf`.
 
 use std::sync::Arc;
 
-use wordcraft_doc::{Block, Document, SectionProps};
+use writewaraq_doc::{Block, Document, SectionProps};
 
 use crate::shared_section;
 
-pub use craft_odf::text::{CryptError, TEMPLATE_MIME, TEXT_MIME, decrypt, encrypt, is_encrypted};
+pub use waraq_odf::text::{CryptError, TEMPLATE_MIME, TEXT_MIME, decrypt, encrypt, is_encrypted};
 
 /// Text room, points, that header and footer bands leave on a page (as Page Setup's margins must).
 const MIN_TEXT_ROOM: f32 = 36.0;
 
-/// A shared document opened as a WordCraft one, its pages keeping the text room the header and
+/// A shared document opened as a WriteWaraq one, its pages keeping the text room the header and
 /// footer bands leave ([`keep_text_room`]).
-fn from_shared(shared: craft_wordmodel::Document) -> Result<Document, String> {
-    let mut doc = wordcraft_docx::from_shared_model(shared).map_err(|e| e.to_string())?;
+fn from_shared(shared: waraq_wordmodel::Document) -> Result<Document, String> {
+    let mut doc = writewaraq_docx::from_shared_model(shared).map_err(|e| e.to_string())?;
     keep_text_room(&mut doc);
     Ok(doc)
 }
@@ -26,7 +26,7 @@ fn from_shared(shared: craft_wordmodel::Document) -> Result<Document, String> {
 /// larger band with it, gives up the excess first, so the smaller band is kept whole. The band's
 /// own height is untouched: the header still draws as tall as its content.
 ///
-/// `craft-odf` caps a band at the page's longer side rather than at the room left for text; this
+/// `waraq-odf` caps a band at the page's longer side rather than at the room left for text; this
 /// is the guard that keeps the text on the page until the shared reader makes the same one.
 fn keep_text_room(doc: &mut Document) {
     for b in &mut doc.body {
@@ -61,26 +61,26 @@ fn keep_section_room(sec: &mut SectionProps) {
 }
 
 pub fn import(bytes: &[u8]) -> Result<Document, String> {
-    from_shared(craft_odf::text::import(bytes)?)
+    from_shared(waraq_odf::text::import(bytes)?)
 }
 
 pub fn import_on(bytes: &[u8], page: &SectionProps) -> Result<Document, String> {
-    from_shared(craft_odf::text::import_on(bytes, &shared_section(page)?)?)
+    from_shared(waraq_odf::text::import_on(bytes, &shared_section(page)?)?)
 }
 
 pub fn import_flat(bytes: &[u8]) -> Result<Document, String> {
-    from_shared(craft_odf::text::import_flat(bytes)?)
+    from_shared(waraq_odf::text::import_flat(bytes)?)
 }
 
 pub fn import_flat_on(bytes: &[u8], page: &SectionProps) -> Result<Document, String> {
-    from_shared(craft_odf::text::import_flat_on(bytes, &shared_section(page)?)?)
+    from_shared(waraq_odf::text::import_flat_on(bytes, &shared_section(page)?)?)
 }
 
 /// The shared model an OpenDocument file is written from. ODF's `dc:date` is an instant (a `Z`
 /// means UTC), so a tracked change is dated by its UTC time where it is known: its `date` is the
 /// local wall-clock time Word writes in `w:date` (#6851).
-fn odf_model(doc: &Document) -> Result<craft_wordmodel::Document, String> {
-    let mut shared = wordcraft_docx::to_shared_model(doc).map_err(|e| e.to_string())?;
+fn odf_model(doc: &Document) -> Result<waraq_wordmodel::Document, String> {
+    let mut shared = writewaraq_docx::to_shared_model(doc).map_err(|e| e.to_string())?;
     for r in &mut shared.revisions {
         if let Some(utc) = &r.date_utc {
             r.date = utc.clone();
@@ -90,13 +90,13 @@ fn odf_model(doc: &Document) -> Result<craft_wordmodel::Document, String> {
 }
 
 pub fn export(doc: &Document) -> Result<Vec<u8>, String> {
-    craft_odf::text::export(&odf_model(doc)?)
+    waraq_odf::text::export(&odf_model(doc)?)
 }
 
 pub fn export_template(doc: &Document) -> Result<Vec<u8>, String> {
-    craft_odf::text::export_template(&odf_model(doc)?)
+    waraq_odf::text::export_template(&odf_model(doc)?)
 }
 
 pub fn export_flat(doc: &Document) -> Result<Vec<u8>, String> {
-    craft_odf::text::export_flat(&odf_model(doc)?)
+    waraq_odf::text::export_flat(&odf_model(doc)?)
 }

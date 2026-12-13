@@ -1,6 +1,6 @@
-use craft::settings::{LoadReport, SaveStatus, SharedSettings};
-use craft::ui::notices::{SaveResult, SettingsLoad};
-use craft::ui::shell::ScreenMode;
+use waraq::settings::{LoadReport, SaveStatus, SharedSettings};
+use waraq::ui::notices::{SaveResult, SettingsLoad};
+use waraq::ui::shell::ScreenMode;
 
 use super::{DEFAULT_TAB, MAX_DICTIONARY, WordApp, recent_fonts_from, theme};
 use crate::prefs::{Prefs, Shortcuts};
@@ -12,7 +12,7 @@ impl WordApp {
         let mut ui = self.ui.clone();
         ui.author = Some(self.session.author.clone());
         ui.initials = self.session.initials.clone();
-        ui.dictionary = wordcraft_engine::proof::user_dictionary();
+        ui.dictionary = writewaraq_engine::proof::user_dictionary();
         ui.editing = self.session.prefs.clone();
         ui.read_aloud_rate = self.session.read_aloud.rate();
         ui.read_aloud_skip_citations = self.session.read_aloud.skip_citations;
@@ -54,7 +54,7 @@ impl WordApp {
         {
             self.session.author = author;
         }
-        self.session.initials = std::mem::take(&mut self.ui.initials).chars().take(wordcraft_engine::cmd::options::MAX_INITIALS_CHARS).collect();
+        self.session.initials = std::mem::take(&mut self.ui.initials).chars().take(writewaraq_engine::cmd::options::MAX_INITIALS_CHARS).collect();
         // A bound custom dictionary file is the source of truth: `load_user_dictionary` reads it
         // at start-up. Restoring the `ui.json` copy first would let a missing or unreadable file's
         // words reach the default `custom-dictionary.txt` on the next Add to Dictionary (#5840).
@@ -62,8 +62,8 @@ impl WordApp {
         if self.ui.editing.custom_dictionary.is_none() {
             for w in saved_words.iter().take(MAX_DICTIONARY) {
                 let w = w.trim();
-                if !w.is_empty() && w.chars().count() <= wordcraft_engine::cmd::options::MAX_WORD_CHARS {
-                    wordcraft_engine::proof::add_word(w);
+                if !w.is_empty() && w.chars().count() <= writewaraq_engine::cmd::options::MAX_WORD_CHARS {
+                    writewaraq_engine::proof::add_word(w);
                 }
             }
         }
@@ -73,7 +73,7 @@ impl WordApp {
         self.session.view.read_page_color = self.session.prefs.read_page_color;
         // The saved dictionaries folder (#1063) is searched from the start.
         if let Some(f) = self.session.prefs.dictionaries_folder.as_deref() {
-            wordcraft_engine::cmd::options::use_dictionaries_folder(Some(f));
+            writewaraq_engine::cmd::options::use_dictionaries_folder(Some(f));
         }
         self.session.read_aloud.set_rate(self.ui.read_aloud_rate);
         self.session.read_aloud.skip_citations = self.ui.read_aloud_skip_citations;
@@ -122,10 +122,10 @@ impl WordApp {
         let result = {
             let mut store = settings.lock();
             store.set(current);
-            store.tick(craft::ui::runtime::motion::now())
+            store.tick(waraq::ui::runtime::motion::now())
         };
         if let Some(at) = result.next_deadline {
-            ctx.request_repaint_after(at.saturating_duration_since(craft::ui::runtime::motion::now()));
+            ctx.request_repaint_after(at.saturating_duration_since(waraq::ui::runtime::motion::now()));
         }
         match result.status {
             SaveStatus::Saved => self.settings_notices.ticked(ctx, &SaveResult::Saved),

@@ -6,11 +6,11 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use craft::behavior::kurbo::Size;
-use craft::pages::ui::PageSource;
-use craft::ui::primitives::textures::{LoadedPicture, MAX_TEXTURE, Revision, ThumbRender, ThumbRequest, ThumbSource};
-use wordcraft_doc::{Document, Pos};
-use wordcraft_layout::DocLayout;
+use waraq::behavior::kurbo::Size;
+use waraq::pages::ui::PageSource;
+use waraq::ui::primitives::textures::{LoadedPicture, MAX_TEXTURE, Revision, ThumbRender, ThumbRequest, ThumbSource};
+use writewaraq_doc::{Document, Pos};
+use writewaraq_layout::DocLayout;
 
 use super::WordApp;
 use super::pages::{PageKeys, lcd_for, page_render_options, page_shows, picture_pixels, raster_scale, view_key};
@@ -27,7 +27,7 @@ pub(super) struct WordPages {
     layout: Arc<DocLayout>,
     keys: RefCell<PageKeys>,
     view: u64,
-    options: wordcraft_render::RenderOptions,
+    options: writewaraq_render::RenderOptions,
     /// The page a drag took an object off, and the object: rendered without it.
     hidden: Option<(usize, Pos)>,
     /// Screen points per document point in the view these pages show in, when it is one whose pages are drawn at
@@ -39,7 +39,7 @@ pub(super) struct WordPages {
     /// place is ([`picture_pixels`]).
     placed: Vec<(usize, egui::Rect)>,
     /// File › Options › General › Screen text smoothing, and what the system says of the screen's text.
-    smoothing: wordcraft_engine::cmd::view::TextSmoothing,
+    smoothing: writewaraq_engine::cmd::view::TextSmoothing,
     screen_text: crate::screen_text::ScreenText,
     /// The page that holds the caret. Its pictures (the whole page and the part in view) are rendered in the pass that
     /// asks for them, so a typed letter shows in the frame of its key, up to `SYNC_PIXELS`; every other page renders on a worker.
@@ -114,20 +114,20 @@ pub(super) struct RasterPlan {
     /// The whole page, or only `area` of it.
     pub(super) whole: bool,
     /// The part of the page to rasterise, in document points.
-    pub(super) area: wordcraft_geom::Rect,
+    pub(super) area: writewaraq_geom::Rect,
     /// Pixels per document point.
     pub(super) scale: f32,
     /// The picture's size in pixels where it is made to fill its place on screen exactly; `None` for one made at
     /// `scale`, a whole pixel up each way.
     pub(super) pixels: Option<(u32, u32)>,
-    pub(super) options: wordcraft_render::RenderOptions,
+    pub(super) options: writewaraq_render::RenderOptions,
 }
 
 impl WordPages {
     /// What of page `index` a picture for `request` shows and how large it is made: whether it is the whole page,
     /// the area in document points, the pixels per point, whether that is the screen's own scale, and the picture's
     /// size in pixels where it is made to fill its place exactly. `None` for a page the layout doesn't have.
-    fn geometry(&self, index: usize, request: &ThumbRequest) -> Option<(bool, wordcraft_geom::Rect, f32, bool, Option<(u32, u32)>)> {
+    fn geometry(&self, index: usize, request: &ThumbRequest) -> Option<(bool, writewaraq_geom::Rect, f32, bool, Option<(u32, u32)>)> {
         let p = self.layout.pages.get(index)?;
         let (pw, ph) = (dim(p.w, 1e5) as f32, dim(p.h, 1e6) as f32);
         let whole = request.region.is_none();
@@ -135,9 +135,9 @@ impl WordPages {
             Some(r) => (r.min.x.clamp(0.0, 1.0), r.min.y.clamp(0.0, 1.0), r.max.x.clamp(0.0, 1.0), r.max.y.clamp(0.0, 1.0)),
             None => (0.0, 0.0, 1.0, 1.0),
         };
-        let area = wordcraft_geom::Rect::new(x0 * pw, y0 * ph, ((x1 - x0) * pw).max(0.01), ((y1 - y0) * ph).max(0.01));
+        let area = writewaraq_geom::Rect::new(x0 * pw, y0 * ph, ((x1 - x0) * pw).max(0.01), ((y1 - y0) * ph).max(0.01));
         let longest = area.w.max(area.h);
-        let cap = wordcraft_render::MAX_SIDE as f32 / longest;
+        let cap = writewaraq_render::MAX_SIDE as f32 / longest;
         // At the screen's own scale where the view's zoom accounts for the side asked for, so no glyph is resampled
         // on its way to the screen; else at the side asked for.
         let (scale, own) = raster_scale(request.side, SIDE_STEP, longest, self.view_scale.map(|s| s * request.pixels_per_point));
@@ -183,11 +183,11 @@ impl ThumbSource<usize> for WordPages {
         let draw = move || -> Option<egui::ColorImage> {
             let page = layout.pages.get(index)?;
             let img = if let Some((w, h)) = pixels {
-                wordcraft_render::render_area_to(&doc, page, area, w, h, &options)
+                writewaraq_render::render_area_to(&doc, page, area, w, h, &options)
             } else if whole {
-                wordcraft_render::render_page(&doc, page, scale, &options)
+                writewaraq_render::render_page(&doc, page, scale, &options)
             } else {
-                wordcraft_render::render_area(&doc, page, area, scale, &options)
+                writewaraq_render::render_area(&doc, page, area, scale, &options)
             };
             // Both are premultiplied RGBA8, so the pixels go across as they are.
             Some(egui::ColorImage::from_rgba_premultiplied([img.width as usize, img.height as usize], &img.pixels))

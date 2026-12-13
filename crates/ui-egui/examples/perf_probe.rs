@@ -1,9 +1,9 @@
-//! Responsiveness and memory probe: runs the real WordCraft UI headless (like `ui_shot`, without a
+//! Responsiveness and memory probe: runs the real WriteWaraq UI headless (like `ui_shot`, without a
 //! window or focus), opens a document (or generates a `--synthetic` workload), and times the frames
 //! that handle idle rendering, typing, edit/undo bursts, scrolling, zooming, ribbon tabs, and
 //! window resizes. Prints numbers only (JSON), never document text.
 //!
-//! `cargo run --release -p wordcraft-ui-egui --example perf_probe -- [--synthetic | doc.docx] [block]`
+//! `cargo run --release -p writewaraq-ui-egui --example perf_probe -- [--synthetic | doc.docx] [block]`
 //!
 //! A frame's time is the CPU time of one harness step (`WordApp::logic` + `ui`: layout, page
 //! rasterisation, widgets). What the user sees adds the wait for the next frame and the
@@ -13,13 +13,13 @@
 use std::sync::mpsc::Sender;
 use std::time::Instant;
 
-use craft::automation::control::{ControlChannel, ControlRequest};
+use waraq::automation::control::{ControlChannel, ControlRequest};
 use serde_json::{Value, json};
-use wordcraft_doc::para::InlineObject;
-use wordcraft_doc::table::{Cell, Table};
-use wordcraft_doc::{Block, Document, Path, Pos, StoryRef};
-use wordcraft_engine::Session;
-use wordcraft_ui_egui::{Services, WordApp};
+use writewaraq_doc::para::InlineObject;
+use writewaraq_doc::table::{Cell, Table};
+use writewaraq_doc::{Block, Document, Path, Pos, StoryRef};
+use writewaraq_engine::Session;
+use writewaraq_ui_egui::{Services, WordApp};
 
 static READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -109,7 +109,7 @@ fn synthetic_session() -> Session {
                 255,
             ]);
         }
-        let png = wordcraft_geom::picture::encode_png(&image::DynamicImage::ImageRgba8(rgba)).expect("synthetic: image encoding");
+        let png = writewaraq_geom::picture::encode_png(&image::DynamicImage::ImageRgba8(rgba)).expect("synthetic: image encoding");
         let key = doc.add_media(png, "png");
         let block_idx = 2 + usize::from(img_idx) * 2;
         doc.insert_object(
@@ -152,7 +152,7 @@ fn exec(tx: &Sender<ControlRequest>, command: &str, params: Value) {
 /// duration in milliseconds.
 fn step(h: &mut Harness<'_>) -> f64 {
     let ctx = h.ctx.clone();
-    craft::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
+    waraq::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
     let t = Instant::now();
     h.step();
     t.elapsed().as_secs_f64() * 1000.0
@@ -176,7 +176,7 @@ fn main() {
     let session = if path == "--synthetic" {
         synthetic_session()
     } else {
-        let mut s = Session::new(wordcraft_doc::Document::new());
+        let mut s = Session::new(writewaraq_doc::Document::new());
         s.run("file.open", &json!({"path": path})).expect("open");
         s
     };
@@ -200,10 +200,10 @@ fn main() {
             },
             app,
         );
-    // PLAN(app-hub): craft-ui `testing` feature and craft-automation in dev-dependencies
-    // PLAN(shell-w11): assumed `wordcraft_ui_egui::ui_fonts` and `i18n::Lang::EN`
+    // PLAN(app-hub): waraq-ui `testing` feature and waraq-automation in dev-dependencies
+    // PLAN(shell-w11): assumed `writewaraq_ui_egui::ui_fonts` and `i18n::Lang::EN`
     if let Err(error) =
-        craft::ui::shell::embed::install(&h.ctx, craft::ui::testing::install_spec(), &wordcraft_ui_egui::ui_fonts(wordcraft_ui_egui::i18n::Lang::EN))
+        waraq::ui::shell::embed::install(&h.ctx, waraq::ui::testing::install_spec(), &writewaraq_ui_egui::ui_fonts(writewaraq_ui_egui::i18n::Lang::EN))
     {
         eprintln!("installing the UI runtime failed: {error:?}");
         std::process::exit(1);
@@ -260,7 +260,7 @@ fn main() {
     };
     out["typing_long_para"] = typing(&mut h, json!({"story": "body", "path": [doc_block], "off": mid}));
     out["typing_para_len"] = json!(h.state().session.doc.body.get(doc_block).and_then(|b| b.as_para()).map(|p| p.len()).unwrap_or(0));
-    let table = h.state().session.doc.body.iter().position(|b| matches!(&**b, wordcraft_doc::Block::Table(_)));
+    let table = h.state().session.doc.body.iter().position(|b| matches!(&**b, writewaraq_doc::Block::Table(_)));
     if let Some(t) = table {
         out["typing_table"] = typing(&mut h, json!({"story": "body", "path": [t, 0, 0, 0], "off": 0}));
     }

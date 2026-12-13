@@ -1,8 +1,8 @@
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{Props, Show, ShowContainer};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::sections::GroupBox;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{Props, Show, ShowContainer};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::sections::GroupBox;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -14,7 +14,7 @@ pub(super) fn inspector(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
     // Read-only, so call it directly: running the command every frame would pay for the command
     // machinery and consume per-command state (a pending `join_next_undo`) just to draw the pane.
-    let r = wordcraft_engine::cmd::inspector::inspect(&app.session);
+    let r = writewaraq_engine::cmd::inspector::inspect(&app.session);
     let none = tl!("None").to_string();
     let para = &r["paragraph"];
     let chr = &r["character"];

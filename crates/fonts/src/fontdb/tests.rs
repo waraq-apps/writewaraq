@@ -19,10 +19,10 @@ fn occasional_slow_hinted_glyphs_do_not_turn_hinting_off() {
     assert_eq!(off(&spread), Some(23));
 }
 #[test]
-#[ignore = "requires a locally licensed kaiu.ttf; set WORDCRAFT_TEST_KAI_FONT"]
+#[ignore = "requires a locally licensed kaiu.ttf; set WRITEWARAQ_TEST_KAI_FONT"]
 fn kai_contours_include_complete_character_body() {
     use kurbo::Shape;
-    let path = std::env::var_os("WORDCRAFT_TEST_KAI_FONT").expect("set WORDCRAFT_TEST_KAI_FONT");
+    let path = std::env::var_os("WRITEWARAQ_TEST_KAI_FONT").expect("set WRITEWARAQ_TEST_KAI_FONT");
     let db = super::FontDb::with_font_dirs(vec![]);
     db.set_system_fallback(false);
     assert!(db.add_font(std::fs::read(path).unwrap()) > 0);
@@ -187,13 +187,13 @@ fn a_thai_run_with_latin_falls_back_to_one_face() {
     }
     // A Thai font with OpenType tables, as the per-character fallback prefers.
     assert!(f.has_layout_tables(), "{} shapes Thai", f.family);
-    // Without system fonts and without craft-fonts' Thai face (built in since craft-fonts
+    // Without system fonts and without waraq-fonts' Thai face (built in since waraq-fonts
     // 3d9ab3a1) no bundled face covers Thai: the caller keeps the per-character path.
     let bundled = FontDb::with_font_dirs(Vec::new());
     bundled.set_system_fallback(false);
     let latin = bundled.face(FALLBACK_FAMILY, "Regular");
     // Expected from the embedded font list, not from the database under test.
-    let thai_bundled = crate::CRAFT_FONTS.iter().any(|f| f.scripts.contains(&"Thai"));
+    let thai_bundled = crate::WARAQ_FONTS.iter().any(|f| f.scripts.contains(&"Thai"));
     assert_eq!(bundled.fallback_for('น', 0).is_some(), thai_bundled);
     assert_eq!(bundled.fallback_for_run(&chars, latin.id(), false, false).is_some(), thai_bundled);
 }
@@ -203,7 +203,7 @@ fn a_thai_run_with_latin_falls_back_to_one_face() {
 /// caller's per-character path is not exercised here.
 #[test]
 fn a_run_without_a_covering_face_keeps_the_per_character_path() {
-    // Use only this repository's Latin faces. Optional craft-fonts inputs can contain a
+    // Use only this repository's Latin faces. Optional waraq-fonts inputs can contain a
     // complete Thai face even when system font loading is disabled.
     let bundled = FontDb::with_font_dirs(Vec::new());
     bundled.faces.write().unwrap().retain(|face| BUNDLED.iter().any(|bytes| std::ptr::eq(face.data(), *bytes)));

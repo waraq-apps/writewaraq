@@ -3,7 +3,7 @@
 //!
 //! Talking SSIP directly, instead of starting `spd-say`, keeps two promises `spd-say` can't: the
 //! sentence is always data (pipe mode runs a line starting with `!-!` as an SSIP command, and a
-//! document must never send commands), and stopping cancels only WordCraft's own speech
+//! document must never send commands), and stopping cancels only WriteWaraq's own speech
 //! (`CANCEL self`), where `spd-say -C` would silence every client, a screen reader included.
 //!
 //! One connection speaks one sentence: it names the client, asks for the begin, end, cancel and
@@ -13,7 +13,7 @@
 //! client halts reading on it ([`Outcome::Halted`]), and so does one that never began
 //! ([`Outcome::NotStarted`]).
 
-use craft_ssip::{Lines, final_code, message_data};
+use waraq_ssip::{Lines, final_code, message_data};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::os::unix::net::UnixStream;
@@ -400,7 +400,7 @@ impl<W: Write, R: Read> Conversation<'_, W, R> {
     /// ended or the server holds ours back until it has. Cancelled again after that, paused, or
     /// never begun, the sentence halts reading.
     fn speak(&mut self, req: &Request<'_>) -> std::io::Result<Outcome> {
-        ok(self.command("SET SELF CLIENT_NAME user:wordcraft:read-aloud")?)?;
+        ok(self.command("SET SELF CLIENT_NAME user:writewaraq:read-aloud")?)?;
         ok(self.command("SET SELF NOTIFICATION BEGIN on")?)?;
         ok(self.command("SET SELF NOTIFICATION END on")?)?;
         ok(self.command("SET SELF NOTIFICATION CANCEL on")?)?;
@@ -464,7 +464,7 @@ pub(super) fn converse(stream: &Stream, req: &Request<'_>, changed: &dyn Fn() ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_ssip::MAX_LINE;
+    use waraq_ssip::MAX_LINE;
     use std::io::{BufRead, BufReader};
 
     #[test]
@@ -562,7 +562,7 @@ mod tests {
         assert_eq!(lines.next_line().unwrap().as_deref(), Some("200 OK"));
     }
 
-    /// The sentence encoder this module had before it moved to `craft-ssip`, kept as the oracle.
+    /// The sentence encoder this module had before it moved to `waraq-ssip`, kept as the oracle.
     fn old_message_data(text: &str) -> String {
         let line: String = text.chars().map(|c| if c == '\r' || c == '\n' { ' ' } else { c }).collect();
         let dot = if line.starts_with('.') { "." } else { "" };
@@ -855,7 +855,7 @@ mod tests {
         let run = |script: &str| start_server(std::process::Command::new("sh").args(["-c", script]), far, &|| false);
         assert!(matches!(run("exit 0"), Started::Exited(true)));
         assert!(matches!(run("exit 1"), Started::Exited(false)));
-        let missing = start_server(&mut std::process::Command::new("no-such-program-for-wordcraft"), far, &|| false);
+        let missing = start_server(&mut std::process::Command::new("no-such-program-for-writewaraq"), far, &|| false);
         assert!(matches!(missing, Started::Missing), "{missing:?}");
     }
 
@@ -868,7 +868,7 @@ mod tests {
 
     /// A fresh path for a start command's process id.
     fn pid_file(name: &str) -> std::path::PathBuf {
-        let p = std::env::temp_dir().join(format!("wordcraft-ssip-{}-{name}.pid", std::process::id()));
+        let p = std::env::temp_dir().join(format!("writewaraq-ssip-{}-{name}.pid", std::process::id()));
         let _ = std::fs::remove_file(&p);
         let _ = std::fs::remove_file(p.with_extension("pid.part"));
         p

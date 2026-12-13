@@ -23,7 +23,7 @@ pub(super) fn add_object(s: &mut Session, v: &Value) -> CmdResult {
         match object_selection(s).map(|(p, _)| p) {
             None => {
                 s.also_selected.clear();
-                s.sel = Selection { anchor: pos.clone(), focus: Pos { off: pos.off + wordcraft_doc::para::OBJ.len_utf8(), ..pos } };
+                s.sel = Selection { anchor: pos.clone(), focus: Pos { off: pos.off + writewaraq_doc::para::OBJ.len_utf8(), ..pos } };
             }
             Some(first) if first == pos => {}
             Some(_) => {
@@ -42,7 +42,7 @@ pub(super) fn add_object(s: &mut Session, v: &Value) -> CmdResult {
 /// where the first of them was, in the box around them all; they keep their places and sizes.
 /// A group among them is merged in (its members join the new group).
 pub(super) fn group(s: &mut Session, _: &Value) -> CmdResult {
-    use wordcraft_doc::para::GroupChild;
+    use writewaraq_doc::para::GroupChild;
     let mut picks = picked_objects(s);
     if picks.len() < 2 {
         return Err(CmdError::Disabled("select two or more pictures or shapes first".into()));
@@ -88,7 +88,7 @@ pub(super) fn group(s: &mut Session, _: &Value) -> CmdResult {
     // The group's box takes in what they cover, turned.
     let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
     for ([x, y, w, h], spin, _) in &shown {
-        let b = spin.bounds(wordcraft_geom::Rect::new(*x, *y, *w, *h));
+        let b = spin.bounds(writewaraq_geom::Rect::new(*x, *y, *w, *h));
         (x0, y0) = (x0.min(b.x), y0.min(b.y));
         (x1, y1) = (x1.max(b.right()), y1.max(b.bottom()));
     }
@@ -97,8 +97,8 @@ pub(super) fn group(s: &mut Session, _: &Value) -> CmdResult {
     }
     // `shown` already has the members of any picked group merged in, so this counts the
     // flattened members. Readers stop at the cap and would drop the rest.
-    if shown.len() > wordcraft_doc::para::MAX_GROUP_CHILDREN {
-        return Err(CmdError::Disabled(format!("too many objects to group (at most {})", wordcraft_doc::para::MAX_GROUP_CHILDREN)));
+    if shown.len() > writewaraq_doc::para::MAX_GROUP_CHILDREN {
+        return Err(CmdError::Disabled(format!("too many objects to group (at most {})", writewaraq_doc::para::MAX_GROUP_CHILDREN)));
     }
     let (w, h) = ((x1 - x0).clamp(1.0, MAX_OFFSET), (y1 - y0).clamp(1.0, MAX_OFFSET));
     // Each member keeps its turn: the group itself starts unturned.
@@ -127,13 +127,13 @@ pub(super) fn group(s: &mut Session, _: &Value) -> CmdResult {
     let grouped = InlineObject::Group { w, h, float, ch_w: w, ch_h: h, children, canvas: None };
     // Take the members out, last first so the earlier positions hold, and put the group where
     // the first one was.
-    let len = wordcraft_doc::para::OBJ.len_utf8();
+    let len = writewaraq_doc::para::OBJ.len_utf8();
     for pos in picks.iter().rev() {
         s.doc.delete_range(pos, &Pos { off: pos.off + len, ..pos.clone() })?;
     }
     let first = picks.first().cloned().ok_or_else(|| CmdError::Failed("nothing to group".into()))?;
     let at = s.doc.clamp(&first);
-    s.doc.insert_object(&at, grouped, &wordcraft_doc::CharProps::default())?;
+    s.doc.insert_object(&at, grouped, &writewaraq_doc::CharProps::default())?;
     s.touch();
     let pos = move_object(s, at, Some(page as u64), x0, y0, (w, h))?;
     s.also_selected.clear();
@@ -184,21 +184,21 @@ pub(super) fn ungroup(s: &mut Session, _: &Value) -> CmdResult {
     // section its anchor is in (a header's or footer's goes with the page's), on the page that
     // section is laid out on in the view (as wide as the window in the continuous views, on its
     // side in a turned section).
-    let anchor_block = (pos.story == wordcraft_doc::StoryRef::Body).then(|| pos.path.0.first().copied()).flatten();
+    let anchor_block = (pos.story == writewaraq_doc::StoryRef::Body).then(|| pos.path.0.first().copied()).flatten();
     let si = anchor_block.and_then(|b| s.doc.sections().iter().position(|(end, _)| b as usize <= *end));
     let view = s.view_layout_options();
-    let base_of = |share: Option<wordcraft_doc::para::RelSize>, across: bool| {
+    let base_of = |share: Option<writewaraq_doc::para::RelSize>, across: bool| {
         let (r, (_, _, page)) = (share?, drawn?);
-        Some(wordcraft_layout::share_base_on(&s.doc, page, si, &view, r.from, across))
+        Some(writewaraq_layout::share_base_on(&s.doc, page, si, &view, r.from, across))
     };
     let bases = (base_of(group_share.0, true), base_of(group_share.1, false));
     // A member drawn past the 4000 pt an object's own size stops at keeps the size it showed as a
     // share of what the group's share is of (its drawn length over that length); a smaller one
     // takes its size outright.
-    let part = |share: Option<wordcraft_doc::para::RelSize>, member: f32, across: bool| {
+    let part = |share: Option<writewaraq_doc::para::RelSize>, member: f32, across: bool| {
         let r = share.filter(|_| member > MAX_OFFSET)?;
         let base = if across { bases.0 } else { bases.1 }?;
-        (base > 0.0).then(|| wordcraft_doc::para::RelSize {
+        (base > 0.0).then(|| writewaraq_doc::para::RelSize {
             pct: (f64::from(member) / f64::from(base) * 100_000.0).round().clamp(1.0, f64::from(u32::MAX)) as u32,
             ..r
         })
@@ -225,13 +225,13 @@ pub(super) fn ungroup(s: &mut Session, _: &Value) -> CmdResult {
     if members.is_empty() {
         return Err(CmdError::Failed("the group is empty".into()));
     }
-    let len = wordcraft_doc::para::OBJ.len_utf8();
+    let len = writewaraq_doc::para::OBJ.len_utf8();
     s.doc.delete_range(&pos, &Pos { off: pos.off + len, ..pos.clone() })?;
     let mut at = s.doc.clamp(&pos);
     let mut placed = Vec::new();
     for m in members {
         placed.push(at.clone());
-        at = s.doc.insert_object(&at, m, &wordcraft_doc::CharProps::default())?;
+        at = s.doc.insert_object(&at, m, &writewaraq_doc::CharProps::default())?;
     }
     let first = placed.first().cloned().unwrap_or(pos);
     s.sel = Selection { anchor: first.clone(), focus: Pos { off: first.off + len, ..first } };

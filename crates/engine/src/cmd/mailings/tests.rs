@@ -76,7 +76,7 @@ fn finishing_a_merge_opens_a_new_document_with_a_new_history() {
 /// document alone: it changes nothing, so it is not an edit.
 #[test]
 fn finishing_a_merge_to_a_file_is_not_an_edit() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-merge-to-file-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-merge-to-file-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("merged.docx");
     let mut s = Session::new(Document::from_text("Hello"));
@@ -326,9 +326,9 @@ fn recipients_from_a_workbook_ask_for_the_sheet_when_there_are_several() {
         row(&["Ada", "London", "A"]),
         row(&["Alan", "Wilmslow", "B"]),
     );
-    let mut z = craft_zip::Writer::new();
-    z.add("mimetype", b"application/vnd.oasis.opendocument.spreadsheet", craft_zip::Compression::Stored).unwrap();
-    z.add("content.xml", content.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+    let mut z = waraq_zip::Writer::new();
+    z.add("mimetype", b"application/vnd.oasis.opendocument.spreadsheet", waraq_zip::Compression::Stored).unwrap();
+    z.add("content.xml", content.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     let data = super::super::insert::base64_encode(&z.finish().unwrap());
     let mut s = Session::new(Document::new());
     // Two sheets and none chosen: the names come back and nothing loads.
@@ -730,7 +730,7 @@ fn recipient_list_with_generic_utf32_uses_its_big_endian_bom() {
 #[test]
 fn recipients_from_an_xls_workbook() {
     let row = |r: &[&str]| r.iter().map(|c| c.to_string()).collect::<Vec<_>>();
-    let book = wordcraft_formats::sheet::xls_fixture(&[(
+    let book = writewaraq_formats::sheet::xls_fixture(&[(
         "收件人",
         vec![row(&["姓名", "城市", "数量"]), row(&["张三", "北京", "12"]), row(&["李四", "上海", "2"])],
     )])

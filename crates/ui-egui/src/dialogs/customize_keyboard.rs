@@ -4,12 +4,12 @@
 //! reach the session's keymap in `settle`, and the hub saves the preferences. Every change a script makes goes
 //! through `tools.customizeKeyboard`, so agents get the same result without the dialog.
 
-use craft::keymap::{Binding, CommandDef, Keymap, Overrides};
-use craft::menu::shortcuts::{Area, DialogState, Layout, Options, Outcome, ShortcutsDialog};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
+use waraq::keymap::{Binding, CommandDef, Keymap, Overrides};
+use waraq::menu::shortcuts::{Area, DialogState, Layout, Options, Outcome, ShortcutsDialog};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
 use egui::{Context, Ui};
 use serde_json::{Value, json};
-use wordcraft_engine::ribbon::{CONTEXTUAL_TABS, TABS};
+use writewaraq_engine::ribbon::{CONTEXTUAL_TABS, TABS};
 
 use super::host::{DialogHooks, Settle, open_with};
 use crate::WordApp;
@@ -130,8 +130,8 @@ impl StackDialog for CustomizeKeyboardDialog {
 
     fn show(&mut self, ui: &mut Ui, _stack: &DialogStack) -> Option<DialogResult<Option<Overrides>>> {
         if self.keymap.is_none() {
-            // PLAN: assumed `craft::ui::runtime::commands::keymap(&Context) -> Option<Arc<Keymap>>` (chrome-w6, ch.C22)
-            self.keymap = craft::ui::runtime::commands::keymap(ui.ctx()).map(|board| (*board).clone());
+            // PLAN: assumed `waraq::ui::runtime::commands::keymap(&Context) -> Option<Arc<Keymap>>` (chrome-w6, ch.C22)
+            self.keymap = waraq::ui::runtime::commands::keymap(ui.ctx()).map(|board| (*board).clone());
         }
         let Some(keymap) = self.keymap.as_mut() else {
             // Without the command board there is no catalog to list.
@@ -202,18 +202,18 @@ pub(crate) fn open(app: &mut WordApp, _name: &str, _params: &Value, parent: Opti
 
 #[cfg(test)]
 mod tests {
-    use craft::keymap::{Binding, CommandRef};
-    use craft::ui::dialog::dialog_id;
+    use waraq::keymap::{Binding, CommandRef};
+    use waraq::ui::dialog::dialog_id;
     use egui::accesskit::Role;
     use egui_kittest::kittest::{By, NodeT, Queryable};
     use serde_json::json;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     use super::KEY;
     use crate::{Services, WordApp};
 
     fn app() -> WordApp {
-        WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default())
+        WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default())
     }
 
     /// The bindings the session's overrides give `id`; `None` when the command has no override.
@@ -250,7 +250,7 @@ mod tests {
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| a);
         h.run_steps(2);
 
-        let keymap = craft::ui::runtime::commands::keymap(&h.ctx).expect("command board installs a keymap");
+        let keymap = waraq::ui::runtime::commands::keymap(&h.ctx).expect("command board installs a keymap");
         let unbound_id = h
             .state()
             .session
@@ -307,7 +307,7 @@ mod tests {
     /// and every command is under All Commands.
     #[test]
     fn categories_are_ribbon_tabs() {
-        use craft::keymap::{CommandDef, Scope};
+        use waraq::keymap::{CommandDef, Scope};
         let on = |path: &[&str]| {
             let mut def = CommandDef::new(CommandRef::new("x"), "X", Scope::app());
             if !path.is_empty() {
@@ -333,11 +333,11 @@ mod tests {
     /// `edit.copy` to another tab in the registry moves its Customize Keyboard category too.
     #[test]
     fn linked_command_tab_follows_the_registry_location() {
-        use craft::keymap::{CommandDef, Scope};
-        use wordcraft_engine::{CommandSpec, Registry};
+        use waraq::keymap::{CommandDef, Scope};
+        use writewaraq_engine::{CommandSpec, Registry};
 
         let copy = CommandDef::new(CommandRef::new("edit.copy"), "Copy", Scope::app());
-        let builtin = wordcraft_engine::cmd::registry();
+        let builtin = writewaraq_engine::cmd::registry();
         assert_eq!(super::tab_with(&copy, |id| crate::app::command_board::linked_command_tab_in(id, &builtin)), "Home");
 
         let moved_spec = builtin.get("edit.copy").expect("edit.copy in registry");
@@ -400,7 +400,7 @@ mod tests {
     /// The shortcut capture field has a name and reports the combination it records.
     #[test]
     fn shortcut_capture_exposes_its_name_and_current_value() {
-        use craft::ui::dialog::StackDialog;
+        use waraq::ui::dialog::StackDialog;
 
         use super::CustomizeKeyboardDialog;
 
@@ -424,7 +424,7 @@ mod tests {
         let rec = h.get_by_role_and_label(Role::Button, "New shortcut: press keys");
         assert!(rec.is_focused(), "recorder is focused before F7");
 
-        // F6 is intercepted as pane-move by craft-libs' input hook ahead of the recorder; F7 exercises
+        // F6 is intercepted as pane-move by waraq-libs' input hook ahead of the recorder; F7 exercises
         // the real click -> focus -> key_press -> capture path inside WordApp.
         h.key_press(egui::Key::F7);
         h.run_steps(2);
@@ -443,7 +443,7 @@ mod tests {
         super::open(&mut a, KEY, &json!({}), None).expect("dialog opens");
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| a);
         h.run_steps(2);
-        let keymap = craft::ui::runtime::commands::keymap(&h.ctx).expect("command board installs a keymap");
+        let keymap = waraq::ui::runtime::commands::keymap(&h.ctx).expect("command board installs a keymap");
         let areas = super::areas();
 
         for (id, category, shortcut) in [

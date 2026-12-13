@@ -2,10 +2,10 @@ from pathlib import Path
 import hashlib,json,os,re,subprocess
 root=Path.cwd()
 prefix="fredfix-round18-final"
-gates=[['recognizer-fmt', ['cargo', 'fmt', '--manifest-path', 'crates/validate/observations/recognizer/Cargo.toml', '--check'], {}], ['recognizer-clippy', ['cargo', 'clippy', '--locked', '--manifest-path', 'crates/validate/observations/recognizer/Cargo.toml', '--target-dir', 'target/observation-recognizer', '--all-targets', '--', '-D', 'warnings'], {}], ['fmt', ['cargo', 'fmt', '--all', '--check'], {}], ['clippy', ['cargo', 'clippy', '-p', 'wordcraft-validate', '--all-targets', '--', '-D', 'warnings'], {}], ['tests', ['cargo', 'test', '-p', 'wordcraft-validate'], {}], ['corpus', ['cargo', 'test', '-p', 'wordcraft-validate'], {'WORDCRAFT_VALIDATE_CORPUS': 'log/fredapps-stress-corpus'}], ['cli', ['cargo', 'test', '-p', 'wordcraft-cli', '--bin', 'wordcraft-cli'], {}], ['doc-coverage', ['cargo', 'rustdoc', '-p', 'wordcraft-validate', '--lib', '--', '-Z', 'unstable-options', '--show-coverage', '--document-private-items'], {'RUSTC_BOOTSTRAP': '1'}], ['contracts', ['python3', 'crates/validate/observations/generate.py', '--check', '--self-test'], {}], ['model', ['python3', 'crates/validate/model/verify_model.py'], {}], ['cli-build', ['cargo', 'build', '-p', 'wordcraft-cli', '--bin', 'wordcraft-cli'], {}], ['workspace-ci', ['cargo', 'xtask', 'ci'], {}], ['workspace-tests', ['cargo', 'test', '--workspace', '--no-fail-fast'], {}], ['i18n-report', ['cargo', 'xtask', 'i18n-report'], {}], ['language', ['cargo', 'xtask', 'language'], {}], ['doctest', ['cargo', 'test', '--workspace', '--doc'], {}], ['assets', ['cargo', 'xtask', 'assets'], {}], ['layers', ['cargo', 'xtask', 'layers'], {}], ['wasm', ['cargo', 'xtask', 'wasm'], {}], ['diff-check', ['git', 'diff', '--check', 'HEAD'], {}]]
+gates=[['recognizer-fmt', ['cargo', 'fmt', '--manifest-path', 'crates/validate/observations/recognizer/Cargo.toml', '--check'], {}], ['recognizer-clippy', ['cargo', 'clippy', '--locked', '--manifest-path', 'crates/validate/observations/recognizer/Cargo.toml', '--target-dir', 'target/observation-recognizer', '--all-targets', '--', '-D', 'warnings'], {}], ['fmt', ['cargo', 'fmt', '--all', '--check'], {}], ['clippy', ['cargo', 'clippy', '-p', 'writewaraq-validate', '--all-targets', '--', '-D', 'warnings'], {}], ['tests', ['cargo', 'test', '-p', 'writewaraq-validate'], {}], ['corpus', ['cargo', 'test', '-p', 'writewaraq-validate'], {'WRITEWARAQ_VALIDATE_CORPUS': 'log/fredapps-stress-corpus'}], ['cli', ['cargo', 'test', '-p', 'writewaraq-cli', '--bin', 'writewaraq-cli'], {}], ['doc-coverage', ['cargo', 'rustdoc', '-p', 'writewaraq-validate', '--lib', '--', '-Z', 'unstable-options', '--show-coverage', '--document-private-items'], {'RUSTC_BOOTSTRAP': '1'}], ['contracts', ['python3', 'crates/validate/observations/generate.py', '--check', '--self-test'], {}], ['model', ['python3', 'crates/validate/model/verify_model.py'], {}], ['cli-build', ['cargo', 'build', '-p', 'writewaraq-cli', '--bin', 'writewaraq-cli'], {}], ['workspace-ci', ['cargo', 'xtask', 'ci'], {}], ['workspace-tests', ['cargo', 'test', '--workspace', '--no-fail-fast'], {}], ['i18n-report', ['cargo', 'xtask', 'i18n-report'], {}], ['language', ['cargo', 'xtask', 'language'], {}], ['doctest', ['cargo', 'test', '--workspace', '--doc'], {}], ['assets', ['cargo', 'xtask', 'assets'], {}], ['layers', ['cargo', 'xtask', 'layers'], {}], ['wasm', ['cargo', 'xtask', 'wasm'], {}], ['diff-check', ['git', 'diff', '--check', 'HEAD'], {}]]
 def inputs():
  paths=[p for p in (root/'crates/validate').rglob('*') if not any(x in p.parts for x in ['target','__pycache__','.git']) and p.is_file()]
- paths += [root/p for p in ['Cargo.toml','Cargo.lock','ROADMAP.md','docs/gaps.md','docs/roadmap.md','docs/file-format-parity.md','apps/wordcraft-cli/src/main.rs','apps/wordcraft-cli/src/tests.rs','xtask/src/layers.rs']]
+ paths += [root/p for p in ['Cargo.toml','Cargo.lock','ROADMAP.md','docs/gaps.md','docs/roadmap.md','docs/file-format-parity.md','apps/writewaraq-cli/src/main.rs','apps/writewaraq-cli/src/tests.rs','xtask/src/layers.rs']]
  return {str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
 before=inputs()
 versions={}
@@ -14,11 +14,11 @@ for cmd in [['cargo','--version'],['rustc','--version'],['python3','--version']]
 Path(f'log/{prefix}-tool-versions.json').write_text(json.dumps(versions,indent=2)+'\n')
 Path(f'log/{prefix}-gate-commands.json').write_text(json.dumps(gates,indent=2)+'\n')
 summary={}
-env=os.environ.copy();env.pop('WORDCRAFT_VALIDATE_CORPUS',None)
+env=os.environ.copy();env.pop('WRITEWARAQ_VALIDATE_CORPUS',None)
 for name,cmd,extra in gates:
  print('starting',name,flush=True)
  e={**env,**extra}
- if name=='corpus':e['WORDCRAFT_VALIDATE_CORPUS']=str(root/'log/fredapps-stress-corpus')
+ if name=='corpus':e['WRITEWARAQ_VALIDATE_CORPUS']=str(root/'log/fredapps-stress-corpus')
  out=Path(f'log/{prefix}-{name}.log')
  with out.open('w') as log: code=subprocess.run(cmd,env=e,stdout=log,stderr=subprocess.STDOUT).returncode
  content=out.read_text(errors='replace')

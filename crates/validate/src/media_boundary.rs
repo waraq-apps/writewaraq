@@ -7,7 +7,7 @@
 //! charged. A boundary is found by walking the format's structure from the start, never by
 //! trimming the tail of the part. Without a boundary (a cut-off image) every byte is data.
 
-use craft_image_codecs::Format;
+use waraq_image_codecs::Format;
 
 /// The prefix of `bytes` that is the coded image. TIFF is bounded by its directory graph instead.
 pub(crate) fn coded_image(format: Format, bytes: &[u8]) -> &[u8] {
@@ -151,7 +151,7 @@ fn bmp_end(bytes: &[u8]) -> Option<usize> {
 fn bmp_layout_end(bytes: &[u8]) -> Option<usize> {
     let le16 = |at: usize| bytes.get(at..at.checked_add(2)?).and_then(|b| b.try_into().ok()).map(u16::from_le_bytes).map(usize::from);
     let offset = le32(bytes, 10)?;
-    let (width, height) = craft_image_codecs::bmp_probe::dimensions(bytes)?;
+    let (width, height) = waraq_image_codecs::bmp_probe::dimensions(bytes)?;
     let (width, height) = (usize::try_from(width).ok()?, usize::try_from(height).ok()?);
     let header = le32(bytes, 14)?;
     let (bits, compression) = if header == 12 { (le16(24)?, 0) } else { (le16(28)?, le32(bytes, 30)?) };
@@ -227,7 +227,7 @@ fn webp_end(bytes: &[u8]) -> Option<usize> {
 /// named; whatever a later frame holds is not claimed.
 ///
 /// JPEG: `zune-jpeg` reads the sequential and progressive Huffman frames (SOF0 to SOF2) and
-/// `craft-jpeg` the arithmetic, lossless and non-8-bit ones, so the differential (hierarchical)
+/// `waraq-jpeg` the arithmetic, lossless and non-8-bit ones, so the differential (hierarchical)
 /// frames SOF5 to SOF7 and SOF13 to SOF15 are refused as a format error.
 ///
 /// PNG, GIF, BMP and TIFF adapters keep the codec's own unsupported error, which the caller

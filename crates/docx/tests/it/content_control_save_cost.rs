@@ -7,11 +7,11 @@
 
 use std::time::Instant;
 
-use wordcraft_doc::control::{ContentControl, ControlKind};
-use wordcraft_doc::para::InlineObject;
-use wordcraft_doc::props::CharProps;
-use wordcraft_doc::{Document, Paragraph, para_block};
-use wordcraft_docx::write;
+use writewaraq_doc::control::{ContentControl, ControlKind};
+use writewaraq_doc::para::InlineObject;
+use writewaraq_doc::props::CharProps;
+use writewaraq_doc::{Document, Paragraph, para_block};
+use writewaraq_docx::write;
 
 /// One paragraph per control, the control inline in it.
 fn inline_controls(n: usize) -> Document {
@@ -119,8 +119,8 @@ fn a_document_with_many_block_content_controls_saves_in_linear_time() {
 fn the_controls_are_written_where_they_were() {
     // Inline controls: both markers in the same paragraph, so the control is written in it.
     let bytes = write(&inline_controls(50)).expect("write");
-    let back = wordcraft_docx::read(&bytes).expect("read back");
-    let ranges = back.control_ranges(wordcraft_doc::StoryRef::Body);
+    let back = writewaraq_docx::read(&bytes).expect("read back");
+    let ranges = back.control_ranges(writewaraq_doc::StoryRef::Body);
     assert_eq!(ranges.len(), 50, "every control survives the round trip");
     for r in &ranges {
         assert_eq!(r.start.path, r.end.path, "the control is written inline: {:?}", r.start.path);
@@ -128,8 +128,8 @@ fn the_controls_are_written_where_they_were() {
 
     // Block controls: the markers in different paragraphs, so the control is written around them.
     let bytes = write(&block_controls(50)).expect("write");
-    let back = wordcraft_docx::read(&bytes).expect("read back");
-    let ranges = back.control_ranges(wordcraft_doc::StoryRef::Body);
+    let back = writewaraq_docx::read(&bytes).expect("read back");
+    let ranges = back.control_ranges(writewaraq_doc::StoryRef::Body);
     assert_eq!(ranges.len(), 50, "every control survives the round trip");
     for r in &ranges {
         assert_ne!(r.start.path, r.end.path, "the control is written around the paragraphs");
@@ -138,13 +138,13 @@ fn the_controls_are_written_where_they_were() {
 
 /// The names of the parts of a package, in the order they are in it.
 fn part_names(bytes: &[u8]) -> Vec<String> {
-    let z = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).expect("zip");
+    let z = waraq_zip::Archive::open(bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).expect("zip");
     z.names().map(|n| n.into_owned()).collect()
 }
 
 /// The body of the document part of a package.
 fn document_body(bytes: &[u8]) -> String {
-    let mut z = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).expect("zip");
+    let mut z = waraq_zip::Archive::open(bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).expect("zip");
     let xml = String::from_utf8(z.read("word/document.xml", 16 << 20).expect("read").expect("the document part")).expect("utf8");
     let rest = xml.split_once("<w:body>").expect("the body").1;
     let body = rest.split_once("</w:body>").expect("the end of the body").0;

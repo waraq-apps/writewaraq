@@ -8,7 +8,7 @@ mod remote;
 pub use remote::Remote;
 
 /// Something that answers control-channel methods (`engine.execute`, `document.inspect`,
-/// `ui.pointer`, `ui.render`, …). See `wordcraft_ui_egui::control` for the full list.
+/// `ui.pointer`, `ui.render`, …). See `writewaraq_ui_egui::control` for the full list.
 pub trait Backend {
     /// Call one method. `Ok` carries the `result`, `Err` the error message.
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String>;
@@ -17,7 +17,7 @@ pub trait Backend {
     /// Short human description ("headless", "connected to 127.0.0.1:7981").
     fn describe(&self) -> String;
     /// The `agent_folders` tool's answer: `read_folder` and `write_folder`, each a path or `null`
-    /// (`craft::control::agents::folders_answer`).
+    /// (`waraq::control::agents::folders_answer`).
     fn agent_folders(&mut self) -> Result<Value, String> {
         Err("this session has no agent folders".into())
     }

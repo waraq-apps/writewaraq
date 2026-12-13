@@ -2,8 +2,8 @@
 
 use serde_json::{Value, json};
 use std::sync::Arc;
-use wordcraft_doc::props::{Border, BorderStyle, Borders, CharProps, LineSpacing, Rgb, TextColor};
-use wordcraft_doc::{StyleKind, Watermark, styles};
+use writewaraq_doc::props::{Border, BorderStyle, Borders, CharProps, LineSpacing, Rgb, TextColor};
+use writewaraq_doc::{StyleKind, Watermark, styles};
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -11,7 +11,7 @@ use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 /// Our own themes: (name, heading font, body font, accent colours).
 pub const THEMES: &[(&str, &str, &str, [Rgb; 6])] = &[
     (
-        "Craft",
+        "Waraq",
         styles::HEADING_FONT,
         styles::BODY_FONT,
         [Rgb(0x15, 0x60, 0x82), Rgb(0xE9, 0x71, 0x32), Rgb(0x19, 0x6B, 0x24), Rgb(0x0F, 0x9E, 0xD5), Rgb(0xA0, 0x2B, 0x93), Rgb(0x4E, 0xA7, 0x2E)],
@@ -148,7 +148,7 @@ fn theme(s: &mut Session, v: &Value) -> CmdResult {
 fn style_set(s: &mut Session, v: &Value) -> CmdResult {
     let name = p::req_str(v, "name")?;
     let accent = s.doc.settings.theme_colors.get(4).copied().unwrap_or(styles::HEADING_BLUE);
-    let mut fresh = wordcraft_doc::StyleSheet::builtin();
+    let mut fresh = writewaraq_doc::StyleSheet::builtin();
     let line = Border { style: BorderStyle::Single, width: 0.75, color: Some(accent), space: 1.0 };
     for st in &mut fresh.styles {
         let heading = st.id.starts_with("Heading") || st.id == "Title";
@@ -169,7 +169,7 @@ fn style_set(s: &mut Session, v: &Value) -> CmdResult {
                 st.chr.italic = Some(true);
                 st.chr.italic_cs = Some(true);
             }
-            "centered" if heading => st.para.align = Some(wordcraft_doc::Align::Center),
+            "centered" if heading => st.para.align = Some(writewaraq_doc::Align::Center),
             "minimalist" if heading => {
                 st.chr.caps = Some(true);
                 st.chr.spacing = Some(1.0);
@@ -210,7 +210,7 @@ fn para_spacing(s: &mut Session, v: &Value) -> CmdResult {
         _ => (0.0, 8.0, 1.15),
     };
     let st = Arc::make_mut(&mut s.doc.styles);
-    let apply = |p: &mut wordcraft_doc::props::ParaProps| {
+    let apply = |p: &mut writewaraq_doc::props::ParaProps| {
         p.space_before = Some(before);
         p.space_after = Some(after);
         p.line_spacing = Some(LineSpacing::Multiple(line));
@@ -245,7 +245,7 @@ fn scale_font_sizes(s: &mut Session, v: &Value) -> CmdResult {
     };
     let st = Arc::make_mut(&mut s.doc.styles);
     // An unset document default resolves to the fallback size; make it explicit so inheriting styles follow.
-    st.default_chr.size = Some(scale(st.default_chr.size.unwrap_or(wordcraft_doc::props::DEFAULT_FONT_SIZE)));
+    st.default_chr.size = Some(scale(st.default_chr.size.unwrap_or(writewaraq_doc::props::DEFAULT_FONT_SIZE)));
     st.default_chr.size_cs = st.default_chr.size_cs.map(scale);
     for style in &mut st.styles {
         scale_chr(&mut style.chr);
@@ -307,7 +307,7 @@ fn page_borders(s: &mut Session, v: &Value) -> CmdResult {
 mod tests {
     use super::*;
     use serde_json::json;
-    use wordcraft_doc::{Document, Style};
+    use writewaraq_doc::{Document, Style};
 
     #[test]
     fn paragraph_spacing_preset_updates_builtin_styles_and_keeps_custom_styles() {
@@ -317,7 +317,7 @@ mod tests {
             name: "Custom Spacing".into(),
             kind: StyleKind::Paragraph,
             builtin: false,
-            para: wordcraft_doc::props::ParaProps { space_after: Some(24.0), ..Default::default() },
+            para: writewaraq_doc::props::ParaProps { space_after: Some(24.0), ..Default::default() },
             ..Default::default()
         });
 

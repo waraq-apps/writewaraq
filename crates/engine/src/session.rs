@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-use wordcraft_doc::edit::Fragment;
-use wordcraft_doc::props::CharProps;
-use wordcraft_doc::{Document, PartKind, Path, Pos, StoryRef};
-use wordcraft_layout::{DocLayout, LayoutCache, LayoutOptions, ViewMode};
+use writewaraq_doc::edit::Fragment;
+use writewaraq_doc::props::CharProps;
+use writewaraq_doc::{Document, PartKind, Path, Pos, StoryRef};
+use writewaraq_layout::{DocLayout, LayoutCache, LayoutOptions, ViewMode};
 
 use crate::{CmdError, ImeEditOutcome, Registry};
 
@@ -57,7 +57,7 @@ pub struct Session {
     /// there) it is dropped (see [`Self::waiting`]). `None` for formatting picked at the caret.
     pub(crate) pending_at: Option<Pos>,
     /// Last highlighter choice for the shortcut; palette state, outside document undo.
-    pub(crate) last_highlight: wordcraft_doc::props::Highlight,
+    pub(crate) last_highlight: writewaraq_doc::props::Highlight,
     pub path: Option<std::path::PathBuf>,
     /// How `path` looked on disk (size and modified time) when the document was read from it or
     /// last saved to it: AutoSave writes it only while it still looks so (#7069). `None` when the
@@ -68,7 +68,7 @@ pub struct Session {
     pub file_name: Option<String>,
     pub dirty: bool,
     /// Where the custom dictionary is kept on disk, if the host wired one up. Only the desktop
-    /// app does: headless sessions (MCP, `wordcraft-cli run`), tests and the web build leave
+    /// app does: headless sessions (MCP, `writewaraq-cli run`), tests and the web build leave
     /// `None`, so an agent's words stay in memory and never change the person's dictionary.
     /// Add to Dictionary and File › Options › Proofing save through it (#40).
     pub user_dict_path: Option<std::path::PathBuf>,
@@ -77,7 +77,7 @@ pub struct Session {
     pub default_user_dict_path: Option<std::path::PathBuf>,
     pub clipboard: Option<Fragment>,
     /// The document styles at Copy or Cut, for Merge Formatting after switching documents.
-    pub(crate) clipboard_styles: Option<Arc<wordcraft_doc::styles::StyleSheet>>,
+    pub(crate) clipboard_styles: Option<Arc<writewaraq_doc::styles::StyleSheet>>,
     /// A tracked cut the next paste can turn into a move (see `cmd::moves`).
     pub pending_move: Option<crate::cmd::moves::PendingMove>,
     /// Plain text mirror of the clipboard (for the system clipboard).
@@ -101,11 +101,11 @@ pub struct Session {
     /// Initials for comments (File › Options › General); empty = the name's initials.
     pub initials: String,
     /// Format painter: copied formatting waiting to be applied (and whether it stays on).
-    pub painter: Option<(CharProps, wordcraft_doc::props::ParaProps, bool)>,
+    pub painter: Option<(CharProps, writewaraq_doc::props::ParaProps, bool)>,
     /// Formatting picked up by Copy Formatting (Mod+Shift+C): Paste Formatting applies it as often
     /// as asked, as in Word, until the next Copy Formatting. A Format Painter pick is stored here
     /// as well.
-    pub copied_format: Option<(CharProps, wordcraft_doc::props::ParaProps)>,
+    pub copied_format: Option<(CharProps, writewaraq_doc::props::ParaProps)>,
     /// Last message for the status bar / agents.
     pub status: String,
     /// Headers/footers `insert.createHeader`/`insert.createFooter` made for a page that had none
@@ -215,7 +215,7 @@ pub struct Session {
     pub merge: crate::cmd::mailings::MergeState,
     /// Requests from commands to the UI (open a dialog, scroll…), drained by the front end.
     pub ui_requests: Vec<Value>,
-    /// View › Window: the other WordCraft windows and Side by Side (#322).
+    /// View › Window: the other WriteWaraq windows and Side by Side (#322).
     pub windows: crate::cmd::view::Windows,
     /// Read Aloud player (Review › Speech).
     pub read_aloud: crate::speech::ReadAloud,
@@ -225,17 +225,17 @@ pub struct Session {
     /// measurement unit and the decimal separator. The front end sets it from the platform (the
     /// browser's locale on the web); headless sessions keep `en-US`. A region the user chose
     /// ([`Prefs::region`]) wins: read it with [`Session::region`].
-    pub system_region: wordcraft_geom::Region,
+    pub system_region: writewaraq_geom::Region,
     /// Custom keyboard shortcuts (`tools.customizeKeyboard`) over the registry's keys; the front
     /// end saves them too. Read with [`Session::keymap`].
-    keymap: craft_keymap::Overrides,
+    keymap: waraq_keymap::Overrides,
     /// The Accessibility checker's findings and the `(document_id, rev)` they were made for, so
     /// the pane reading them every frame runs the checker only after a change.
     findings: Option<((u64, u64), Vec<Value>)>,
     /// Custom ribbon and Quick Access Toolbar (`tools.customizeRibbon`); the front end saves it too.
     pub ribbon: crate::RibbonLayout,
     /// The language new blank documents (and opened plain text) are written in, a BCP 47 tag;
-    /// `None` is WordCraft's default, US English. The front end sets it from the interface
+    /// `None` is WriteWaraq's default, US English. The front end sets it from the interface
     /// language with [`Session::set_editing_language`] (a Polish interface writes Polish).
     pub editing_lang: Option<String>,
     /// Editing inside an equation: which one and the caret in it.
@@ -289,12 +289,12 @@ impl Session {
     pub const USER_DICT_FILE: &str = "custom-dictionary.txt";
 
     /// The user's keyboard shortcut changes.
-    pub fn keymap(&self) -> &craft_keymap::Overrides {
+    pub fn keymap(&self) -> &waraq_keymap::Overrides {
         &self.keymap
     }
 
     /// The user's keyboard shortcut changes, to replace or edit (the saved preferences).
-    pub fn keymap_mut(&mut self) -> &mut craft_keymap::Overrides {
+    pub fn keymap_mut(&mut self) -> &mut waraq_keymap::Overrides {
         &mut self.keymap
     }
 
@@ -314,7 +314,7 @@ impl Session {
     pub fn set_page_hint(&mut self, page: usize) {
         self.page_hint = page;
         if let StoryRef::Part(id) = self.sel.focus.story
-            && self.doc.parts.get(&id).is_some_and(|p| matches!(p.kind, wordcraft_doc::PartKind::Header | wordcraft_doc::PartKind::Footer))
+            && self.doc.parts.get(&id).is_some_and(|p| matches!(p.kind, writewaraq_doc::PartKind::Header | writewaraq_doc::PartKind::Footer))
             && let Some(sec) = self.cached_layout().and_then(|l| l.pages.get(page)).map(|pg| pg.section)
         {
             let sections = self.doc.sections();

@@ -12,7 +12,7 @@ pub(crate) fn table_window() -> H {
 
 /// The same, each step `dt` seconds apart (short enough for a double-click: 1/60).
 pub(crate) fn table_window_stepping(dt: f32) -> H {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.run("insert.table", json!({"rows": 2, "cols": 3})).unwrap();
     a.run("text.insert", json!({"text": "Product"})).unwrap();
     a.run("select.text", json!({"text": "Product"})).unwrap();
@@ -31,12 +31,12 @@ pub(crate) fn table_window_stepping(dt: f32) -> H {
 }
 
 /// Cell (`row`, `cell`)'s rect in page points.
-pub(crate) fn cell(h: &mut H, row: usize, cell: usize) -> wordcraft_geom::Rect {
+pub(crate) fn cell(h: &mut H, row: usize, cell: usize) -> writewaraq_geom::Rect {
     h.state_mut().session.layout().pages[0]
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: r, cell: c, .. } if *r == row && *c == cell => Some(*rect),
+            writewaraq_layout::Placed::Cell { rect, row: r, cell: c, .. } if *r == row && *c == cell => Some(*rect),
             _ => None,
         })
         .unwrap()
@@ -68,8 +68,8 @@ pub(crate) fn gpu_turn() -> std::sync::MutexGuard<'static, ()> {
 
 /// The system cursor the last pass settled on, `None` for the default arrow or a painted cursor.
 fn resize_cursor_now(h: &H) -> Option<CursorIcon> {
-    match craft::ui::runtime::cursor::current(&h.ctx) {
-        Some(craft::behavior::Cursor::System(icon)) => Some(icon),
+    match waraq::ui::runtime::cursor::current(&h.ctx) {
+        Some(waraq::behavior::Cursor::System(icon)) => Some(icon),
         _ => None,
     }
 }
@@ -439,8 +439,8 @@ fn double_clicking_a_column_border_fits_the_column() {
 /// centimetres with a decimal comma in Brazil, not inches (#5231).
 #[test]
 fn alt_column_widths_are_in_the_regions_unit() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
-    a.session.system_region = wordcraft_engine::Region::from_tag("pt-BR");
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
+    a.session.system_region = writewaraq_engine::Region::from_tag("pt-BR");
     a.run("insert.table", json!({"rows": 2, "cols": 3})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(0.25).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -545,7 +545,7 @@ fn canvas_column_drag_keeps_ruler_feedback_on_caret_row_grid_lines() {
 /// going to be (#7586).
 #[test]
 fn alt_shows_the_column_widths_while_dragging() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     app.run("insert.table", json!({"rows": 2, "cols": 3})).unwrap();
     let layout = app.session.layout();
     let cell_rect = |c| {
@@ -553,7 +553,7 @@ fn alt_shows_the_column_widths_while_dragging() {
             .items
             .iter()
             .find_map(|it| match it {
-                wordcraft_layout::Placed::Cell { rect, row: 0, cell, .. } if *cell == c => Some(*rect),
+                writewaraq_layout::Placed::Cell { rect, row: 0, cell, .. } if *cell == c => Some(*rect),
                 _ => None,
             })
             .unwrap()

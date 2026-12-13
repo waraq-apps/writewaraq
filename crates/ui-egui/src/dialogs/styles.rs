@@ -1,20 +1,20 @@
 //! Manage Styles: every style with its preview and description; modify, create, delete and show or hide them.
 
-use craft::behavior::{ColumnKey, ColumnWidth, Selection, SelectionChange, item_source::keyed};
-use craft::theme::Mode;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, ColumnWidth, Selection, SelectionChange, item_source::keyed};
+use waraq::theme::Mode;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnSpec, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, TooltipSpec, clicked,
 };
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Picture, PictureSize, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::list::{List, ListRow};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::textures::Revision;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Picture, PictureSize, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::textures::Revision;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::sections::{DialogRole, FooterButton};
 use egui::{ColorImage, Context, Ui, Vec2, vec2};
 use serde_json::{Value, json};
 
@@ -101,7 +101,7 @@ pub(crate) fn open(app: &mut WordApp, name: &str, params: &Value, parent: Option
     }
     let selected =
         params.get("style").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string).unwrap_or_else(|| {
-            wordcraft_engine::cmd::format::state(&app.session).get("style").and_then(Value::as_str).unwrap_or_default().to_string()
+            writewaraq_engine::cmd::format::state(&app.session).get("style").and_then(Value::as_str).unwrap_or_default().to_string()
         });
     let dialog = ManageStylesDialog {
         id: dialog_id(KEY),
@@ -242,7 +242,7 @@ impl StackDialog for ManageStylesDialog {
 /// Reads the list in the dialog's order from the session (`styles.manage` would reopen the dialog) and keeps the selection on a style that exists.
 fn prepare(app: &mut WordApp, id: DialogId) {
     let Some(alphabetical) = app.dialog_host.get_by_id::<ManageStylesDialog>(id).map(|d| d.alphabetical) else { return };
-    let list = wordcraft_engine::cmd::para::manage_list(&app.session, alphabetical);
+    let list = writewaraq_engine::cmd::para::manage_list(&app.session, alphabetical);
     let styles = list.as_array().cloned().unwrap_or_default();
     if let Some(d) = app.dialog_host.get_mut_by_id::<ManageStylesDialog>(id) {
         if !styles.iter().any(|x| text_of(x, "id") == d.selected) {

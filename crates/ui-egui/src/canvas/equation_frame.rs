@@ -2,15 +2,15 @@
 //! shading of the argument the caret is in and the options strip inside its right edge, whose
 //! click asks for the equation menu (cv.A6's one menu mechanism).
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CursorIcon, HitLevel, HitPriority, HitShape, Metrics, PartKey, PartRef, PointerButton, PressPhase, Sense};
-use craft::pages::ui::{PageBody, PlacedPage};
-use craft::ui::contract::{
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CursorIcon, HitLevel, HitPriority, HitShape, Metrics, PartKey, PartRef, PointerButton, PressPhase, Sense};
+use waraq::pages::ui::{PageBody, PlacedPage};
+use waraq::ui::contract::{
     Access, Common, Component, Cx, Entry, MeasureCx, Name, NoValue, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Role, Show as _,
 };
-use craft::ui::primitives::{PaintShape, StrokeWidth};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx};
+use waraq::ui::primitives::{PaintShape, StrokeWidth};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx};
 use egui::{CornerRadius, Pos2, Rect, Response, Ui, Vec2, pos2, vec2};
 use serde_json::json;
 
@@ -43,7 +43,7 @@ pub(crate) struct FrameSizes {
 
 /// Lay the frame out around `bx` on `page`: the equation's width and its line's height, plus the
 /// strip.
-pub(in crate::canvas) fn equation_frame(page: &PlacedPage, bx: &wordcraft_layout::hit::EquationBox, sizes: &FrameSizes) -> EquationFrame {
+pub(in crate::canvas) fn equation_frame(page: &PlacedPage, bx: &writewaraq_layout::hit::EquationBox, sizes: &FrameSizes) -> EquationFrame {
     let at = |x: f32, y: f32| page.to_screen(Point::new(f64::from(x), f64::from(y)));
     let (top_left, bottom_right) = (at(bx.x, bx.top), at(bx.x + bx.math.width, bx.bottom));
     let (x0, x1) = (top_left.x - sizes.pad, bottom_right.x + sizes.pad);
@@ -74,20 +74,20 @@ pub(crate) struct EquationFrameStyle {
 
 /// The paint and parts of the frame: outline, grip, argument shading and the strip that asks for the
 /// equation menu.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control)]
 struct EquationFrameControl<'a> {
     #[common]
     common: Common,
     page: &'a PlacedPage,
-    bx: &'a wordcraft_layout::hit::EquationBox,
+    bx: &'a writewaraq_layout::hit::EquationBox,
     /// The screen rect of the argument the caret is in.
     argument: Option<Rect>,
     clicked: Option<Pos2>,
 }
 
 impl<'a> EquationFrameControl<'a> {
-    fn new(label: impl Into<Label>, page: &'a PlacedPage, bx: &'a wordcraft_layout::hit::EquationBox, argument: Option<Rect>) -> Self {
+    fn new(label: impl Into<Label>, page: &'a PlacedPage, bx: &'a writewaraq_layout::hit::EquationBox, argument: Option<Rect>) -> Self {
         EquationFrameControl { common: Common::new(), page, bx, argument, clicked: None }.label(label)
     }
 }
@@ -241,7 +241,7 @@ pub(crate) fn equation_menu_rows(app: &mut WordApp) -> Vec<Entry<EquationAct>> {
         rows.push(Entry::separator());
     }
     // Read, not run: a command would consume an input method's pending replacement join.
-    let display = wordcraft_engine::cmd::equation::at_caret(&app.session).is_some_and(|(display, _)| display);
+    let display = writewaraq_engine::cmd::equation::at_caret(&app.session).is_some_and(|(display, _)| display);
     let items = [
         (if display { "Change to Inline" } else { "Change to Display" }, EquationAct::Display(!display)),
         ("Professional", EquationAct::Convert("professional")),

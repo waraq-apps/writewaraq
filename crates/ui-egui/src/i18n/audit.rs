@@ -1,5 +1,5 @@
 //! Finds interface text drawn without going through translation: the app is laid out in
-//! craft-i18n's pseudo locale in many states, and any visible word outside `⟦…⟧` marks is
+//! waraq-i18n's pseudo locale in many states, and any visible word outside `⟦…⟧` marks is
 //! reported. The document itself is drawn as an image, so its text never shows up here.
 
 use std::cell::Cell;
@@ -48,8 +48,8 @@ thread_local! {
 
 /// Whether `text` is something the Date and Time preview list showed at any second since the audit began.
 fn clock_text(text: &str) -> bool {
-    let start = *CLOCK_START.get_or_init(wordcraft_engine::cmd::now_unix);
-    let now = wordcraft_engine::cmd::now_unix();
+    let start = *CLOCK_START.get_or_init(writewaraq_engine::cmd::now_unix);
+    let now = writewaraq_engine::cmd::now_unix();
     CLOCK_TEXTS.with_borrow_mut(|(next, set)| {
         if *next == 0 {
             *next = start;
@@ -68,8 +68,8 @@ fn clock_text(text: &str) -> bool {
 /// Remember the process-wide names drawn this frame could have come from.
 fn note_global_names() {
     GLOBAL_NAMES.with_borrow_mut(|seen| {
-        seen.extend(wordcraft_fonts::FontDb::global().families());
-        seen.extend(wordcraft_engine::proof::user_dictionary());
+        seen.extend(writewaraq_fonts::FontDb::global().families());
+        seen.extend(writewaraq_engine::proof::user_dictionary());
     });
 }
 
@@ -102,7 +102,7 @@ fn frames(ctx: &egui::Context, app: &mut WordApp, steps: Vec<Vec<egui::Event>>) 
             egui::RawInput { screen_rect: Some(screen), time: Some(TIME.get()), events: steps.next().unwrap_or_default(), ..Default::default() };
         note_global_names();
         // The runtime is handed the app's command input before each frame, as the driver does.
-        craft::ui::shell::embed::before_input(ctx, |out| app.frame_input(out));
+        waraq::ui::shell::embed::before_input(ctx, |out| app.frame_input(out));
         let mut out = ctx.run_ui(input, |ui| {
             app.logic(ui.ctx());
             app.ui(ui);
@@ -160,12 +160,12 @@ fn pseudo_app(ctx: &egui::Context) -> WordApp {
 }
 
 fn fresh_app(ctx: &egui::Context) -> WordApp {
-    CLOCK_START.get_or_init(wordcraft_engine::cmd::now_unix);
+    CLOCK_START.get_or_init(writewaraq_engine::cmd::now_unix);
     ctx.all_styles_mut(|s| s.interaction.tooltip_delay = 0.0);
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_engine::sample::sample_document()), Default::default());
+    let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document()), Default::default());
     // Read Aloud holds each sentence instead of starting the system's speech engine: no sound on
     // machines that have one, and no worker thread failing at its own pace on machines that don't.
-    app.session.read_aloud.backend = wordcraft_engine::speech::Backend::Hold;
+    app.session.read_aloud.backend = writewaraq_engine::speech::Backend::Hold;
     // Help › Check for Updates answers "up to date" instead of asking GitHub, whose rate limit
     // would otherwise put the updater's error text on screen.
     #[cfg(not(target_arch = "wasm32"))]
@@ -224,38 +224,38 @@ impl<'a> Exempt<'a> {
         let mut names: std::collections::HashSet<String> = GLOBAL_NAMES.with_borrow(Clone::clone);
         names.extend(app.session.doc.styles.styles.iter().map(|s| s.name.clone()));
         // Fonts a document asks for, installed or not (Aptos is drawn with a substitute).
-        names.extend([wordcraft_doc::styles::BODY_FONT, wordcraft_doc::styles::HEADING_FONT].map(str::to_string));
+        names.extend([writewaraq_doc::styles::BODY_FONT, writewaraq_doc::styles::HEADING_FONT].map(str::to_string));
         // The selected SmartArt graphic's items (the Text Pane): document content.
-        if let Some(g) = wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session) {
+        if let Some(g) = writewaraq_engine::cmd::smart_art::selected_smart_art(&app.session) {
             names.extend(g.items.iter().map(|i| i.text.clone()));
         }
         // The accessibility checker's findings: like command messages, they answer scripts and
         // MCP too, so they stay English for now.
-        for i in wordcraft_engine::cmd::accessibility::check(&app.session.doc) {
+        for i in writewaraq_engine::cmd::accessibility::check(&app.session.doc) {
             names.extend(["issue", "fix"].iter().filter_map(|k| i[*k].as_str()).map(str::to_string));
         }
         // The selected chart's data (Edit Data's grid): document content.
-        if let Some(c) = wordcraft_engine::cmd::chart::selected_chart(&app.session) {
+        if let Some(c) = writewaraq_engine::cmd::chart::selected_chart(&app.session) {
             names.extend(c.categories.iter().cloned());
             names.extend(c.series.iter().map(|s| s.name.clone()));
         }
         // About › Language data: the licences' own titles and texts, and the packs' names,
         // licences and sources (File › Options › Language), as their authors wrote them.
-        for (title, text) in wordcraft_engine::packs::licence_texts() {
+        for (title, text) in writewaraq_engine::packs::licence_texts() {
             // Drawn texts are compared trimmed, and a licence file ends in a line break.
             let trimmed = text.trim().to_string();
             names.extend([title, text, trimmed]);
         }
-        for p in wordcraft_engine::packs::available() {
+        for p in writewaraq_engine::packs::available() {
             names.extend([format!("{} · {}", p.name, p.locale), p.source_link().to_string(), p.locale, p.name, p.licence, p.url]);
         }
-        for p in wordcraft_engine::packs::installed() {
+        for p in writewaraq_engine::packs::installed() {
             names.extend([p.name.clone(), p.licence, format!("{} · {}", p.name, p.locale), p.locale]);
         }
         // Options › Language › Your languages: each row's language tag, and a pack's own name
         // beside it, as the index and the document wrote them.
-        let index = wordcraft_engine::packs::available();
-        for row in wordcraft_engine::packs::your_languages(&app.session) {
+        let index = writewaraq_engine::packs::available();
+        for row in writewaraq_engine::packs::your_languages(&app.session) {
             let tag = row.tags.first().cloned().or_else(|| row.pack.as_deref().map(crate::ribbon::tag_for_pack)).unwrap_or_default();
             if let Some(p) = row.pack.as_deref().and_then(|l| index.iter().find(|p| p.locale == l)) {
                 names.insert(format!("{} · {tag}", p.name));
@@ -275,7 +275,7 @@ impl<'a> Exempt<'a> {
         if let Some(form) = &app.spelling_review {
             names.extend(form.content_text());
         }
-        Exempt { body: app.session.doc.plain_text(wordcraft_doc::StoryRef::Body), names, math: math_placeholders }
+        Exempt { body: app.session.doc.plain_text(writewaraq_doc::StoryRef::Body), names, math: math_placeholders }
     }
 
     /// Whitelists text that is not interface wording: shortcuts and punctuation, status and Read
@@ -311,7 +311,7 @@ impl<'a> Exempt<'a> {
         let initials = plain.chars().count() == 2 && plain.chars().all(|c| c.is_ascii_uppercase());
         // Math tiles fall back to UnicodeMath syntax while their preview loads. These are
         // language-independent commands, and only names in the real symbol table qualify.
-        let math_symbol = plain.strip_prefix('\\').is_some_and(|name| wordcraft_doc::math_symbols::symbol(name).is_some());
+        let math_symbol = plain.strip_prefix('\\').is_some_and(|name| writewaraq_doc::math_symbols::symbol(name).is_some());
         icon_lettering // drawn inside icons
             || initials // the account button
             || math_symbol
@@ -384,13 +384,13 @@ fn runtime_data_is_exempt_and_wording_is_not() {
     let mut app = fresh_app(&ctx);
     let none = std::collections::HashSet::new();
     let exempt = Exempt::new(&app, &none);
-    let now = wordcraft_engine::cmd::now_unix();
-    let offset = wordcraft_engine::cmd::local_offset_secs(now);
+    let now = writewaraq_engine::cmd::now_unix();
+    let offset = writewaraq_engine::cmd::local_offset_secs(now);
     for picture in ["M/d/yyyy h:mm:ss am/pm", "h:mm:ss am/pm", "dddd, MMMM d, yyyy"] {
-        let drawn = wordcraft_engine::cmd::insert::format_date_at_in(picture, None, now, offset);
+        let drawn = writewaraq_engine::cmd::insert::format_date_at_in(picture, None, now, offset);
         assert!(exempt.allows(&app, &drawn), "{drawn:?} is the clock");
     }
-    assert!(exempt.allows(&app, "https://github.com/storytold/wordcraft/releases"));
+    assert!(exempt.allows(&app, "https://github.com/waraq-apps/writewaraq/releases"));
     assert!(!exempt.allows(&app, "Download the newest release"), "an unwrapped sentence is reported");
     assert!(exempt.allows(&app, "egui PERF WARNING: request_discard has been called 3 frames in a row"));
     assert!(!exempt.allows(&app, "Performance warnings should be translated"));
@@ -443,7 +443,7 @@ fn untranslated_interface_text() {
         let drawn = frame(&ctx, &mut app);
         record(&app, &format!("File › {page}"), drawn);
     }
-    for pane in wordcraft_engine::cmd::options::PANES {
+    for pane in writewaraq_engine::cmd::options::PANES {
         let _ = app.run("ui.backstage", json!({"value": true, "page": "options", "pane": pane}));
         let drawn = frame(&ctx, &mut app);
         record(&app, &format!("File › Options › {pane}"), drawn);
@@ -577,19 +577,19 @@ fn untranslated_interface_text() {
     assert!(found.is_empty(), "{} interface texts skip translation (wrap them in tl!):\n{report}", found.len());
 }
 
-/// The missing-translation report (craft-i18n's S3; `cargo xtask i18n-report`, part of `cargo xtask
+/// The missing-translation report (waraq-i18n's S3; `cargo xtask i18n-report`, part of `cargo xtask
 /// ci`): the embedded catalogs' problems (the crate's `check_all`), and per language the interface
-/// strings with no translation (the missing bucket, which translators fill in craft-i18n) and those
+/// strings with no translation (the missing bucket, which translators fill in waraq-i18n) and those
 /// whose translation is the English itself (kept English, not counted as translated). A missing
 /// translation falls back to English, so the report never fails; without embedded catalogs
-/// (`CRAFT_I18N_DIR` unset) it is skipped. The strings are the ones the audit saw looked up, the
+/// (`WARAQ_I18N_DIR` unset) it is skipped. The strings are the ones the audit saw looked up, the
 /// ribbon tabs, every command's label and ribbon location, the File › Home greetings, every reason
 /// a command gives for being off (#2678) and the equation gallery's labels (shown in menus the
 /// audit doesn't open one by one). Numbered style names go through a template.
 fn report_catalog_gaps(mut keys: std::collections::BTreeSet<String>) {
-    use wordcraft_engine::math_gallery::{BUILT_INS, STRUCTURES, SYMBOL_SETS};
-    if super::CRAFT_I18N.is_empty() {
-        eprintln!("missing-translation report skipped: built without craft-i18n (set CRAFT_I18N_DIR to a craft-i18n checkout)");
+    use writewaraq_engine::math_gallery::{BUILT_INS, STRUCTURES, SYMBOL_SETS};
+    if super::WARAQ_I18N.is_empty() {
+        eprintln!("missing-translation report skipped: built without waraq-i18n (set WARAQ_I18N_DIR to a waraq-i18n checkout)");
         return;
     }
     let problems = super::I18N.check_all();
@@ -602,8 +602,8 @@ fn report_catalog_gaps(mut keys: std::collections::BTreeSet<String>) {
     keys.extend(disabled_reasons());
     // Reasons the UI itself gives (`widgets.rs::tooltip`), which the engine's checks never reach.
     keys.insert("Open a document first".to_string());
-    for doc in [wordcraft_doc::Document::new(), wordcraft_engine::sample::sample_document()] {
-        let session = wordcraft_engine::Session::new(doc);
+    for doc in [writewaraq_doc::Document::new(), writewaraq_engine::sample::sample_document()] {
+        let session = writewaraq_engine::Session::new(doc);
         for spec in session.registry.all() {
             keys.extend(std::iter::once(spec.label).chain(spec.location.split(" › ")).filter(|s| !s.is_empty()).map(String::from));
             keys.extend((spec.enabled)(&session).map(String::from));
@@ -790,7 +790,7 @@ fn frame_at(ctx: &egui::Context, app: &mut WordApp, width: f32) -> Vec<(String, 
     for _ in 0..4 {
         TIME.set(TIME.get() + 0.1);
         let input = egui::RawInput { screen_rect: Some(screen), time: Some(TIME.get()), ..Default::default() };
-        craft::ui::shell::embed::before_input(ctx, |out| app.frame_input(out));
+        waraq::ui::shell::embed::before_input(ctx, |out| app.frame_input(out));
         let mut out = ctx.run_ui(input, |ui| {
             app.logic(ui.ctx());
             app.ui(ui);
@@ -809,9 +809,9 @@ fn frame_at(ctx: &egui::Context, app: &mut WordApp, width: f32) -> Vec<(String, 
 /// ribbon control is laid out right to left.
 #[test]
 fn the_arabic_interface_is_mirrored_and_never_panics() {
-    // Arabic comes from the craft-i18n catalogs: a build without them (English only) has nothing to mirror.
+    // Arabic comes from the waraq-i18n catalogs: a build without them (English only) has nothing to mirror.
     let Some(ar) = super::Lang::from_code("ar") else {
-        eprintln!("skipped: built without the craft-i18n Arabic catalog (set CRAFT_I18N_DIR to a checkout)");
+        eprintln!("skipped: built without the waraq-i18n Arabic catalog (set WARAQ_I18N_DIR to a checkout)");
         return;
     };
     let start = |ctx: &egui::Context| {
@@ -825,7 +825,7 @@ fn the_arabic_interface_is_mirrored_and_never_panics() {
     super::apply_language(ar);
     let mut app = start(&ctx);
     // PLAN(app-hub): sh.A1 `root_env` sets `RootEnv::direction` from the language.
-    assert_eq!(app.root_env().direction, craft::i18n::Direction::Rtl);
+    assert_eq!(app.root_env().direction, waraq::i18n::Direction::Rtl);
     let x_of = |drawn: &[(String, f32)], english: &str| {
         let label = super::tr(ar, english);
         drawn.iter().find(|(t, _)| t == label).map(|(_, x)| *x).unwrap_or_else(|| panic!("{english} is not drawn"))
@@ -859,7 +859,7 @@ fn the_arabic_interface_is_mirrored_and_never_panics() {
         assert!(x("File") < x("Home") && x("Home") < x("Insert") && x("Insert") < 400.0 && x("Share") > 1400.0);
         assert!(x("Clipboard") < x("Font") && x("Font") < x("Styles"));
         assert!(x("Cut") < 200.0, "ribbon buttons keep their icon on the left and start at the left");
-        assert_eq!(app.root_env().direction, craft::i18n::Direction::Ltr);
+        assert_eq!(app.root_env().direction, waraq::i18n::Direction::Ltr);
         super::apply_language(ar);
     }
     // Everything else: no panic at any width.

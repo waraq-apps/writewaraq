@@ -1,6 +1,6 @@
 //! The file types Save As offers, in the order the dialog lists them.
 
-use craft::host::FileFilter;
+use waraq::host::FileFilter;
 
 /// The extensions Save As offers: every format the engine saves, with the suggested name's own
 /// format first. A picker makes a filter's first extension the dialog's default, which the
@@ -13,11 +13,11 @@ fn save_exts(name: &str) -> Vec<String> {
         .map(str::to_ascii_lowercase)
         // A .markdown file is under Markdown's one entry in the list.
         .map(|e| if e == "markdown" { "md".to_string() } else { e })
-        .filter(|e| wordcraft_engine::io::SAVE_EXTS.contains(&e.as_str()))
+        .filter(|e| writewaraq_engine::io::SAVE_EXTS.contains(&e.as_str()))
         .unwrap_or_else(|| "docx".to_string());
-    let mut exts: Vec<String> = Vec::with_capacity(wordcraft_engine::io::SAVE_EXTS.len());
+    let mut exts: Vec<String> = Vec::with_capacity(writewaraq_engine::io::SAVE_EXTS.len());
     exts.push(suggested.clone());
-    exts.extend(wordcraft_engine::io::SAVE_EXTS.iter().filter(|e| **e != suggested).map(|e| (*e).to_string()));
+    exts.extend(writewaraq_engine::io::SAVE_EXTS.iter().filter(|e| **e != suggested).map(|e| (*e).to_string()));
     exts
 }
 
@@ -65,10 +65,10 @@ mod tests {
     #[test]
     fn save_dialog_lists_one_named_type_per_format() {
         let filters = save_filters("report.odt");
-        assert_eq!(filters.len(), wordcraft_engine::io::SAVE_EXTS.len());
+        assert_eq!(filters.len(), writewaraq_engine::io::SAVE_EXTS.len());
         assert_eq!(filters[0].extensions, vec!["odt".to_string()], "the suggested format is first");
         let all: Vec<&String> = filters.iter().flat_map(|f| &f.extensions).collect();
-        for e in wordcraft_engine::io::SAVE_EXTS {
+        for e in writewaraq_engine::io::SAVE_EXTS {
             assert_eq!(all.iter().filter(|x| x.as_str() == *e).count(), 1, "{e}");
         }
         // A .markdown name is Markdown's own entry, first, and nothing lists the extension twice.

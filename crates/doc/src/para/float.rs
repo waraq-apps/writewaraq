@@ -104,7 +104,7 @@ pub enum FloatAlign {
 }
 
 /// What an anchored object's relative width or height is a share of (`relativeFrom` of
-/// `wp14:sizeRelH` and `wp14:sizeRelV`, [MS-ODRAWXML]). As craft-wordmodel's, which the DOCX
+/// `wp14:sizeRelH` and `wp14:sizeRelV`, [MS-ODRAWXML]). As waraq-wordmodel's, which the DOCX
 /// bridge carries it from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -290,12 +290,12 @@ fn is_zero_u32(v: &u32) -> bool {
 
 impl Float {
     /// The rotation and flips, the angle normalised to `0..360` (a NaN angle is no rotation).
-    pub fn spin(&self) -> wordcraft_geom::Spin {
-        wordcraft_geom::Spin::new(self.rot, self.flip_h, self.flip_v)
+    pub fn spin(&self) -> writewaraq_geom::Spin {
+        writewaraq_geom::Spin::new(self.rot, self.flip_h, self.flip_v)
     }
     /// Set the rotation and flips (the angle normalised).
-    pub fn set_spin(&mut self, s: wordcraft_geom::Spin) {
-        self.rot = wordcraft_geom::normalize_degrees(s.deg);
+    pub fn set_spin(&mut self, s: writewaraq_geom::Spin) {
+        self.rot = writewaraq_geom::normalize_degrees(s.deg);
         self.flip_h = s.flip_h;
         self.flip_v = s.flip_v;
         self.bare_turn = false;
@@ -304,7 +304,7 @@ impl Float {
     /// rotated object takes beyond its frame (zero unrotated; negative where the turned object
     /// is narrower than its frame, as a wide picture turned 90° is).
     pub fn spin_pad(&self, w: f32, h: f32) -> (f32, f32) {
-        let (w, h) = (wordcraft_geom::finite(w).clamp(0.0, 4000.0), wordcraft_geom::finite(h).clamp(0.0, 4000.0));
+        let (w, h) = (writewaraq_geom::finite(w).clamp(0.0, 4000.0), writewaraq_geom::finite(h).clamp(0.0, 4000.0));
         let (bw, bh) = self.spin().extent(w, h);
         ((bw - w) / 2.0, (bh - h) / 2.0)
     }
@@ -321,8 +321,8 @@ impl Float {
         if !self.is_bare_turn() {
             return self.spin_pad(w, h);
         }
-        let (w, h) = (wordcraft_geom::finite(w).clamp(0.0, 4000.0), wordcraft_geom::finite(h).clamp(0.0, 4000.0));
-        let deg = wordcraft_geom::normalize_degrees(self.rot);
+        let (w, h) = (writewaraq_geom::finite(w).clamp(0.0, 4000.0), writewaraq_geom::finite(h).clamp(0.0, 4000.0));
+        let deg = writewaraq_geom::normalize_degrees(self.rot);
         if modern && ((45.0..135.0).contains(&deg) || (225.0..315.0).contains(&deg)) { ((h - w) / 2.0, (w - h) / 2.0) } else { (0.0, 0.0) }
     }
     /// The effect extents, finite and clamped (left, top, right, bottom).

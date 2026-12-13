@@ -1,11 +1,11 @@
-//! Zotero's fields and preferences as WordCraft stores them (the Word plugin's layout).
+//! Zotero's fields and preferences as WriteWaraq stores them (the Word plugin's layout).
 //!
 //! A citation is a range field with code `ADDIN ZOTERO_ITEM CSL_CITATION {…}`; Zotero itself
 //! sees the code without the `ADDIN ZOTERO_` prefix (`ITEM CSL_CITATION {…}`). Fields in
 //! footnotes and endnotes are listed at their note reference, with the note's number.
 
-use wordcraft_doc::para::{NoteKind, OBJ};
-use wordcraft_doc::{Document, InlineObject, PartKind, Pos, StoryRef};
+use writewaraq_doc::para::{NoteKind, OBJ};
+use writewaraq_doc::{Document, InlineObject, PartKind, Pos, StoryRef};
 
 /// The stored code prefix.
 pub const PREFIX: &str = "ADDIN ZOTERO_";
@@ -69,7 +69,7 @@ pub const MAX_FIELDS: usize = 100_000;
 pub const MAX_CODE_BYTES: usize = 64 * 1024 * 1024;
 
 /// Every Zotero field in document order: the body's, with each note's fields at its reference.
-/// A note the body references more than once (a crafted file) is listed at its first reference
+/// A note the body references more than once (a built file) is listed at its first reference
 /// only. Past [`MAX_FIELDS`] fields or [`MAX_CODE_BYTES`] of codes the rest are left out.
 pub fn list(doc: &Document) -> Vec<ZField> {
     enum Ev {

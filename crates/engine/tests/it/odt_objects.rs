@@ -1,9 +1,9 @@
-//! An embedded spreadsheet in an ODT file (ODF 1.3 §10.4.6) opens as a picture WordCraft keeps
+//! An embedded spreadsheet in an ODT file (ODF 1.3 §10.4.6) opens as a picture WriteWaraq keeps
 //! the object behind: saved as ODT it is the spreadsheet again; saved as DOCX it is the picture
 //! alone, never ODF markup. The ODT is original and synthetic, shaped like LibreOffice's.
 
-use wordcraft_doc::para::InlineObject;
-use wordcraft_engine::io;
+use writewaraq_doc::para::InlineObject;
+use writewaraq_engine::io;
 
 const NS: &str = r#"xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink""#;
 
@@ -12,21 +12,21 @@ fn odt() -> Vec<u8> {
         r#"<office:document-content {NS}><office:body><office:text><text:p>Costs <draw:frame svg:width="3in" svg:height="1in"><draw:object xlink:href="./Object 1"/><draw:image xlink:href="./ObjectReplacements/Object 1"/></draw:frame></text:p></office:text></office:body></office:document-content>"#
     );
     let sheet = r#"<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"><office:body><office:spreadsheet/></office:body></office:document-content>"#;
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     let entries: [(&str, &[u8]); 4] = [
         ("mimetype", b"application/vnd.oasis.opendocument.text"),
         ("content.xml", content.as_bytes()),
         ("Object 1/content.xml", sheet.as_bytes()),
-        ("ObjectReplacements/Object 1", b"VCLMTF not a picture WordCraft draws"),
+        ("ObjectReplacements/Object 1", b"VCLMTF not a picture WriteWaraq draws"),
     ];
     for (name, data) in entries {
-        z.add(name, data, craft_zip::Compression::Deflated).unwrap();
+        z.add(name, data, waraq_zip::Compression::Deflated).unwrap();
     }
     z.finish().unwrap()
 }
 
 fn entry(pkg: &[u8], name: &str) -> Option<String> {
-    let mut z = craft_zip::Archive::open(pkg, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut z = waraq_zip::Archive::open(pkg, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     String::from_utf8(z.read(name, 16 << 20).ok()??).ok()
 }
 

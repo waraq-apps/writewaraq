@@ -4,29 +4,29 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::{Mixed, SelectionChange, keyed};
-use craft::color_ui::ui::ColorPickerTab;
-use craft::pages::ui::table::{BorderEdges, EdgeKey, EdgeLook, EdgePicker, EdgeSize, SampleArea};
-use craft::text::ui::DocUnit;
-use craft::text::ui::ruler::{TabAlign as UiAlign, TabLeader as UiLeader, TabStop as UiStop};
-use craft::text::ui::tabs_dialog::{MAX_STOPS, TabStopsDialog, TabStopsResult};
-use craft::theme::Srgba;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{
+use waraq::behavior::{Mixed, SelectionChange, keyed};
+use waraq::color_ui::ui::ColorPickerTab;
+use waraq::pages::ui::table::{BorderEdges, EdgeKey, EdgeLook, EdgePicker, EdgeSize, SampleArea};
+use waraq::text::ui::DocUnit;
+use waraq::text::ui::ruler::{TabAlign as UiAlign, TabLeader as UiLeader, TabStop as UiStop};
+use waraq::text::ui::tabs_dialog::{MAX_STOPS, TabStopsDialog, TabStopsResult};
+use waraq::theme::Srgba;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{
     Bind, CollectionEvent, Entry, FieldLabelRole, FieldLayout, Props as _, Show as _, ShowCollection as _, ShowContainer as _, SideLabel,
 };
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::tabs::{Tab, TabKind, TabStrip};
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use wordcraft_doc::props::{Border, BorderStyle, Borders, Rgb, TabAlign, TabLeader, TabStop};
+use writewaraq_doc::props::{Border, BorderStyle, Borders, Rgb, TabAlign, TabLeader, TabStop};
 
 use super::host::{Asks, ChildAnswer, DialogHooks, Keyed, Settle, WordForm, captioned, open_form, open_with};
 use crate::WordApp;
@@ -154,7 +154,7 @@ fn caret_tabs(app: &WordApp) -> Option<(Vec<TabStop>, f32)> {
 pub(crate) fn tabs_dialog(app: &WordApp) -> Option<TabStopsHost> {
     let (stops, default) = caret_tabs(app)?;
     let stops = stops.iter().map(|t| UiStop::new(t.pos, ui_align(t.align), ui_leader(t.leader))).collect();
-    // Only pixel units read the resolution, and WordCraft never shows pixels.
+    // Only pixel units read the resolution, and WriteWaraq never shows pixels.
     let unit = DocUnit::new(unit_kind(app.session.units()), 96.0);
     Some(Keyed::new("tabs", TabStopsDialog::new(stops, default).unit(unit).held_ok()))
 }
@@ -429,7 +429,7 @@ impl BordersForm {
     pub fn read(app: &WordApp, tab: u8) -> Option<BordersForm> {
         let s = &app.session;
         let rp = s.doc.para_at(&s.sel.focus).map(|p| s.doc.styles.resolve_para(&p.props))?;
-        let sect = wordcraft_engine::cmd::page::sect(s);
+        let sect = writewaraq_engine::cmd::page::sect(s);
         let mut f = BordersForm {
             tab: tab.min(2),
             para: LineForm::read(rp.borders.as_ref()),
@@ -612,7 +612,7 @@ mod tests {
     use super::super::host::FormHost;
     use super::super::host::testing::{confirm, harness};
     use super::*;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     fn open_tabs(h: &mut egui_kittest::Harness<'static, WordApp>) -> DialogId {
         let id = crate::dialogs::open(h.state_mut(), "tabs", &json!({})).expect("Tabs opens without params");
@@ -621,7 +621,7 @@ mod tests {
     }
 
     fn app_with(text: &str) -> WordApp {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         let _ = app.run("document.setText", json!({"text": text}));
         app
     }

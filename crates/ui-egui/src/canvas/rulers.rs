@@ -3,16 +3,16 @@
 //! into commands. Margins, indents and column gaps run on every step of a drag, joined into one undo step; tab stops
 //! and table borders run once, on the commit. A cancelled drag takes back what it ran.
 
-use craft::behavior::{EditEvents, GestureId, GesturePhase};
-use craft::pages::Margins;
-use craft::pages::ui::{PageEdges, PageRulers};
-use craft::text::ui::DocUnit;
-use craft::text::ui::ruler::{RulerValues, TabAlign as RulerAlign, TabLeader as RulerLeader, TabStop as RulerStop};
-use craft::ui::contract::Bind;
-use craft::ui::runtime::env::UnitKind;
+use waraq::behavior::{EditEvents, GestureId, GesturePhase};
+use waraq::pages::Margins;
+use waraq::pages::ui::{PageEdges, PageRulers};
+use waraq::text::ui::DocUnit;
+use waraq::text::ui::ruler::{RulerValues, TabAlign as RulerAlign, TabLeader as RulerLeader, TabStop as RulerStop};
+use waraq::ui::contract::Bind;
+use waraq::ui::runtime::env::UnitKind;
 use serde_json::{Map, Value};
-use wordcraft_doc::props::{TAB_POS_EPS, TabAlign, TabLeader, TabStop};
-use wordcraft_engine::cmd::table_resize::Edge;
+use writewaraq_doc::props::{TAB_POS_EPS, TabAlign, TabLeader, TabStop};
+use writewaraq_engine::cmd::table_resize::Edge;
 
 use super::{DocLayout, Placed, Ui, WordApp, json};
 use crate::table_resize::ruler_params;
@@ -29,7 +29,7 @@ const MIN_INDENT_ROOM: f32 = 18.0;
 
 /// Shows the rulers of the caret's page and applies what they report. The rulers follow the caret to another page;
 /// a new paragraph is a new ruler, so an open gesture ends with the paragraph it began on.
-pub(crate) fn page_rulers(app: &mut WordApp, ui: &mut Ui, out: &craft::pages::ui::PageViewOutput, layout: &DocLayout) {
+pub(crate) fn page_rulers(app: &mut WordApp, ui: &mut Ui, out: &waraq::pages::ui::PageViewOutput, layout: &DocLayout) {
     let Some(canvas_rect) = app.canvas.canvas_rect() else { return };
     let pi = app.session.page_hint.min(layout.pages.len().saturating_sub(1));
     let (Some(page), Some(placed)) = (layout.pages.get(pi), out.pages.iter().find(|p| p.page == pi)) else { return };
@@ -169,7 +169,7 @@ struct BorderDrag {
     edge: Edge,
     at: Option<(f32, f32)>,
     to: (f32, f32),
-    mods: craft::keymap::Mods,
+    mods: waraq::keymap::Mods,
 }
 
 /// One table border drag: the preview follows each step, and the commit runs `table.resizeDrag` once. A press and
@@ -259,7 +259,7 @@ fn indent_params(shown: &RulerValues, v: &RulerValues, col_x: f32, w: f32) -> Op
 /// its size, where the layout puts the body's edge: it is shown there, and a drag of the opposite edge keeps an inch
 /// of text beside it, as `layout.margins` checks it. Only a moved edge is sent back ([`margin_params`]), so the exact
 /// margin stays exact unless it is the one dragged.
-pub(super) fn page_edges(sect: &wordcraft_doc::section::SectionProps) -> PageEdges {
+pub(super) fn page_edges(sect: &writewaraq_doc::section::SectionProps) -> PageEdges {
     let mut margins = Margins::uniform(0.0);
     margins.top = f64::from(sect.margin_top.abs());
     margins.bottom = f64::from(sect.margin_bottom.abs());
@@ -349,8 +349,8 @@ fn doc_leader(l: RulerLeader) -> TabLeader {
 }
 
 /// The unit the rulers number in, from the File › Options unit.
-fn unit_kind(u: wordcraft_geom::Unit) -> UnitKind {
-    use wordcraft_geom::Unit;
+fn unit_kind(u: writewaraq_geom::Unit) -> UnitKind {
+    use writewaraq_geom::Unit;
     match u {
         Unit::Inches => UnitKind::Inches,
         Unit::Centimeters => UnitKind::Centimetres,
@@ -361,7 +361,7 @@ fn unit_kind(u: wordcraft_geom::Unit) -> UnitKind {
 }
 
 /// The cells of the caret's table drawn on `page`: (row, cell, box in page points).
-fn cells(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<(usize, usize, wordcraft_geom::Rect)> {
+fn cells(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<(usize, usize, writewaraq_geom::Rect)> {
     let story = app.session.sel.focus.story;
     let (Some((tp, _, _)), Some(pg)) = (app.session.sel.focus.path.cell(), layout.pages.get(page)) else { return Vec::new() };
     pg.items
@@ -379,15 +379,15 @@ pub(crate) fn text_area(app: &WordApp, layout: &DocLayout, page: usize) -> Optio
     let story = app.session.sel.focus.story;
     let (tp, r, c) = app.session.sel.focus.path.cell()?;
     let (.., b) = cells(app, layout, page).into_iter().find(|(row, cell, _)| *row == r && *cell == c)?;
-    let m = wordcraft_layout::cell_margins(&app.session.doc, app.session.doc.table(story, &tp)?, r, c);
+    let m = writewaraq_layout::cell_margins(&app.session.doc, app.session.doc.table(story, &tp)?, r, c);
     let (left, right) = (m[1].max(0.0), m[3].max(0.0));
     Some((b.x + left, (b.w - left - right).max(0.0)))
 }
 
 /// Each row of the caret's table on `page` with the cell its bottom is taken from: its shortest box, as a vertically
 /// merged cell's box spans all its rows, and of those the leftmost.
-fn row_bottoms(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<(usize, wordcraft_geom::Rect)> {
-    let mut rows: Vec<(usize, wordcraft_geom::Rect)> = Vec::new();
+fn row_bottoms(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<(usize, writewaraq_geom::Rect)> {
+    let mut rows: Vec<(usize, writewaraq_geom::Rect)> = Vec::new();
     for (r, _, b) in cells(app, layout, page) {
         match rows.iter_mut().find(|(row, _)| *row == r) {
             Some((_, first)) if b.bottom() < first.bottom() - 0.01 || (b.bottom() <= first.bottom() + 0.01 && b.x < first.x) => *first = b,

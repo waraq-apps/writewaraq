@@ -4,14 +4,14 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use wordcraft_doc::math::MathJc;
-use wordcraft_doc::numbering::{Level, LevelSuffix};
-use wordcraft_doc::para::{COLUMN_BREAK, InlineObject, LINE_BREAK, NoteKind, OBJ, PAGE_BREAK, PTabAlign, PTabBase, RubyAlign, SOFT_HYPHEN, WrapText};
-use wordcraft_doc::props::{Align, CharProps, LineSpacing, ParaProps, TabAlign, TabLeader, TabStop};
-use wordcraft_doc::resolve::{ResolvedChar, ResolvedPara};
-use wordcraft_doc::section::NumFormat;
-use wordcraft_doc::{Document, Paragraph};
-use wordcraft_fonts::FaceRef;
+use writewaraq_doc::math::MathJc;
+use writewaraq_doc::numbering::{Level, LevelSuffix};
+use writewaraq_doc::para::{COLUMN_BREAK, InlineObject, LINE_BREAK, NoteKind, OBJ, PAGE_BREAK, PTabAlign, PTabBase, RubyAlign, SOFT_HYPHEN, WrapText};
+use writewaraq_doc::props::{Align, CharProps, LineSpacing, ParaProps, TabAlign, TabLeader, TabStop};
+use writewaraq_doc::resolve::{ResolvedChar, ResolvedPara};
+use writewaraq_doc::section::NumFormat;
+use writewaraq_doc::{Document, Paragraph};
+use writewaraq_fonts::FaceRef;
 
 use crate::NumeralMode;
 use crate::fields::{FIELD_SHADING, FieldCtx, field_code_text, field_text_on, reference_link};
@@ -95,7 +95,7 @@ pub struct ParaLayout {
     /// Ruby (Phonetic Guide) text over base-text clusters, in cluster order.
     pub rubies: Vec<RubyLayout>,
     /// Display equations (on lines of their own): cluster index and justification.
-    pub displays: Vec<(usize, wordcraft_doc::math::MathJc)>,
+    pub displays: Vec<(usize, writewaraq_doc::math::MathJc)>,
     /// Positional tabs (laid out as tab clusters): cluster index, alignment, base and leader.
     pub ptabs: Vec<(usize, PTabAlign, PTabBase, TabLeader)>,
     /// Byte ranges of the text laid out as nothing ([`left_out`]): hidden text that is not shown,
@@ -520,7 +520,7 @@ mod tests {
         assert_eq!(lookup_family(&d, "No Such Mono Brand"), "Courier New");
         d.settings.roman_fonts = vec!["No Such Roman Font".into()];
         assert_eq!(lookup_family(&d, "No Such Roman Font"), MISSING_ROMAN_FONT);
-        let installed = wordcraft_fonts::FALLBACK_FAMILY;
+        let installed = writewaraq_fonts::FALLBACK_FAMILY;
         assert_eq!(lookup_family(&d, installed), installed);
         for kept in ["Wingdings", "Angsana New", "Times New Roman", "Liberation Sans;Arial"] {
             assert_eq!(lookup_family(&d, kept), kept, "{kept}");

@@ -10,8 +10,8 @@ plan/
 .DS_Store
 /.claude/
 /target-*/
-/craft-fonts/
+/waraq-fonts/
 /.nightly-tools
 /.nightly-input
-/craft-i18n
+/waraq-i18n
 __pycache__/

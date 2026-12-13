@@ -1,6 +1,6 @@
-use craft::platform::clipboard::{Clipboard, MemoryClipboard};
-use craft::ui::primitives::ImeStamp;
-use craft::ui::runtime::commands::{ClipItem, ClipboardHandle};
+use waraq::platform::clipboard::{Clipboard, MemoryClipboard};
+use waraq::ui::primitives::ImeStamp;
+use waraq::ui::runtime::commands::{ClipItem, ClipboardHandle};
 
 use super::*;
 
@@ -88,7 +88,7 @@ fn app_harness(app: WordApp) -> H {
 
 /// A new empty document.
 fn new_app() -> WordApp {
-    WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default())
+    WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default())
 }
 
 /// A focused harness over an empty document.
@@ -136,7 +136,7 @@ fn run(h: &mut H, command: &str, params: serde_json::Value) -> serde_json::Value
 
 /// Puts the caret in the first body paragraph at byte `off`.
 fn caret(h: &mut H, off: usize) {
-    h.state_mut().session.sel = wordcraft_engine::Selection::caret(wordcraft_doc::Pos::body(0, off));
+    h.state_mut().session.sel = writewaraq_engine::Selection::caret(writewaraq_doc::Pos::body(0, off));
 }
 
 /// Puts `items` on the window's clipboard.
@@ -155,8 +155,8 @@ fn is_bold(h: &mut H) -> bool {
 }
 
 /// The holder of a chord on the board, as a command.
-fn holder_of(h: &H, text: &str) -> Option<craft::keymap::CommandRef> {
-    craft::ui::runtime::commands::holder(&h.ctx, &craft::keymap::Chord::parse(text).unwrap())
+fn holder_of(h: &H, text: &str) -> Option<waraq::keymap::CommandRef> {
+    waraq::ui::runtime::commands::holder(&h.ctx, &waraq::keymap::Chord::parse(text).unwrap())
 }
 
 /// #1678 and shell-w6's verdict: an assignment becomes an override that takes the chord from its
@@ -164,8 +164,8 @@ fn holder_of(h: &H, text: &str) -> Option<craft::keymap::CommandRef> {
 /// are per platform. The window's platform is set, so both run on every host.
 #[test]
 fn user_assignments_become_overrides() {
-    use craft::host::target::Os;
-    use craft::keymap::CommandRef;
+    use waraq::host::target::Os;
+    use waraq::keymap::CommandRef;
     let command = |id: &str| Some(CommandRef::new(id));
     let tell_me = Some(CommandRef::with_params("ui.dialog", json!({"name": "commands"})));
     for os in [Os::Mac, Os::Windows] {
@@ -207,7 +207,7 @@ fn user_assignments_become_overrides() {
         ];
         for (assign, ask, want) in rows {
             let mut h = alt_frame_app();
-            craft::ui::testing::windows::set_os(&h.ctx, os);
+            waraq::ui::testing::windows::set_os(&h.ctx, os);
             crate::test_harness::frame(&mut h);
             if let Some((chord, id)) = assign {
                 h.state_mut().session.keymap_mut().insert(CommandRef::new(id).key(), vec![chord.to_string()]);
@@ -217,16 +217,16 @@ fn user_assignments_become_overrides() {
         }
         // A bound chord leaves its default holder for the command it is bound to.
         let mut h = alt_frame_app();
-        craft::ui::testing::windows::set_os(&h.ctx, os);
+        waraq::ui::testing::windows::set_os(&h.ctx, os);
         crate::test_harness::frame(&mut h);
         let default = holder_of(&h, "Mod+Shift+Backspace");
         assert!(default.is_some() && default != command("select.all"), "{os:?}: the chord starts with its own command");
         // The way the Customize Keyboard dialog assigns: the board's keymap takes the chord from its holder
         // (`Policy::Steal`), and its overrides become the session's. A raw override entry only ties with the
         // default holder, which the catalog order settles.
-        let mut keymap = craft::ui::runtime::commands::keymap(&h.ctx).map(|board| (*board).clone()).expect("the board has a keymap");
-        let chord = craft::keymap::Binding::parse("Mod+Shift+Backspace").unwrap();
-        keymap.assign(&CommandRef::new("select.all"), chord, craft::keymap::Policy::Steal).unwrap();
+        let mut keymap = waraq::ui::runtime::commands::keymap(&h.ctx).map(|board| (*board).clone()).expect("the board has a keymap");
+        let chord = waraq::keymap::Binding::parse("Mod+Shift+Backspace").unwrap();
+        keymap.assign(&CommandRef::new("select.all"), chord, waraq::keymap::Policy::Steal).unwrap();
         *h.state_mut().session.keymap_mut() = keymap.overrides().clone();
         crate::test_harness::frame(&mut h);
         assert_eq!(holder_of(&h, "Mod+Shift+Backspace"), command("select.all"), "{os:?}");
@@ -410,7 +410,7 @@ fn mod_v_released_mod_first_pastes_html_and_later_v_does_not_paste() {
 #[test]
 fn paste_formatting_on_another_key_pastes_the_copied_formatting() {
     let mut app = copied_bold_app();
-    app.session.keymap_mut().insert(craft::keymap::CommandRef::new("edit.pasteFormat").key(), vec!["Mod+Alt+P".to_string()]);
+    app.session.keymap_mut().insert(waraq::keymap::CommandRef::new("edit.pasteFormat").key(), vec!["Mod+Alt+P".to_string()]);
     let mut h = app_harness(app);
     let m = Modifiers::COMMAND | Modifiers::ALT;
     mods_frame(&mut h, m, vec![key_event(Key::P, true, m)]);
@@ -424,7 +424,7 @@ fn paste_formatting_on_another_key_pastes_the_copied_formatting() {
 #[test]
 fn paste_formatting_on_f4_alongside_mod_shift_v_leaves_later_paste_alone() {
     let mut app = copied_bold_app();
-    app.session.keymap_mut().insert(craft::keymap::CommandRef::new("edit.pasteFormat").key(), vec!["Mod+Shift+V".to_string(), "F4".to_string()]);
+    app.session.keymap_mut().insert(waraq::keymap::CommandRef::new("edit.pasteFormat").key(), vec!["Mod+Shift+V".to_string(), "F4".to_string()]);
     let mut h = app_harness(app);
     h.state_mut().canvas.paste_event_follows_chord = true;
     mods_frame(&mut h, Modifiers::NONE, vec![key_event(Key::F4, true, Modifiers::NONE)]);
@@ -544,7 +544,7 @@ fn mod_v_pastes_rich_only_clipboard_and_preserves_picture_routing() {
     let raw = png.to_string_lossy().replace('\\', "/").replace(' ', "%20");
     let uri = if raw.starts_with('/') { format!("file://{raw}\r\n") } else { format!("file:///{raw}\r\n") };
     let mut h = alt_frame_app();
-    offer(&h, vec![ClipItem::custom(craft::platform::clipboard::URI_LIST, uri.into_bytes()), ClipItem::Html("<p><b>fallback</b></p>".into())]);
+    offer(&h, vec![ClipItem::custom(waraq::platform::clipboard::URI_LIST, uri.into_bytes()), ClipItem::Html("<p><b>fallback</b></p>".into())]);
     mods_frame(&mut h, ctrl, vec![key_event(Key::V, true, ctrl)]);
     mods_frame(&mut h, Modifiers::NONE, vec![key_event(Key::V, false, Modifiers::NONE)]);
     let _ = std::fs::remove_dir_all(&dir);
@@ -558,7 +558,7 @@ fn alt_shortcuts_work_without_the_canvas_focused() {
     if cfg!(target_os = "macos") {
         return;
     }
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Text")), Default::default());
+    let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Text")), Default::default());
     app.run("view.focus", json!({})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -594,11 +594,11 @@ fn alt_numpad_code_types_its_character_without_keytips() {
     // Windows reads codes in the system locale's code pages (0233 is é in 1252 and 1250, й in
     // 1251); elsewhere the ANSI page is 1252 and the OEM page the locale's own.
     let (ansi, oem_page) = if cfg!(target_os = "windows") {
-        wordcraft_engine::cmd::text::system_code_pages()
+        writewaraq_engine::cmd::text::system_code_pages()
     } else {
-        (1252, wordcraft_engine::cmd::text::system_oem_code_page())
+        (1252, writewaraq_engine::cmd::text::system_oem_code_page())
     };
-    let typed = craft::codepage::alt_code_char("0233", ansi, oem_page).unwrap_or('?');
+    let typed = waraq::codepage::alt_code_char("0233", ansi, oem_page).unwrap_or('?');
     let alt = Modifiers { alt: true, ..Default::default() };
     alt_frame(&mut h, vec![egui::Event::ModifiersChanged(alt), key_event(Key::AltLeft, true, alt)]);
     for (k, t) in [(Key::Num0, "0"), (Key::Num2, "2"), (Key::Num3, "3"), (Key::Num3, "3")] {
@@ -618,7 +618,7 @@ fn alt_numpad_code_types_its_character_without_keytips() {
         alt_frame(&mut h, vec![key_event(k, true, alt), key_event(k, false, alt)]);
     }
     alt_frame(&mut h, vec![key_event(Key::AltLeft, false, alt), egui::Event::ModifiersChanged(Modifiers::NONE)]);
-    let oem = craft::codepage::alt_code_char("233", ansi, oem_page);
+    let oem = waraq::codepage::alt_code_char("233", ansi, oem_page);
     assert_eq!(body(h.state()), format!("{typed}é{}", oem.unwrap_or('?')));
     // A bare Alt tap still opens keytips.
     alt_frame(&mut h, vec![egui::Event::ModifiersChanged(alt), key_event(Key::AltLeft, true, alt)]);
@@ -685,7 +685,7 @@ fn disabled_alt_shortcut_leaves_the_typed_character() {
 }
 
 fn body(a: &WordApp) -> String {
-    a.session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end_matches(['\r', '\n']).to_string()
+    a.session.doc.plain_text(writewaraq_doc::StoryRef::Body).trim_end_matches(['\r', '\n']).to_string()
 }
 
 fn surround(before_chars: usize, after_chars: usize) -> egui::Event {
@@ -957,9 +957,9 @@ fn delete_surrounding_stays_inside_the_paragraph() {
         run(&mut h, "caret.right", json!({}));
     }
     alt_frame(&mut h, vec![surround(usize::MAX, usize::MAX)]);
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "one\n\nthree");
+    assert_eq!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body).trim_end(), "one\n\nthree");
     alt_frame(&mut h, vec![surround(5, 5), egui::Event::Text("2".into())]);
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "one\n2\nthree");
+    assert_eq!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body).trim_end(), "one\n2\nthree");
 }
 
 /// The agent's rewrite belongs to the typing it corrects: one Undo takes back the typing
@@ -1047,12 +1047,12 @@ fn a_refused_second_delete_surrounding_rolls_the_request_back() {
     let mut h = alt_frame_app();
     run(&mut h, "document.setText", json!({"text": "ab"}));
     // Wrap `b` in a rich-text control that refuses edits, leaving `a` editable.
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 1), focus: wordcraft_doc::Pos::body(0, 2) };
+    h.state_mut().session.sel = writewaraq_engine::Selection { anchor: writewaraq_doc::Pos::body(0, 1), focus: writewaraq_doc::Pos::body(0, 2) };
     run(&mut h, "developer.richText", json!({"tag": "locked"}));
     run(&mut h, "developer.properties", json!({"control": "locked", "lockEdit": true}));
     caret(&mut h, 1);
     let depth = h.state().session.undo_depth();
-    let pending = wordcraft_doc::props::CharProps { bold: Some(true), ..Default::default() };
+    let pending = writewaraq_doc::props::CharProps { bold: Some(true), ..Default::default() };
     h.state_mut().session.pending = Some(pending.clone());
     h.state_mut().session.goal_x = Some(123.0);
     alt_frame(&mut h, vec![surround(1, 1)]);
@@ -1079,14 +1079,14 @@ fn a_refused_second_delete_surrounding_rolls_the_request_back() {
 fn a_refused_ime_commit_after_a_successful_delete_restores_pending_and_interrupts() {
     let mut h = alt_frame_app();
     run(&mut h, "document.setText", json!({"text": "zaXY"}));
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 0), focus: wordcraft_doc::Pos::body(0, 2) };
+    h.state_mut().session.sel = writewaraq_engine::Selection { anchor: writewaraq_doc::Pos::body(0, 0), focus: writewaraq_doc::Pos::body(0, 2) };
     run(&mut h, "developer.richText", json!({"tag": "fill"}));
     run(&mut h, "select.text", json!({"text": "X"}));
     run(&mut h, "developer.richText", json!({"tag": "locked"}));
     run(&mut h, "developer.properties", json!({"control": "locked", "lockEdit": true}));
     run(&mut h, "review.restrict", json!({"mode": "forms"}));
     let locked = control(h.state(), "locked");
-    h.state_mut().session.sel = wordcraft_engine::Selection::caret(locked.content_start());
+    h.state_mut().session.sel = writewaraq_engine::Selection::caret(locked.content_start());
     h.state_mut().session.pending = None;
     h.state_mut().canvas.ime_reset = false;
     let _ = h.state_mut().session.take_pending_ime_application_change();
@@ -1128,7 +1128,7 @@ fn tracked_own_insertion_then_a_refused_side_rolls_the_whole_request_back() {
     run(&mut h, "document.setText", json!({"text": "aXY"}));
     // Lock the following `X`; inserting `b` before it under Track Changes is this author's own
     // insertion, which a tracked delete removes from the stored text instead of marking.
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 1), focus: wordcraft_doc::Pos::body(0, 2) };
+    h.state_mut().session.sel = writewaraq_engine::Selection { anchor: writewaraq_doc::Pos::body(0, 1), focus: writewaraq_doc::Pos::body(0, 2) };
     run(&mut h, "developer.richText", json!({"tag": "locked"}));
     run(&mut h, "developer.properties", json!({"control": "locked", "lockEdit": true}));
     run(&mut h, "review.trackChanges", json!({"value": true}));
@@ -1138,7 +1138,7 @@ fn tracked_own_insertion_then_a_refused_side_rolls_the_whole_request_back() {
     caret(&mut h, 2);
     let depth = h.state().session.undo_depth();
     let revisions = h.state().session.doc.revisions.len();
-    let pending = wordcraft_doc::props::CharProps { bold: Some(true), ..Default::default() };
+    let pending = writewaraq_doc::props::CharProps { bold: Some(true), ..Default::default() };
     h.state_mut().session.pending = Some(pending.clone());
     h.state_mut().session.goal_x = Some(123.0);
     alt_frame(&mut h, vec![surround(1, 1)]);
@@ -1160,10 +1160,10 @@ fn a_refused_delete_surrounding_keeps_formatting_backspace_carried() {
     let mut h = alt_frame_app();
     run(&mut h, "document.setText", json!({"text": "abc"}));
     // Wrap `c` in a rich-text control that refuses edits, and make `b` bold.
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 2), focus: wordcraft_doc::Pos::body(0, 3) };
+    h.state_mut().session.sel = writewaraq_engine::Selection { anchor: writewaraq_doc::Pos::body(0, 2), focus: writewaraq_doc::Pos::body(0, 3) };
     run(&mut h, "developer.richText", json!({"tag": "locked"}));
     run(&mut h, "developer.properties", json!({"control": "locked", "lockEdit": true}));
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 1), focus: wordcraft_doc::Pos::body(0, 2) };
+    h.state_mut().session.sel = writewaraq_engine::Selection { anchor: writewaraq_doc::Pos::body(0, 1), focus: writewaraq_doc::Pos::body(0, 2) };
     run(&mut h, "format.bold", json!({"value": true}));
     caret(&mut h, 2);
     // Backspace the bold `b`: the caret, now after `a`, carries its bold.
@@ -1171,28 +1171,28 @@ fn a_refused_delete_surrounding_keeps_formatting_backspace_carried() {
     assert_eq!(h.state().session.typing_props().bold, Some(true));
     alt_frame(&mut h, vec![surround(1, 1)]);
     assert_eq!(body(h.state()), "ac", "the request is refused and rolled back");
-    assert_eq!(h.state().session.sel, wordcraft_engine::Selection::caret(wordcraft_doc::Pos::body(0, 1)));
+    assert_eq!(h.state().session.sel, writewaraq_engine::Selection::caret(writewaraq_doc::Pos::body(0, 1)));
     assert_eq!(h.state().session.typing_props().bold, Some(true), "the carried bold still applies at the restored caret");
     // It is still carried over by Backspace, not picked at the caret: a caret moved elsewhere
     // and back leaves it behind.
-    h.state_mut().session.set_selection(wordcraft_engine::Selection::caret(wordcraft_doc::Pos::body(0, 0)));
-    h.state_mut().session.set_selection(wordcraft_engine::Selection::caret(wordcraft_doc::Pos::body(0, 1)));
+    h.state_mut().session.set_selection(writewaraq_engine::Selection::caret(writewaraq_doc::Pos::body(0, 0)));
+    h.state_mut().session.set_selection(writewaraq_engine::Selection::caret(writewaraq_doc::Pos::body(0, 1)));
     assert_ne!(h.state().session.typing_props().bold, Some(true), "the caret has been elsewhere");
 }
 
 /// Selects a body range, wraps it in a rich-text content control with `tag`, and sets its
 /// placeholder.
 fn wrap_in_control(h: &mut H, start: usize, end: usize, tag: &str, placeholder: &str) {
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, start), focus: wordcraft_doc::Pos::body(0, end) };
+    h.state_mut().session.sel = writewaraq_engine::Selection { anchor: writewaraq_doc::Pos::body(0, start), focus: writewaraq_doc::Pos::body(0, end) };
     run(h, "developer.richText", json!({"tag": tag}));
     run(h, "developer.properties", json!({"control": tag, "placeholder": placeholder}));
 }
 
 /// Finds the body content control with `tag`, panicking if it is absent.
-fn control(a: &WordApp, tag: &str) -> wordcraft_doc::ControlRange {
+fn control(a: &WordApp, tag: &str) -> writewaraq_doc::ControlRange {
     a.session
         .doc
-        .control_ranges(wordcraft_doc::StoryRef::Body)
+        .control_ranges(writewaraq_doc::StoryRef::Body)
         .into_iter()
         .find(|r| r.control.tag == tag)
         .unwrap_or_else(|| panic!("the {tag} control remains"))
@@ -1210,7 +1210,7 @@ fn delete_surrounding_maps_after_text_and_caret_past_a_growing_placeholder() {
     let r = control(h.state(), "name");
     let placeholder = r.control.placeholder_shown().to_string();
     assert!(placeholder.len() > "Ada".len(), "the fixture grows the paragraph: {placeholder:?}");
-    h.state_mut().session.sel = wordcraft_engine::Selection::caret(r.end.clone());
+    h.state_mut().session.sel = writewaraq_engine::Selection::caret(r.end.clone());
     let depth = h.state().session.undo_depth();
 
     alt_frame(&mut h, vec![surround(3, 1)]);
@@ -1235,7 +1235,7 @@ fn delete_surrounding_maps_a_shrinking_placeholder_and_after_text() {
     run(&mut h, "document.setText", json!({"text": "Name: AdaX"}));
     wrap_in_control(&mut h, 6, 9, "name", "N");
     let r = control(h.state(), "name");
-    h.state_mut().session.sel = wordcraft_engine::Selection::caret(r.end.clone());
+    h.state_mut().session.sel = writewaraq_engine::Selection::caret(r.end.clone());
     let depth = h.state().session.undo_depth();
 
     alt_frame(&mut h, vec![surround(3, 1)]);
@@ -1334,7 +1334,7 @@ fn body_delete_join_does_not_leak_to_an_intervening_command() {
 fn cross_block_delete_surrounding_is_refused_and_interrupts() {
     let mut h = alt_frame_app();
     run(&mut h, "document.setText", json!({"text": "one\ntwo"}));
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 1), focus: wordcraft_doc::Pos::body(1, 1) };
+    h.state_mut().session.sel = writewaraq_engine::Selection { anchor: writewaraq_doc::Pos::body(0, 1), focus: writewaraq_doc::Pos::body(1, 1) };
     alt_frame(&mut h, vec![surround(1, 0)]);
     assert_eq!(body(h.state()), "one\ntwo", "nothing is deleted across blocks");
     assert!(resynced(&h), "the refused request interrupts the composition");
@@ -1402,7 +1402,7 @@ fn over_cap_equation_delete_clears_the_painted_preedit() {
     run(&mut h, "insert.equation", json!({"linear": "abc"}));
     alt_frame(&mut h, vec![preedit("p")]);
     assert_eq!(h.state().canvas.ime_preedit, "p");
-    alt_frame(&mut h, vec![surround(wordcraft_engine::MAX_EQUATION_DELETE_UNITS + 1, 0)]);
+    alt_frame(&mut h, vec![surround(writewaraq_engine::MAX_EQUATION_DELETE_UNITS + 1, 0)]);
     assert_eq!(body(h.state()), "abc", "the over-cap request deletes nothing");
     assert!(h.state().canvas.ime_preedit.is_empty(), "the refused request's pre-edit is not left painted");
     assert_eq!(h.state().canvas.ime_preedit_range, None);
@@ -1415,7 +1415,7 @@ fn over_cap_equation_delete_clears_the_painted_preedit() {
 fn over_cap_equation_delete_clears_the_previous_replacement_join() {
     let mut h = alt_frame_app();
     run(&mut h, "insert.equation", json!({"linear": "abcd"}));
-    alt_frame(&mut h, vec![surround(1, 0), surround(wordcraft_engine::MAX_EQUATION_DELETE_UNITS + 1, 0)]);
+    alt_frame(&mut h, vec![surround(1, 0), surround(writewaraq_engine::MAX_EQUATION_DELETE_UNITS + 1, 0)]);
     assert_eq!(body(h.state()), "abc", "the first, valid deletion stands");
     assert!(resynced(&h), "the over-cap request interrupts the composition");
     let depth = h.state().session.undo_depth();
@@ -1473,7 +1473,7 @@ fn oversized_ime_events_are_ignored() {
     // The equation cap is lower than the byte cap: an over-cap commit is refused before the
     // command, with no prefix committed and the composition interrupted.
     run(&mut h, "insert.equation", json!({}));
-    let long = "c".repeat(wordcraft_engine::MAX_EQUATION_TYPE_CHARS + 1);
+    let long = "c".repeat(writewaraq_engine::MAX_EQUATION_TYPE_CHARS + 1);
     alt_frame(&mut h, vec![commit(&long)]);
     assert_eq!(body(h.state()), "", "no equation prefix is committed");
     assert!(resynced(&h), "the refused commit starts the composition afresh");
@@ -1481,7 +1481,7 @@ fn oversized_ime_events_are_ignored() {
 
 #[test]
 fn observe_ime_drops_a_preedit_without_focus() {
-    let a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     let mut h = crate::test_harness::builder().allow_missing_glyphs().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1514,10 +1514,10 @@ fn typing_with_smart_art_selected_types_into_an_item() {
     for t in ["x", "y"] {
         alt_frame(&mut h, vec![egui::Event::Text(t.into())]);
     }
-    let g = wordcraft_engine::cmd::smart_art::selected_smart_art(&h.state().session).expect("the graphic stays");
+    let g = writewaraq_engine::cmd::smart_art::selected_smart_art(&h.state().session).expect("the graphic stays");
     assert_eq!(g.items.iter().map(|i| i.text.as_str()).collect::<Vec<_>>(), ["Adaxy", "Bea"]);
     assert!(h.state().session.view.smart_art_pane, "the Text Pane opens");
     run(&mut h, "edit.undo", json!({}));
-    let g = wordcraft_engine::cmd::smart_art::selected_smart_art(&h.state().session).expect("still there");
+    let g = writewaraq_engine::cmd::smart_art::selected_smart_art(&h.state().session).expect("still there");
     assert_eq!(g.items[0].text, "Ada", "one undo step for the typing");
 }

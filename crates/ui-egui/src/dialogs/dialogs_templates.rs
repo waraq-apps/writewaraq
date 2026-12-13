@@ -3,21 +3,21 @@
 //! `styles.copyFrom`, `styles.delete`, `styles.rename`), so agents get the same result without
 //! the dialogs.
 
-use craft::behavior::{ColumnWidth, EditEvent, Selection, SelectionChange, item_source::keyed};
-use craft::host::PickRequest;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, request_rename};
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::layout::CellAlign;
-use craft::ui::layout_components::{Grid, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::notices::Notice;
-use craft::ui::patterns::form_dialogs::{FormCx, PathRow};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::SurfaceKind;
+use waraq::behavior::{ColumnWidth, EditEvent, Selection, SelectionChange, item_source::keyed};
+use waraq::host::PickRequest;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, request_rename};
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::layout::CellAlign;
+use waraq::ui::layout_components::{Grid, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::notices::Notice;
+use waraq::ui::patterns::form_dialogs::{FormCx, PathRow};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::style::SurfaceKind;
 use egui::{Context, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -337,7 +337,7 @@ impl OrganizerDialog {
             });
         });
         if !self.message.is_empty() {
-            Notice::new(craft::theme::variant::Tone::Bad, label(&self.message)).show(ui);
+            Notice::new(waraq::theme::variant::Tone::Bad, label(&self.message)).show(ui);
         }
     }
 }
@@ -366,7 +366,7 @@ impl StackDialog for OrganizerDialog {
 
 /// Reads this document's styles live, and keeps the left selection on one that exists.
 fn organizer_prepare(app: &mut WordApp, id: DialogId) {
-    let mine = wordcraft_engine::cmd::templates::style_list(&app.session.doc);
+    let mine = writewaraq_engine::cmd::templates::style_list(&app.session.doc);
     let mine = mine.as_array().cloned().unwrap_or_default();
     if let Some(d) = app.dialog_host.get_mut_by_id::<OrganizerDialog>(id) {
         if !mine.iter().any(|x| text_of(x, "id") == d.left) {
@@ -424,27 +424,27 @@ fn set_message(app: &mut WordApp, id: DialogId, result: Result<Value, String>) {
 mod tests {
     use super::*;
     use crate::Services;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     /// OK attaches the typed template; the Organizer copies a style from it into the document through
     /// the command its Copy button runs.
     #[test]
     fn templates_dialog_attaches_and_organizer_copies() {
-        let dir = std::env::temp_dir().join(format!("wordcraft-ui-templates-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("writewaraq-ui-templates-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("House.dotx");
-        let mut t = wordcraft_doc::Document::new();
-        std::sync::Arc::make_mut(&mut t.styles).upsert(wordcraft_doc::styles::Style {
+        let mut t = writewaraq_doc::Document::new();
+        std::sync::Arc::make_mut(&mut t.styles).upsert(writewaraq_doc::styles::Style {
             id: "Memo".into(),
             name: "Memo".into(),
-            kind: wordcraft_doc::styles::StyleKind::Paragraph,
+            kind: writewaraq_doc::styles::StyleKind::Paragraph,
             ..Default::default()
         });
-        wordcraft_engine::io::save_path(&path, &t).unwrap();
+        writewaraq_engine::io::save_path(&path, &t).unwrap();
         let p = path.to_string_lossy().to_string();
 
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+        let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
         let mut form = TemplatesForm::read(&mut a);
         form.path = p.clone();
         for (command, params) in form.commands() {

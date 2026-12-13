@@ -1,14 +1,14 @@
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{Gallery, GalleryFace, GalleryItem, RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, ToggleButton};
-use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::layout_components::Stack;
-use craft::ui::list::ThumbAspect;
-use craft::ui::menu::MenuItem;
-use craft::ui::primitives::{ContentPainterCx, FacePaint};
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{Gallery, GalleryFace, GalleryItem, RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, ToggleButton};
+use waraq::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::menu::MenuItem;
+use waraq::ui::primitives::{ContentPainterCx, FacePaint};
 
-use wordcraft_engine::cmd::objects::drawn_frame_size;
+use writewaraq_engine::cmd::objects::drawn_frame_size;
 
 use super::common::{menu_button, size_field, two_rows};
 use super::{WordApp, json};
@@ -17,7 +17,7 @@ use super::{WordApp, json};
 /// size outside the range is shown as it is and writes nothing.
 fn graphic_size(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("size", tl!("Size").to_string(), IconId::new("size").into()), |ui| {
-        let (w0, h0) = wordcraft_engine::cmd::objects::selected(&app.session)
+        let (w0, h0) = writewaraq_engine::cmd::objects::selected(&app.session)
             .and_then(|(at, object)| object.frame().map(|frame| drawn_frame_size(&mut app.session, &at, frame)))
             .unwrap_or_default();
         // Two rows of fields spread over the ribbon's height, as Home's Font and Paragraph (`two_rows`).
@@ -31,8 +31,8 @@ fn graphic_size(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 /// SmartArt Design: the selected graphic's items (Add Shape, Promote, Demote, Text Pane), its
 /// layout (a gallery of previews), its colours and Reset.
 pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    use wordcraft_doc::smart_art::{SmartArtColors, SmartArtLayout};
-    let Some(g) = wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session) else { return };
+    use writewaraq_doc::smart_art::{SmartArtColors, SmartArtLayout};
+    let Some(g) = writewaraq_engine::cmd::smart_art::selected_smart_art(&app.session) else { return };
     let theme = app.session.doc.settings.theme_colors.clone();
     // The Text Pane's current item, else the last.
     let current = app.smart_art_item.filter(|i| *i < g.items.len());
@@ -62,7 +62,7 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         let on = layouts.iter().position(|l| *l == g.layout);
         let colors = g.colors;
         let theme = &theme;
-        let line = craft::ui::style::rgba_color(craft::ui::runtime::env::Env::of(ui).tokens.color.text.muted);
+        let line = waraq::ui::style::rgba_color(waraq::ui::runtime::env::Env::of(ui).tokens.color.text.muted);
         // One strip of small previews, as the old ribbon: the strip steps and its More button lists them all.
         let painters: Vec<Box<dyn Fn(&ContentPainterCx, egui::Rect) + '_>> = layouts
             .iter()
@@ -126,7 +126,7 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 /// Chart Design: the selected chart's elements (title, legend, data labels), its data and type,
 /// and its size.
 pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    let Some(chart) = wordcraft_engine::cmd::chart::selected_chart(&app.session) else { return };
+    let Some(chart) = writewaraq_engine::cmd::chart::selected_chart(&app.session) else { return };
     row.group(RibbonGroup::new("chartLayouts", tl!("Chart Layouts").to_string(), IconId::new("chartTitle").into()), |ui| {
         let chart = &chart;
         let face = Button::new(tl!("Chart Title").to_string()).icon(IconId::new("chartTitle")).arrangement(Arrangement::Stacked);
@@ -145,10 +145,10 @@ pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .radio_mark(chart.legend.is_none())
                 .show(ui);
             for (label, pos) in [
-                ("Right", wordcraft_doc::chart::LegendPos::Right),
-                ("Top", wordcraft_doc::chart::LegendPos::Top),
-                ("Left", wordcraft_doc::chart::LegendPos::Left),
-                ("Bottom", wordcraft_doc::chart::LegendPos::Bottom),
+                ("Right", writewaraq_doc::chart::LegendPos::Right),
+                ("Top", writewaraq_doc::chart::LegendPos::Top),
+                ("Left", writewaraq_doc::chart::LegendPos::Left),
+                ("Bottom", writewaraq_doc::chart::LegendPos::Bottom),
             ] {
                 MenuItem::command(CommandRef::with_params("chart.legend", json!({"pos": pos.id()})))
                     .label(tl!(label).to_string())

@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use wordcraft_doc::Document;
-use wordcraft_engine::io::{open_bytes, save_bytes};
+use writewaraq_doc::Document;
+use writewaraq_engine::io::{open_bytes, save_bytes};
 
 const CT_DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
 const CT_DOCM: &str = "application/vnd.ms-word.document.macroEnabled.main+xml";
@@ -17,7 +17,7 @@ const REL_VBA_DATA: &str = "http://schemas.microsoft.com/office/2006/relationshi
 const VBA_DATA: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><wne:vbaSuppData xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml"><wne:mcds><wne:mcd wne:macroName="PROJECT.NEWMACROS.HELLO" wne:name="Project.NewMacros.Hello" wne:bEncrypt="00" wne:cmg="56"/></wne:mcds></wne:vbaSuppData>"#;
 
 fn unzip(bytes: &[u8]) -> BTreeMap<String, Vec<u8>> {
-    let mut z = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).expect("zip");
+    let mut z = waraq_zip::Archive::open(bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).expect("zip");
     let names: Vec<String> = z.names().map(|n| n.into_owned()).collect();
     let mut out = BTreeMap::new();
     for name in names {
@@ -28,11 +28,11 @@ fn unzip(bytes: &[u8]) -> BTreeMap<String, Vec<u8>> {
 }
 
 fn zip(entries: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     // Content types first, as Word writes them.
     let order = entries.iter().filter(|(n, _)| *n == "[Content_Types].xml").chain(entries.iter().filter(|(n, _)| *n != "[Content_Types].xml"));
     for (name, bytes) in order {
-        zw.add(name.as_str(), bytes, craft_zip::Compression::Deflated).expect("write");
+        zw.add(name.as_str(), bytes, waraq_zip::Compression::Deflated).expect("write");
     }
     zw.finish().expect("finish")
 }
@@ -52,7 +52,7 @@ fn fake_vba() -> Vec<u8> {
 /// from the document, and `word/vbaData.xml` related from the VBA project.
 fn docm_package(vba: &[u8], main_ct: &str) -> Vec<u8> {
     let doc = Document::from_text("Macro host\nSecond paragraph");
-    let mut files = unzip(&wordcraft_docx::write(&doc).expect("write"));
+    let mut files = unzip(&writewaraq_docx::write(&doc).expect("write"));
     let ct = text(&files, "[Content_Types].xml")
         .replace(CT_DOCX, main_ct)
         .replace(r#"<Default Extension="xml""#, &format!(r#"<Default Extension="bin" ContentType="{CT_VBA}"/><Default Extension="xml""#))
@@ -228,7 +228,7 @@ fn hostile_vba_parts_never_panic() {
         for name in ["h.docm", "h.dotm", "h.docx"] {
             let out = unzip(&save_bytes(name, &doc).unwrap_or_else(|e| panic!("{label}: save {name}: {e}")));
             assert_package_consistent(&out);
-            assert!(wordcraft_docx::read(&zip(&out)).is_ok(), "{label}: {name} reads back");
+            assert!(writewaraq_docx::read(&zip(&out)).is_ok(), "{label}: {name} reads back");
             if let Some(bin) = out.get("word/vbaProject.bin") {
                 assert!(name != "h.docx", "{label}: no VBA in a .docx");
                 assert!(!bin.is_empty(), "{label}: never write an empty VBA project");
@@ -392,7 +392,7 @@ fn vba_related_parts_are_bounded_and_never_shadow_ours() {
     let mut add = |id: &str, kind: &str, target: &str| {
         rels = rels.replace("</Relationships>", &format!(r#"<Relationship Id="{id}" Type="{kind}" Target="{target}"/></Relationships>"#));
     };
-    // Targets that are parts WordCraft writes itself, or live outside word/.
+    // Targets that are parts WriteWaraq writes itself, or live outside word/.
     add("rS", "urn:x:clash", "styles.xml");
     add("rD", "urn:x:clash", "document.xml");
     add("rR", "urn:x:clash", "_rels/document.xml.rels");

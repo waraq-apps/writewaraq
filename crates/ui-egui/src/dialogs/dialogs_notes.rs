@@ -3,18 +3,18 @@
 //! The form ends in commands (`references.noteOptions`, `references.convertNotes`,
 //! `references.footnote` / `references.endnote`), so agents get the same result without it.
 
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::dialog::DialogId;
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton, GroupBox};
-use craft::ui::text::{NumberField, TextField};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton, GroupBox};
+use waraq::ui::text::{NumberField, TextField};
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -223,7 +223,7 @@ impl WordForm for NoteForm {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     use super::NoteForm;
     use crate::dialogs::host::FormHost;
@@ -233,7 +233,7 @@ mod tests {
     /// caret's section. Scripts get the options, never the dialog.
     #[test]
     fn footnote_and_endnote_opens_from_the_launcher_and_applies() {
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+        let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
         assert_eq!(a.run("references.noteOptions", json!({})).unwrap(), json!({"pending": "noteOptions"}));
         let host = a.dialog_host.get_mut::<FormHost<NoteForm>>().expect("dialog");
         let form = host.form_mut();
@@ -245,7 +245,7 @@ mod tests {
         crate::dialogs::host::close_all(&mut a, &egui::Context::default());
         a.run("references.noteOptions", params).unwrap();
         let o = a.session.doc.note_options(&a.session.doc.last_section, false);
-        assert_eq!(o.pos, wordcraft_doc::section::NotePos::BeneathText);
+        assert_eq!(o.pos, writewaraq_doc::section::NotePos::BeneathText);
         assert!(a.session.doc.settings.footnote_pr.is_empty(), "this section only");
         let got = a.execute("references.noteOptions", json!({})).unwrap();
         assert_eq!(got["footnote"]["numRestart"], "eachPage");

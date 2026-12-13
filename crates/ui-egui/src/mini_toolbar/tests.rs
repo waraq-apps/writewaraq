@@ -12,7 +12,7 @@ fn vp() -> Rect {
 
 #[test]
 fn reading_mode_hides_formatting_even_with_an_existing_selection() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     app.run("text.insert", json!({"text": "Selectable text"})).unwrap();
     app.run("select.all", json!({})).unwrap();
     assert!(!app.session.sel.is_collapsed());
@@ -53,7 +53,7 @@ fn anchor_skips_rects_scrolled_offscreen_and_clips_partial_ones() {
 /// #7317: a viewport narrower than the bar still places the mini toolbar inside the canvas and viewport on all four sides.
 #[test]
 fn the_bar_stays_inside_a_narrow_window() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "The quick brown fox"})).unwrap();
     a.run("select.text", json!({"text": "quick"})).unwrap();
     let viewport = Rect::from_min_size(pos2(0.0, 0.0), Vec2::new(220.0, 480.0));
@@ -85,7 +85,7 @@ fn the_bar_stays_inside_a_narrow_window() {
 
 /// The whole window over a document with `pick` selected, run until the bar is up.
 fn bar_over(pick: &str) -> H {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "The quick brown fox jumps over the lazy dog"})).unwrap();
     a.run("select.text", json!({"text": pick})).unwrap();
     bar_over_app(a)
@@ -388,7 +388,7 @@ fn hovering_a_bar_member_previews_its_command() {
             Member::Font => {
                 let b = font_box(&h);
                 let c = canvas(&h);
-                // A click on a Plain picker's name only selects it (craft-libs #3103); the chevron opens the list.
+                // A click on a Plain picker's name only selects it (waraq-libs #3103); the chevron opens the list.
                 let chevron = h
                     .query_all_by_label("Fonts")
                     .map(|n| n.rect())
@@ -475,7 +475,7 @@ fn the_bar_anchor_follows_the_selection_as_the_page_scrolls() {
 fn context_menu_toolbar_formats_the_selection_and_opens_its_size_list() {
     let mut h = bar_over("brown fox");
     let selection = h.state().session.sel.clone();
-    let caret = h.state_mut().session.layout().caret(&wordcraft_doc::Pos::body(0, 12)).unwrap();
+    let caret = h.state_mut().session.layout().caret(&writewaraq_doc::Pos::body(0, 12)).unwrap();
     let at = crate::canvas::page_to_screen(h.state_mut(), caret.page, caret.x, caret.top + caret.height / 2.0).unwrap();
     secondary_click(&mut h, at);
     assert!(h.state().canvas.context_menu_open);
@@ -507,7 +507,7 @@ fn context_menu_toolbar_formats_the_selection_and_opens_its_size_list() {
 #[test]
 fn context_menu_toolbar_opens_at_a_caret_from_the_keyboard_and_dismisses() {
     let mut h = bar_over("brown fox");
-    h.state_mut().run("caret.set", json!({"pos": wordcraft_doc::Pos::body(0, 4)})).unwrap();
+    h.state_mut().run("caret.set", json!({"pos": writewaraq_doc::Pos::body(0, 4)})).unwrap();
     steps(&mut h);
     let caret = h.state().session.sel.clone();
     assert!(caret.is_collapsed());
@@ -529,7 +529,7 @@ fn context_menu_toolbar_opens_at_a_caret_from_the_keyboard_and_dismisses() {
     assert!(!h.state().canvas.context_menu_open, "Escape dismisses the keyboard-opened menu");
     h.event(egui::Event::Text(" typed".into()));
     steps(&mut h);
-    assert!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).contains(" typed"), "typing resumes in the document");
+    assert!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body).contains(" typed"), "typing resumes in the document");
 
     h.state_mut().run("ui.contextMenu", json!({})).unwrap();
     steps(&mut h);
@@ -605,7 +605,7 @@ fn escape_in_a_ribbon_list_does_not_open_the_context_menu() {
         .map(|n| n.rect())
         .min_by(|a, b| a.min.y.total_cmp(&b.min.y))
         .expect("the ribbon has a size field");
-    // The list ends on its last whole row and scrolls the rest (craft-libs f2b9450d8), so 28 is no longer in it unscrolled.
+    // The list ends on its last whole row and scrolls the rest (waraq-libs f2b9450d8), so 28 is no longer in it unscrolled.
     click_at(&mut h, pos2(size.max.x + 8.0, size.center().y));
     let list_open = |h: &H| h.query_all_by_label("24").next().is_some();
     assert!(list_open(&h), "the size list is open");
@@ -636,8 +636,8 @@ fn a_click_on_the_ribbon_puts_the_bar_away_until_the_selection_changes() {
     // A press in the document selects the same text again: the bar comes back.
     let (from, to) = {
         let layout = h.state_mut().session.layout();
-        let a = layout.caret(&wordcraft_doc::Pos::body(0, 35)).unwrap();
-        let b = layout.caret(&wordcraft_doc::Pos::body(0, 39)).unwrap();
+        let a = layout.caret(&writewaraq_doc::Pos::body(0, 35)).unwrap();
+        let b = layout.caret(&writewaraq_doc::Pos::body(0, 39)).unwrap();
         (
             crate::canvas::page_to_screen(h.state_mut(), a.page, a.x, a.top + a.height / 2.0).unwrap(),
             crate::canvas::page_to_screen(h.state_mut(), b.page, b.x, b.top + b.height / 2.0).unwrap(),
@@ -761,7 +761,7 @@ fn the_alignment_buttons_mark_the_paragraph_as_seen_on_the_page() {
         ),
     ];
     for (text, commands, lit, unlit) in cases {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text(text)), Default::default());
+        let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text(text)), Default::default());
         for (cmd, params) in commands {
             a.run(cmd, params.clone()).unwrap();
         }
@@ -825,14 +825,14 @@ fn bar_centre_and_anchor(h: &H) -> (f32, Rect) {
 /// A paragraph long enough to wrap onto several lines, with a selection from `from_char` to its end.
 fn wrapped_selection(text: &str, rtl: bool, from_char: usize) -> H {
     let text = text.repeat(40);
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text(&text)), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text(&text)), Default::default());
     if rtl {
         a.run("select.all", json!({})).unwrap();
         a.run("para.rtl", json!({})).unwrap();
     }
     let off = text.char_indices().nth(from_char).map_or(0, |(i, _)| i);
     let end = text.len();
-    a.session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, off), focus: wordcraft_doc::Pos::body(0, end) };
+    a.session.sel = writewaraq_engine::Selection { anchor: writewaraq_doc::Pos::body(0, off), focus: writewaraq_doc::Pos::body(0, end) };
     bar_over_app(a)
 }
 

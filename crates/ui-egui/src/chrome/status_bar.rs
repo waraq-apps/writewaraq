@@ -3,20 +3,20 @@
 
 use std::cell::RefCell;
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::theme::ControlSize;
-use craft::theme::variant::Variant;
-use craft::ui::bars::{Bar, BarKind, StatusMessage};
-use craft::ui::buttons::{Button, ButtonOutput, IconButton, ToggleButton};
-use craft::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, TooltipSpec, Trigger};
-use craft::ui::display::{Divider, Text};
-use craft::ui::layout_components::Row;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::value_drag::{Slider, SliderScale};
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::theme::ControlSize;
+use waraq::theme::variant::Variant;
+use waraq::ui::bars::{Bar, BarKind, StatusMessage};
+use waraq::ui::buttons::{Button, ButtonOutput, IconButton, ToggleButton};
+use waraq::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, TooltipSpec, Trigger};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::value_drag::{Slider, SliderScale};
 use egui::Ui;
 use serde_json::json;
-use wordcraft_doc::{PartKind, StoryRef};
+use writewaraq_doc::{PartKind, StoryRef};
 
 use super::{dictionary_problem, status_count_text};
 use crate::WordApp;
@@ -171,7 +171,7 @@ fn language(app: &mut WordApp, ui: &mut Ui) {
         Menu::new(tl!("Language").to_string()).opened_by(&out.response, Trigger::Click).show(ui, |ui, _| crate::ribbon::language_menu(ui, app));
     // Dismissed, the menu hands focus back to this item; the page takes the keyboard back, so typing goes on in the
     // document (#1093). A press that closed it on a field leaves the field its focus.
-    use craft::ui::runtime::overlay::CloseReason;
+    use waraq::ui::runtime::overlay::CloseReason;
     if matches!(menu.closed, Some(CloseReason::Outside | CloseReason::Escape)) {
         app.canvas.focus_page_after_menu(ui.ctx(), out.response.id);
     }
@@ -217,7 +217,7 @@ fn missing_fonts(app: &mut WordApp, ui: &mut Ui) {
 /// took. In a narrow window they give way by `fit` (#5886) so the page keeps its room: at 1 the zoom slider is left
 /// out (Zoom Out, Zoom In and the percentage stay), at 2 Focus shows its icon alone as well.
 fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
-    use craft::ui::contract::Outcome as _;
+    use waraq::ui::contract::Outcome as _;
     let mut rects = Vec::new();
     let _ = Row::new().gap(Gap::Section).show(ui, |ui, _| {
         let focus = if fit >= 2 {
@@ -237,8 +237,8 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
             let (mode, read) = (app.session.view.mode, app.session.view.read_mode);
             for (id, icon, name, on) in [
                 ("view.readMode", "readMode", tl!("Read Mode"), read),
-                ("view.printLayout", "printLayout", tl!("Print Layout"), mode == wordcraft_layout::ViewMode::Print && !read),
-                ("view.webLayout", "webLayout", tl!("Web Layout"), mode == wordcraft_layout::ViewMode::Web),
+                ("view.printLayout", "printLayout", tl!("Print Layout"), mode == writewaraq_layout::ViewMode::Print && !read),
+                ("view.webLayout", "webLayout", tl!("Web Layout"), mode == writewaraq_layout::ViewMode::Web),
             ] {
                 // No command carries a checked state, so the view is given at the button (S-L415).
                 let out = ToggleButton::new(name.to_string(), Bind::given(on))
@@ -263,7 +263,7 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
             }
         };
         let _ = Row::new().show(ui, |ui, _| {
-            let out = IconButton::new(IconId::new("wordcraft.minus"))
+            let out = IconButton::new(IconId::new("writewaraq.minus"))
                 .label(tl!("Zoom Out").to_string())
                 .tooltip(TooltipSpec::new(tl!("Zoom Out").to_string()))
                 .show(ui);
@@ -288,7 +288,7 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
                     let _ = app.run(command, json!({"value": (*v * 100.0).round()}));
                 }
             }
-            let out = IconButton::new(IconId::new("wordcraft.plus"))
+            let out = IconButton::new(IconId::new("writewaraq.plus"))
                 .label(tl!("Zoom In").to_string())
                 .tooltip(TooltipSpec::new(tl!("Zoom In").to_string()))
                 .show(ui);

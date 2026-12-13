@@ -12,12 +12,12 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use serde_json::{Value, json};
-use wordcraft_doc::props::VMerge;
-use wordcraft_doc::props::{CellProps, CharProps, ParaProps, PropChange, RowProps, TableProps};
-use wordcraft_doc::section::SectionProps;
-use wordcraft_doc::styles::Style;
-use wordcraft_doc::table::{Cell, Row, Table};
-use wordcraft_doc::{Block, Blocks, Document, Paragraph, Path, Revision, RevisionKind, StoryRef};
+use writewaraq_doc::props::VMerge;
+use writewaraq_doc::props::{CellProps, CharProps, ParaProps, PropChange, RowProps, TableProps};
+use writewaraq_doc::section::SectionProps;
+use writewaraq_doc::styles::Style;
+use writewaraq_doc::table::{Cell, Row, Table};
+use writewaraq_doc::{Block, Blocks, Document, Paragraph, Path, Revision, RevisionKind, StoryRef};
 
 use crate::Session;
 

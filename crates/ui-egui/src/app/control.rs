@@ -1,8 +1,8 @@
-use craft::automation::control::ControlChannel;
-use craft::automation::screenshot::DocumentId;
-use craft::ui::runtime::motion::now;
-use craft::ui::runtime::windows::WindowHost;
-use wordcraft_engine::file_access::confine;
+use waraq::automation::control::ControlChannel;
+use waraq::automation::screenshot::DocumentId;
+use waraq::ui::runtime::motion::now;
+use waraq::ui::runtime::windows::WindowHost;
+use writewaraq_engine::file_access::confine;
 
 use super::WordApp;
 use crate::control;
@@ -76,11 +76,11 @@ impl WordApp {
 /// The web build has no agent link: nothing is confined.
 #[cfg(target_arch = "wasm32")]
 impl WordApp {
-    pub(crate) fn agent_roots(&self) -> Option<std::sync::Arc<wordcraft_engine::file_access::AutomationRoots>> {
+    pub(crate) fn agent_roots(&self) -> Option<std::sync::Arc<writewaraq_engine::file_access::AutomationRoots>> {
         None
     }
 
-    pub(crate) fn frame_roots(&self, _: &egui::Context) -> Option<std::sync::Arc<wordcraft_engine::file_access::AutomationRoots>> {
+    pub(crate) fn frame_roots(&self, _: &egui::Context) -> Option<std::sync::Arc<writewaraq_engine::file_access::AutomationRoots>> {
         None
     }
 }

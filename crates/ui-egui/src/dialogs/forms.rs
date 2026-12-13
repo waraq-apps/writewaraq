@@ -3,21 +3,21 @@ use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use craft::behavior::{Mixed, Selection, keyed};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, Politeness, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{List, ListRow};
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::runtime::env::{Label, LengthUnits, UnitKind};
-use craft::ui::sections::Section;
-use craft::ui::style::TypeRole;
-use craft::ui::text::{NumberField, TextField};
+use waraq::behavior::{Mixed, Selection, keyed};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Politeness, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::runtime::env::{Label, LengthUnits, UnitKind};
+use waraq::ui::sections::Section;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::{NumberField, TextField};
 
 use super::host::{Asks, WordForm, captioned, labelled, open_form};
 
@@ -73,9 +73,9 @@ fn choose(ui: &mut Ui, id: &'static str, label: String, value: &mut String, opti
 #[serde(rename_all = "camelCase", default)]
 pub struct CustomPropertiesForm {
     /// The working copy, in document order.
-    pub props: Vec<wordcraft_doc::CustomProp>,
+    pub props: Vec<writewaraq_doc::CustomProp>,
     /// What the document held when the dialog opened; OK sends only what differs.
-    start: Vec<wordcraft_doc::CustomProp>,
+    start: Vec<writewaraq_doc::CustomProp>,
     /// The row the list selection is on.
     pub selected: usize,
     /// The name/value boxes under the list.
@@ -113,13 +113,13 @@ impl CustomPropertiesForm {
     /// The typed name and value, validated against the engine's own limits
     /// (`file.properties`, which refuses them the same way).
     fn form(&self) -> Result<(String, String), String> {
-        let max_name = wordcraft_engine::cmd::file::MAX_CUSTOM_NAME;
+        let max_name = writewaraq_engine::cmd::file::MAX_CUSTOM_NAME;
         let name = self.name.trim();
         if name.is_empty() || name.chars().count() > max_name {
             return Err(crate::i18n::fmt(tl!("Property names are 1–{max} characters."), &[("max", &max_name.to_string())]));
         }
-        if self.value.len() > wordcraft_engine::cmd::file::MAX_CUSTOM_VALUE {
-            let max = wordcraft_engine::cmd::file::MAX_CUSTOM_VALUE;
+        if self.value.len() > writewaraq_engine::cmd::file::MAX_CUSTOM_VALUE {
+            let max = writewaraq_engine::cmd::file::MAX_CUSTOM_VALUE;
             return Err(crate::i18n::fmt(tl!("Property values are at most {max} bytes."), &[("max", &max.to_string())]));
         }
         Ok((name.to_string(), self.value.clone()))
@@ -140,7 +140,7 @@ impl CustomPropertiesForm {
                         self.selected = i;
                     }
                     None => {
-                        self.props.push(wordcraft_doc::CustomProp { name, kind: "lpwstr".into(), value, ..Default::default() });
+                        self.props.push(writewaraq_doc::CustomProp { name, kind: "lpwstr".into(), value, ..Default::default() });
                         self.selected = self.props.len().saturating_sub(1);
                     }
                 }
@@ -182,7 +182,7 @@ impl CustomPropertiesForm {
             }
             None => {
                 let i = self.selected.min(self.props.len());
-                self.props.insert(i, wordcraft_doc::CustomProp { name, value, ..old });
+                self.props.insert(i, writewaraq_doc::CustomProp { name, value, ..old });
                 self.selected = i;
             }
         }
@@ -243,8 +243,8 @@ impl WordForm for CustomPropertiesForm {
         let positions: Vec<usize> = (0..rows.len()).collect();
         let mut selection = if self.selected < rows.len() { Selection::single(self.selected) } else { Selection::default() };
         if rows.is_empty() {
-            // lean: craft's `List` measures its `.empty()` text shorter than it draws it, so the dialog is a row short and
-            // its footer is drawn over the last row (#7982). Show the text ourselves; drop this once craft-libs fixes
+            // lean: waraq's `List` measures its `.empty()` text shorter than it draws it, so the dialog is a row short and
+            // its footer is drawn over the last row (#7982). Show the text ourselves; drop this once waraq-libs fixes
             // `List`. The same latent overlap may hit the other `.empty()` users: bookmarks.rs:112/268, macros.rs:71,
             // dialogs_refs/cross_ref.rs:165, dialogs_refs/sources.rs:311 and dialogs_review.rs:423.
             Text::new(Label::from(tl!("This document has no custom properties.").to_string())).shade(Shade::Muted).show(ui);
@@ -275,7 +275,7 @@ impl WordForm for CustomPropertiesForm {
             }
         });
         let typed = labelled(ui, Label::from(tl!("Name:").to_string()), |name, ui| {
-            TextField::new(name, Bind::given(self.name.clone())).id_salt("name").limit(wordcraft_engine::cmd::file::MAX_CUSTOM_NAME).show(ui)
+            TextField::new(name, Bind::given(self.name.clone())).id_salt("name").limit(writewaraq_engine::cmd::file::MAX_CUSTOM_NAME).show(ui)
         });
         if let Some(text) = typed.and_then(|out| out.value().cloned()) {
             self.name = text;
@@ -329,30 +329,30 @@ pub struct TableForm {
     pub valign: String,
     /// The interface unit the length fields show, set when the dialog opens; not part of the dialog's values.
     #[serde(skip)]
-    unit: Option<wordcraft_geom::Unit>,
+    unit: Option<writewaraq_geom::Unit>,
 }
 
 impl TableForm {
     /// The caret's table, row, column and cell as the dialog shows them; a row check box the
     /// selected rows differ in is mixed.
     pub fn read(app: &WordApp) -> Option<TableForm> {
-        use wordcraft_doc::props::{Align, HeightRule, VAlign};
+        use writewaraq_doc::props::{Align, HeightRule, VAlign};
         let s = &app.session;
         let (tp, r, c) = s.sel.focus.path.cell()?;
         let t = s.doc.table(s.sel.focus.story, &tp)?;
         let row = t.rows.get(r).map(|x| x.props.clone()).unwrap_or_default();
-        let mut rows: Vec<usize> = wordcraft_engine::cmd::table::selected_cells(s).into_iter().map(|(r, _)| r).collect();
+        let mut rows: Vec<usize> = writewaraq_engine::cmd::table::selected_cells(s).into_iter().map(|(r, _)| r).collect();
         rows.sort_unstable();
         rows.dedup();
-        let selected: Vec<&wordcraft_doc::props::RowProps> = rows.iter().filter_map(|&i| t.rows.get(i)).map(|x| &x.props).collect();
-        let differ = |f: fn(&wordcraft_doc::props::RowProps) -> bool| selected.iter().any(|p| f(p) != f(&row));
+        let selected: Vec<&writewaraq_doc::props::RowProps> = rows.iter().filter_map(|&i| t.rows.get(i)).map(|x| &x.props).collect();
+        let differ = |f: fn(&writewaraq_doc::props::RowProps) -> bool| selected.iter().any(|p| f(p) != f(&row));
         let mixed = [("allowBreak", differ(|p| p.cant_split)), ("headerRow", differ(|p| p.header))]
             .into_iter()
             .filter(|(_, d)| *d)
             .map(|(k, _)| k.to_string())
             .collect();
         let cell = t.rows.get(r).and_then(|x| x.cells.get(c)).map(|x| x.props.clone()).unwrap_or_default();
-        let tw = wordcraft_engine::cmd::page::sect(s).text_width();
+        let tw = writewaraq_engine::cmd::page::sect(s).text_width();
         let width = t.props.width_pct.filter(|p| *p > 0.0).map(|p| tw * p.min(100.0) / 100.0).or(t.props.width.filter(|w| *w > 0.0));
         let fin = |v: f32| if v.is_finite() { v } else { 0.0 };
         Some(TableForm {
@@ -366,7 +366,7 @@ impl TableForm {
             .into(),
             indent: fin(t.props.indent.unwrap_or(0.0)),
             wrapping: if t.props.float.is_some() { "around" } else { "none" }.into(),
-            can_wrap: s.sel.focus.story == wordcraft_doc::StoryRef::Body && tp.0.len() == 1,
+            can_wrap: s.sel.focus.story == writewaraq_doc::StoryRef::Body && tp.0.len() == 1,
             rtl: t.props.bidi_visual,
             row_height_on: row.height.is_some() && row.height_rule != HeightRule::Auto,
             row_height: fin(row.height.unwrap_or(18.0)),

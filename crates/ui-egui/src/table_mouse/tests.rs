@@ -4,7 +4,7 @@ use crate::test_harness::AppFrames as _;
 
 /// The direction of the painted selection arrow the last pass settled on, `None` for any other cursor.
 fn arrow_toward(h: &H) -> Option<Vec2> {
-    match craft::ui::runtime::cursor::current(&h.ctx) {
+    match waraq::ui::runtime::cursor::current(&h.ctx) {
         Some(Cursor::Painted(PaintedCursor::Arrow { toward, .. })) => toward,
         _ => None,
     }
@@ -145,7 +145,7 @@ fn triple_click_or_ctrl_click_beside_a_row_selects_the_document() {
         let s = &h.state().session;
         // From the first cell's start to the end of the paragraph after the table.
         let (a, e) = s.sel.ordered();
-        a.path == wordcraft_doc::Path(vec![0, 0, 0, 0]) && a.off == 0 && e == wordcraft_doc::Pos::body(1, 0)
+        a.path == writewaraq_doc::Path(vec![0, 0, 0, 0]) && a.off == 0 && e == writewaraq_doc::Pos::body(1, 0)
     };
     // One click: the row.
     click(&mut h, at);
@@ -179,10 +179,10 @@ fn triple_click_or_ctrl_click_beside_a_row_selects_the_document() {
 /// that selection (the ordinary Shift+click into a table), instead of selecting only the row.
 #[test]
 fn shift_click_beside_a_row_extends_a_selection_from_above() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Above"})).unwrap();
     a.run("insert.table", json!({"rows": 3, "cols": 2})).unwrap();
-    a.run("caret.set", json!({"pos": serde_json::to_value(wordcraft_doc::Pos::body(0, 0)).unwrap()})).unwrap();
+    a.run("caret.set", json!({"pos": serde_json::to_value(writewaraq_doc::Pos::body(0, 0)).unwrap()})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -201,7 +201,7 @@ fn shift_click_beside_a_row_extends_a_selection_from_above() {
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::default()));
     h.app_frame();
     let sel = h.state().session.sel.clone();
-    assert_eq!(sel.anchor, wordcraft_doc::Pos::body(0, 0), "the selection still starts above the table");
+    assert_eq!(sel.anchor, writewaraq_doc::Pos::body(0, 0), "the selection still starts above the table");
     assert!(!sel.is_collapsed());
     assert!(sel.focus.path.cell().is_some_and(|(_, r, _)| r == 1), "and runs into the clicked row: {:?}", sel.focus);
 }
@@ -281,7 +281,7 @@ fn dragging_the_move_handle_moves_the_table() {
     let start = screen(&mut h, hx, hy);
     h.event(egui::Event::PointerMoved(start));
     steps(&mut h, 2);
-    assert_eq!(craft::ui::runtime::cursor::current(&h.ctx), Some(Cursor::System(CursorIcon::Move)), "the move arrows over the handle");
+    assert_eq!(waraq::ui::runtime::cursor::current(&h.ctx), Some(Cursor::System(CursorIcon::Move)), "the move arrows over the handle");
     button(&h, start, true);
     h.app_frame();
     let end = screen(&mut h, hx + 40.0, hy + 30.0);

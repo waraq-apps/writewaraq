@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Make a checkout of the interface catalogs (CRAFT_I18N_DIR) say WriteWaraq.
+"""Make a checkout of the interface catalogs (WARAQ_I18N_DIR) say WriteWaraq.
 
-The English text in the code is the lookup key of the catalogs, and this app's English now says
-WriteWaraq and Waraq instead of the upstream names. So, in every locale's `wordcraft.tsv` and
+The English text in the code is the lookup key of the catalogs, and this app's English says
+WriteWaraq where the shared catalogs say WordWaraq. So, in every locale's `wordwaraq.tsv` and
 `common.tsv`:
 
-  1. a row that names the upstream brand or its community (key or translation) is dropped: the
-     interface shows the English of the code for it;
-  2. "WordCraft" in a key becomes "WriteWaraq"; in a translation it becomes "WriteWaraq", and in
+  1. a row that names a community chat (key or translation) is dropped: the interface shows the
+     English of the code for it;
+  2. "WordWaraq" in a key becomes "WriteWaraq"; in a translation it becomes "WriteWaraq", and in
      Arabic the product name of the family, "مستندات ورق".
 
 Then the rows of `waraq-rows.tsv` (locale, context, English, translation) are appended to that
-locale's `wordcraft.tsv`, unless the key already exists. Usage: patch_i18n.py <craft-i18n checkout>
+locale's `wordwaraq.tsv`, unless the key already exists. Usage: patch_i18n.py <waraq-i18n checkout>
 """
 import pathlib
 import re
 import sys
 
-BRAND = re.compile(r"ArtCraft|Discord|getartcraft|Crafting Apps|Craft apps", re.I)
-OLD = "WordCraft"
+BRAND = re.compile(r"Discord", re.I)
+OLD = "WordWaraq"
 NEW = "WriteWaraq"
 ARABIC_NAME = "مستندات ورق"
 
@@ -60,14 +60,14 @@ def main() -> int:
     total_dropped = total_renamed = 0
     for locale_dir in sorted(p for p in root.iterdir() if p.is_dir()):
         keys = set()
-        for name in ("common.tsv", "wordcraft.tsv"):
+        for name in ("common.tsv", "wordwaraq.tsv"):
             path = locale_dir / name
             if path.exists():
                 d, r, k = patch_file(path, locale_dir.name)
                 total_dropped += d
                 total_renamed += r
                 keys |= k
-        app = locale_dir / "wordcraft.tsv"
+        app = locale_dir / "wordwaraq.tsv"
         rows = [r for r in extra.get(locale_dir.name, []) if (r[0], r[1]) not in keys]
         if rows and app.exists():
             text = app.read_text(encoding="utf-8")

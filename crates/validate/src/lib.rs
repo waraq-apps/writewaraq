@@ -1,4 +1,4 @@
-//! Structural integrity validation for WordCraft OOXML (`.docx`) packages.
+//! Structural integrity validation for WriteWaraq OOXML (`.docx`) packages.
 //!
 //! [`validate_bytes`] examines a `.docx` package as bytes and returns a [`Report`] of every
 //! problem it can prove from the package alone: container and content-type declarations,
@@ -59,7 +59,7 @@ use std::collections::hash_map::Entry;
 use std::io::Read;
 use std::path::Path;
 
-use craft_image_codecs::{self as codecs, CodecError, DecodeOptions, DecodeWarning, Format, Limits as CodecLimits};
+use waraq_image_codecs::{self as codecs, CodecError, DecodeOptions, DecodeWarning, Format, Limits as CodecLimits};
 use serde::Serialize;
 
 #[cfg(test)]

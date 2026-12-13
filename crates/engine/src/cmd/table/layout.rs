@@ -16,7 +16,7 @@ pub(super) fn autofit(s: &mut Session, v: &Value) -> CmdResult {
         "contents" => {
             let t = s.doc.table(story, &tp).ok_or_else(|| CmdError::Disabled("the cursor isn't in a table".into()))?;
             let avail = (tw - t.props.indent.filter(|i| i.is_finite()).unwrap_or(0.0).max(0.0)).max(72.0);
-            let widths = wordcraft_layout::autofit_widths(&wordcraft_layout::measure_table_columns(&s.doc, t), avail);
+            let widths = writewaraq_layout::autofit_widths(&writewaraq_layout::measure_table_columns(&s.doc, t), avail);
             with_table(s, |t| {
                 t.props.fixed = false;
                 t.props.width = None;
@@ -75,12 +75,12 @@ pub(super) fn set_column_widths(t: &mut Table, cells: &[(usize, usize)], w: f32)
 }
 
 /// Horizontal float alignment corresponding to table alignment and direction.
-fn float_align_for_table(align: Option<Align>, bidi: bool) -> Option<wordcraft_doc::para::FloatAlign> {
+fn float_align_for_table(align: Option<Align>, bidi: bool) -> Option<writewaraq_doc::para::FloatAlign> {
     match (align, bidi) {
-        (Some(Align::Center), _) => Some(wordcraft_doc::para::FloatAlign::Center),
-        (Some(Align::Right), false) => Some(wordcraft_doc::para::FloatAlign::End),
+        (Some(Align::Center), _) => Some(writewaraq_doc::para::FloatAlign::Center),
+        (Some(Align::Right), false) => Some(writewaraq_doc::para::FloatAlign::End),
         (Some(Align::Right), true) => None,
-        (_, true) => Some(wordcraft_doc::para::FloatAlign::End),
+        (_, true) => Some(writewaraq_doc::para::FloatAlign::End),
         (_, false) => None,
     }
 }
@@ -183,7 +183,7 @@ pub(super) fn properties(s: &mut Session, v: &Value) -> CmdResult {
     let mut rows: Vec<usize> = cells.iter().map(|&(r, _)| r).collect();
     rows.sort_unstable();
     rows.dedup();
-    if wrapping == Some("around") && !(s.sel.focus.story == wordcraft_doc::StoryRef::Body && tp.0.len() == 1) {
+    if wrapping == Some("around") && !(s.sel.focus.story == writewaraq_doc::StoryRef::Body && tp.0.len() == 1) {
         return Err(CmdError::Disabled("only top-level tables in the body text can wrap text".into()));
     }
     with_table(s, |t| {
@@ -202,9 +202,9 @@ pub(super) fn properties(s: &mut Session, v: &Value) -> CmdResult {
             } else if w == "around" && t.props.float.is_none() {
                 // Reuse existing float settings when present; only initialize a default when float is None.
                 let h_align = float_align_for_table(t.props.align, t.props.bidi_visual);
-                t.props.float = Some(wordcraft_doc::props::TableFloat {
-                    h_rel: wordcraft_doc::para::Anchor::Column,
-                    v_rel: wordcraft_doc::para::Anchor::Paragraph,
+                t.props.float = Some(writewaraq_doc::props::TableFloat {
+                    h_rel: writewaraq_doc::para::Anchor::Column,
+                    v_rel: writewaraq_doc::para::Anchor::Paragraph,
                     h_align,
                     x: if h_align.is_none() { t.props.indent.unwrap_or(0.0) } else { 0.0 },
                     dist: [9.0, 0.0, 9.0, 0.0],
@@ -393,7 +393,7 @@ pub(crate) fn cell_block_borders(s: &mut Session, range: &crate::CellRange, kind
         })
         .collect();
     // Whether cell (`r`, `c`) draws a line on side `i`, its own or one the table or its style gives it.
-    let resolved = wordcraft_layout::CellBorders::new(&s.doc, t);
+    let resolved = writewaraq_layout::CellBorders::new(&s.doc, t);
     let draws = |r: usize, c: usize, i: usize| side(&resolved.of(r, c), i).is_some_and(|x| x.is_visible());
     // One side is taken off when a line already shows all along that edge, drawn by the cells
     // there or by cells beyond them that span the whole side, as the button toggles.
@@ -466,7 +466,7 @@ fn with_merge_runs(t: &Table, mut cells: Vec<(usize, usize)>) -> Vec<(usize, usi
     // The cell starting at grid column `g` of row `r`, when there is one.
     let at = |r: usize, g: usize| t.cell_at_grid(r, g).filter(|&c| t.grid_col(r, c) == g);
     let continues =
-        |r: usize, c: usize| t.rows.get(r).and_then(|row| row.cells.get(c)).is_some_and(|x| x.props.vmerge == wordcraft_doc::props::VMerge::Continue);
+        |r: usize, c: usize| t.rows.get(r).and_then(|row| row.cells.get(c)).is_some_and(|x| x.props.vmerge == writewaraq_doc::props::VMerge::Continue);
     let mut seen: std::collections::HashSet<(usize, usize)> = cells.iter().copied().collect();
     let mut i = 0;
     while let Some(&(r, c)) = cells.get(i) {

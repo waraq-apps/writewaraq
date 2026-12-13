@@ -1,8 +1,8 @@
-# WordCraft architecture
+# WriteWaraq architecture
 
-> **Last reviewed:** 2026-10-28 · **Last updated:** 2026-12-05 · **Change:** trivial (document the layering rules enforced by `cargo xtask layers`, including `craft-ui`, `craft-ui-test-kit`, `craft-window` and `craft-update` staying at L6+; previously trivial: the hostile-parameter test now has a sibling for `file.*`, `insert.picture` and `insert.textFromFile`; previously trivial: craft-proof's row says what a build without the Language data keeps: English spelling from an installed Hunspell English or the built-in list, rule hyphenation for Bulgarian, Turkish and Russian; previously minor: proofing moved out: `wordcraft-proof` is craft-libs' `craft-proof`, its Language data craft-i18n's `language-data/` embedded from `CRAFT_I18N_DIR`; previously major: crate and layer inventory, source counts, proofing languages and module boundaries re-measured from this checkout; previously minor: `proof` is per language: English and Polish; previously major: first committed version; `plan/architecture.md` is local-only) · **Target:** Microsoft Word (Microsoft 365) for Mac 16.113.4
+> **Last reviewed:** 2026-10-28 · **Last updated:** 2026-12-05 · **Change:** trivial (document the layering rules enforced by `cargo xtask layers`, including `waraq-ui`, `waraq-ui-test-kit`, `waraq-window` and `waraq-update` staying at L6+; previously trivial: the hostile-parameter test now has a sibling for `file.*`, `insert.picture` and `insert.textFromFile`; previously trivial: waraq-proof's row says what a build without the Language data keeps: English spelling from an installed Hunspell English or the built-in list, rule hyphenation for Bulgarian, Turkish and Russian; previously minor: proofing moved out: `writewaraq-proof` is waraq-libs' `waraq-proof`, its Language data waraq-i18n's `language-data/` embedded from `WARAQ_I18N_DIR`; previously major: crate and layer inventory, source counts, proofing languages and module boundaries re-measured from this checkout; previously minor: `proof` is per language: English and Polish; previously major: first committed version; `plan/architecture.md` is local-only) · **Target:** Microsoft Word (Microsoft 365) for Mac 16.113.4
 
-How WordCraft is built today. The longer design notes in
+How WriteWaraq is built today. The longer design notes in
 `plan/architecture.md` are gitignored and local to the original author's machine; this file is the
 committed, current summary. Rules for working in the code are in [`AGENTS.md`](../AGENTS.md).
 
@@ -21,8 +21,8 @@ crate name links to its source tree.
 | L0 | [`geom`](../crates/geom/src) | 1,271 | Units (points, twips, EMU, inches, cm), rectangles and measurement parsing |
 | L1 | [`doc`](../crates/doc/src) | 23,719 | Document model: stories, paragraphs, runs, tables, sections, styles, numbering, fields, notes, comments, revisions and equations; edit primitives and bidi |
 | L1 | [`fonts`](../crates/fonts/src) | 7,088 | Font database, metrics, outlines, HarfRust shaping, Word font substitution and OpenType MATH |
-| L1 (external) | [`craft-metafile`](https://github.com/storytold/craft-libs/tree/main/crates/metafile) | — | WMF, EMF and EMF+ reader shared with the other Craft apps: paths, pattern fills, bitmaps and text with their clips, placed into a picture frame for the renderers |
-| L1 (external) | [`craft-proof`](https://github.com/storytold/craft-libs/tree/main/crates/proof) (package alias `wordcraft-proof`) | — | Proofing moved to craft-libs (CP1, 2026-11): fifteen spelling dictionaries: English (US, GB, CA), Polish, Portuguese, Italian, Croatian, Turkish, Russian, Czech, Indonesian and Spanish (Spain, Mexico, Latin America, Uruguay); language modules provide spelling, suggestions and grammar, while Bulgarian and German have hyphenation only. Its word lists and patterns are craft-i18n's `language-data/`, embedded from `CRAFT_I18N_DIR` at the commit in `craft-i18n.rev` (CI and releases set `CRAFT_I18N_REQUIRED=1`); without them English spelling falls back to an installed Hunspell English or craft-proof's built-in Moby list, and pattern hyphenation is off (Bulgarian, Turkish and Russian hyphenate by rule) |
+| L1 (external) | [`waraq-metafile`](https://github.com/waraq-apps/waraq-libs/tree/main/crates/metafile) | — | WMF, EMF and EMF+ reader shared with the other Waraq apps: paths, pattern fills, bitmaps and text with their clips, placed into a picture frame for the renderers |
+| L1 (external) | [`waraq-proof`](https://github.com/waraq-apps/waraq-libs/tree/main/crates/proof) (package alias `writewaraq-proof`) | — | Proofing moved to waraq-libs (CP1, 2026-11): fifteen spelling dictionaries: English (US, GB, CA), Polish, Portuguese, Italian, Croatian, Turkish, Russian, Czech, Indonesian and Spanish (Spain, Mexico, Latin America, Uruguay); language modules provide spelling, suggestions and grammar, while Bulgarian and German have hyphenation only. Its word lists and patterns are waraq-i18n's `language-data/`, embedded from `WARAQ_I18N_DIR` at the commit in `waraq-i18n.rev` (CI and releases set `WARAQ_I18N_REQUIRED=1`); without them English spelling falls back to an installed Hunspell English or waraq-proof's built-in Moby list, and pattern hyphenation is off (Bulgarian, Turkish and Russian hyphenate by rule) |
 | L2 | [`docbin`](../crates/docbin/src) | 8,815 | Word 97–2003 `.doc` reader (FIB, piece table, FKPs, SPRMs, stylesheet, lists, tables, notes, pictures) over a CFB container |
 | L2 | [`docx`](../crates/docx/src) | 37,376 | OOXML WordprocessingML reader/writer (Transitional and Strict), OMML, custom properties and preserved VBA parts |
 | L2 | [`formats`](../crates/formats/src) | 23,058 | TXT, Markdown, HTML, RTF, ODT and LaTeX import/export through the shared document model |
@@ -33,9 +33,9 @@ crate name links to its source tree.
 | L5 | [`mcp`](../crates/mcp/src) | 1,822 | MCP server exposing commands as tools; headless or bridged to the running app |
 | L5 | [`zotero`](../crates/zotero/src) | 2,372 | Zotero word-processor integration protocol answered against a `Session` |
 | L6 | [`ui-egui`](../crates/ui-egui/src) | 81,759 | Front end: ribbon, keytips, mini-toolbar, Backstage, canvas, rulers, panes, dialogs, i18n, themes, control channel and headless `ui_shot` example |
-| apps | [`wordcraft`](../apps/wordcraft/src) | 3,740 | Desktop app (eframe + wgpu; logging, window geometry and file associations) |
-| apps | [`wordcraft-cli`](../apps/wordcraft-cli/src) | 1,901 | `convert`, `text`, `inspect`, `run`, `commands`, `parity`, `mcp` and `zotero` |
-| apps | [`wordcraft-web`](../apps/wordcraft-web/src) | 1,159 | Browser build (eframe web runner, WebGPU with WebGL2 fallback) |
+| apps | [`writewaraq`](../apps/writewaraq/src) | 3,740 | Desktop app (eframe + wgpu; logging, window geometry and file associations) |
+| apps | [`writewaraq-cli`](../apps/writewaraq-cli/src) | 1,901 | `convert`, `text`, `inspect`, `run`, `commands`, `parity`, `mcp` and `zotero` |
+| apps | [`writewaraq-web`](../apps/writewaraq-web/src) | 1,159 | Browser build (eframe web runner, WebGPU with WebGL2 fallback) |
 | tooling | [`xtask`](../xtask/src) | 1,488 | Workspace maintenance and quality-gate commands, including `layers` |
 
 `cargo xtask layers` (`xtask/src/layers.rs`) enforces these rules across all workspace crates:
@@ -44,7 +44,7 @@ crate name links to its source tree.
 - `Standalone` L0 crates (`control-key`, `validate`) may not depend on any workspace crate.
 - Normal, dev and build dependencies between layered crates must point strictly to lower layers, except the explicit intra-layer orderings (`doc` → `fonts` in L1, `docx` → `formats` in L2).
 - `testkit` may only be used as a dev-dependency, and itself may not depend on L6 crates.
-- Crates below L6 (`ui-egui`) may not depend on UI toolkit or windowing crates (`egui`, `eframe`, `winit`, `egui_kittest`, `rfd`, `bevy*`, `craft-ui`, `craft-ui-test-kit`, `craft-window`, `craft-update`).
+- Crates below L6 (`ui-egui`) may not depend on UI toolkit or windowing crates (`egui`, `eframe`, `winit`, `egui_kittest`, `rfd`, `bevy*`, `waraq-ui`, `waraq-ui-test-kit`, `waraq-window`, `waraq-update`).
 
 ## Data flow
 
@@ -78,10 +78,10 @@ crate name links to its source tree.
 
 | Date | Change | Summary |
 |---|---|---|
-| 2026-12-05 | trivial | Documented the dependency layering rules enforced by `cargo xtask layers` and added `craft-ui`, `craft-ui-test-kit`, `craft-window` and `craft-update` to the below-L6 UI check (#6057) |
+| 2026-12-05 | trivial | Documented the dependency layering rules enforced by `cargo xtask layers` and added `waraq-ui`, `waraq-ui-test-kit`, `waraq-window` and `waraq-update` to the below-L6 UI check (#6057) |
 | 2026-11-05 | trivial | `hostile_file_params_never_panic` runs `file.*`, `insert.picture` and `insert.textFromFile` with junk params and unusable paths (#3719) |
-| 2026-11-02 | trivial | craft-proof's row: without the Language data English spelling falls back to an installed Hunspell English or the built-in Moby list, and only pattern hyphenation is off (#5202 review) |
-| 2026-11-01 | minor | `proof` left the workspace: it is `craft-proof` in storytold/craft-libs (with its history), and the spelling and hyphenation data is craft-i18n's `language-data/` (`CRAFT_I18N_DIR`); `assets/spelling` and `assets/hyphenation` are gone |
+| 2026-11-02 | trivial | waraq-proof's row: without the Language data English spelling falls back to an installed Hunspell English or the built-in Moby list, and only pattern hyphenation is off (#5202 review) |
+| 2026-11-01 | minor | `proof` left the workspace: it is `waraq-proof` in waraq-apps/waraq-libs (with its history), and the spelling and hyphenation data is waraq-i18n's `language-data/` (`WARAQ_I18N_DIR`); `assets/spelling` and `assets/hyphenation` are gone |
 | 2026-10-28 | major | Recounted workspace crates, layers and Rust source lines; refreshed proofing languages and documented current engine/layout module boundaries and source links |
 | 2026-10-10 | minor | `proof`: proofing languages (English, Polish), affix engine, Polish patterns; layout and engine route each run by its language |
 | 2026-10-10 | major | First committed architecture doc, from the crates' sources and `AGENTS.md` |

@@ -18,14 +18,14 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use egui::Rect;
-use wordcraft_doc::para::InlineObject;
-use wordcraft_doc::props::TextDirection;
-use wordcraft_doc::{Document, Path, Pos, StoryRef};
-use wordcraft_layout::para::ClKind;
-use wordcraft_layout::{DocLayout, LineEnd, ParaLayout, Placed};
+use writewaraq_doc::para::InlineObject;
+use writewaraq_doc::props::TextDirection;
+use writewaraq_doc::{Document, Path, Pos, StoryRef};
+use writewaraq_layout::para::ClKind;
+use writewaraq_layout::{DocLayout, LineEnd, ParaLayout, Placed};
 
-use craft::pages::ui::PlacedPage;
-use craft::pages::ui::access::{AccessBuilder, AccessDescriber, AccessNode, AccessPosition, BlockRole, MAX_RUN};
+use waraq::pages::ui::PlacedPage;
+use waraq::pages::ui::access::{AccessBuilder, AccessDescriber, AccessNode, AccessPosition, BlockRole, MAX_RUN};
 
 /// Where floating pictures sit on a page, by (paragraph path, byte offset of the anchor character).
 type Pictures = HashMap<(Vec<u32>, usize), Rect>;
@@ -99,8 +99,8 @@ struct LinePlace {
 }
 
 impl LinePlace {
-    fn rect(&self, r: wordcraft_geom::Rect) -> Rect {
-        let p = wordcraft_layout::turn_rect(self.turn, self.x, self.y, r);
+    fn rect(&self, r: writewaraq_geom::Rect) -> Rect {
+        let p = writewaraq_layout::turn_rect(self.turn, self.x, self.y, r);
         let s = self.scale;
         Rect::from_min_size(egui::pos2(self.origin.x + p.x * s, self.origin.y + p.y * s), egui::vec2(p.w * s, p.h * s))
     }
@@ -253,7 +253,7 @@ impl<'a, 'o> Walk<'a, 'o> {
                             flush(&mut cur, &mut pieces, &mut runs, false);
                             let rect = pictures.get(&(path.0.clone(), cl.start)).copied().or_else(|| {
                                 let (x0, x1) = (line.cl_left(k)?, line.cl_right(k)?);
-                                Some(at.rect(wordcraft_geom::Rect::new(x0.min(x1), top, (x1 - x0).abs(), line.height)))
+                                Some(at.rect(writewaraq_geom::Rect::new(x0.min(x1), top, (x1 - x0).abs(), line.height)))
                             });
                             pieces.push(Piece::Image(alt.clone(), rect));
                         }
@@ -301,7 +301,7 @@ impl<'a, 'o> Walk<'a, 'o> {
             flush(&mut cur, &mut pieces, &mut runs, first_run);
 
             let horizontal = at.turn == TextDirection::Horizontal && !(line.rtl || !line.vis.is_empty());
-            let line_rect = at.rect(wordcraft_geom::Rect::new(line.left, top, 0.0, line.height));
+            let line_rect = at.rect(writewaraq_geom::Rect::new(line.left, top, 0.0, line.height));
             let mut nodes: Vec<(AccessNode, usize)> = Vec::new();
             for piece in pieces {
                 match piece {
@@ -328,7 +328,7 @@ impl<'a, 'o> Walk<'a, 'o> {
                             seg.chars
                                 .iter()
                                 .map(|&(x, w)| {
-                                    let r = at.rect(wordcraft_geom::Rect::new(x, top, w, line.height));
+                                    let r = at.rect(writewaraq_geom::Rect::new(x, top, w, line.height));
                                     (r.min.x, r.width())
                                 })
                                 .collect()
@@ -375,7 +375,7 @@ fn push_chars(run: &mut Seg, text: &str, x: f32, w: f32) {
 }
 
 /// The paragraph's hyperlinked byte ranges and their targets.
-fn links(p: &wordcraft_doc::Paragraph) -> Vec<(Range<usize>, String)> {
+fn links(p: &writewaraq_doc::Paragraph) -> Vec<(Range<usize>, String)> {
     let mut out: Vec<(Range<usize>, String)> = Vec::new();
     let mut at = 0usize;
     for r in &p.runs {
@@ -397,10 +397,10 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use craft::pages::ui::access::MAX_NODES;
-    use craft::ui::runtime::access::Role;
-    use craft::ui::testing::Fixture;
-    use craft::ui::testing::access::{AccessTree, NodeKey};
+    use waraq::pages::ui::access::MAX_NODES;
+    use waraq::ui::runtime::access::Role;
+    use waraq::ui::testing::Fixture;
+    use waraq::ui::testing::access::{AccessTree, NodeKey};
     use egui::accesskit;
     use serde_json::json;
 
@@ -451,7 +451,7 @@ mod tests {
     /// offsets of the caret and of the other end.
     fn selection_offsets(app: &crate::WordApp) -> Option<(usize, usize)> {
         let doc = crate::canvas::page_doc(app);
-        let layout = Arc::new(wordcraft_layout::layout(doc, &mut wordcraft_layout::LayoutCache::new(), &Default::default()));
+        let layout = Arc::new(writewaraq_layout::layout(doc, &mut writewaraq_layout::LayoutCache::new(), &Default::default()));
         let sel = crate::canvas::preview_sel(app).unwrap_or(app.session.sel_ends());
         let describer = DocumentDescriber::new(Arc::new(doc.clone()), layout.clone(), (sel.anchor.clone(), sel.focus.clone()));
         let placed: Vec<PlacedPage> = layout
@@ -471,7 +471,7 @@ mod tests {
     #[test]
     fn the_preview_table_is_described_from_the_previewed_page() {
         let app = Rc::new(RefCell::new(crate::WordApp::new(
-            wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Lanterns\nKites")),
+            writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Lanterns\nKites")),
             Default::default(),
         )));
         let f = shown(&app, Some((2, 2)));
@@ -491,7 +491,7 @@ mod tests {
     /// rows and cells and a link, with the text in text runs and the caret at its paragraph and character.
     #[test]
     fn the_canvas_describes_the_document_to_screen_readers() {
-        let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = crate::WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
         for (cmd, p) in [
             ("text.insert", json!({"text": "Title here"})),
             ("para.style", json!({"style": "Heading1"})),
@@ -563,7 +563,7 @@ mod tests {
     /// Shift+Enter breaks — and it takes room where the caret is, so the view follows the caret onto it.
     #[test]
     fn a_magnifier_finds_the_caret_on_an_empty_line() {
-        let app = Rc::new(RefCell::new(crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default())));
+        let app = Rc::new(RefCell::new(crate::WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default())));
         {
             let mut a = app.borrow_mut();
             a.run("text.insert", json!({"text": "First line"})).unwrap();
@@ -595,8 +595,8 @@ mod tests {
     /// Hostile layouts and junk geometry don't panic and the description stays bounded.
     #[test]
     fn junk_geometry_is_harmless() {
-        let doc = wordcraft_doc::Document::from_text(&"word ".repeat(4000));
-        let layout = wordcraft_layout::layout(&doc, &mut wordcraft_layout::LayoutCache::new(), &Default::default());
+        let doc = writewaraq_doc::Document::from_text(&"word ".repeat(4000));
+        let layout = writewaraq_layout::layout(&doc, &mut writewaraq_layout::LayoutCache::new(), &Default::default());
         let n = layout.pages.len();
         let p = Pos::body(0, 1_000_000);
         let describer = DocumentDescriber::new(Arc::new(doc), Arc::new(layout), (p.clone(), p));

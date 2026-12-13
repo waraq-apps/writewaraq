@@ -3,14 +3,14 @@
 //! A clipboard holding just a picture (a screenshot, a browser's Copy Image) or a copied picture
 //! file pastes nothing through egui's text-only paste. The picture is read through the installed
 //! clipboard, whose reads are bounded by its limits (the clipboard comes from other programs);
-//! this module keeps WordCraft's own rules for copied files and inserts the result with
+//! this module keeps WriteWaraq's own rules for copied files and inserts the result with
 //! `insert.picture`, one undoable step like any inserted picture.
 
 use std::path::{Path, PathBuf};
 
-// PLAN(app-hub): the `craft` facade dependency of ui-egui (`craft::platform` = craft-platform), as in system_clipboard.rs
-use craft::platform::clipboard::ClipboardError;
-use craft::ui::runtime::commands::ClipboardHandle;
+// PLAN(app-hub): the `waraq` facade dependency of ui-egui (`waraq::platform` = waraq-platform), as in system_clipboard.rs
+use waraq::platform::clipboard::ClipboardError;
+use waraq::ui::runtime::commands::ClipboardHandle;
 use serde_json::{Value, json};
 
 use crate::{WordApp, system_clipboard};
@@ -27,7 +27,7 @@ pub fn png_from_rgba(width: usize, height: usize, rgba: Vec<u8>) -> Result<Vec<u
         return Err("the clipboard picture is too large to paste".into());
     };
     let img = image::RgbaImage::from_raw(w, h, rgba).ok_or("the clipboard picture is damaged (its size doesn't match its pixels)")?;
-    wordcraft_geom::picture::encode_png(&image::DynamicImage::ImageRgba8(img)).map_err(|e| format!("couldn't read the clipboard picture: {e}"))
+    writewaraq_geom::picture::encode_png(&image::DynamicImage::ImageRgba8(img)).map_err(|e| format!("couldn't read the clipboard picture: {e}"))
 }
 
 fn is_picture_file(path: &Path) -> bool {
@@ -109,7 +109,7 @@ pub(crate) fn bitmap_png(clip: &ClipboardHandle) -> Result<Option<Vec<u8>>, Stri
 }
 
 pub(crate) fn insert_bitmap(app: &mut WordApp, png: &[u8]) -> Result<Value, String> {
-    let r = app.execute("insert.picture", json!({"data": wordcraft_engine::cmd::insert::base64_encode(png)}));
+    let r = app.execute("insert.picture", json!({"data": writewaraq_engine::cmd::insert::base64_encode(png)}));
     app.select_inserted_picture(&r);
     r
 }
@@ -122,21 +122,21 @@ pub(crate) fn clipboard_png(app: &WordApp) -> Option<Vec<u8>> {
         return png_from_rgba(image.width as usize, image.height as usize, image.rgba).ok();
     }
     let path = clip.read_files().ok().flatten()?.into_iter().take(MAX_FILES).find(|p| is_picture_file(p))?;
-    read_picture_file(&path, MAX_FILE_BYTES.min(wordcraft_engine::cmd::paste::MAX_PICTURE_BYTES as u64 / 4 * 3))
+    read_picture_file(&path, MAX_FILE_BYTES.min(writewaraq_engine::cmd::paste::MAX_PICTURE_BYTES as u64 / 4 * 3))
 }
 
 /// The bytes of the regular file at `path` when it holds at most `limit` of them; `None` for
 /// anything else, such as a device like `/dev/zero` that never ends (#3692). A file that says it
 /// is larger is refused before any of it is read.
 fn read_picture_file(path: &Path, limit: u64) -> Option<Vec<u8>> {
-    wordcraft_engine::io::read_regular_file_within(path, limit)
+    writewaraq_engine::io::read_regular_file_within(path, limit)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::system_clipboard::testing::{app_holding, app_holding_with_image_error, rgba8};
-    use craft::platform::clipboard::{Flavor, RGBA8, URI_LIST};
+    use waraq::platform::clipboard::{Flavor, RGBA8, URI_LIST};
 
     fn pictures(a: &mut WordApp) -> usize {
         a.session.run("arrange.selectionPane", &json!({})).unwrap().as_array().map(|x| x.len()).unwrap_or(0)
@@ -179,7 +179,7 @@ mod tests {
         assert_eq!((r["width"].as_f64(), r["height"].as_f64()), (Some(30.0), Some(15.0)));
         assert_eq!(pictures(&mut a), 1);
         let media = a.session.doc.media.values().next().unwrap();
-        assert_eq!(wordcraft_render::image_size(media), Some((40, 20)));
+        assert_eq!(writewaraq_render::image_size(media), Some((40, 20)));
         a.run("edit.undo", json!({})).unwrap();
         assert_eq!(pictures(&mut a), 0);
         // `/tmp/…` has no drive, so it isn't absolute on Windows.
@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn ordinary_paste_prefers_pixels_for_a_single_image_offer() {
-        use craft::platform::clipboard::HTML;
+        use waraq::platform::clipboard::HTML;
 
         let url = "https://example.test/picture.png";
         let html = format!(r#"<meta http-equiv="content-type" content="text/html; charset=utf-8"><img src="{url}" alt="A &amp; B">"#);
@@ -243,7 +243,7 @@ mod tests {
             let mut app = app_holding(&[Flavor::text(text), Flavor::new(HTML, html.as_bytes().to_vec()), rgba8(4, 4, 200)]);
             app.run("edit.paste", json!({})).unwrap();
             assert_eq!(pictures(&mut app), 1, "clipboard text {text:?}");
-            assert!(!app.session.doc.plain_text(wordcraft_doc::StoryRef::Body).contains(text));
+            assert!(!app.session.doc.plain_text(writewaraq_doc::StoryRef::Body).contains(text));
             app.run("edit.undo", json!({})).unwrap();
             assert_eq!(pictures(&mut app), 0);
         }
@@ -257,13 +257,13 @@ mod tests {
             let mut app = app_holding(&[Flavor::text(false_match), Flavor::new(HTML, html.into_bytes()), rgba8(4, 4, 200)]);
             app.run("edit.paste", json!({})).unwrap();
             assert_eq!(pictures(&mut app), 0, "clipboard text {false_match:?}");
-            assert_eq!(app.session.doc.plain_text(wordcraft_doc::StoryRef::Body), false_match);
+            assert_eq!(app.session.doc.plain_text(writewaraq_doc::StoryRef::Body), false_match);
         }
     }
 
     #[test]
     fn single_image_offer_with_rtf_prefers_readable_pixels() {
-        use craft::platform::clipboard::{HTML, RGBA8, RTF};
+        use waraq::platform::clipboard::{HTML, RGBA8, RTF};
 
         let url = "https://example.test/picture.png";
         let html = Flavor::new(HTML, format!(r#"<img src="{url}">"#).into_bytes());
@@ -279,12 +279,12 @@ mod tests {
 
         let mut app = paste(malformed);
         assert_eq!(pictures(&mut app), 0);
-        assert_eq!(app.session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Image fallback");
+        assert_eq!(app.session.doc.plain_text(writewaraq_doc::StoryRef::Body), "Image fallback");
     }
 
     #[test]
     fn ordinary_paste_falls_back_to_pixels_when_rich_formats_have_no_content() {
-        use craft::platform::clipboard::{HTML, RTF};
+        use waraq::platform::clipboard::{HTML, RTF};
 
         let linked_image = br#"<a href="https://example.test/"><img src="https://example.test/picture.png"></a>"#;
         for markup in [Flavor::new(HTML, linked_image.to_vec()), Flavor::new(RTF, br"{\rtf1\ansi}".to_vec())] {
@@ -292,7 +292,7 @@ mod tests {
             let before = app.session.undo_depth();
             app.run("edit.paste", json!({})).unwrap();
             assert_eq!(pictures(&mut app), 1);
-            assert_eq!(wordcraft_render::image_size(app.session.doc.media.values().next().unwrap()), Some((4, 4)));
+            assert_eq!(writewaraq_render::image_size(app.session.doc.media.values().next().unwrap()), Some((4, 4)));
             assert_eq!(app.session.undo_depth(), before + 1);
             app.run("edit.undo", json!({})).unwrap();
             assert_eq!(pictures(&mut app), 0);
@@ -302,8 +302,8 @@ mod tests {
 
     #[test]
     fn empty_rich_paste_distinguishes_unreadable_and_absent_bitmaps() {
-        use craft::platform::clipboard::RTF;
-        use wordcraft_doc::StoryRef;
+        use waraq::platform::clipboard::RTF;
+        use writewaraq_doc::StoryRef;
 
         let empty_rtf = Flavor::new(RTF, br"{\rtf1\ansi}".to_vec());
         let malformed = Flavor::new(RGBA8, vec![1, 0, 0, 0, 1, 0, 0, 0]);
@@ -329,8 +329,8 @@ mod tests {
 
     #[test]
     fn fallback_pixels_do_not_override_rich_content_or_a_refused_paste() {
-        use craft::platform::clipboard::{HTML, RTF};
-        use wordcraft_doc::StoryRef;
+        use waraq::platform::clipboard::{HTML, RTF};
+        use writewaraq_doc::StoryRef;
 
         let empty_rtf = Flavor::new(RTF, br"{\rtf1\ansi}".to_vec());
         let rich_html = Flavor::new(HTML, b"<p><strong>Rich content</strong></p>".to_vec());
@@ -354,7 +354,7 @@ mod tests {
 
     #[test]
     fn ordinary_paste_preserves_urls_rich_selections_and_unreadable_images() {
-        use craft::platform::clipboard::{HTML, RGBA8};
+        use waraq::platform::clipboard::{HTML, RGBA8};
 
         let url = "https://example.test/picture.png";
         let img = format!(r#"<img src="{url}">"#);
@@ -371,7 +371,7 @@ mod tests {
             let mut app = app_holding(&flavors);
             app.run("edit.paste", json!({})).unwrap();
             assert_eq!(pictures(&mut app), 0);
-            assert_eq!(app.session.doc.plain_text(wordcraft_doc::StoryRef::Body), expected);
+            assert_eq!(app.session.doc.plain_text(writewaraq_doc::StoryRef::Body), expected);
         }
     }
 

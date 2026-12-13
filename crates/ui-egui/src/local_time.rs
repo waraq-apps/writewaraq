@@ -1,5 +1,5 @@
 //! Comment times in the user's own time zone. A document keeps a comment's time as written, and
-//! its UTC time beside it when it knows it (`w16cex:dateUtc`, which WordCraft writes for the
+//! its UTC time beside it when it knows it (`w16cex:dateUtc`, which WriteWaraq writes for the
 //! comments it stamps). The Comments pane and the balloons show it in local time, as Word does.
 
 /// Minutes to add to UTC for local time at Unix time `secs` (east of Greenwich is positive).
@@ -25,20 +25,20 @@ fn offset_minutes(secs: i64) -> i32 {
 /// offset (`±HH:MM`) and shown as written when it doesn't. A `Z` on `date` alone doesn't count:
 /// Word writes local time there with a `Z` it doesn't mean, and files from before `dateUtc` have
 /// nothing else. Empty when neither is a date.
-pub(crate) fn comment_time(c: &wordcraft_doc::Comment) -> String {
+pub(crate) fn comment_time(c: &writewaraq_doc::Comment) -> String {
     stamp(&c.date, c.date_utc.as_deref(), offset_minutes)
 }
 
 /// A tracked change's time for its hover tip, read as [`comment_time`] reads a comment: the UTC
-/// time (`date_utc`, Word's `w16du:dateUtc`, which WordCraft keeps for the changes it makes) wins
+/// time (`date_utc`, Word's `w16du:dateUtc`, which WriteWaraq keeps for the changes it makes) wins
 /// and shows in local time. Without it (`w:date` only), Word writes local time there with a `Z`
 /// it doesn't mean and shows it as written, so it shows as written here too; a time with an
 /// offset (`±HH:MM`) is converted. Empty when it isn't a date.
-pub(crate) fn revision_time(r: &wordcraft_doc::Revision) -> String {
+pub(crate) fn revision_time(r: &writewaraq_doc::Revision) -> String {
     revision_stamp(r, offset_minutes)
 }
 
-fn revision_stamp(r: &wordcraft_doc::Revision, offset: impl Fn(i64) -> i32) -> String {
+fn revision_stamp(r: &writewaraq_doc::Revision, offset: impl Fn(i64) -> i32) -> String {
     stamp(&r.date, r.date_utc.as_deref(), offset)
 }
 
@@ -54,7 +54,7 @@ fn stamp(date: &str, date_utc: Option<&str>, offset: impl Fn(i64) -> i32) -> Str
         }
         None => t.secs,
     };
-    let (y, m, d) = wordcraft_engine::cmd::civil_from_days(local.div_euclid(86_400));
+    let (y, m, d) = writewaraq_engine::cmd::civil_from_days(local.div_euclid(86_400));
     if !t.timed {
         return format!("{y:04}-{m:02}-{d:02}");
     }
@@ -142,7 +142,7 @@ fn days_in_month(y: u32, m: u32) -> u32 {
 }
 
 /// Days since 1970-01-01 of a proleptic Gregorian date (the inverse of
-/// [`wordcraft_engine::cmd::civil_from_days`]).
+/// [`writewaraq_engine::cmd::civil_from_days`]).
 fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = if y >= 0 { y } else { y - 399 } / 400;
@@ -160,13 +160,13 @@ mod tests {
     #[test]
     fn days_round_trip() {
         for days in [-800_000, -1, 0, 1, 19_000, 20_376, 2_932_896] {
-            let (y, m, d) = wordcraft_engine::cmd::civil_from_days(days);
+            let (y, m, d) = writewaraq_engine::cmd::civil_from_days(days);
             assert_eq!(days_from_civil(y, m, d), days);
         }
         assert_eq!(days_from_civil(2026, 10, 12), 20_738);
     }
 
-    /// WordCraft's own comments carry their UTC time: shown in the user's zone, across a date
+    /// WriteWaraq's own comments carry their UTC time: shown in the user's zone, across a date
     /// line too.
     #[test]
     fn utc_times_show_in_local_time() {
@@ -198,15 +198,15 @@ mod tests {
         assert_eq!(stamp("2026-10-12Z", Some("2026-10-12"), |_| -4 * 60), "2026-10-12");
     }
 
-    /// A change WordCraft makes keeps its UTC time, so its tip shows the user's local time, here
+    /// A change WriteWaraq makes keeps its UTC time, so its tip shows the user's local time, here
     /// two hours east of UTC; a change from a file with only a `Z` date still shows as written
     /// (#7887).
     #[test]
     fn changes_made_here_show_in_local_time() {
         let utc_plus_2 = |_: i64| 2 * 60;
-        let made = wordcraft_engine::cmd::made_revision(wordcraft_doc::RevisionKind::Insert, "Ada".into(), "2026-11-20T12:05:00Z".into());
+        let made = writewaraq_engine::cmd::made_revision(writewaraq_doc::RevisionKind::Insert, "Ada".into(), "2026-11-20T12:05:00Z".into());
         assert_eq!(revision_stamp(&made, utc_plus_2), "2026-11-20 14:05");
-        let imported = wordcraft_doc::Revision::new(wordcraft_doc::RevisionKind::Insert, "Ada", "2026-11-20T12:05:00Z");
+        let imported = writewaraq_doc::Revision::new(writewaraq_doc::RevisionKind::Insert, "Ada", "2026-11-20T12:05:00Z");
         assert_eq!(revision_stamp(&imported, utc_plus_2), "2026-11-20 12:05");
     }
 
@@ -214,7 +214,7 @@ mod tests {
     /// as Word shows it.
     #[test]
     fn revision_times_show_as_written() {
-        let at = |date: &str| revision_time(&wordcraft_doc::Revision::new(wordcraft_doc::RevisionKind::Insert, "Ada", date));
+        let at = |date: &str| revision_time(&writewaraq_doc::Revision::new(writewaraq_doc::RevisionKind::Insert, "Ada", date));
         assert_eq!(at("2026-11-20T14:05:00Z"), "2026-11-20 14:05");
         assert_eq!(at("2026-11-20"), "2026-11-20");
         assert_eq!(at("not a date"), "");

@@ -1,5 +1,5 @@
-use wordcraft_doc::numbering::NumberingIndex;
-use wordcraft_doc::section::NumFormat;
+use writewaraq_doc::numbering::NumberingIndex;
+use writewaraq_doc::section::NumFormat;
 
 use super::{
     Annotation, ClKind, DocPath, Draw, Exporter, Fit, HashMap, LineEnd, LinkAnnotation, LinkRect, LinkTag, Outline, OutlineNode, Placed, Point,
@@ -7,7 +7,7 @@ use super::{
 };
 
 /// A leading page or column break can be placed separately from the heading.
-pub(super) fn first_heading_line(para: &wordcraft_layout::para::ParaLayout) -> usize {
+pub(super) fn first_heading_line(para: &writewaraq_layout::para::ParaLayout) -> usize {
     para.lines
         .iter()
         .take_while(|line| {
@@ -88,7 +88,7 @@ impl Exporter<'_> {
 
     fn picture_links_in(&mut self, draws: &[Draw], transform: kurbo::Affine, clip: kurbo::Rect) {
         let affine = |row: [f32; 6]| kurbo::Affine::new(row.map(f64::from));
-        let bounds = |r: &wordcraft_geom::Rect| {
+        let bounds = |r: &writewaraq_geom::Rect| {
             let [x0, y0, x1, y1] = [r.x, r.y, r.right(), r.bottom()].map(f64::from);
             transform.transform_rect_bbox(kurbo::Rect::new(x0, y0, x1, y1))
         };

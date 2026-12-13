@@ -13,11 +13,11 @@ pub(super) fn list(s: &mut Session, v: &Value, default: ListKind) -> CmdResult {
         .map(|p| s.doc.para(a.story, p).and_then(|x| s.doc.styles.resolve_para(&x.props).numbering).filter(|n| n.num != 0))
         .collect();
     let same_kind = |n: &NumRef| {
-        let want = wordcraft_doc::numbering::levels_for(kind);
+        let want = writewaraq_doc::numbering::levels_for(kind);
         // Is the list's level `i` (with this list's own overrides) the preset's level `i`?
         let level_is = |i: u8, with_text: bool| match (s.doc.numbering.level(n.num, i), want.get(usize::from(i))) {
             (Some(l), Some(w)) => {
-                (w.format == wordcraft_doc::section::NumFormat::Bullet) == (l.format == wordcraft_doc::section::NumFormat::Bullet)
+                (w.format == writewaraq_doc::section::NumFormat::Bullet) == (l.format == writewaraq_doc::section::NumFormat::Bullet)
                     // A named preset is the same one only in its number style and text: "1." and "A." are
                     // both `%1.`, so picking one over the other changes the list, not switches it off (#4281).
                     && (!with_text || (w.text == l.text && w.format == l.format))
@@ -28,7 +28,7 @@ pub(super) fn list(s: &mut Session, v: &Value, default: ListKind) -> CmdResult {
         // A named preset is told by its first level as well as the paragraph's own, as deeper levels of
         // two presets can look alike; unless the list starts with the other kind of marker (a bullet
         // above numbers, or the reverse), where the paragraph's own level decides.
-        let is_bullet = |i: u8| s.doc.numbering.level(n.num, i).map(|l| l.format == wordcraft_doc::section::NumFormat::Bullet);
+        let is_bullet = |i: u8| s.doc.numbering.level(n.num, i).map(|l| l.format == writewaraq_doc::section::NumFormat::Bullet);
         let one_kind_throughout = is_bullet(0) == is_bullet(n.level);
         level_is(n.level, named) && (!named || !one_kind_throughout || level_is(0, true))
     };
@@ -167,7 +167,7 @@ fn own_format(st: &Style) -> Value {
             f.insert(k.into(), json!(b));
         }
     }
-    if let Some(wordcraft_doc::TextColor::Rgb(rgb)) = c.color {
+    if let Some(writewaraq_doc::TextColor::Rgb(rgb)) = c.color {
         f.insert("color".into(), json!(rgb.hex()));
     }
     let pp = &st.para;
@@ -207,10 +207,10 @@ pub struct ListButtons {
 /// props it already resolved). The paragraph's own level decides Bullets (a bulleted level) or
 /// Numbering (a numbered one); Multilevel is on too when the list numbers its levels together:
 /// some level's label shows another level's number (`1.1.`) or uses legal numbering.
-pub fn list_buttons(doc: &wordcraft_doc::Document, numbering: Option<NumRef>) -> ListButtons {
+pub fn list_buttons(doc: &writewaraq_doc::Document, numbering: Option<NumRef>) -> ListButtons {
     let Some(n) = numbering.filter(|n| n.num != 0) else { return ListButtons::default() };
     let Some(level) = doc.numbering.level(n.num, n.level) else { return ListButtons::default() };
-    let bullets = level.format == wordcraft_doc::section::NumFormat::Bullet;
+    let bullets = level.format == writewaraq_doc::section::NumFormat::Bullet;
     let joined = |i: u8| {
         doc.numbering.level(n.num, i).is_some_and(|l| {
             let own = u32::from(i) + 1;

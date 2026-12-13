@@ -1,8 +1,8 @@
 //! The interface settings saved in `ui.json`: theme, size and animation effects, and how each
 //! maps onto the runtime's root values.
 
-use craft::theme::{ModeChoice, MotionChoice};
-use craft::ui::runtime::env::Scale;
+use waraq::theme::{ModeChoice, MotionChoice};
+use waraq::ui::runtime::env::Scale;
 
 /// The interface theme setting (File › Options › General, View › Interface Theme): a fixed light or
 /// dark palette, or `System`, which follows the OS light/dark appearance live (#115). Dark page
@@ -71,7 +71,7 @@ impl From<Appearance> for String {
 /// setting and never changes with it.
 ///
 /// `Auto` (the default) keeps the display scale the system reports. A chosen size is absolute, as in
-/// PhotoCraft and PdfCraft (#822): "100%" is one screen pixel per point whatever the display reports,
+/// PhotoWaraq and PdfWaraq (#822): "100%" is one screen pixel per point whatever the display reports,
 /// so a system that guesses 200 % (a bare window manager on X11, where winit falls back to the
 /// monitor's DPI) doesn't make "100%" draw at 200 %. The display's scale is divided back out in
 /// [`InterfaceSize::zoom_factor`].
@@ -84,7 +84,7 @@ impl InterfaceSize {
     pub const MAX: u16 = 300;
     /// Follow the display scale the system reports.
     pub const AUTO: InterfaceSize = InterfaceSize(None);
-    /// The sizes File › Options offers after Auto, in percent (PhotoCraft's and PdfCraft's).
+    /// The sizes File › Options offers after Auto, in percent (PhotoWaraq's and PdfWaraq's).
     pub const PRESETS: [u16; 12] = [75, 80, 85, 90, 95, 100, 125, 150, 175, 200, 250, 300];
 
     /// A chosen size from any number: rounded and clamped to 50–300 %; `None` for NaN or infinity.

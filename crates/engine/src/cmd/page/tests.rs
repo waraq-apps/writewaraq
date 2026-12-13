@@ -1,8 +1,8 @@
 use super::*;
-use wordcraft_doc::section::NumFormat;
+use writewaraq_doc::section::NumFormat;
 
 fn doc() -> Session {
-    Session::new(wordcraft_doc::Document::from_text("one\ntwo\nthree"))
+    Session::new(writewaraq_doc::Document::from_text("one\ntwo\nthree"))
 }
 
 fn with_section(f: impl Fn(&mut Value)) -> Value {
@@ -71,9 +71,9 @@ fn page_setup_section_is_validated() {
     let l = x.line_numbers.unwrap();
     assert_eq!((l.count_by, l.start, l.distance), (1, 1, 1584.0));
     let g = x.doc_grid.unwrap();
-    assert_eq!((g.line_pitch, g.char_space), (wordcraft_doc::section::MAX_GRID_PITCH, wordcraft_doc::section::MAX_CHAR_SPACE));
+    assert_eq!((g.line_pitch, g.char_space), (writewaraq_doc::section::MAX_GRID_PITCH, writewaraq_doc::section::MAX_CHAR_SPACE));
     assert_eq!(x.page_num_start, Some(100_000));
-    assert_eq!(x.footnote_pr.num_start, Some(wordcraft_doc::section::MAX_NOTE_START));
+    assert_eq!(x.footnote_pr.num_start, Some(writewaraq_doc::section::MAX_NOTE_START));
     assert_eq!(x.endnote_pr.num_start, Some(1));
     let b = x.page_borders.unwrap();
     let (t, lf) = (b.top.unwrap(), b.left.unwrap());
@@ -167,7 +167,7 @@ fn page_setup_section_keeps_exact_vertical_margins_and_checks_their_sizes() {
 /// Layout › Text Direction turns the section, or the table cell the caret is in; one undo step.
 #[test]
 fn text_direction_turns_the_section_or_the_cell() {
-    use wordcraft_doc::props::TextDirection;
+    use writewaraq_doc::props::TextDirection;
     let mut s = doc();
     s.run("layout.textDirection", &json!({"value": "down"})).unwrap();
     assert_eq!(sect(&s).text_direction, TextDirection::Down);
@@ -218,18 +218,18 @@ fn page_setup_presets_are_recognised() {
 /// opened again, both sections' text lays out on page 1, the second below the first.
 #[test]
 fn section_break_keeps_the_selected_text() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("one\ntwo"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("one\ntwo"));
     s.run("select.text", &json!({"text": "one"})).unwrap();
     s.run("layout.break", &json!({"kind": "continuous"})).unwrap();
     assert_eq!(s.selected_text(), "one");
     assert_eq!(s.doc.sections().len(), 2);
-    let texts = |d: &wordcraft_doc::Document| -> Vec<String> {
+    let texts = |d: &writewaraq_doc::Document| -> Vec<String> {
         d.body.iter().filter_map(|b| if let Block::Para(p) = &**b { Some(p.plain_text().to_string()) } else { None }).collect()
     };
     assert_eq!(texts(&s.doc), ["", "one", "two"]);
     // A backward selection in the middle of a paragraph keeps its text and direction too.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("alpha beta\ngamma"));
-    let p = |off| Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off };
+    let mut s = Session::new(writewaraq_doc::Document::from_text("alpha beta\ngamma"));
+    let p = |off| Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(0), off };
     s.sel = Selection { anchor: p(10), focus: p(6) };
     s.run("layout.break", &json!({"kind": "continuous"})).unwrap();
     assert_eq!(s.selected_text(), "beta");
@@ -237,11 +237,11 @@ fn section_break_keeps_the_selected_text() {
     assert_eq!(texts(&s.doc), ["alpha ", "beta", "gamma"]);
 
     // The issue's document: "one", a continuous break, "two" — both on page 1 after a round trip.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("one\ntwo"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("one\ntwo"));
     s.run("select.text", &json!({"text": "one"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "continuous"})).unwrap();
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(back.sections().len(), 2);
     assert_eq!(back.last_section.start, SectionStart::Continuous);
     let mut s = Session::new(back);
@@ -320,7 +320,7 @@ fn strs(v: &[&str]) -> Vec<String> {
 /// and after the selection, the columns on the section between, the rest left alone.
 #[test]
 fn columns_apply_to_the_selected_text() {
-    let five = || Session::new(wordcraft_doc::Document::from_text("p1\np2\nalpha beta gamma\np4\np5"));
+    let five = || Session::new(writewaraq_doc::Document::from_text("p1\np2\nalpha beta gamma\np4\np5"));
     // A whole paragraph (a triple-click takes its mark): each break gets a paragraph of its own.
     let mut s = five();
     select(&mut s, (2, 0), (3, 0));
@@ -378,8 +378,8 @@ fn columns_apply_to_the_selected_text() {
 /// restart mode, `none` turns numbering off.
 #[test]
 fn line_numbering_options() {
-    use wordcraft_doc::section::LineNumberRestart;
-    let mut s = Session::new(wordcraft_doc::Document::from_text("One\nTwo"));
+    use writewaraq_doc::section::LineNumberRestart;
+    let mut s = Session::new(writewaraq_doc::Document::from_text("One\nTwo"));
     s.run("layout.lineNumbers", &json!({"value": "restartSection", "start": 5, "countBy": 2, "distance": 18})).unwrap();
     let l = s.doc.last_section.line_numbers.clone().unwrap();
     assert_eq!((l.start, l.count_by, l.distance, l.restart), (5, 2, 18.0, LineNumberRestart::Section));
@@ -400,7 +400,7 @@ fn hyphenation_options_and_manual_hyphenation() {
         return;
     }
     let mut s =
-        Session::new(wordcraft_doc::Document::from_text(&"a extraordinarily be uncharacteristic of responsibilities the considerations ".repeat(12)));
+        Session::new(writewaraq_doc::Document::from_text(&"a extraordinarily be uncharacteristic of responsibilities the considerations ".repeat(12)));
     let r = s.run("layout.hyphenation", &json!({"zone": 36, "caps": false, "limit": 3})).unwrap();
     assert_eq!(r, json!({"value": false, "zone": 36.0, "caps": false, "limit": 3}));
     s.run("layout.hyphenation", &json!({})).unwrap();
@@ -429,7 +429,7 @@ fn hyphenation_options_and_manual_hyphenation() {
     }
     // Some line of thirty or so starts with a long word that fits hyphenated above, whatever the font.
     assert!(found > 0, "no candidates");
-    assert_eq!(s.doc.plain_text(wordcraft_doc::StoryRef::Body).matches('\u{ad}').count(), found);
+    assert_eq!(s.doc.plain_text(writewaraq_doc::StoryRef::Body).matches('\u{ad}').count(), found);
     assert!(s.run("layout.manualHyphenation", &json!({"from": {"block": 999, "off": 0}})).unwrap()["done"] == true);
 }
 
@@ -456,7 +456,7 @@ fn page_number_format_keeps_or_clears_the_start() {
 
     // #5855: from a linked footer on a later section's page, `sect` and `layout.pageNumberFormat`
     // read and update that page's section, not the earlier section that defined the footer.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
@@ -475,7 +475,7 @@ fn page_number_format_keeps_or_clears_the_start() {
 /// Section commands from an inherited footer target the active section rather than section 0.
 #[test]
 fn section_command_from_inherited_footer_targets_active_section() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
@@ -492,7 +492,7 @@ fn section_command_from_inherited_footer_targets_active_section() {
     // layout.size also targets the active section from an inherited footer.
     s.run("layout.size", &json!({"name": "A5"})).unwrap();
     let secs = s.doc.sections();
-    let a5 = wordcraft_geom::PAPER_SIZES.iter().find(|(n, _, _)| *n == "A5").unwrap();
+    let a5 = writewaraq_geom::PAPER_SIZES.iter().find(|(n, _, _)| *n == "A5").unwrap();
     assert_ne!((secs[0].1.page_w, secs[0].1.page_h), (a5.1.max(a5.2), a5.1.min(a5.2)));
     assert_eq!((secs[1].1.page_w, secs[1].1.page_h), (a5.1.max(a5.2), a5.1.min(a5.2)));
 }
@@ -501,7 +501,7 @@ fn section_command_from_inherited_footer_targets_active_section() {
 /// and keeps both sections sharing the footer part without unlinking.
 #[test]
 fn inherited_footer_preserves_content_when_numbering_from_inherited_footer() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
@@ -520,12 +520,12 @@ fn inherited_footer_preserves_content_when_numbering_from_inherited_footer() {
     let secs = s.doc.sections();
     assert_eq!(secs[1].1.footers.default, None, "section 1 continues to inherit footer from section 0");
     let fid = secs[0].1.footers.default.expect("section 0 footer exists");
-    let footer_text = s.doc.plain_text(wordcraft_doc::StoryRef::Part(fid));
+    let footer_text = s.doc.plain_text(writewaraq_doc::StoryRef::Part(fid));
     assert!(footer_text.contains("Footer on sec 0"), "inherited footer content was preserved");
-    let has_page_field = s.doc.story(wordcraft_doc::StoryRef::Part(fid)).is_some_and(|blocks| {
+    let has_page_field = s.doc.story(writewaraq_doc::StoryRef::Part(fid)).is_some_and(|blocks| {
         blocks.iter().any(|b| match &**b {
-            wordcraft_doc::Block::Para(p) => p.objects.iter().any(|obj| match obj {
-                wordcraft_doc::InlineObject::Field { instr, .. } | wordcraft_doc::InlineObject::FieldStart { instr, .. } => {
+            writewaraq_doc::Block::Para(p) => p.objects.iter().any(|obj| match obj {
+                writewaraq_doc::InlineObject::Field { instr, .. } | writewaraq_doc::InlineObject::FieldStart { instr, .. } => {
                     instr.split_whitespace().next().is_some_and(|name| name.eq_ignore_ascii_case("PAGE"))
                 }
                 _ => false,
@@ -545,7 +545,7 @@ fn inherited_footer_preserves_content_when_numbering_from_inherited_footer() {
 /// inherited footer content and keeps both sections sharing the footer part without unlinking.
 #[test]
 fn inherited_footer_preserves_content_when_numbering_from_inherited_header() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
@@ -570,12 +570,12 @@ fn inherited_footer_preserves_content_when_numbering_from_inherited_header() {
     let secs = s.doc.sections();
     assert_eq!(secs[1].1.footers.default, None, "section 1 continues to inherit footer from section 0");
     let fid = secs[0].1.footers.default.expect("section 0 footer exists");
-    let footer_text = s.doc.plain_text(wordcraft_doc::StoryRef::Part(fid));
+    let footer_text = s.doc.plain_text(writewaraq_doc::StoryRef::Part(fid));
     assert!(footer_text.contains("Footer on sec 0"), "inherited footer content was preserved");
-    let has_page_field = s.doc.story(wordcraft_doc::StoryRef::Part(fid)).is_some_and(|blocks| {
+    let has_page_field = s.doc.story(writewaraq_doc::StoryRef::Part(fid)).is_some_and(|blocks| {
         blocks.iter().any(|b| match &**b {
-            wordcraft_doc::Block::Para(p) => p.objects.iter().any(|obj| match obj {
-                wordcraft_doc::InlineObject::Field { instr, .. } | wordcraft_doc::InlineObject::FieldStart { instr, .. } => {
+            writewaraq_doc::Block::Para(p) => p.objects.iter().any(|obj| match obj {
+                writewaraq_doc::InlineObject::Field { instr, .. } | writewaraq_doc::InlineObject::FieldStart { instr, .. } => {
                     instr.split_whitespace().next().is_some_and(|name| name.eq_ignore_ascii_case("PAGE"))
                 }
                 _ => false,
@@ -600,7 +600,7 @@ fn repagination_during_shared_footer_edit_preserves_active_section() {
     let mut n_lines: usize = 10;
     while n_lines < 100 {
         let lines = (0..n_lines).map(|i| format!("Line {i}")).collect::<Vec<_>>().join("\n");
-        let mut s = Session::new(wordcraft_doc::Document::from_text(&lines));
+        let mut s = Session::new(writewaraq_doc::Document::from_text(&lines));
         s.run("insert.editFooter", &json!({"page": 0})).unwrap();
         s.run("text.insert", &json!({"text": "Footer"})).unwrap();
         s.run("insert.closeHeader", &json!({})).unwrap();
@@ -613,7 +613,7 @@ fn repagination_during_shared_footer_edit_preserves_active_section() {
     }
 
     let lines = (0..n_lines).map(|i| format!("Line {i}")).collect::<Vec<_>>().join("\n");
-    let mut s = Session::new(wordcraft_doc::Document::from_text(&lines));
+    let mut s = Session::new(writewaraq_doc::Document::from_text(&lines));
     s.run("caret.docEnd", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
     s.run("text.insert", &json!({"text": "Section 1 body"})).unwrap();
@@ -658,7 +658,7 @@ fn repagination_during_shared_footer_edit_preserves_active_section() {
 /// Section commands follow the page whose header or footer is open, not the body caret's section.
 #[test]
 fn section_commands_follow_the_page_being_edited() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
@@ -685,7 +685,7 @@ fn section_commands_follow_the_page_being_edited() {
 /// #5855: an out-of-range `insert.createFooter` page leaves the active header/footer section intact.
 #[test]
 fn create_footer_out_of_range_page_preserves_active_hf_section() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
@@ -717,7 +717,7 @@ fn take_view_put_view_tracks_hf_section_across_revisions_and_section_breaks() {
     let mut n_lines: usize = 10;
     while n_lines < 100 {
         let lines = (0..n_lines).map(|i| format!("Line {i}")).collect::<Vec<_>>().join("\n");
-        let mut s = Session::new(wordcraft_doc::Document::from_text(&lines));
+        let mut s = Session::new(writewaraq_doc::Document::from_text(&lines));
         s.run("insert.editFooter", &json!({"page": 0})).unwrap();
         s.run("text.insert", &json!({"text": "Footer"})).unwrap();
         s.run("insert.closeHeader", &json!({})).unwrap();
@@ -730,7 +730,7 @@ fn take_view_put_view_tracks_hf_section_across_revisions_and_section_breaks() {
     }
 
     let lines = (0..n_lines).map(|i| format!("Line {i}")).collect::<Vec<_>>().join("\n");
-    let mut s = Session::new(wordcraft_doc::Document::from_text(&lines));
+    let mut s = Session::new(writewaraq_doc::Document::from_text(&lines));
     s.run("caret.docEnd", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
     s.run("text.insert", &json!({"text": "Section 1 body"})).unwrap();
@@ -774,7 +774,7 @@ fn take_view_put_view_tracks_hf_section_across_revisions_and_section_breaks() {
 
     // Revision changed with a section break removed in a 3-section document: stale `hf_section`
     // (`Some(2)`) is cleared rather than clamping onto section 1, both before and after relayout.
-    let mut s3 = Session::new(wordcraft_doc::Document::from_text("s0\ns1\ns2"));
+    let mut s3 = Session::new(writewaraq_doc::Document::from_text("s0\ns1\ns2"));
     s3.run("select.text", &json!({"text": "s0"})).unwrap();
     s3.run("caret.end", &json!({})).unwrap();
     s3.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
@@ -804,7 +804,7 @@ fn take_view_put_view_tracks_hf_section_across_revisions_and_section_breaks() {
 /// section whose inherited footer is being edited.
 #[test]
 fn preview_layout_formats_active_inherited_section_footer() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
@@ -833,7 +833,7 @@ fn preview_layout_formats_active_inherited_section_footer() {
 /// re-running `editFooter`) updates `hf_section` so section commands target that page's section.
 #[test]
 fn linked_footer_caret_move_updates_hf_section_without_edit_footer() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();
@@ -851,8 +851,8 @@ fn linked_footer_caret_move_updates_hf_section_without_edit_footer() {
         (c.x, c.top + c.height * 0.5)
     };
     let story = match s.sel.focus.story {
-        wordcraft_doc::StoryRef::Part(id) => format!("part:{id}"),
-        wordcraft_doc::StoryRef::Body => "body".to_string(),
+        writewaraq_doc::StoryRef::Part(id) => format!("part:{id}"),
+        writewaraq_doc::StoryRef::Body => "body".to_string(),
     };
     s.run("caret.set", &json!({"page": 1, "x": x, "y": y, "story": story})).unwrap();
     assert_eq!(s.hf_section, Some(1));
@@ -868,7 +868,7 @@ fn linked_footer_caret_move_updates_hf_section_without_edit_footer() {
 /// #5855: `layout.margins` refreshes layout before reading existing edges when editing a header/footer.
 #[test]
 fn margins_from_inherited_footer_targets_active_section() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();

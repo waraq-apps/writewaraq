@@ -1,21 +1,21 @@
 //! Word-style keytips: Alt (or F10) shows letter badges over ribbon tabs, then over a tab's
 //! controls; numbered badges also reach the customized Quick Access Toolbar. The mechanism (phase
-//! machine, badges, claimed keys) is the framework's `Keytips`; this module gives it WordCraft's
+//! machine, badges, claimed keys) is the framework's `Keytips`; this module gives it WriteWaraq's
 //! tabs, controls, legacy sequences and regions.
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-use craft::behavior::overlay::MinWidth;
-use craft::keymap::CommandRef;
-use craft::menu::{KeytipControl, Keytips, RibbonOutput};
-use craft::ui::contract::Bind;
-use craft::ui::contract::overlay::Anchor;
-use craft::ui::contract::{Show as _, ShowContainer as _};
-use craft::ui::display::Text;
-use craft::ui::popover::Popover;
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::inspect::{self, Recorded};
+use waraq::behavior::overlay::MinWidth;
+use waraq::keymap::CommandRef;
+use waraq::menu::{KeytipControl, Keytips, RibbonOutput};
+use waraq::ui::contract::Bind;
+use waraq::ui::contract::overlay::Anchor;
+use waraq::ui::contract::{Show as _, ShowContainer as _};
+use waraq::ui::display::Text;
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::inspect::{self, Recorded};
 use egui::{Rect, Ui};
 
 use crate::WordApp;
@@ -69,7 +69,7 @@ pub(crate) fn note_menu_button(ctx: &egui::Context, widget_id: egui::Id, command
 }
 
 /// Attaches noted `menu_button` commands to uncommanded root elements of a ribbon `Recorded`
-/// snapshot so `craft::menu::Keytips` places badges on menu buttons regardless of translation.
+/// snapshot so `waraq::menu::Keytips` places badges on menu buttons regardless of translation.
 fn with_menu_commands(ctx: &egui::Context, recorded: Arc<Recorded>) -> Arc<Recorded> {
     let Some(commands) = ctx.data(|d| d.get_temp::<Arc<HashMap<egui::Id, CommandRef>>>(menu_buttons_id())) else {
         return recorded;
@@ -467,7 +467,7 @@ fn ascii_upper_str(c: char) -> Option<&'static str> {
 /// avoiding per-frame `registry.all()` scans and `KeytipControl` / `CommandRef` allocations while
 /// idle.
 pub(crate) struct KeytipCache {
-    registry: Arc<wordcraft_engine::Registry>,
+    registry: Arc<writewaraq_engine::Registry>,
     reserved: Vec<char>,
     tab: String,
     tab_controls: Vec<KeytipControl<'static>>,

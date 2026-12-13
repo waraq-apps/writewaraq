@@ -1,11 +1,11 @@
 //! The sizes Read Mode lays its columns out at, which come from the body text's measure: the app reaches the text
 //! layout only inside a component's `measure`, so a zero-size probe component reads it there.
 
-use craft::behavior::{Input, Metrics, Sense};
-use craft::pages::ui::reading::ReadingMetrics;
-use craft::ui::contract::{Common, Component, Cx, MeasureCx, NoValue, Outcome, Props, Role, Show as _};
-use craft::ui::primitives::ReadingMeasure;
-use craft::ui::style::{ComponentStyle, StyleCx, TypeRole};
+use waraq::behavior::{Input, Metrics, Sense};
+use waraq::pages::ui::reading::ReadingMetrics;
+use waraq::ui::contract::{Common, Component, Cx, MeasureCx, NoValue, Outcome, Props, Role, Show as _};
+use waraq::ui::primitives::ReadingMeasure;
+use waraq::ui::style::{ComponentStyle, StyleCx, TypeRole};
 use egui::{Response, Ui};
 
 /// Measures the body text's reading widths; shows nothing.
@@ -70,7 +70,7 @@ impl Component for ReadingProbe {
 }
 
 /// Column widths Read Mode has always used (about one column per 295 screen points, none under 192), as v0.19.1 laid out 4
-/// columns at 1440 screen points. craft's body-text measure (66 characters) gives 2 there, so only the gaps come from it.
+/// columns at 1440 screen points. waraq's body-text measure (66 characters) gives 2 there, so only the gaps come from it.
 const COLUMN_TARGET: f32 = 295.0;
 const COLUMN_MIN: f32 = 192.0;
 

@@ -5,8 +5,8 @@
 //! as a framework value glyph instead: the 20-unit grid, the pen width 1.25 and the text positions of the
 //! code-drawn set the icons were exported from. Original artwork; the letters come from the theme's fonts.
 
-use craft::ui::primitives::Glyph;
-use craft::ui::style::{UiTokens, rgba_color};
+use waraq::ui::primitives::Glyph;
+use waraq::ui::style::{UiTokens, rgba_color};
 use egui::{Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, pos2, vec2};
 
 /// Every icon `paint` knows.
@@ -76,7 +76,7 @@ pub(super) static ICONS: &[TextIcon] = &[
 ];
 
 /// An icon drawn as text and lines; the name picks the drawing.
-#[derive(craft::ui::contract::MemoProps)]
+#[derive(waraq::ui::contract::MemoProps)]
 pub(super) struct TextIcon(pub(super) &'static str);
 
 impl Glyph for TextIcon {
@@ -354,7 +354,7 @@ fn paint(pen: &Pen, name: &str) -> bool {
         "translate" | "language" => {
             pen.text(6.5, 7.0, 9.0, "A", c, true);
             // あ drawn as strokes, like the rest of the icon set: the interface fonts need not
-            // carry Japanese (craft-fonts is optional), and a letter without a glyph drew a box.
+            // carry Japanese (waraq-fonts is optional), and a letter without a glyph drew a box.
             pen.line_c(&[(11.6, 10.8), (15.4, 10.8)], a);
             pen.line_c(&[(13.5, 8.8), (13.5, 13.9)], a);
             pen.line_c(&[(11.0, 13.9), (16.2, 13.9)], a);
@@ -438,9 +438,9 @@ mod tests {
     /// a disabled icon all grey). Enabled, the glyphs do use the accent.
     #[test]
     fn a_disabled_text_glyph_paints_only_the_disabled_ink() {
-        use craft::theme::{Appearance, Contrast, Mode, Size, TextSize};
-        let themes = craft::theme::builtins();
-        let theme = themes.iter().find(|theme| theme.id.as_str() == craft::theme::SUITE_DEFAULT).unwrap();
+        use waraq::theme::{Appearance, Contrast, Mode, Size, TextSize};
+        let themes = waraq::theme::builtins();
+        let theme = themes.iter().find(|theme| theme.id.as_str() == waraq::theme::SUITE_DEFAULT).unwrap();
         let appearance = Appearance {
             mode: Mode::Light,
             contrast: Contrast::Standard,
@@ -448,7 +448,7 @@ mod tests {
             text_size: TextSize::default(),
             reduced_motion: false,
         };
-        let tokens = UiTokens::new(std::sync::Arc::new(craft::theme::resolve(theme, appearance, None).tokens), Contrast::Standard, Size::Compact);
+        let tokens = UiTokens::new(std::sync::Arc::new(waraq::theme::resolve(theme, appearance, None).tokens), Contrast::Standard, Size::Compact);
         let (accent, disabled, normal) =
             (rgba_color(tokens.color.accent.solid), rgba_color(tokens.color.text.disabled), rgba_color(tokens.color.text.normal));
         assert_ne!(accent, disabled);

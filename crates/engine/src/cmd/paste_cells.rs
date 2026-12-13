@@ -14,11 +14,11 @@
 //! done yet). What this does not cover falls back to the old behaviour, a nested table (see
 //! [`paste_cells`]).
 
-use wordcraft_doc::edit::Fragment;
-use wordcraft_doc::para::Wrap;
-use wordcraft_doc::props::VMerge;
-use wordcraft_doc::table::{MAX_COLS, MAX_ROWS};
-use wordcraft_doc::{Block, Cell, InlineObject, Path, Pos, Row, StoryRef, Table};
+use writewaraq_doc::edit::Fragment;
+use writewaraq_doc::para::Wrap;
+use writewaraq_doc::props::VMerge;
+use writewaraq_doc::table::{MAX_COLS, MAX_ROWS};
+use writewaraq_doc::{Block, Cell, InlineObject, Path, Pos, Row, StoryRef, Table};
 
 use crate::{CmdError, Selection, Session};
 

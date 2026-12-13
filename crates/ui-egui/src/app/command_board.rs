@@ -4,12 +4,12 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use craft::keymap::Overrides;
-use craft::ui::runtime::commands::CommandSet as _;
-use craft::ui::runtime::commands::{
+use waraq::keymap::Overrides;
+use waraq::ui::runtime::commands::CommandSet as _;
+use waraq::ui::runtime::commands::{
     AppCatalog, Binding, CommandDef, CommandInput, CommandRef, CommandState, CommandStates, FireSource, Scope, TypingRule,
 };
-use craft::ui::runtime::frame::FrameOutput;
+use waraq::ui::runtime::frame::FrameOutput;
 
 use super::{Value, WordApp, json};
 
@@ -57,10 +57,10 @@ const GATED_UI_COMMANDS: &[(&str, &str)] = &[
 /// catalog entry with its ribbon path and no default chord, plus a disabled state until an engine
 /// command takes its id.
 fn unimplemented_catalog_commands(
-    registry: &wordcraft_engine::Registry,
+    registry: &writewaraq_engine::Registry,
 ) -> impl Iterator<Item = (&'static str, &'static str, [&'static str; 2])> + '_ {
     let mut seen = HashSet::new();
-    wordcraft_engine::catalog::CATALOG.lines().filter_map(move |line| {
+    writewaraq_engine::catalog::CATALOG.lines().filter_map(move |line| {
         let mut parts = line.split('|');
         let tab = parts.next()?;
         let group = parts.next()?;
@@ -79,8 +79,8 @@ fn default_bindings(shortcut: &str) -> impl Iterator<Item = Binding> + '_ {
 /// Superscript, optional hyphen and paragraph spacing chords; the page zooms with Ctrl+wheel and the
 /// View tab, as the old app did, so the canvas's defaults are dropped and the app's bindings take the keys.
 fn with_word_chords(catalog: AppCatalog) -> AppCatalog {
-    use craft::ui::canvas::ViewCommands;
-    use craft::ui::runtime::commands::CommandSet as _;
+    use waraq::ui::canvas::ViewCommands;
+    use waraq::ui::runtime::commands::CommandSet as _;
     [ViewCommands::ZoomIn, ViewCommands::ZoomOut, ViewCommands::FitOnScreen, ViewCommands::ActualPixels]
         .into_iter()
         .fold(catalog, |catalog, command| catalog.replace_defaults(command.id(), Vec::new()))
@@ -93,7 +93,7 @@ fn with_word_chords(catalog: AppCatalog) -> AppCatalog {
 /// stale; only the per-frame `CATALOG.lines()` parsing, `i18n` hint formatting, and full
 /// `CommandStates` map rebuild are skipped when nothing changed.
 pub(crate) struct CommandStatesCache {
-    registry: Arc<wordcraft_engine::Registry>,
+    registry: Arc<writewaraq_engine::Registry>,
     lang: &'static str,
     /// `(id, location, label, prebuilt CommandRef, last (enabled, reason))` for every registered
     /// engine command, in registry order.
@@ -111,7 +111,7 @@ pub(crate) struct CommandStatesCache {
 }
 
 impl CommandStatesCache {
-    fn new(registry: Arc<wordcraft_engine::Registry>, lang: &'static str) -> Self {
+    fn new(registry: Arc<writewaraq_engine::Registry>, lang: &'static str) -> Self {
         let registered = registry.all().iter().map(|spec| (spec.id, spec.location, spec.label, CommandRef::new(spec.id), None)).collect();
         let ui_commands = ["ui.collapseRibbon", "ui.resetInterfaceSize", "ui.print", "ui.printSubmit"]
             .into_iter()
@@ -124,7 +124,7 @@ impl CommandStatesCache {
         CommandStatesCache { registry, lang, registered, ui_commands, unimplemented, commands_dialog, unavailable_hint, hints: HashMap::new() }
     }
 
-    fn matches(&self, registry: &Arc<wordcraft_engine::Registry>, lang: &'static str) -> bool {
+    fn matches(&self, registry: &Arc<writewaraq_engine::Registry>, lang: &'static str) -> bool {
         self.lang == lang && Arc::ptr_eq(&self.registry, registry)
     }
 
@@ -144,13 +144,13 @@ fn gate_registered(app: &WordApp, id: &str) -> (bool, Option<&'static str>) {
 
 /// The framework edit commands the app's engine commands of the same id run through: the linked set owns their
 /// definition, the engine owns their chords.
-const LINKED_EDIT: [craft::ui::runtime::commands::EditCommands; 5] = {
-    use craft::ui::runtime::commands::EditCommands::{Copy, Cut, Paste, Redo, Undo};
+const LINKED_EDIT: [waraq::ui::runtime::commands::EditCommands; 5] = {
+    use waraq::ui::runtime::commands::EditCommands::{Copy, Cut, Paste, Redo, Undo};
     [Cut, Copy, Paste, Undo, Redo]
 };
 
 /// Customize Keyboard's path fallback for commands defined by the framework, looking up `id` in `registry`.
-pub(crate) fn linked_command_tab_in(id: &str, registry: &wordcraft_engine::Registry) -> Option<&'static str> {
+pub(crate) fn linked_command_tab_in(id: &str, registry: &writewaraq_engine::Registry) -> Option<&'static str> {
     LINKED_EDIT
         .iter()
         .any(|command| command.id() == id)
@@ -162,7 +162,7 @@ pub(crate) fn linked_command_tab_in(id: &str, registry: &wordcraft_engine::Regis
 /// filters are function pointers, so keep only the built-in registry's linked tab names.
 pub(crate) fn linked_command_tab(id: &str) -> Option<&'static str> {
     static TABS: std::sync::LazyLock<[(&'static str, Option<&'static str>); LINKED_EDIT.len()]> = std::sync::LazyLock::new(|| {
-        let registry = wordcraft_engine::cmd::registry();
+        let registry = writewaraq_engine::cmd::registry();
         LINKED_EDIT.map(|command| {
             let id = command.id();
             (id, linked_command_tab_in(id, &registry))
@@ -188,7 +188,7 @@ impl WordApp {
     pub(crate) fn catalog(&mut self) -> Option<AppCatalog> {
         let registry = self.session.registry.clone();
         // The interface chords are per platform: the window's own, which tests set.
-        let mac = self.ctx.as_ref().map_or(cfg!(target_os = "macos"), |ctx| craft::ui::runtime::windows::os_of(ctx) == craft::host::target::Os::Mac);
+        let mac = self.ctx.as_ref().map_or(cfg!(target_os = "macos"), |ctx| waraq::ui::runtime::windows::os_of(ctx) == waraq::host::target::Os::Mac);
         let os_changed = std::mem::replace(&mut self.command_catalog_mac, mac) != mac;
         // The labels are the interface language's: a button bound to a command without its own label, a menu row and
         // the command search show them, so the catalog is rebuilt when the language changes.
@@ -404,20 +404,20 @@ impl WordApp {
     /// Windows does (#1537, #4943). Another key bound to Paste Formatting only pastes formatting.
     /// On platforms where a browser paste event follows Mod+Shift+V, pasting formatting arms
     /// `ignore_next_paste` so that paired paste event is dropped.
-    fn paste_format_command(&mut self, ctx: &egui::Context, fired_mods: craft::keymap::Mods, params: Value) -> (&'static str, Value) {
+    fn paste_format_command(&mut self, ctx: &egui::Context, fired_mods: waraq::keymap::Mods, params: Value) -> (&'static str, Value) {
         let formatting = self.session.painter.is_some() || self.session.copied_format.is_some();
         // `fired.mods` carries the chord's modifiers across every OS window, even after a quick
         // tap releases the physical keys before `run_fired` runs.
-        let platform = if craft::ui::runtime::windows::os_of(ctx) == craft::host::target::Os::Mac {
-            craft::keymap::Platform::Mac
+        let platform = if waraq::ui::runtime::windows::os_of(ctx) == waraq::host::target::Os::Mac {
+            waraq::keymap::Platform::Mac
         } else {
-            craft::keymap::Platform::Windows
+            waraq::keymap::Platform::Windows
         };
         let eff = fired_mods.effective(platform);
         let mod_shift = eff.cmd && eff.shift && !eff.alt && !eff.ctrl;
         let default = Binding::parse("Mod+Shift+V").ok().map(|binding| binding.trigger.chord);
         let chord = mod_shift
-            && craft::ui::runtime::commands::bindings(ctx, &CommandRef::new("edit.pasteFormat"))
+            && waraq::ui::runtime::commands::bindings(ctx, &CommandRef::new("edit.pasteFormat"))
                 .iter()
                 .any(|binding| Some(binding.trigger.chord.effective(platform)) == default);
         if formatting && chord && self.canvas.paste_event_follows_chord && !std::mem::take(&mut self.canvas.paste_event_consumed_same_frame) {
@@ -430,10 +430,10 @@ impl WordApp {
 
 #[cfg(test)]
 mod tests {
-    use craft::behavior::{EditEvent, EditEvents, GestureId, Mixed};
-    use craft::ui::runtime::commands::{CommandRef, FirePhase, FireSource, Fired};
-    use craft::ui::runtime::frame::FrameOutput;
-    use wordcraft_engine::Session;
+    use waraq::behavior::{EditEvent, EditEvents, GestureId, Mixed};
+    use waraq::ui::runtime::commands::{CommandRef, FirePhase, FireSource, Fired};
+    use waraq::ui::runtime::frame::FrameOutput;
+    use writewaraq_engine::Session;
 
     use super::{WordApp, json};
 
@@ -442,7 +442,7 @@ mod tests {
     /// Commit adds no step (S-L364).
     #[test]
     fn a_fired_undo_takes_back_the_running_gesture_first() {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), Default::default());
         app.run("text.insert", json!({"text": "Hello"})).unwrap();
         app.run("select.text", json!({"text": "Hello"})).unwrap();
         let before = app.session.undo_depth();
@@ -475,7 +475,7 @@ mod tests {
     /// buttons and keytips bound to them resolve disabled instead of falling back to enabled.
     #[test]
     fn unimplemented_catalog_commands_publish_disabled_state() {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), Default::default());
         let _ = app.command_input();
         for id in ["tools.dictate", "draw.inkToMath", "review.translate", "review.blockAuthors"] {
             assert!(app.session.registry.get(id).is_none(), "{id} is still an unimplemented stub");
@@ -491,7 +491,7 @@ mod tests {
     /// table/context transitions and document-open state changes.
     #[test]
     fn command_input_cache_tracks_state_transitions_and_is_noop_when_idle() {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), Default::default());
         let _ = app.command_input();
         let rev_after_first = app.command_states.revision();
         assert!(
@@ -528,7 +528,7 @@ mod tests {
         // longer registered.
         app.no_document = None;
         let full_registry = app.session.registry.clone();
-        app.session.registry = std::sync::Arc::new(wordcraft_engine::Registry::new(vec![wordcraft_engine::CommandSpec::new(
+        app.session.registry = std::sync::Arc::new(writewaraq_engine::Registry::new(vec![writewaraq_engine::CommandSpec::new(
             "test.ephemeral",
             "Ephemeral",
             "Home",

@@ -1,7 +1,7 @@
 use super::*;
 use crate::media::fit_cache;
-use wordcraft_layout::display::page_display;
-use wordcraft_layout::{LayoutCache, LayoutOptions, layout};
+use writewaraq_layout::display::page_display;
+use writewaraq_layout::{LayoutCache, LayoutOptions, layout};
 
 mod color_glyphs;
 
@@ -42,14 +42,14 @@ fn a_tall_ascent_font_list_entry_sits_where_the_others_do() {
     for at in [hhea + 4, os2 + 68, os2 + 74] {
         data[at..at + 2].copy_from_slice(&tall);
     }
-    assert!(wordcraft_fonts::FontDb::global().add_font(data) > 0);
-    let db = wordcraft_fonts::FontDb::global();
+    assert!(writewaraq_fonts::FontDb::global().add_font(data) > 0);
+    let db = writewaraq_fonts::FontDb::global();
     let tall_face = db.face("Talled Sans 3", "Regular");
-    let normal = db.face(wordcraft_fonts::FALLBACK_FAMILY, "Regular");
+    let normal = db.face(writewaraq_fonts::FALLBACK_FAMILY, "Regular");
     assert_eq!(tall_face.family, "Talled Sans 3");
     assert!(tall_face.ascent > normal.ascent * 1.5, "patched ascent {} vs {}", tall_face.ascent, normal.ascent);
     // The font list's entry: 13 pt text in a 244×22 pt row, 2 pt in.
-    let entry = |f: &wordcraft_fonts::FontFace| ink_rows(&render_text_line(f, "Amiri Quran", 13.0, 244.0, 22.0, 2.0, 2.0));
+    let entry = |f: &writewaraq_fonts::FontFace| ink_rows(&render_text_line(f, "Amiri Quran", 13.0, 244.0, 22.0, 2.0, 2.0));
     let (top, bottom) = entry(&normal).unwrap();
     let (tall_top, tall_bottom) = entry(&tall_face).unwrap();
     assert_eq!((tall_top, tall_bottom), (top, bottom), "same glyphs, same place in the row");
@@ -62,9 +62,9 @@ fn a_tall_ascent_font_list_entry_sits_where_the_others_do() {
 /// #299: the caret's background is the page colour, a highlight, or the dark page.
 #[test]
 fn background_at_caret_follows_page_colour_highlight_and_dark_mode() {
-    use wordcraft_doc::Pos;
-    use wordcraft_doc::props::Highlight;
-    let mut d = Document::from_text("Hello WordCraft");
+    use writewaraq_doc::Pos;
+    use writewaraq_doc::props::Highlight;
+    let mut d = Document::from_text("Hello WriteWaraq");
     let mid = |d: &Document, off: usize| {
         let l = layout(d, &mut LayoutCache::new(), &LayoutOptions::default());
         let c = l.caret_on(&Pos::body(0, off), 0).unwrap();
@@ -93,9 +93,9 @@ fn background_at_caret_follows_page_colour_highlight_and_dark_mode() {
 fn background_follows_a_shapes_outline_not_its_box() {
     let opts = RenderOptions::default();
     let ellipse = Draw::Shape {
-        rect: wordcraft_geom::Rect::new(100.0, 100.0, 200.0, 100.0),
+        rect: writewaraq_geom::Rect::new(100.0, 100.0, 200.0, 100.0),
         kind: ShapeKind::Ellipse,
-        fill: Some(wordcraft_layout::display::Paint::solid(Rgb::BLACK)),
+        fill: Some(writewaraq_layout::display::Paint::solid(Rgb::BLACK)),
         stroke: None,
         stroke_width: 0.0,
         effects: Default::default(),
@@ -105,7 +105,7 @@ fn background_follows_a_shapes_outline_not_its_box() {
     };
     let at = |x: f32, y: f32| {
         let mut bg = [255.0; 3];
-        blend_backgrounds(std::slice::from_ref(&ellipse), wordcraft_geom::Point::new(x, y), &opts, &mut bg, 0);
+        blend_backgrounds(std::slice::from_ref(&ellipse), writewaraq_geom::Point::new(x, y), &opts, &mut bg, 0);
         bg
     };
     assert_eq!(at(200.0, 150.0), [0.0; 3], "the centre is the fill");
@@ -115,7 +115,7 @@ fn background_follows_a_shapes_outline_not_its_box() {
 
 #[test]
 fn renders_text_dark_pixels() {
-    let d = Document::from_text("Hello WordCraft");
+    let d = Document::from_text("Hello WriteWaraq");
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let img = render_page(&d, &l.pages[0], 1.0, &RenderOptions::default());
     assert_eq!((img.width, img.height), (612, 792));
@@ -130,13 +130,13 @@ fn renders_text_dark_pixels() {
 /// cell, not across it.
 #[test]
 fn turned_cell_text_is_painted_turned() {
-    use wordcraft_doc::props::TextDirection;
+    use writewaraq_doc::props::TextDirection;
     let ink = |dir: TextDirection| {
         let mut d = Document::from_text("before\nafter");
-        let mut t = wordcraft_doc::Table::new(1, 2, 400.0);
-        t.rows[0].cells[0].blocks = vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("WWWWWWWWWWWW", Default::default()))];
+        let mut t = writewaraq_doc::Table::new(1, 2, 400.0);
+        t.rows[0].cells[0].blocks = vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text("WWWWWWWWWWWW", Default::default()))];
         t.rows[0].cells[0].props.text_direction = dir;
-        d.insert_block(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(1), wordcraft_doc::Block::Table(t)).unwrap();
+        d.insert_block(writewaraq_doc::StoryRef::Body, &writewaraq_doc::Path::top(1), writewaraq_doc::Block::Table(t)).unwrap();
         let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
         let img = render_page(&d, &l.pages[0], 1.0, &RenderOptions::default());
         // Dark pixels inside the first cell (x 72..272, clear of its borders), well below
@@ -152,15 +152,15 @@ fn turned_cell_text_is_painted_turned() {
 /// cast to, and none on the other; a glow surrounds it.
 #[test]
 fn shape_shadow_is_cast_offset_from_the_shape() {
-    use wordcraft_doc::effects::{Glow, Shadow, ShapeEffects};
-    use wordcraft_doc::para::InlineObject;
+    use writewaraq_doc::effects::{Glow, Shadow, ShapeEffects};
+    use writewaraq_doc::para::InlineObject;
     let draw = |effects: ShapeEffects| {
         let mut d = Document::from_text("");
         let shape = InlineObject::Shape {
             kind: ShapeKind::Rectangle,
             w: 100.0,
             h: 60.0,
-            fill: Some(wordcraft_doc::fill::Fill::solid(Rgb(0, 0, 255))),
+            fill: Some(writewaraq_doc::fill::Fill::solid(Rgb(0, 0, 255))),
             stroke: None,
             stroke_width: 0.0,
             float: Default::default(),
@@ -169,7 +169,7 @@ fn shape_shadow_is_cast_offset_from_the_shape() {
             effects,
             extra: Default::default(),
         };
-        let at = wordcraft_doc::Pos { story: wordcraft_doc::StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 0 };
+        let at = writewaraq_doc::Pos { story: writewaraq_doc::StoryRef::Body, path: writewaraq_doc::Path::top(0), off: 0 };
         d.insert_object(&at, shape, &Default::default()).unwrap();
         let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
         render_page(&d, &l.pages[0], 1.0, &RenderOptions::default())
@@ -210,9 +210,9 @@ fn shape_shadow_is_cast_offset_from_the_shape() {
 #[test]
 fn shape_gradients_and_transparency_are_drawn() {
     use std::sync::Arc;
-    use wordcraft_doc::fill::{Fill, Gradient, GradientFlip, GradientKind, PathShape};
-    use wordcraft_doc::para::{Float, InlineObject, Wrap};
-    use wordcraft_doc::wordart::GradStop;
+    use writewaraq_doc::fill::{Fill, Gradient, GradientFlip, GradientKind, PathShape};
+    use writewaraq_doc::para::{Float, InlineObject, Wrap};
+    use writewaraq_doc::wordart::GradStop;
     let shape = |fill: Fill, x: f32| InlineObject::Shape {
         kind: ShapeKind::Rectangle,
         w: 100.0,
@@ -229,7 +229,7 @@ fn shape_gradients_and_transparency_are_drawn() {
     let stops = vec![GradStop { pos: 0.0, color: Rgb::BLACK, transparency: 0.0 }, GradStop { pos: 100.0, color: Rgb::WHITE, transparency: 0.0 }];
     let grad = |kind| Fill::Gradient(Arc::new(Gradient { stops: stops.clone(), kind, tile: None, rot_with_shape: true, flip: GradientFlip::None }));
     let mut d = Document::from_text("");
-    let at = wordcraft_doc::Pos { story: wordcraft_doc::StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 0 };
+    let at = writewaraq_doc::Pos { story: writewaraq_doc::StoryRef::Body, path: writewaraq_doc::Path::top(0), off: 0 };
     // Left to right: top-to-bottom linear, circular, navy under 30%-opaque white.
     let objs = [
         shape(grad(GradientKind::Linear { angle: 90.0, scaled: false }), 0.0),
@@ -328,7 +328,7 @@ fn ink_row_span(img: &Rendered) -> (usize, usize) {
 }
 
 /// One line of flat-footed capitals in a bundled face: no letter dips under the baseline.
-fn flat_capitals() -> (Document, wordcraft_layout::DocLayout) {
+fn flat_capitals() -> (Document, writewaraq_layout::DocLayout) {
     let mut d = Document::from_text("THE FELT HILT FILE LIFT HEFT TILT");
     let styles = std::sync::Arc::make_mut(&mut d.styles);
     styles.default_chr.font = Some("Source Sans 3".into());
@@ -522,7 +522,7 @@ fn lcd_channels_never_exceed_the_alpha() {
 
 /// The glyph runs of `text` in a bundled face at 12 pt, as the page draws them, each changed by
 /// `change`; and the area they are in.
-fn glyph_runs(text: &str, change: impl Fn(&mut Draw)) -> (Document, Vec<Draw>, wordcraft_geom::Rect) {
+fn glyph_runs(text: &str, change: impl Fn(&mut Draw)) -> (Document, Vec<Draw>, writewaraq_geom::Rect) {
     let mut d = Document::from_text(text);
     let styles = std::sync::Arc::make_mut(&mut d.styles);
     styles.default_chr.font = Some("Source Sans 3".into());
@@ -536,7 +536,7 @@ fn glyph_runs(text: &str, change: impl Fn(&mut Draw)) -> (Document, Vec<Draw>, w
         .collect();
     assert!(!runs.is_empty());
     runs.iter_mut().for_each(change);
-    (d, runs, wordcraft_geom::Rect::new(0.0, 0.0, page.w, 200.0))
+    (d, runs, writewaraq_geom::Rect::new(0.0, 0.0, page.w, 200.0))
 }
 
 /// How much is drawn on nothing: the sum of the pixels' opacity.
@@ -597,7 +597,7 @@ fn stretched_hinted_text_is_darkened_as_far_as_unstretched() {
 fn an_area_rendered_to_a_pixel_size_fills_it_and_keeps_its_text_on_the_grid() {
     let (d, l) = flat_capitals();
     let page = &l.pages[0];
-    let area = wordcraft_geom::Rect::new(0.0, 0.0, page.w, page.h);
+    let area = writewaraq_geom::Rect::new(0.0, 0.0, page.w, page.h);
     let snap = RenderOptions { baseline_snap: true, ..Default::default() };
     // A page 1746.155 × 2469.544 pixels at its scale, made 1746 × 2470: a pixel in two thousand off each way.
     let scale = 1746.155 / page.w;
@@ -619,8 +619,8 @@ fn an_area_rendered_to_a_pixel_size_fills_it_and_keeps_its_text_on_the_grid() {
     assert!(!is_upright(Affine::scale_non_uniform(2.0, 2.01)));
     // Hostile sizes and areas: clamped, never a panic.
     for (area, w, h) in [
-        (wordcraft_geom::Rect::new(0.0, 0.0, 0.0, 0.0), 10, 10),
-        (wordcraft_geom::Rect::new(f32::NAN, f32::INFINITY, f32::NAN, -5.0), 10, 10),
+        (writewaraq_geom::Rect::new(0.0, 0.0, 0.0, 0.0), 10, 10),
+        (writewaraq_geom::Rect::new(f32::NAN, f32::INFINITY, f32::NAN, -5.0), 10, 10),
         (area, 0, 0),
         (area, u32::MAX, 3),
     ] {
@@ -680,7 +680,7 @@ fn rotated_or_mirrored_views_are_not_hinted() {
 
 #[test]
 fn page_picture_is_painted_behind_the_text() {
-    let png = wordcraft_geom::picture::encode_format(
+    let png = writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbaImage::from_pixel(8, 8, image::Rgba([10, 200, 30, 255])).clone()),
         image::ImageFormat::Png,
     )
@@ -688,14 +688,14 @@ fn page_picture_is_painted_behind_the_text() {
     let mut d = Document::new();
     d.media.insert("bg.png".into(), Arc::new(png));
     for kind in ["tile", "frame"] {
-        d.settings.page_picture = Some(wordcraft_doc::PagePicture { media: "bg.png".into(), fill_type: kind.into(), title: String::new() });
+        d.settings.page_picture = Some(writewaraq_doc::PagePicture { media: "bg.png".into(), fill_type: kind.into(), title: String::new() });
         let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
         let img = render_page(&d, &l.pages[0], 1.0, &RenderOptions::default());
         let i = ((300 * img.width + 300) * 4) as usize;
         assert_eq!(&img.pixels[i..i + 3], &[10, 200, 30], "{kind}");
     }
     // Centred once at its own size (8 px = 6 pt), the rest of the page paper.
-    d.settings.page_picture = Some(wordcraft_doc::PagePicture { media: "bg.png".into(), fill_type: "center".into(), title: String::new() });
+    d.settings.page_picture = Some(writewaraq_doc::PagePicture { media: "bg.png".into(), fill_type: "center".into(), title: String::new() });
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let img = render_page(&d, &l.pages[0], 1.0, &RenderOptions::default());
     let px = |x: u32, y: u32| {
@@ -715,12 +715,12 @@ fn page_picture_is_painted_behind_the_text() {
 /// picture on screen, in the raster and under the caret; the text keeps its color on Sepia.
 #[test]
 fn read_paper_replaces_the_page_background() {
-    let png = wordcraft_geom::picture::encode_format(
+    let png = writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbaImage::from_pixel(8, 8, image::Rgba([10, 200, 30, 255])).clone()),
         image::ImageFormat::Png,
     )
     .unwrap();
-    let mut d = Document::from_text("Hello WordCraft");
+    let mut d = Document::from_text("Hello WriteWaraq");
     d.media.insert("bg.png".into(), Arc::new(png));
     d.settings.page_color = Some(Rgb(0x10, 0x10, 0x40));
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
@@ -738,7 +738,7 @@ fn read_paper_replaces_the_page_background() {
     assert_eq!(background_at(&d, page, &white, 5.0, 5.0), Rgb::WHITE);
     let inverse = RenderOptions { read_paper: Some(Rgb::WHITE), dark: true, ..Default::default() };
     assert_eq!(background_at(&d, page, &inverse, 5.0, 5.0), Rgb(DARK_PAPER, DARK_PAPER, DARK_PAPER));
-    d.settings.page_picture = Some(wordcraft_doc::PagePicture { media: "bg.png".into(), fill_type: "tile".into(), title: String::new() });
+    d.settings.page_picture = Some(writewaraq_doc::PagePicture { media: "bg.png".into(), fill_type: "tile".into(), title: String::new() });
     assert_eq!(at(&render_page(&d, page, 1.0, &RenderOptions::default()), 300, 300), [10, 200, 30], "the page picture");
     assert_eq!(at(&render_page(&d, page, 1.0, &sepia), 300, 300), [0xE2, 0xD9, 0xD0]);
     // The text is drawn in its own color on sepia paper: its darkest pixel is within 8 levels of its value on white.
@@ -799,15 +799,15 @@ fn ihdr_only_png(w: u32, h: u32) -> Vec<u8> {
 #[test]
 fn decode_budget_is_checked_from_the_header() {
     let img = image::RgbaImage::from_fn(16, 8, |x, y| image::Rgba([x as u8, y as u8, 9, 255]));
-    let buf = wordcraft_geom::picture::encode_format(&image::DynamicImage::from(img.clone()), image::ImageFormat::Png).unwrap();
+    let buf = writewaraq_geom::picture::encode_format(&image::DynamicImage::from(img.clone()), image::ImageFormat::Png).unwrap();
     // Decode, the RGBA conversion and the premultiplied copy are charged: two buffers at peak.
-    assert!(decode_pixmap_within(&buf, wordcraft_doc::picfx::PicFx::default(), 1024).is_some());
-    assert!(decode_pixmap_within(&buf, wordcraft_doc::picfx::PicFx::default(), 1023).is_none());
+    assert!(decode_pixmap_within(&buf, writewaraq_doc::picfx::PicFx::default(), 1024).is_some());
+    assert!(decode_pixmap_within(&buf, writewaraq_doc::picfx::PicFx::default(), 1023).is_none());
     // 16-bit RGBA decodes to 8 bytes a pixel, alive with its RGBA8 copy: 12 bytes a pixel.
     let img16 = image::ImageBuffer::<image::Rgba<u16>, _>::from_fn(16, 8, |x, y| image::Rgba([x as u16 * 999, y as u16, 9, 65535]));
-    let wide = wordcraft_geom::picture::encode_format(&image::DynamicImage::ImageRgba16(img16).clone(), image::ImageFormat::Png).unwrap();
-    assert!(decode_pixmap_within(&wide, wordcraft_doc::picfx::PicFx::default(), 1024).is_none(), "two RGBA8 buffers' worth is not enough for RGBA16");
-    assert!(decode_pixmap_within(&wide, wordcraft_doc::picfx::PicFx::default(), 1536).is_some());
+    let wide = writewaraq_geom::picture::encode_format(&image::DynamicImage::ImageRgba16(img16).clone(), image::ImageFormat::Png).unwrap();
+    assert!(decode_pixmap_within(&wide, writewaraq_doc::picfx::PicFx::default(), 1024).is_none(), "two RGBA8 buffers' worth is not enough for RGBA16");
+    assert!(decode_pixmap_within(&wide, writewaraq_doc::picfx::PicFx::default(), 1536).is_some());
     // A header (valid CRC) claiming 60000x60000 with no pixel data reads fine, then the budget refuses it.
     let hdr = ihdr_only_png(60_000, 60_000);
     assert_eq!(image_size(&hdr), Some((60_000, 60_000)));
@@ -860,7 +860,7 @@ fn hostile_scale_is_clamped() {
 /// components unsubsampled, with no pixel data that size.
 fn progressive_jpeg_header(w: u16, h: u16) -> Vec<u8> {
     let mut jpeg =
-        wordcraft_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(16, 16).clone()), image::ImageFormat::Jpeg).unwrap();
+        writewaraq_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(16, 16).clone()), image::ImageFormat::Jpeg).unwrap();
     let sof = jpeg.windows(2).position(|m| m == [0xFF, 0xC0]).unwrap();
     jpeg[sof + 1] = 0xC2;
     jpeg[sof + 5..sof + 7].copy_from_slice(&h.to_be_bytes());
@@ -879,10 +879,10 @@ fn progressive_jpeg_coefficients_count_toward_the_decode_budget() {
     // Two RGBA buffers of 7900 × 7900 fit 512 MB, but RGB output beside three full-size
     // coefficient planes (9 bytes a pixel) doesn't (#3644).
     let jpeg = progressive_jpeg_header(7900, 7900);
-    assert!(wordcraft_geom::decode_fits(7900, 7900, wordcraft_geom::MAX_DECODED_BYTES));
+    assert!(writewaraq_geom::decode_fits(7900, 7900, writewaraq_geom::MAX_DECODED_BYTES));
     assert!(decode_pixmap(&jpeg).is_none());
     let baseline =
-        wordcraft_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(64, 64).clone()), image::ImageFormat::Jpeg).unwrap();
+        writewaraq_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(64, 64).clone()), image::ImageFormat::Jpeg).unwrap();
     assert!(decode_pixmap(&baseline).is_some(), "other JPEGs still draw");
 }
 
@@ -920,14 +920,14 @@ fn shrinking_averages_premultiplied_pixels() {
 #[test]
 fn dimmed_header_image_renders() {
     let mut d = Document::from_text("body");
-    let png = wordcraft_geom::picture::encode_format(
+    let png = writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbaImage::from_pixel(4, 4, image::Rgba([200, 0, 0, 255])).clone()),
         image::ImageFormat::Png,
     )
     .unwrap();
     let media = d.add_media(png, "png");
-    let mut hp = wordcraft_doc::Paragraph::new();
-    let obj = wordcraft_doc::para::InlineObject::Image {
+    let mut hp = writewaraq_doc::Paragraph::new();
+    let obj = writewaraq_doc::para::InlineObject::Image {
         media,
         w: 40.0,
         h: 40.0,
@@ -938,7 +938,7 @@ fn dimmed_header_image_renders() {
         ole: None,
     };
     hp.insert_object(0, obj, &Default::default()).unwrap();
-    let id = d.add_part(wordcraft_doc::PartKind::Header, vec![wordcraft_doc::para_block(hp)]);
+    let id = d.add_part(writewaraq_doc::PartKind::Header, vec![writewaraq_doc::para_block(hp)]);
     d.last_section.headers.default = Some(id);
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let opts = RenderOptions::default();
@@ -951,10 +951,10 @@ fn dimmed_header_image_renders() {
 /// behind text; one with transparency is faded (and both, the same picture, side by side).
 #[test]
 fn picture_brightness_contrast_transparency() {
-    use wordcraft_doc::para::{Anchor, Float, InlineObject, Wrap};
-    use wordcraft_doc::picfx::PicFx;
+    use writewaraq_doc::para::{Anchor, Float, InlineObject, Wrap};
+    use writewaraq_doc::picfx::PicFx;
     let mut d = Document::from_text("");
-    let png = wordcraft_geom::picture::encode_format(
+    let png = writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbaImage::from_pixel(4, 4, image::Rgba([100, 100, 100, 255])).clone()),
         image::ImageFormat::Png,
     )
@@ -970,7 +970,7 @@ fn picture_brightness_contrast_transparency() {
         fx,
         ole: None,
     };
-    let mut p = wordcraft_doc::Paragraph::new();
+    let mut p = writewaraq_doc::Paragraph::new();
     p.insert_object(0, pic(PicFx::default(), 100.0), &Default::default()).unwrap();
     p.insert_object(0, pic(PicFx::new(80_000, -80_000, 0), 200.0), &Default::default()).unwrap();
     p.insert_object(0, pic(PicFx::new(0, 0, 50_000), 300.0), &Default::default()).unwrap();
@@ -980,7 +980,7 @@ fn picture_brightness_contrast_transparency() {
         *float = Float::default();
     }
     p.insert_object(0, inline, &Default::default()).unwrap();
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let img = render_page(&d, &l.pages[0], 1.0, &RenderOptions::default());
     let grey = |x: u32| img.pixel(x, 420);
@@ -1001,10 +1001,10 @@ fn picture_brightness_contrast_transparency() {
 /// not a filled box over the whole page.
 #[test]
 fn header_frame_shape_has_a_hole() {
-    use wordcraft_doc::fill::Fill;
-    use wordcraft_doc::para::{Float, InlineObject, Wrap};
+    use writewaraq_doc::fill::Fill;
+    use writewaraq_doc::para::{Float, InlineObject, Wrap};
     let mut d = Document::from_text("body");
-    let mut hp = wordcraft_doc::Paragraph::new();
+    let mut hp = writewaraq_doc::Paragraph::new();
     let frame = InlineObject::Shape {
         kind: ShapeKind::Frame,
         w: 200.0,
@@ -1017,17 +1017,17 @@ fn header_frame_shape_has_a_hole() {
         freeform: None,
         effects: Default::default(),
         // A border a tenth of the shorter side: 10 pt.
-        extra: wordcraft_doc::connector::ShapeExtra { corner: Some(10_000), ..Default::default() },
+        extra: writewaraq_doc::connector::ShapeExtra { corner: Some(10_000), ..Default::default() },
     };
     hp.insert_object(0, frame, &Default::default()).unwrap();
-    let id = d.add_part(wordcraft_doc::PartKind::Header, vec![wordcraft_doc::para_block(hp)]);
+    let id = d.add_part(writewaraq_doc::PartKind::Header, vec![writewaraq_doc::para_block(hp)]);
     d.last_section.headers.default = Some(id);
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let page = &l.pages[0];
     let rect = page
         .header
         .iter()
-        .find_map(|it| if let wordcraft_layout::Placed::Shape { rect, .. } = it { Some(*rect) } else { None })
+        .find_map(|it| if let writewaraq_layout::Placed::Shape { rect, .. } = it { Some(*rect) } else { None })
         .expect("the frame is placed");
     // Undimmed, as while the header is edited, so the border's own colour is read.
     let mut opts = RenderOptions::default();
@@ -1046,10 +1046,10 @@ fn header_frame_shape_has_a_hole() {
 /// not. Dimmed, the black square fades to a grey, with none of the red shading under it.
 #[test]
 fn header_shape_in_front_of_shaded_paragraph_stays_in_front() {
-    use wordcraft_doc::fill::Fill;
-    use wordcraft_doc::para::{Float, InlineObject, Wrap};
+    use writewaraq_doc::fill::Fill;
+    use writewaraq_doc::para::{Float, InlineObject, Wrap};
     let mut d = Document::from_text("body");
-    let mut hp = wordcraft_doc::Paragraph::with_text("Letterhead", Default::default());
+    let mut hp = writewaraq_doc::Paragraph::with_text("Letterhead", Default::default());
     hp.props.shading = Some(Rgb(0xFF, 0x00, 0x00));
     let square = InlineObject::Shape {
         kind: ShapeKind::Rectangle,
@@ -1065,14 +1065,14 @@ fn header_shape_in_front_of_shaded_paragraph_stays_in_front() {
         extra: Default::default(),
     };
     hp.insert_object(0, square, &Default::default()).unwrap();
-    let id = d.add_part(wordcraft_doc::PartKind::Header, vec![wordcraft_doc::para_block(hp)]);
+    let id = d.add_part(writewaraq_doc::PartKind::Header, vec![writewaraq_doc::para_block(hp)]);
     d.last_section.headers.default = Some(id);
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let page = &l.pages[0];
     let rect = page
         .header
         .iter()
-        .find_map(|it| if let wordcraft_layout::Placed::Shape { rect, .. } = it { Some(*rect) } else { None })
+        .find_map(|it| if let writewaraq_layout::Placed::Shape { rect, .. } = it { Some(*rect) } else { None })
         .expect("the square is placed");
     for dim_header in [false, true] {
         let mut opts = RenderOptions::default();
@@ -1094,7 +1094,7 @@ fn header_shape_in_front_of_shaded_paragraph_stays_in_front() {
 fn a_thick_rule_ends_flat_not_round() {
     let d = Document::new();
     let rule = |stroke| Draw::Line { x0: 10.0, y0: 10.0, x1: 30.0, y1: 10.0, width: 8.0, color: Rgb::BLACK, stroke, alpha: 1.0, text_bg: None };
-    let shot = |stroke| render_items(&d, &[rule(stroke)], wordcraft_geom::Rect::new(0.0, 0.0, 40.0, 20.0), 1.0, &RenderOptions::default());
+    let shot = |stroke| render_items(&d, &[rule(stroke)], writewaraq_geom::Rect::new(0.0, 0.0, 40.0, 20.0), 1.0, &RenderOptions::default());
     let ink = |img: &Rendered, x: u32, y: u32| img.pixel(x, y)[3] > 128;
     // An 8 pt rule from x=10 to x=30 covers y 6..14, and nothing beyond either end.
     let img = shot(Stroke::Solid);
@@ -1112,9 +1112,9 @@ fn a_thick_rule_ends_flat_not_round() {
 #[test]
 fn dimmed_header_borders_dont_darken_where_they_meet() {
     let mut d = Document::from_text("");
-    let t = wordcraft_doc::Table::new(2, 2, 200.0);
-    let blocks = vec![std::sync::Arc::new(wordcraft_doc::Block::Table(t)), wordcraft_doc::para_block(wordcraft_doc::Paragraph::new())];
-    let id = d.add_part(wordcraft_doc::PartKind::Header, blocks);
+    let t = writewaraq_doc::Table::new(2, 2, 200.0);
+    let blocks = vec![std::sync::Arc::new(writewaraq_doc::Block::Table(t)), writewaraq_doc::para_block(writewaraq_doc::Paragraph::new())];
+    let id = d.add_part(writewaraq_doc::PartKind::Header, blocks);
     d.last_section.headers.default = Some(id);
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let render = |dim_header: bool| {
@@ -1144,15 +1144,15 @@ fn dimmed_header_borders_keep_one_tone_where_they_meet() {
     let mut d = Document::from_text("Body");
     // Two rows and two columns: the middle border is drawn by both cells beside it, and a cell's
     // top and left rules cross at its top-left corner.
-    let header = vec![std::sync::Arc::new(wordcraft_doc::Block::Table(wordcraft_doc::Table::new(2, 2, 300.0)))];
-    let id = d.add_part(wordcraft_doc::PartKind::Header, header);
+    let header = vec![std::sync::Arc::new(writewaraq_doc::Block::Table(writewaraq_doc::Table::new(2, 2, 300.0)))];
+    let id = d.add_part(writewaraq_doc::PartKind::Header, header);
     d.last_section.headers.default = Some(id);
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let page = &l.pages[0];
     let rules: Vec<(f32, f32, f32, f32)> = page
         .header
         .iter()
-        .filter_map(|it| if let wordcraft_layout::Placed::Rule { x0, y0, x1, y1, .. } = it { Some((*x0, *y0, *x1, *y1)) } else { None })
+        .filter_map(|it| if let writewaraq_layout::Placed::Rule { x0, y0, x1, y1, .. } = it { Some((*x0, *y0, *x1, *y1)) } else { None })
         .collect();
     let (vx, vy0, _, vy1) = *rules.iter().filter(|(x0, _, x1, _)| x0 == x1).min_by(|a, b| a.0.total_cmp(&b.0)).expect("a vertical rule");
     let (hx0, hy, hx1, _) = *rules.iter().find(|(_, y0, _, y1)| y0 == y1 && (y0 - vy0).abs() < 0.01).expect("the horizontal rule at the cell's top");
@@ -1189,7 +1189,7 @@ fn dark_page_inverts_lightness() {
     // Pure hues keep their colour; dark blue turns light blue.
     assert_eq!(invert_lightness(Rgb(255, 0, 0)), Rgb(255, 0, 0));
     assert_eq!(invert_lightness(Rgb(0, 0, 0x80)), Rgb(0x7F, 0x7F, 0xFF));
-    let d = Document::from_text("Hello WordCraft");
+    let d = Document::from_text("Hello WriteWaraq");
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let opts = RenderOptions { dark: true, ..Default::default() };
     assert_eq!(opts.ink(Rgb::WHITE), Rgb(DARK_PAPER, DARK_PAPER, DARK_PAPER));
@@ -1204,17 +1204,17 @@ fn dark_page_inverts_lightness() {
 /// ones have a grey copy down-right, imprinted ones up-left.
 #[test]
 fn legacy_font_effects_are_drawn() {
-    use wordcraft_doc::CharProps;
-    use wordcraft_doc::wordart::{TextEffects, TextFill};
+    use writewaraq_doc::CharProps;
+    use writewaraq_doc::wordart::{TextEffects, TextFill};
     const SIZE: f32 = 40.0;
     const SCALE: f32 = 2.0;
     const MIN_DIRECTION_PIXELS: usize = 100;
     let shot = |c: CharProps, offset: f32| {
         let mut d = Document::from_text("x");
         let cp = CharProps { size: Some(SIZE), bold: Some(true), ..c };
-        d.body = vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("HHHH", cp))];
+        d.body = vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text("HHHH", cp))];
         let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
-        render_area(&d, &l.pages[0], wordcraft_geom::Rect::new(-offset, -offset, 400.0, 150.0), SCALE, &RenderOptions::default())
+        render_area(&d, &l.pages[0], writewaraq_geom::Rect::new(-offset, -offset, 400.0, 150.0), SCALE, &RenderOptions::default())
     };
     let counts = |img: &Rendered| {
         let (mut dark, mut grey) = (0usize, 0usize);
@@ -1264,10 +1264,10 @@ fn legacy_font_effects_are_drawn() {
 }
 
 /// A document whose only text is a yellow-highlighted run.
-fn yellow_highlight_doc() -> (Document, wordcraft_layout::DocLayout) {
-    let cp = wordcraft_doc::CharProps { highlight: Some(wordcraft_doc::props::Highlight::Yellow), size: Some(24.0), ..Default::default() };
+fn yellow_highlight_doc() -> (Document, writewaraq_layout::DocLayout) {
+    let cp = writewaraq_doc::CharProps { highlight: Some(writewaraq_doc::props::Highlight::Yellow), size: Some(24.0), ..Default::default() };
     let mut d = Document::from_text("x");
-    d.body = vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("HHHH HHHH", cp))];
+    d.body = vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text("HHHH HHHH", cp))];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     (d, l)
 }
@@ -1299,8 +1299,8 @@ fn dark_page_dims_a_highlight_raster() {
 /// (Automatic and explicit black text both draw white); a light page is the identity.
 #[test]
 fn dark_page_text_backgrounds_keep_text_readable() {
-    use wordcraft_doc::props::{Highlight, TextColor};
-    use wordcraft_layout::display::text_color;
+    use writewaraq_doc::props::{Highlight, TextColor};
+    use writewaraq_layout::display::text_color;
     let dark = RenderOptions { dark: true, ..Default::default() };
     let light = RenderOptions::default();
     let colours: Vec<Rgb> = Highlight::ALL.iter().filter_map(|h| h.rgb()).collect();
@@ -1328,7 +1328,7 @@ fn dark_page_text_backgrounds_keep_text_readable() {
 /// dimmed highlight still reaches 4.5:1 on a dark page.
 #[test]
 fn dark_page_coloured_text_on_highlights_reads() {
-    use wordcraft_doc::props::Highlight;
+    use writewaraq_doc::props::Highlight;
     let dark = RenderOptions { dark: true, ..Default::default() };
     let colours: Vec<Rgb> = Highlight::ALL.iter().filter_map(|h| h.rgb()).collect();
     let texts: Vec<Rgb> = [Rgb(0, 0, 255), Rgb(255, 0, 0)].into_iter().chain(colours.iter().copied()).collect();
@@ -1346,11 +1346,11 @@ fn dark_page_coloured_text_on_highlights_reads() {
 /// like the text it underlines, not the dark grey plain inversion gives white.
 #[test]
 fn dark_page_underline_on_a_dark_highlight_reads() {
-    use wordcraft_doc::props::{Highlight, Underline};
+    use writewaraq_doc::props::{Highlight, Underline};
     let cp =
-        wordcraft_doc::CharProps { highlight: Some(Highlight::Black), underline: Some(Underline::Thick), size: Some(24.0), ..Default::default() };
+        writewaraq_doc::CharProps { highlight: Some(Highlight::Black), underline: Some(Underline::Thick), size: Some(24.0), ..Default::default() };
     let mut d = Document::from_text("x");
-    d.body = vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("HHHH HHHH", cp))];
+    d.body = vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text("HHHH HHHH", cp))];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let items = page_display(&d, &l.pages[0], &DisplayOptions::default());
     let (x0, x1, y, w) = items
@@ -1371,10 +1371,10 @@ fn dark_page_underline_on_a_dark_highlight_reads() {
 /// highlight draws light on a dark page, like plain text does, not dark grey on near-black.
 #[test]
 fn dark_page_shadowed_text_on_a_dark_highlight_reads() {
-    use wordcraft_doc::props::Highlight;
-    let cp = wordcraft_doc::CharProps { highlight: Some(Highlight::Black), shadow: Some(true), size: Some(24.0), ..Default::default() };
+    use writewaraq_doc::props::Highlight;
+    let cp = writewaraq_doc::CharProps { highlight: Some(Highlight::Black), shadow: Some(true), size: Some(24.0), ..Default::default() };
     let mut d = Document::from_text("x");
-    d.body = vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("HHHH HHHH", cp))];
+    d.body = vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text("HHHH HHHH", cp))];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let items = page_display(&d, &l.pages[0], &DisplayOptions::default());
     let b = items
@@ -1382,7 +1382,7 @@ fn dark_page_shadowed_text_on_a_dark_highlight_reads() {
         .find_map(|i| match i {
             Draw::Art { path, text_bg, .. } => {
                 assert!(text_bg.is_some(), "the run's highlight is the letters' background");
-                wordcraft_layout::wordart::path_box(path)
+                writewaraq_layout::wordart::path_box(path)
             }
             _ => None,
         })
@@ -1428,8 +1428,8 @@ fn red_right_half_emf() -> Vec<u8> {
 fn metafile_picture_is_drawn_as_vectors() {
     let mut d = Document::new();
     let media = d.add_media(red_right_half_emf(), "emf");
-    let mut p = wordcraft_doc::Paragraph::new();
-    let obj = wordcraft_doc::para::InlineObject::Image {
+    let mut p = writewaraq_doc::Paragraph::new();
+    let obj = writewaraq_doc::para::InlineObject::Image {
         media,
         w: 70.0,
         h: 70.0,
@@ -1440,7 +1440,7 @@ fn metafile_picture_is_drawn_as_vectors() {
         ole: None,
     };
     p.insert_object(0, obj, &Default::default()).unwrap();
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let opts = RenderOptions::default();
     let rect = page_display(&d, &l.pages[0], &opts.display)
@@ -1518,7 +1518,7 @@ fn huge_metafiles_do_not_push_a_small_one_out_of_the_cache() {
 }
 
 /// Time of three repaints of a picture with a 160 MB bitmap:
-/// `cargo test -p wordcraft-render --release -- --ignored --nocapture huge_metafile_repaint_time`.
+/// `cargo test -p writewaraq-render --release -- --ignored --nocapture huge_metafile_repaint_time`.
 #[test]
 #[ignore = "timing only"]
 fn huge_metafile_repaint_time() {
@@ -1608,9 +1608,9 @@ fn emf_plus_only_bitmap_formats_are_drawn() {
         let red = [255u8, 0, 0].repeat(64);
         if png {
             let img = image::RgbImage::from_raw(8, 8, red).unwrap();
-            wordcraft_geom::picture::encode_png(&image::DynamicImage::from(img)).unwrap()
+            writewaraq_geom::picture::encode_png(&image::DynamicImage::from(img)).unwrap()
         } else {
-            wordcraft_geom::picture::encode_jpeg(&red, 8, 8, 100).unwrap()
+            writewaraq_geom::picture::encode_jpeg(&red, 8, 8, 100).unwrap()
         }
     };
     // Name, width, height, stride, pixel format, bitmap type (0 pixels, 1 compressed) and data.
@@ -1664,16 +1664,16 @@ fn emf_plus_file(records: &[Vec<u8>]) -> Vec<u8> {
 
 /// Renders a document holding one 70 pt metafile picture with `crop` at `scale`: the page and the
 /// picture's frame (points).
-fn emf_on_page(emf: Vec<u8>, crop: [f32; 4], scale: f32) -> (Rendered, wordcraft_geom::Rect) {
+fn emf_on_page(emf: Vec<u8>, crop: [f32; 4], scale: f32) -> (Rendered, writewaraq_geom::Rect) {
     emf_on_page_sized(emf, (70.0, 70.0), crop, scale)
 }
 
 /// [`emf_on_page`] with the picture `size` (points).
-fn emf_on_page_sized(emf: Vec<u8>, size: (f32, f32), crop: [f32; 4], scale: f32) -> (Rendered, wordcraft_geom::Rect) {
+fn emf_on_page_sized(emf: Vec<u8>, size: (f32, f32), crop: [f32; 4], scale: f32) -> (Rendered, writewaraq_geom::Rect) {
     let mut d = Document::new();
     let media = d.add_media(emf, "emf");
-    let mut p = wordcraft_doc::Paragraph::new();
-    let obj = wordcraft_doc::para::InlineObject::Image {
+    let mut p = writewaraq_doc::Paragraph::new();
+    let obj = writewaraq_doc::para::InlineObject::Image {
         media,
         w: size.0,
         h: size.1,
@@ -1684,7 +1684,7 @@ fn emf_on_page_sized(emf: Vec<u8>, size: (f32, f32), crop: [f32; 4], scale: f32)
         ole: None,
     };
     p.insert_object(0, obj, &Default::default()).unwrap();
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let opts = RenderOptions::default();
     let rect = page_display(&d, &l.pages[0], &opts.display)
@@ -1851,14 +1851,14 @@ fn metafile_hatch_brush_draws_its_lines() {
 #[test]
 fn a_crop_keeping_a_sliver_fills_the_frame_with_it() {
     let img = image::RgbaImage::from_fn(100, 100, |x, _| image::Rgba(if x >= 50 { [255, 0, 0, 255] } else { [255; 4] }));
-    let png = wordcraft_geom::picture::encode_png(&image::DynamicImage::from(img)).unwrap();
+    let png = writewaraq_geom::picture::encode_png(&image::DynamicImage::from(img)).unwrap();
     for (bytes, ext) in [(red_right_half_emf(), "emf"), (png, "png")] {
         // (crop, where in the frame, red?): 47–50% of the source is all paper; 50–53% all red.
         for (crop, at, red) in [([0.47, 0.47, 0.5, 0.5], 0.7, false), ([0.5, 0.47, 0.47, 0.5], 0.3, true)] {
             let mut d = Document::new();
             let media = d.add_media(bytes.clone(), ext);
-            let mut p = wordcraft_doc::Paragraph::new();
-            let obj = wordcraft_doc::para::InlineObject::Image {
+            let mut p = writewaraq_doc::Paragraph::new();
+            let obj = writewaraq_doc::para::InlineObject::Image {
                 media,
                 w: 70.0,
                 h: 70.0,
@@ -1869,7 +1869,7 @@ fn a_crop_keeping_a_sliver_fills_the_frame_with_it() {
                 ole: None,
             };
             p.insert_object(0, obj, &Default::default()).unwrap();
-            d.body = vec![wordcraft_doc::para_block(p)];
+            d.body = vec![writewaraq_doc::para_block(p)];
             let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
             let opts = RenderOptions::default();
             let rect = page_display(&d, &l.pages[0], &opts.display)
@@ -1893,12 +1893,12 @@ fn a_crop_keeping_a_sliver_fills_the_frame_with_it() {
 #[test]
 fn a_negative_crop_side_draws_uncropped() {
     let img = image::RgbaImage::from_fn(100, 100, |x, _| image::Rgba(if x >= 50 { [255, 0, 0, 255] } else { [255; 4] }));
-    let png = wordcraft_geom::picture::encode_png(&image::DynamicImage::from(img)).unwrap();
+    let png = writewaraq_geom::picture::encode_png(&image::DynamicImage::from(img)).unwrap();
     for (bytes, ext) in [(red_right_half_emf(), "emf"), (png, "png")] {
         let mut d = Document::new();
         let media = d.add_media(bytes, ext);
-        let mut p = wordcraft_doc::Paragraph::new();
-        let obj = wordcraft_doc::para::InlineObject::Image {
+        let mut p = writewaraq_doc::Paragraph::new();
+        let obj = writewaraq_doc::para::InlineObject::Image {
             media,
             w: 70.0,
             h: 70.0,
@@ -1909,7 +1909,7 @@ fn a_negative_crop_side_draws_uncropped() {
             ole: None,
         };
         p.insert_object(0, obj, &Default::default()).unwrap();
-        d.body = vec![wordcraft_doc::para_block(p)];
+        d.body = vec![writewaraq_doc::para_block(p)];
         let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
         let opts = RenderOptions::default();
         let rect = page_display(&d, &l.pages[0], &opts.display)
@@ -1932,8 +1932,8 @@ fn cosmetic_metafile_pen_is_one_device_pixel_wide() {
     emf.extend([emf_rec(27, &le32(&[0, 50])), emf_rec(54, &le32(&[100, 50])), emf_rec(14, &[0; 12])].concat());
     let mut d = Document::new();
     let media = d.add_media(emf, "emf");
-    let mut p = wordcraft_doc::Paragraph::new();
-    let obj = wordcraft_doc::para::InlineObject::Image {
+    let mut p = writewaraq_doc::Paragraph::new();
+    let obj = writewaraq_doc::para::InlineObject::Image {
         media,
         w: 70.0,
         h: 70.0,
@@ -1944,7 +1944,7 @@ fn cosmetic_metafile_pen_is_one_device_pixel_wide() {
         ole: None,
     };
     p.insert_object(0, obj, &Default::default()).unwrap();
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let opts = RenderOptions::default();
     let rect = page_display(&d, &l.pages[0], &opts.display)
@@ -1979,8 +1979,8 @@ fn metafile_text_records_are_painted() {
     emf.extend([font, emf_rec(37, &le32(&[1])), emf_rec(24, &le32(&[0])), text, emf_rec(14, &[0; 12])].concat());
     let mut d = Document::new();
     let media = d.add_media(emf, "emf");
-    let mut p = wordcraft_doc::Paragraph::new();
-    let obj = wordcraft_doc::para::InlineObject::Image {
+    let mut p = writewaraq_doc::Paragraph::new();
+    let obj = writewaraq_doc::para::InlineObject::Image {
         media,
         w: 70.0,
         h: 70.0,
@@ -1991,7 +1991,7 @@ fn metafile_text_records_are_painted() {
         ole: None,
     };
     p.insert_object(0, obj, &Default::default()).unwrap();
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let opts = RenderOptions::default();
     let rect = page_display(&d, &l.pages[0], &opts.display)
@@ -2049,8 +2049,8 @@ fn metafile_text_with_a_huge_font_is_left_out() {
     emf.extend([font, emf_rec(37, &le32(&[1])), emf_rec(24, &le32(&[0])), text, emf_rec(14, &[0; 12])].concat());
     let mut d = Document::new();
     let media = d.add_media(emf, "emf");
-    let mut p = wordcraft_doc::Paragraph::new();
-    let obj = wordcraft_doc::para::InlineObject::Image {
+    let mut p = writewaraq_doc::Paragraph::new();
+    let obj = writewaraq_doc::para::InlineObject::Image {
         media,
         w: 70.0,
         h: 70.0,
@@ -2061,7 +2061,7 @@ fn metafile_text_with_a_huge_font_is_left_out() {
         ole: None,
     };
     p.insert_object(0, obj, &Default::default()).unwrap();
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let start = std::time::Instant::now();
     let img = render_page(&d, &l.pages[0], 1.0, &RenderOptions::default());
@@ -2088,8 +2088,8 @@ fn unreadable_metafile_keeps_the_grey_box() {
     let mut d = Document::new();
     // The header alone has no records, so the metafile does not parse.
     let media = d.add_media(red_right_half_emf()[..88].to_vec(), "emf");
-    let mut p = wordcraft_doc::Paragraph::new();
-    let obj = wordcraft_doc::para::InlineObject::Image {
+    let mut p = writewaraq_doc::Paragraph::new();
+    let obj = writewaraq_doc::para::InlineObject::Image {
         media,
         w: 70.0,
         h: 70.0,
@@ -2100,7 +2100,7 @@ fn unreadable_metafile_keeps_the_grey_box() {
         ole: None,
     };
     p.insert_object(0, obj, &Default::default()).unwrap();
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let opts = RenderOptions::default();
     let rect = page_display(&d, &l.pages[0], &opts.display)
@@ -2135,7 +2135,7 @@ fn shapes_have_paths() {
 
 #[test]
 fn dashed_outline_has_gaps() {
-    use wordcraft_doc::{
+    use writewaraq_doc::{
         connector::ShapeExtra,
         line_dash::LineDash,
         para::{Anchor, Float, InlineObject, Wrap},
@@ -2154,10 +2154,10 @@ fn dashed_outline_has_gaps() {
             effects: Default::default(),
             extra: ShapeExtra { dash, ..Default::default() },
         };
-        let mut p = wordcraft_doc::Paragraph::new();
+        let mut p = writewaraq_doc::Paragraph::new();
         p.insert_object(0, shape, &Default::default()).unwrap();
         let mut d = Document::new();
-        d.body = vec![wordcraft_doc::para_block(p)];
+        d.body = vec![writewaraq_doc::para_block(p)];
         let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
         render_page(&d, &l.pages[0], 4.0, &RenderOptions::default())
     };
@@ -2171,7 +2171,7 @@ fn dashed_outline_has_gaps() {
 /// Distinguish flat, square and round endpoints for both preset lines and connector paths.
 #[test]
 fn shape_line_caps_reach_the_screen() {
-    use wordcraft_doc::{
+    use writewaraq_doc::{
         connector::{LineCap, ShapeExtra},
         para::{Anchor, Float, InlineObject, Wrap},
     };
@@ -2191,10 +2191,10 @@ fn shape_line_caps_reach_the_screen() {
                 effects: Default::default(),
                 extra: ShapeExtra { cap, ..Default::default() },
             };
-            let mut p = wordcraft_doc::Paragraph::new();
+            let mut p = writewaraq_doc::Paragraph::new();
             p.insert_object(0, shape, &Default::default()).unwrap();
             let mut d = Document::new();
-            d.body = vec![wordcraft_doc::para_block(p)];
+            d.body = vec![writewaraq_doc::para_block(p)];
             let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
             let image = render_page(&d, &l.pages[0], 4.0, &RenderOptions::default());
             let painted = |x, y| image.pixel(x, y)[0] < 80;
@@ -2207,7 +2207,7 @@ fn shape_line_caps_reach_the_screen() {
 
 #[test]
 fn zero_width_connector_dashes() {
-    use wordcraft_doc::{
+    use writewaraq_doc::{
         connector::ShapeExtra,
         line_dash::LineDash,
         para::{Anchor, Float, InlineObject, Wrap},
@@ -2225,10 +2225,10 @@ fn zero_width_connector_dashes() {
         effects: Default::default(),
         extra: ShapeExtra { dash: LineDash::Dash, ..Default::default() },
     };
-    let mut p = wordcraft_doc::Paragraph::new();
+    let mut p = writewaraq_doc::Paragraph::new();
     p.insert_object(0, shape, &Default::default()).unwrap();
     let mut d = Document::new();
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let image = render_page(&d, &l.pages[0], 8.0, &RenderOptions::default());
     // A 0.75 pt stroke has a 3 pt dash followed by a 2.25 pt gap.
@@ -2241,7 +2241,7 @@ fn zero_width_connector_dashes() {
 /// and non-finite ones. A normal dash pattern still dashes.
 #[test]
 fn hostile_dash_patterns_draw_solid_and_finish() {
-    use wordcraft_doc::graphic::PathSeg;
+    use writewaraq_doc::graphic::PathSeg;
     let line = |dash: Vec<f32>| Draw::Path {
         segs: vec![PathSeg::Move(10.0, 20.0), PathSeg::Line(90.0, 20.0)],
         fill: None,
@@ -2253,13 +2253,13 @@ fn hostile_dash_patterns_draw_solid_and_finish() {
     let start = std::time::Instant::now();
     for dash in [vec![1e-30, 1e-30], vec![1e-30], vec![-1.0, 2.0], vec![f32::NAN, 1.0], vec![f32::INFINITY, 1.0], vec![0.0, 0.0]] {
         let img =
-            render_items(&Document::new(), &[line(dash.clone())], wordcraft_geom::Rect::new(0.0, 0.0, 100.0, 40.0), 1.0, &RenderOptions::default());
+            render_items(&Document::new(), &[line(dash.clone())], writewaraq_geom::Rect::new(0.0, 0.0, 100.0, 40.0), 1.0, &RenderOptions::default());
         assert!(img.pixel(50, 20)[3] > 200, "{dash:?} draws solid");
     }
     // Milliseconds drawn solid; drawn as dashes they ran past 4 minutes without finishing.
     assert!(start.elapsed() < std::time::Duration::from_secs(10), "{:?}", start.elapsed());
     let dashed =
-        render_items(&Document::new(), &[line(vec![10.0, 10.0])], wordcraft_geom::Rect::new(0.0, 0.0, 100.0, 40.0), 1.0, &RenderOptions::default());
+        render_items(&Document::new(), &[line(vec![10.0, 10.0])], writewaraq_geom::Rect::new(0.0, 0.0, 100.0, 40.0), 1.0, &RenderOptions::default());
     assert!(dashed.pixel(15, 20)[3] > 200 && dashed.pixel(25, 20)[3] == 0, "a normal pattern dashes");
     assert!(safe_dashes([3.0, 1.0], 1000.0).len() == 2);
     assert!(safe_dashes([1e-3, 1e-3], 1000.0).is_empty(), "a million pieces");
@@ -2283,26 +2283,26 @@ fn flowchart_or_spokes() {
 /// square, left white with the default corner; turned a quarter, the same.
 #[test]
 fn rendered_rounded_rectangles_follow_their_corner() {
-    use wordcraft_doc::para::{Anchor, Float, ShapeKind, Wrap};
+    use writewaraq_doc::para::{Anchor, Float, ShapeKind, Wrap};
     let rendered = |corner: Option<u32>, rot: f32| {
         let float = Float { wrap: Wrap::InFrontOfText, h_rel: Anchor::Page, v_rel: Anchor::Page, x: 100.0, y: 100.0, rot, ..Default::default() };
-        let shape = wordcraft_doc::para::InlineObject::Shape {
+        let shape = writewaraq_doc::para::InlineObject::Shape {
             kind: ShapeKind::RoundedRectangle,
             w: 200.0,
             h: 200.0,
-            fill: Some(wordcraft_doc::fill::Fill::solid(wordcraft_doc::props::Rgb(0, 0, 0))),
+            fill: Some(writewaraq_doc::fill::Fill::solid(writewaraq_doc::props::Rgb(0, 0, 0))),
             stroke: None,
             stroke_width: 0.0,
             float,
             story: None,
             freeform: None,
             effects: Default::default(),
-            extra: wordcraft_doc::connector::ShapeExtra { corner, ..Default::default() },
+            extra: writewaraq_doc::connector::ShapeExtra { corner, ..Default::default() },
         };
-        let mut p = wordcraft_doc::Paragraph::new();
+        let mut p = writewaraq_doc::Paragraph::new();
         p.insert_object(0, shape, &Default::default()).unwrap();
         let mut d = Document::new();
-        d.body = vec![wordcraft_doc::para_block(p)];
+        d.body = vec![writewaraq_doc::para_block(p)];
         let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
         render_page(&d, &l.pages[0], 1.0, &RenderOptions::default())
     };
@@ -2412,7 +2412,7 @@ fn rules_snap_by_the_scale_across_them_on_a_page_scaled_a_little_differently_eac
 /// pixels are what they were before strict export existed (#6005).
 #[test]
 fn undecodable_pictures_keep_their_grey_box_pixels() {
-    let mut whole = wordcraft_geom::picture::encode_format(
+    let mut whole = writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbaImage::from_fn(16, 8, |x, y| image::Rgba([(x * 15) as u8, (y * 30) as u8, 200, 255])).clone()),
         image::ImageFormat::Png,
     )
@@ -2420,11 +2420,11 @@ fn undecodable_pictures_keep_their_grey_box_pixels() {
     let cut = whole.len() - 24;
     whole.truncate(cut);
     let mut d = Document::new();
-    let mut p = wordcraft_doc::Paragraph::new();
+    let mut p = writewaraq_doc::Paragraph::new();
     for (bytes, ext) in [(b"this is not a picture at all".to_vec(), "bin"), (whole, "png"), (vec![1, 0, 0, 0, 88, 0, 0, 0], "emf")] {
         let media = d.add_media(bytes, ext);
         let n = p.len();
-        let obj = wordcraft_doc::para::InlineObject::Image {
+        let obj = writewaraq_doc::para::InlineObject::Image {
             media,
             w: 60.0,
             h: 40.0,
@@ -2436,7 +2436,7 @@ fn undecodable_pictures_keep_their_grey_box_pixels() {
         };
         p.insert_object(n, obj, &Default::default()).unwrap();
     }
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let opts = RenderOptions::default();
     let img = render_page(&d, &l.pages[0], 1.0, &opts);
@@ -2452,7 +2452,7 @@ fn undecodable_pictures_keep_their_grey_box_pixels() {
 /// A tile or clip path shared by several items is charged once.
 #[test]
 fn geometry_bytes_counts_pattern_tiles_and_clips_once() {
-    use craft_metafile::{ClipPath, Tile};
+    use waraq_metafile::{ClipPath, Tile};
     let segs = |n: usize| vec![Seg::Line(0.0, 0.0); n];
     let pic = |items: Vec<Item>| Picture { width: 10.0, height: 10.0, items, ..Default::default() };
     let base = crate::media::geometry_bytes(&pic(vec![]));
@@ -2486,7 +2486,7 @@ fn geometry_bytes_counts_pattern_tiles_and_clips_once() {
 /// capacity a vector keeps, not only its length.
 #[test]
 fn geometry_bytes_charges_the_capacity_of_segment_and_dash_vectors() {
-    use craft_metafile::LineStyle;
+    use waraq_metafile::LineStyle;
     let pic = |items: Vec<Item>| Picture { width: 10.0, height: 10.0, items, ..Default::default() };
     let path = |segs: Vec<Seg>, dash: Vec<f32>| Item::Path {
         segs,
@@ -2510,7 +2510,7 @@ fn geometry_bytes_charges_the_capacity_of_segment_and_dash_vectors() {
 /// name; the cache charge counts both, so many dashed paths or text records are not under-counted.
 #[test]
 fn geometry_bytes_counts_dash_arrays_and_text_records() {
-    use craft_metafile::{Font, HAlign, LineStyle, Text, VAlign};
+    use waraq_metafile::{Font, HAlign, LineStyle, Text, VAlign};
     let pic = |items: Vec<Item>| Picture { width: 10.0, height: 10.0, items, ..Default::default() };
     let path = |dash: usize| Item::Path {
         segs: vec![Seg::Line(0.0, 0.0); 2],
@@ -2551,8 +2551,8 @@ fn geometry_bytes_counts_dash_arrays_and_text_records() {
 fn placeholder_pixels(bytes: Vec<u8>) -> Vec<Vec<Option<bool>>> {
     let mut d = Document::new();
     let media = d.add_media(bytes, "png");
-    let mut p = wordcraft_doc::Paragraph::new();
-    let obj = wordcraft_doc::para::InlineObject::Image {
+    let mut p = writewaraq_doc::Paragraph::new();
+    let obj = writewaraq_doc::para::InlineObject::Image {
         media,
         w: 200.0,
         h: 150.0,
@@ -2563,7 +2563,7 @@ fn placeholder_pixels(bytes: Vec<u8>) -> Vec<Vec<Option<bool>>> {
         ole: None,
     };
     p.insert_object(0, obj, &Default::default()).unwrap();
-    d.body = vec![wordcraft_doc::para_block(p)];
+    d.body = vec![writewaraq_doc::para_block(p)];
     let l = layout(&d, &mut LayoutCache::new(), &LayoutOptions::default());
     let opts = RenderOptions::default();
     let rect = page_display(&d, &l.pages[0], &opts.display)

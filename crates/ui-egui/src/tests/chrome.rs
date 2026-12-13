@@ -3,8 +3,8 @@ use egui_kittest::kittest::{By, Queryable};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
-use craft::print::spool::{Pending, Spool, SpoolBackend};
-use craft::print::ui::Feedback;
+use waraq::print::spool::{Pending, Spool, SpoolBackend};
+use waraq::print::ui::Feedback;
 
 /// The title bar's search field.
 const SEARCH_NAME: &str = "Search commands and help";
@@ -78,7 +78,7 @@ impl Recorder {
     /// A spool over this backend. A held job needs its own thread; the others run inside the call.
     fn spool(&self) -> Spool {
         let hold = matches!(*self.reply.lock().unwrap(), Reply::Hold);
-        let jobs: Arc<dyn craft::host::Jobs> = if hold { Arc::new(craft::host::ThreadJobs) } else { Arc::new(craft::host::InlineJobs) };
+        let jobs: Arc<dyn waraq::host::Jobs> = if hold { Arc::new(waraq::host::ThreadJobs) } else { Arc::new(waraq::host::InlineJobs) };
         Spool::with_backend(jobs, Arc::new(self.clone()))
     }
 }
@@ -88,7 +88,7 @@ impl SpoolBackend for Recorder {
         self.chooses
     }
 
-    fn printers(&self) -> Option<Vec<craft::print::Printer>> {
+    fn printers(&self) -> Option<Vec<waraq::print::Printer>> {
         if !self.chooses {
             return None;
         }
@@ -96,12 +96,12 @@ impl SpoolBackend for Recorder {
             self.names
                 .iter()
                 .enumerate()
-                .map(|(at, name)| craft::print::Printer { name: (*name).into(), description: String::new(), default: at == 0, two_sided: None })
+                .map(|(at, name)| waraq::print::Printer { name: (*name).into(), description: String::new(), default: at == 0, two_sided: None })
                 .collect(),
         )
     }
 
-    fn prepare(&self, pdf: Vec<u8>, _job: craft::print::Job) -> Pending {
+    fn prepare(&self, pdf: Vec<u8>, _job: waraq::print::Job) -> Pending {
         self.sent.lock().unwrap().push(pdf);
         let reply = self.reply.lock().unwrap().clone();
         let (keep, wait) = mpsc::channel::<()>();
@@ -117,10 +117,10 @@ impl SpoolBackend for Recorder {
             }),
             run: Box::new(move || match reply {
                 Reply::Sent => Ok(String::new()),
-                Reply::Fail(text) => Err(craft::print::Error::Spool(text.into())),
+                Reply::Fail(text) => Err(waraq::print::Error::Spool(text.into())),
                 Reply::Hold => {
                     let _ = wait.recv();
-                    Err(craft::print::Error::Spool("job abandoned".into()))
+                    Err(waraq::print::Error::Spool("job abandoned".into()))
                 }
             }),
             waits_after_cancel: false,
@@ -160,11 +160,11 @@ fn said(a: &WordApp) -> String {
 
 /// Whether the command is enabled, by the state the command board resolves.
 fn enabled(ctx: &egui::Context, id: &str) -> bool {
-    craft::ui::runtime::commands::resolve(ctx, id).enabled
+    waraq::ui::runtime::commands::resolve(ctx, id).enabled
 }
 
 /// The event of a pressed chord, as the keyboard would send it.
-fn chord_event(chord: &craft::keymap::Chord) -> Option<egui::Event> {
+fn chord_event(chord: &waraq::keymap::Chord) -> Option<egui::Event> {
     let key = egui::Key::from_name(&chord.key.to_string())?;
     let mac = cfg!(target_os = "macos");
     let m = chord.mods;
@@ -210,7 +210,7 @@ fn focus_hides_the_chrome_drops_the_ribbon_and_esc_leaves() {
     assert!(h.state().canvas.focused(&h.ctx), "a click on the dropped ribbon gives the page the keyboard");
     h.event(egui::Event::Text("x".into()));
     h.run_steps(2);
-    assert!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).contains("Hellox"), "typing after it reaches the page");
+    assert!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body).contains("Hellox"), "typing after it reaches the page");
     assert!(h.state().ribbon_dropped, "typing leaves the dropped ribbon down");
     let page = crate::canvas::page_to_screen(h.state_mut(), 0, 300.0, 600.0).unwrap();
     h.event(egui::Event::PointerMoved(page));
@@ -369,7 +369,7 @@ fn start_screen_shows_file_home_and_esc_leaves_no_document() {
     h.key_press(egui::Key::Enter);
     h.run_steps(2);
     let a = h.state_mut();
-    assert_eq!(a.session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim(), "");
+    assert_eq!(a.session.doc.plain_text(writewaraq_doc::StoryRef::Body).trim(), "");
     assert!(!a.session.dirty && !a.has_document());
     assert!(a.close_requested(), "closing asks nothing");
     assert!(a.dialog_host.open_dialogs().is_empty());
@@ -400,7 +400,7 @@ fn blank_document_opens_a_document_from_the_start_screen() {
     assert_ne!(a.session.document_id(), first);
     assert!(enabled(&ctx, "format.bold"));
     a.run("text.insert", json!({"text": "Hello"})).unwrap();
-    assert_eq!(a.session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim(), "Hello");
+    assert_eq!(a.session.doc.plain_text(writewaraq_doc::StoryRef::Body).trim(), "Hello");
     let title = a.window_title();
     assert!(title.starts_with(&a.title_stem()), "{title}");
 }
@@ -443,7 +443,7 @@ fn empty_window_offers_ways_to_make_or_open_a_document() {
     // Typed through the harness, as a user types, so the text only lands if the page has focus.
     h.event(egui::Event::Text("Hello".into()));
     h.run_steps(2);
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim(), "Hello");
+    assert_eq!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body).trim(), "Hello");
 }
 
 /// #1129: a template or a file opened from the Start screen (or handed over later) is the
@@ -688,15 +688,15 @@ fn return_on_the_print_page_prints() {
     // The chooser is the desktop file service's (S-L2): the binary's `FilePanels::pump_with` opens it on the app's
     // dialog host for a `ui.fileBrowser` request, and this crate has no window to pump it with. It is opened on the
     // host here as that pump does, over a fake folder.
-    let folders = craft::browse::places::FolderCache::new(
-        Arc::new(craft::browse::places::FakeDirectories::new().folder("/d/drafts").file("/d/report.docx")),
-        Arc::new(craft::host::ManualJobs::new()),
-        craft::host::Wake::none(),
+    let folders = waraq::browse::places::FolderCache::new(
+        Arc::new(waraq::browse::places::FakeDirectories::new().folder("/d/drafts").file("/d/report.docx")),
+        Arc::new(waraq::host::ManualJobs::new()),
+        waraq::host::Wake::none(),
     );
-    let request = craft::host::PickRequest::open("document").directory("/d").fallback(true);
-    h.state_mut().dialog_host.open(craft::dialogs::ui::FileChooser::new(request, None, folders));
+    let request = waraq::host::PickRequest::open("document").directory("/d").fallback(true);
+    h.state_mut().dialog_host.open(waraq::dialogs::ui::FileChooser::new(request, None, folders));
     h.run_steps(4);
-    assert!(h.state().dialog_host.is_open::<craft::dialogs::ui::FileChooser>(), "the chooser opened");
+    assert!(h.state().dialog_host.is_open::<waraq::dialogs::ui::FileChooser>(), "the chooser opened");
     h.key_press(egui::Key::Enter);
     h.run_steps(2);
     assert_eq!(rec.sent_count(), 2, "Return in the chooser prints nothing");
@@ -736,8 +736,8 @@ fn the_print_button_leads_the_settings_and_is_the_primary_action() {
     let print = h.query_all(By::new().role(Role::Button).label("Print")).last().expect("a Print button").rect();
     let blurb = h.get_by_label(BLURB).rect();
     assert!(print.min.y < blurb.min.y, "the Print button leads the settings: {print:?} above {blurb:?}");
-    let env = craft::ui::runtime::env::Env::of_root(&h.ctx);
-    let accent = egui::Color32::from(craft::theme::Srgba::from(env.tokens.color.accent.strong));
+    let env = waraq::ui::runtime::env::Env::of_root(&h.ctx);
+    let accent = egui::Color32::from(waraq::theme::Srgba::from(env.tokens.color.accent.strong));
     let mut shapes = Vec::new();
     collect_shapes(&h.output().shapes, &mut shapes);
     assert!(
@@ -840,8 +840,8 @@ fn alt_q_opens_search_and_typing_goes_there() {
     // The chord the keymap gives Search on this platform; macOS has none (Option+Q types a character).
     // Off macOS the chord is the interface's Search Commands (`app/command_board.rs`), which the engine's own
     // `tools.search` binding gives way to: it opens Search in the title bar's box where the window shows one.
-    let search = craft::ui::runtime::commands::CommandRef::with_params("ui.dialog", json!({"name": "commands"}));
-    let Some(chord) = craft::ui::runtime::commands::chord(&h.ctx, &search) else {
+    let search = waraq::ui::runtime::commands::CommandRef::with_params("ui.dialog", json!({"name": "commands"}));
+    let Some(chord) = waraq::ui::runtime::commands::chord(&h.ctx, &search) else {
         #[cfg(not(target_os = "macos"))]
         panic!("Search has a chord off macOS");
         #[cfg(target_os = "macos")]
@@ -872,7 +872,7 @@ fn alt_q_opens_search_and_typing_goes_there() {
     h.event(egui::Event::Text("bold".into()));
     h.step();
     assert_eq!(search_text(&h).as_deref(), Some("bold"), "typing goes into the search box");
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Kilns");
+    assert_eq!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body), "Kilns");
     h.key_press(egui::Key::Escape);
     h.step();
     h.step();
@@ -922,7 +922,7 @@ fn tab_moves_to_a_search_result_and_enter_runs_it() {
     let edit = h.ctx.memory(|m| m.focused());
     assert!(edit.is_some(), "the box has the keys");
 
-    // In the craft-libs CommandPalette architecture, a text opener driving a popup list accepts/activates
+    // In the waraq-libs CommandPalette architecture, a text opener driving a popup list accepts/activates
     // the lead match on Tab or Enter:
     h.event(key(egui::Key::Tab));
     h.run_steps(4);

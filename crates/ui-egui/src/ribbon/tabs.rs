@@ -1,26 +1,26 @@
-use craft::keymap::CommandRef;
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Entry, Show as _, ShowContainer as _, Trigger, clicked};
-use craft::ui::display::{Divider, Text};
-use craft::ui::menu::Menu;
-use craft::ui::style::TypeRole;
+use waraq::keymap::CommandRef;
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Entry, Show as _, ShowContainer as _, Trigger, clicked};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::menu::Menu;
+use waraq::ui::style::TypeRole;
 use egui::Ui;
 use serde_json::{Value, json};
 
 use super::WordApp;
 
-pub const TABS: [&str; 13] = wordcraft_engine::ribbon::TABS;
+pub const TABS: [&str; 13] = writewaraq_engine::ribbon::TABS;
 
 /// True when the caret/selection touches a picture (#147).
-pub fn has_picture_selected(s: &wordcraft_engine::Session) -> bool {
-    matches!(wordcraft_engine::cmd::objects::selected(s), Some((_, wordcraft_doc::para::InlineObject::Image { .. })))
+pub fn has_picture_selected(s: &writewaraq_engine::Session) -> bool {
+    matches!(writewaraq_engine::cmd::objects::selected(s), Some((_, writewaraq_doc::para::InlineObject::Image { .. })))
 }
 
 /// Whether Shape Format has a target: a selected shape or canvas, or the text box being edited.
-pub fn has_shape_selected(s: &wordcraft_engine::Session) -> bool {
-    match wordcraft_engine::cmd::objects::selected_or_text_box(s) {
-        Some((_, o)) => matches!(o, wordcraft_doc::para::InlineObject::Shape { .. }) || o.is_canvas(),
+pub fn has_shape_selected(s: &writewaraq_engine::Session) -> bool {
+    match writewaraq_engine::cmd::objects::selected_or_text_box(s) {
+        Some((_, o)) => matches!(o, writewaraq_doc::para::InlineObject::Shape { .. }) || o.is_canvas(),
         None => false,
     }
 }
@@ -64,7 +64,7 @@ pub(super) fn reading_toolbar(app: &mut WordApp, ui: &mut Ui) {
     let spacing_text = spacing.map_or_else(|| tl!("Document").to_owned(), |v| format!("{v}×"));
     let spacing_label = format!("{}: {}", tl!("Line spacing"), spacing_text);
 
-    use wordcraft_engine::cmd::view::ReadPageColor;
+    use writewaraq_engine::cmd::view::ReadPageColor;
     let current = view.read_page_color;
     let color_names = [
         (ReadPageColor::None, tl!("None"), "none"),
@@ -85,7 +85,7 @@ pub(super) fn reading_toolbar(app: &mut WordApp, ui: &mut Ui) {
             edit = clicked(&Button::new(tl!("Edit Document").to_string()).show(ui).response);
         })
         .show(ui, |ui, _| {
-            // PLAN: assumed `craft::ui::theme::TypeRole` is the re-export path of the theme's type roles.
+            // PLAN: assumed `waraq::ui::theme::TypeRole` is the re-export path of the theme's type roles.
             Text::new(tl!("Reading Mode").to_string()).role(TypeRole::Heading).show(ui);
             Divider::vertical().show(ui);
             picked.extend(picker(ui, column_label.clone(), &columns));
@@ -112,24 +112,24 @@ pub(super) fn reading_toolbar(app: &mut WordApp, ui: &mut Ui) {
     }
 }
 
-/// Whether the selection is a SmartArt graphic WordCraft can edit (so SmartArt Design is shown).
-pub fn has_smart_art_selected(s: &wordcraft_engine::Session) -> bool {
-    wordcraft_engine::cmd::smart_art::selected_smart_art(s).is_some()
+/// Whether the selection is a SmartArt graphic WriteWaraq can edit (so SmartArt Design is shown).
+pub fn has_smart_art_selected(s: &writewaraq_engine::Session) -> bool {
+    writewaraq_engine::cmd::smart_art::selected_smart_art(s).is_some()
 }
 
-/// Whether the selection is a chart WordCraft can edit (so Chart Design is shown).
-pub fn has_chart_selected(s: &wordcraft_engine::Session) -> bool {
-    wordcraft_engine::cmd::chart::selected_chart(s).is_some()
+/// Whether the selection is a chart WriteWaraq can edit (so Chart Design is shown).
+pub fn has_chart_selected(s: &writewaraq_engine::Session) -> bool {
+    writewaraq_engine::cmd::chart::selected_chart(s).is_some()
 }
 
 /// Contextual tabs for the current selection (pure, tested).
-pub fn contextual_tabs(s: &wordcraft_engine::Session) -> Vec<&'static str> {
+pub fn contextual_tabs(s: &writewaraq_engine::Session) -> Vec<&'static str> {
     let mut tabs = Vec::new();
     if s.sel.focus.path.cell().is_some() {
         tabs.push("Table Design");
         tabs.push("Table Layout");
     }
-    if wordcraft_engine::cmd::objects::has_picture_format_target(s) {
+    if writewaraq_engine::cmd::objects::has_picture_format_target(s) {
         tabs.push("Picture Format");
     }
     if has_shape_selected(s) {
@@ -146,7 +146,7 @@ pub fn contextual_tabs(s: &wordcraft_engine::Session) -> Vec<&'static str> {
         tabs.push("Equation");
     }
     // Outline view (drawn first, next to File, as Word does).
-    if s.view.mode == wordcraft_layout::ViewMode::Outline {
+    if s.view.mode == writewaraq_layout::ViewMode::Outline {
         tabs.push("Outlining");
     }
     tabs
@@ -200,7 +200,7 @@ mod tests {
     }
 
     fn run_pass(ctx: &egui::Context, app: &mut WordApp, now: f64) -> egui::FullOutput {
-        craft::ui::shell::embed::before_input(ctx, |out| app.frame_input(out));
+        waraq::ui::shell::embed::before_input(ctx, |out| app.frame_input(out));
         let input = egui::RawInput {
             time: Some(now),
             screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 400.0))),
@@ -216,7 +216,7 @@ mod tests {
     #[test]
     fn tab_underline_slides_and_can_reverse_mid_motion() {
         let ctx = crate::test_harness::context();
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
         app.ui.animations = crate::theme::Animations::On;
 
         let mut now = 1.0;

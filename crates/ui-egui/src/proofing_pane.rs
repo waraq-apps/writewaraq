@@ -1,20 +1,20 @@
 //! Language-aware proofing task pane, laid out from black-box observation of Word on Windows.
 
-use craft::behavior::{DisplayOrder, ItemSource};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::menu::Menu;
-use craft::ui::notices::Notice;
-use craft::ui::style::{Span, TypeRole};
-use craft::ui::text::TextField;
+use waraq::behavior::{DisplayOrder, ItemSource};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::menu::Menu;
+use waraq::ui::notices::Notice;
+use waraq::ui::style::{Span, TypeRole};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde::Serialize;
 use serde_json::{Value, json};
-use wordcraft_engine::Selection;
+use writewaraq_engine::Selection;
 
 use crate::WordApp;
 
@@ -181,7 +181,7 @@ fn body(app: &mut WordApp, ui: &mut Ui, form: &mut SpellingForm) {
     ];
     Row::new().show(ui, |ui, _| {
         Text::styled(spans.clone()).show(ui);
-        // PLAN: assumed IconSpec::svg("readAloud") from WORDCRAFT_ICONS (rb.A7, ribbon-w13); the icon is registered by name
+        // PLAN: assumed IconSpec::svg("readAloud") from WRITEWARAQ_ICONS (rb.A7, ribbon-w13); the icon is registered by name
         if IconButton::new(crate::icons::spec("readAloud")).label(tl!("Read Aloud")).show(ui).clicked() {
             ask = Some(Ask::ReadAloud);
         }
@@ -310,8 +310,8 @@ fn body(app: &mut WordApp, ui: &mut Ui, form: &mut SpellingForm) {
 #[cfg(test)]
 mod tests {
     use egui_kittest::kittest::Queryable;
-    use wordcraft_doc::{Document, Pos, StoryRef};
-    use wordcraft_engine::Session;
+    use writewaraq_doc::{Document, Pos, StoryRef};
+    use writewaraq_engine::Session;
 
     use super::*;
     use crate::Services;

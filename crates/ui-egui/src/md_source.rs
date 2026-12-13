@@ -1,16 +1,16 @@
 //! View › Markdown Source: the text pane that takes the page's place. The text itself and what it
-//! means for the document are the engine's (`wordcraft_engine::cmd::md_source`).
+//! means for the document are the engine's (`writewaraq_engine::cmd::md_source`).
 
 use egui::Ui;
 
-use craft::behavior::{EditEvent, EditEvents};
-use craft::platform::clock::monotonic_ms;
-use craft::theme::variant::Tone;
-use craft::ui::contract::{Bind, Props as _, Show as _, Sizing};
-use craft::ui::notices::Notice;
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::runtime::frame::request_repaint_after;
-use craft::ui::text::TextField;
+use waraq::behavior::{EditEvent, EditEvents};
+use waraq::platform::clock::monotonic_ms;
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{Bind, Props as _, Show as _, Sizing};
+use waraq::ui::notices::Notice;
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::runtime::frame::request_repaint_after;
+use waraq::ui::text::TextField;
 
 use crate::WordApp;
 
@@ -32,12 +32,12 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
     let now = monotonic_ms();
     if app.session.md_source.as_ref().is_some_and(|src| src.is_pending() && now - src.applied_at_ms > APPLY_EVERY_MS) {
-        wordcraft_engine::cmd::md_source::apply(&mut app.session);
+        writewaraq_engine::cmd::md_source::apply(&mut app.session);
         if let Some(src) = app.session.md_source.as_mut() {
             src.applied_at_ms = now;
         }
     }
-    let max = wordcraft_engine::cmd::md_source::MAX_SOURCE_BYTES;
+    let max = writewaraq_engine::cmd::md_source::MAX_SOURCE_BYTES;
     let mut changed = false;
     let mut refused = false;
     let mut focus_pending = false;
@@ -138,7 +138,7 @@ mod tests {
         static COUNTER: AtomicU64 = AtomicU64::new(0);
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "wordcraft-ui-md-source-{name}-{}-{}-{}",
+            "writewaraq-ui-md-source-{name}-{}-{}-{}",
             std::process::id(),
             id,
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos()
@@ -146,14 +146,14 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("note.md");
         std::fs::write(&path, "# Heading\n\nSome text.\n").unwrap();
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         a.run("file.open", json!({"path": path.to_string_lossy()})).unwrap();
         (a, dir)
     }
 
     /// Whether the board resolves the edit command `id` as enabled for the focused field.
     fn enabled(ctx: &egui::Context, id: &str) -> bool {
-        craft::ui::runtime::commands::resolve(ctx, id).enabled
+        waraq::ui::runtime::commands::resolve(ctx, id).enabled
     }
 
     /// Verifies Markdown Source pane displays text and captures keyboard focus.
@@ -246,7 +246,7 @@ mod tests {
     fn text_exceeding_max_source_bytes_is_refused_and_warns() {
         let (mut a, dir) = opened("oversize");
         a.run("view.markdownSource", json!({})).unwrap();
-        let limit = wordcraft_engine::cmd::md_source::MAX_SOURCE_BYTES;
+        let limit = writewaraq_engine::cmd::md_source::MAX_SOURCE_BYTES;
         let half = limit / 2;
         let original = format!("START {} END", "é".repeat(half - 10));
         let original_len = original.len();

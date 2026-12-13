@@ -1,8 +1,8 @@
 //! Independent complex-script formatting through style inheritance and DOCX round trips.
 //! Synthetic packages, written here; no external documents or installed fonts are needed.
 
-use wordcraft_doc::props::CharProps;
-use wordcraft_doc::{Document, Paragraph, Run};
+use writewaraq_doc::props::CharProps;
+use writewaraq_doc::{Document, Paragraph, Run};
 
 fn package(run: &str, defaults: &str, styles: &str, paragraph_style: &str) -> Vec<u8> {
     let ns = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main""#;
@@ -12,14 +12,14 @@ fn package(run: &str, defaults: &str, styles: &str, paragraph_style: &str) -> Ve
         r#"<w:document {ns}><w:body><w:p><w:pPr>{paragraph_style}<w:bidi/></w:pPr><w:r><w:rPr>{run}</w:rPr><w:t>שָׁלוֹם ABC 123</w:t></w:r></w:p></w:body></w:document>"#
     );
     let styles = format!("<w:styles {ns}><w:docDefaults><w:rPrDefault><w:rPr>{defaults}</w:rPr></w:rPrDefault></w:docDefaults>{styles}</w:styles>");
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [
         ("_rels/.rels", root),
         ("word/_rels/document.xml.rels", rels),
         ("word/document.xml", document.as_str()),
         ("word/styles.xml", styles.as_str()),
     ] {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
     z.finish().unwrap()
 }
@@ -51,10 +51,10 @@ fn undirected(runs: &[Run]) -> Vec<Run> {
 }
 
 fn check_generations(bytes: &[u8], check: impl Fn(&Document)) {
-    let mut d = wordcraft_docx::read(bytes).unwrap();
+    let mut d = writewaraq_docx::read(bytes).unwrap();
     for generation in 0..3 {
         check(&d);
-        let next = wordcraft_docx::read(&wordcraft_docx::write(&d).unwrap()).unwrap();
+        let next = writewaraq_docx::read(&writewaraq_docx::write(&d).unwrap()).unwrap();
         assert_eq!(paragraph(&next).text, paragraph(&d).text);
         if generation == 0 {
             // The first save splits the mixed Hebrew/Latin run by direction and names the
@@ -183,7 +183,7 @@ fn tracked_formatting_keeps_independent_complex_script_values() {
         assert_eq!((change.old.size_cs, change.old.bold_cs, change.old.italic_cs), (Some(10.0), Some(false), Some(false)));
         let old = d.styles.resolve_char(None, &change.old).complex();
         assert_eq!((old.size, old.bold, old.italic), (10.0, false, false));
-        let mut overlaid = wordcraft_doc::props::CharProps::default();
+        let mut overlaid = writewaraq_doc::props::CharProps::default();
         overlaid.overlay(c);
         assert_eq!(overlaid.fmt_change, c.fmt_change);
     });
@@ -204,10 +204,10 @@ fn split_runs_add_no_phantom_tracked_formatting() {
     // formatting change go into the change's "before" copy too, so Word lists no change the
     // author never made ("Formatted: Right-to-left, Hebrew").
     let run = r#"<w:sz w:val="24"/><w:rPrChange w:id="7" w:author="Synthetic Author" w:date="2026-10-11T00:00:00Z"><w:rPr><w:sz w:val="20"/></w:rPr></w:rPrChange>"#;
-    let d = wordcraft_docx::read(&package(run, "", "", "")).unwrap();
-    let bytes = wordcraft_docx::write(&d).unwrap();
+    let d = writewaraq_docx::read(&package(run, "", "", "")).unwrap();
+    let bytes = writewaraq_docx::write(&d).unwrap();
     let xml = String::from_utf8(
-        craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 })
+        waraq_zip::Archive::open(&bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 })
             .unwrap()
             .read("word/document.xml", 16 << 20)
             .unwrap()
@@ -222,8 +222,8 @@ fn split_runs_add_no_phantom_tracked_formatting() {
         let (now, before) = direction_markup(r);
         assert_eq!(now, before, "no direction or language difference to report: {r}");
     }
-    // And WordCraft reads no difference back either.
-    let r = wordcraft_docx::read(&bytes).unwrap();
+    // And WriteWaraq reads no difference back either.
+    let r = writewaraq_docx::read(&bytes).unwrap();
     for run in &paragraph(&r).runs {
         let old = &run.props.fmt_change.as_ref().unwrap().old;
         assert_eq!((old.rtl, old.lang_bidi.as_deref()), (run.props.rtl, run.props.lang_bidi.as_deref()));

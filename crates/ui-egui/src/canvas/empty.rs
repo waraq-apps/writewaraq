@@ -1,9 +1,9 @@
 //! The page area with no document open (#3126).
 
-use craft::theme::Variant;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Props as _, Show as _, clicked};
-use craft::ui::display::{Shade, Text};
+use waraq::theme::Variant;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Props as _, Show as _, clicked};
+use waraq::ui::display::{Shade, Text};
 use egui::Ui;
 
 use crate::WordApp;

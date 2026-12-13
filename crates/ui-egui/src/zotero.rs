@@ -3,17 +3,17 @@
 //! {"button": n}` to answer a question Zotero is asking (agents; people click the dialog).
 //!
 //! A command runs on a background thread that holds the socket to Zotero. Each call Zotero makes
-//! is handed to the UI thread, answered against the session by [`wordcraft_zotero::Bridge`] in
+//! is handed to the UI thread, answered against the session by [`writewaraq_zotero::Bridge`] in
 //! [`poll`], and the answer goes back to the thread. Zotero's questions (`Document_displayAlert`)
 //! become a dialog; the thread waits until the user answers.
 
 use std::sync::mpsc::{Receiver, Sender};
 
 use serde_json::{Value, json};
-use wordcraft_zotero::{Bridge, Call, Command, Host};
+use writewaraq_zotero::{Bridge, Call, Command, Host};
 
 // PLAN: assumed `dialogs::host` is visible to `zotero` (dg.A1, dialogs-w13).
-use craft::ui::dialog::{DialogId, PromptChoice, StandardPrompt, dialog_id};
+use waraq::ui::dialog::{DialogId, PromptChoice, StandardPrompt, dialog_id};
 
 use crate::WordApp;
 use crate::dialogs::host::{DialogHooks, Keyed, Settle, open_with};
@@ -35,10 +35,10 @@ struct Alert {
 #[derive(Default)]
 pub struct ZoteroLink {
     /// Where Zotero listens (default `127.0.0.1:23116`).
-    pub options: wordcraft_zotero::client::Options,
+    pub options: writewaraq_zotero::client::Options,
     bridge: Bridge,
     calls: Option<Receiver<Pending>>,
-    done: Option<Receiver<Result<wordcraft_zotero::Outcome, String>>>,
+    done: Option<Receiver<Result<writewaraq_zotero::Outcome, String>>>,
     alert: Option<Alert>,
     /// The command in flight.
     pub busy: Option<Command>,
@@ -110,7 +110,7 @@ fn start(app: &mut WordApp, cmd: Command, ctx: Option<egui::Context>) -> Result<
     app.host.jobs().spawn(
         "zotero",
         Box::new(move || {
-            let r = wordcraft_zotero::client::run_command(&opts, cmd, &mut |call| {
+            let r = writewaraq_zotero::client::run_command(&opts, cmd, &mut |call| {
                 let (tx, rx) = channel();
                 if call_tx.send(Pending { call: call.clone(), reply: tx }).is_err() {
                     return Err("WriteWaraq closed the document".into());
@@ -190,7 +190,7 @@ pub fn poll(app: &mut WordApp, ctx: &egui::Context) {
     }
     if changed {
         app.canvas.scroll_to_caret = true;
-        app.canvas.glide.restart(craft::platform::clock::monotonic_ms());
+        app.canvas.glide.restart(waraq::platform::clock::monotonic_ms());
     }
     let done = app.zotero.done.as_ref().and_then(|rx| rx.try_recv().ok());
     if let Some(r) = done {
@@ -285,9 +285,9 @@ mod tests {
     use std::net::TcpListener;
 
     use serde_json::{Value, json};
-    use wordcraft_doc::{Document, StoryRef};
-    use wordcraft_engine::Session;
-    use wordcraft_zotero::wire;
+    use writewaraq_doc::{Document, StoryRef};
+    use writewaraq_engine::Session;
+    use writewaraq_zotero::wire;
 
     use crate::{Services, WordApp};
 
@@ -331,7 +331,7 @@ mod tests {
             json!(["Document_complete", [1]]),
         ]);
         let mut app = WordApp::new(Session::new(Document::from_text("Cite: ")), Services::default());
-        app.session.sel = wordcraft_engine::Selection::caret(wordcraft_doc::Pos::body(0, 6));
+        app.session.sel = writewaraq_engine::Selection::caret(writewaraq_doc::Pos::body(0, 6));
         app.zotero.options.addr = addr;
         let ctx = egui::Context::default();
         app.ctx = Some(ctx.clone());

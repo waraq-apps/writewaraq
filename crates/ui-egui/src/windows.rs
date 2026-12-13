@@ -1,4 +1,4 @@
-//! One native window per open document. The app's windows are a [`craft_window::WindowList`]: one
+//! One native window per open document. The app's windows are a [`waraq_window::WindowList`]: one
 //! entry is the root OS window (drawn by the app's own shell), every other entry is shown as a
 //! [`DocumentWindow`] in an OS window of its own. Each draws the whole interface (title bar,
 //! ribbon, page, status bar, dialogs) for its own document. [`WordApp`]'s fields hold the drawn
@@ -27,18 +27,18 @@
 //! document's windows leaves the document open and asks nothing; closing its last window closes
 //! it.
 
-use craft::ui::contract::{BodyCx, Props as _, ShowContainer as _, SizeLimits};
-// PLAN: assumed `craft::ui::runtime::env::WindowKey` is the facade path of ui-contract's `runtime/env/shell.rs` `WindowKey`.
-use craft::ui::runtime::env::WindowKey;
-use craft::ui::runtime::memory::SaveKey;
-use craft::ui::runtime::windows::{WindowAction, WindowHost, windowless_root};
-use craft::ui::shell::DocumentWindow;
-use craft::ui::style::StyleCx;
-use craft::window::{Document, WindowId, WindowList, WindowMenu};
+use waraq::ui::contract::{BodyCx, Props as _, ShowContainer as _, SizeLimits};
+// PLAN: assumed `waraq::ui::runtime::env::WindowKey` is the facade path of ui-contract's `runtime/env/shell.rs` `WindowKey`.
+use waraq::ui::runtime::env::WindowKey;
+use waraq::ui::runtime::memory::SaveKey;
+use waraq::ui::runtime::windows::{WindowAction, WindowHost, windowless_root};
+use waraq::ui::shell::DocumentWindow;
+use waraq::ui::style::StyleCx;
+use waraq::window::{Document, WindowId, WindowList, WindowMenu};
 use egui::ViewportId;
 use serde_json::{Value, json};
-use wordcraft_engine::WindowView;
-use wordcraft_engine::cmd::view::OtherWindow;
+use writewaraq_engine::WindowView;
+use writewaraq_engine::cmd::view::OtherWindow;
 
 use crate::{WordApp, documents, window_geometry::MIN_SIZE, window_ui::WindowUi};
 
@@ -69,7 +69,7 @@ mod channel_title_tests {
 
 /// The id of the container that shows window `id`; the window host names its viewport by it.
 fn window_container_id(id: WindowId) -> egui::Id {
-    egui::Id::unique(("wordcraft.window", id.get()))
+    egui::Id::unique(("writewaraq.window", id.get()))
 }
 
 /// An open window.
@@ -275,7 +275,7 @@ impl WordApp {
         self.windows.get(key).is_some_and(|w| w.doc == document)
     }
 
-    pub(crate) fn window_dialog_host_mut(&mut self, key: u64) -> Option<&mut craft::ui::dialog::DialogHost> {
+    pub(crate) fn window_dialog_host_mut(&mut self, key: u64) -> Option<&mut waraq::ui::dialog::DialogHost> {
         if key == self.windows.shown() { Some(&mut self.dialog_host) } else { self.windows.get_mut(key)?.ui.as_mut().map(|ui| &mut ui.dialog_host) }
     }
 
@@ -542,7 +542,7 @@ impl WordApp {
         title(&name, self.session.dirty)
     }
 
-    /// The title of window `id` as `menu` gives it; `WordCraft` for a window with no document.
+    /// The title of window `id` as `menu` gives it; `WriteWaraq` for a window with no document.
     fn title_in(menu: &WindowMenu, id: WindowId) -> String {
         match menu.get(id).filter(|e| !e.title.is_empty()) {
             Some(e) => title(&e.title, e.dirty),
@@ -616,7 +616,7 @@ impl WordApp {
             let main = windowless && self.windows.main_window == Some(id);
             if main {
                 // Every frame, so the place is saved as the user moves or sizes the window.
-                window = window.remember(SaveKey::new("wordcraft.main_window"));
+                window = window.remember(SaveKey::new("writewaraq.main_window"));
             }
             if place && let Some(rect) = self.cascade_from(ui, id, step) {
                 window = window.first_placed(rect);

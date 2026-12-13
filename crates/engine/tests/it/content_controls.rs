@@ -1,13 +1,13 @@
 //! A value chosen in a content control in place of its placeholder (a list entry, a date, a check
 //! box's mark) takes the control's own run properties (`w:sdtPr/w:rPr`, ECMA-376 Part 1
-//! §17.5.2.27), as typed text does (#3116). Packages are hand-written: the controls WordCraft
+//! §17.5.2.27), as typed text does (#3116). Packages are hand-written: the controls WriteWaraq
 //! inserts carry no run properties.
 
 use serde_json::json;
-use wordcraft_doc::StoryRef;
-use wordcraft_doc::props::CharProps;
-use wordcraft_engine::Session;
-use wordcraft_engine::io::{open_bytes, save_bytes};
+use writewaraq_doc::StoryRef;
+use writewaraq_doc::props::CharProps;
+use writewaraq_engine::Session;
+use writewaraq_engine::io::{open_bytes, save_bytes};
 
 const W: &str =
     r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml""#;
@@ -15,9 +15,9 @@ const RELS: &str = r#"xmlns="http://schemas.openxmlformats.org/package/2006/rela
 const TYPE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
 /// Opens a package with `body` and a grey Placeholder Text character style.
-fn open(body: &str) -> wordcraft_doc::Document {
+fn open(body: &str) -> writewaraq_doc::Document {
     let styles = r#"<w:style w:type="character" w:styleId="PlaceholderText"><w:name w:val="Placeholder Text"/><w:rPr><w:color w:val="808080"/></w:rPr></w:style>"#;
-    let mut zip = craft_zip::Writer::new();
+    let mut zip = waraq_zip::Writer::new();
     for (name, value) in [
         (
             "_rels/.rels",
@@ -30,7 +30,7 @@ fn open(body: &str) -> wordcraft_doc::Document {
         ("word/document.xml", format!(r#"<w:document {W}><w:body>{body}</w:body></w:document>"#)),
         ("word/styles.xml", format!(r#"<w:styles {W}>{styles}</w:styles>"#)),
     ] {
-        zip.add(name, value.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        zip.add(name, value.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
     open_bytes("form.docx", &zip.finish().unwrap()).unwrap()
 }
@@ -47,7 +47,7 @@ fn control(tag: &str, kind: &str) -> String {
 }
 
 /// The formatting of the control's first character, and the control's own run properties.
-fn formatting(d: &wordcraft_doc::Document, tag: &str) -> (CharProps, CharProps) {
+fn formatting(d: &writewaraq_doc::Document, tag: &str) -> (CharProps, CharProps) {
     let r = d.control_ranges(StoryRef::Body).into_iter().find(|r| r.control.tag == tag).unwrap();
     let at = r.content_start();
     (d.para_at(&at).unwrap().props_of_char(at.off).clone(), r.control.run_props.clone().unwrap())

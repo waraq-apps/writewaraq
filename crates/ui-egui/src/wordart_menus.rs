@@ -2,21 +2,21 @@
 //! Transform). Previews are drawn in code from our own styles and the warp geometry itself;
 //! the style gallery is `ribbon::galleries::wordart`.
 
-use craft::behavior::keyed;
-use craft::draw::ui::GradientSwatch;
-use craft::menu::CommandRef;
-use craft::ui::contract::{ActivateOn, BodyCx, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::Divider;
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::ContentPainterCx;
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
+use waraq::behavior::keyed;
+use waraq::draw::ui::GradientSwatch;
+use waraq::menu::CommandRef;
+use waraq::ui::contract::{ActivateOn, BodyCx, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::ContentPainterCx;
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use egui::{Align2, Color32, Pos2, Rect, Stroke, Ui, pos2, vec2};
 use serde_json::json;
-use wordcraft_doc::Rgb;
-use wordcraft_doc::fill::{Fill, Gradient, GradientFlip, GradientKind};
-use wordcraft_doc::wordart::{DRAWN_WARPS, GradStop, TextFill, TextWarp, art_style};
+use writewaraq_doc::Rgb;
+use writewaraq_doc::fill::{Fill, Gradient, GradientFlip, GradientKind};
+use writewaraq_doc::wordart::{DRAWN_WARPS, GradStop, TextFill, TextWarp, art_style};
 
 use crate::WordApp;
 use crate::colors::Target;
@@ -124,8 +124,8 @@ pub fn outline_menu(ui: &mut Ui, app: &mut WordApp, current: Option<(Rgb, f32)>)
 /// A warp's preview: its top, middle and bottom lines and a few verticals, bent as the text is.
 fn paint_warp(p: &egui::Painter, r: Rect, preset: &str, c: Color32) {
     let Some(tw) = TextWarp::new(preset) else { return };
-    let frame = wordcraft_geom::Rect::new(r.min.x, r.min.y, r.width(), r.height());
-    let Some(w) = wordcraft_layout::wordart::Warp::new(&tw, frame, 0.3) else { return };
+    let frame = writewaraq_geom::Rect::new(r.min.x, r.min.y, r.width(), r.height());
+    let Some(w) = writewaraq_layout::wordart::Warp::new(&tw, frame, 0.3) else { return };
     let pt = |u: f32, v: f32| {
         let (x, y) = w.map(u, v);
         Pos2::new(x, y)
@@ -147,7 +147,7 @@ pub fn effects_menu(ui: &mut Ui, app: &mut WordApp, transform: bool) {
     Menu::submenu_row(ui, crate::tl!("Shadow").to_string(), |ui, _| {
         effect(ui, crate::tl!("No Shadow").to_string(), json!({"shadow": null}));
         Divider::horizontal().show(ui);
-        for (id, label) in wordcraft_doc::effects::SHADOW_PRESETS {
+        for (id, label) in writewaraq_doc::effects::SHADOW_PRESETS {
             effect(ui, crate::tl!(label).to_string(), json!({"shadow": id}));
         }
     });
@@ -175,7 +175,7 @@ pub fn effects_menu(ui: &mut Ui, app: &mut WordApp, transform: bool) {
     }
 }
 
-/// Text Effects › Transform: the warps WordCraft bends text along, as previews.
+/// Text Effects › Transform: the warps WriteWaraq bends text along, as previews.
 pub fn transform_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     MenuItem::command(CommandRef::with_params("wordArt.transform", json!({"preset": "none"}))).label(crate::tl!("No Transform").to_string()).show(ui);
     let source = keyed(&DRAWN_WARPS, |(id, _)| *id);
@@ -208,8 +208,8 @@ pub fn transform_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
 /// selection, read as typing reads it (the first selected character, or the caret's).
 pub fn current_outline(app: &WordApp) -> Option<(Rgb, f32)> {
     let s = &app.session;
-    let props = match wordcraft_engine::cmd::wordart::box_story(s) {
-        Some(id) => s.doc.para_at(&s.doc.start_of(wordcraft_doc::StoryRef::Part(id)))?.props_at(0).clone(),
+    let props = match writewaraq_engine::cmd::wordart::box_story(s) {
+        Some(id) => s.doc.para_at(&s.doc.start_of(writewaraq_doc::StoryRef::Part(id)))?.props_at(0).clone(),
         None => s.typing_props(),
     };
     let fx = props.text_effects.as_deref()?;
@@ -219,10 +219,10 @@ pub fn current_outline(app: &WordApp) -> Option<(Rgb, f32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     fn outline_at(app: &WordApp, para: usize) -> Option<(Rgb, f32)> {
-        let p = app.session.doc.para_at(&wordcraft_doc::Pos::body(para, 0))?;
+        let p = app.session.doc.para_at(&writewaraq_doc::Pos::body(para, 0))?;
         let fx = p.props_of_char(0).text_effects.as_deref()?;
         fx.outline.and_then(|o| o.color.map(|c| (c, o.width)))
     }
@@ -235,7 +235,7 @@ mod tests {
         use egui::accesskit::Toggled;
         use egui_kittest::kittest::{NodeT, Queryable};
         let rgb = |h: &str| Rgb::parse(h);
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Red line\nBlue line")), crate::Services::default());
+        let mut a = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Red line\nBlue line")), crate::Services::default());
         a.run("select.text", json!({"text": "Red line"})).unwrap();
         a.run("format.textEffects", json!({"outline": {"color": "C00000", "width": 1.0}})).unwrap();
         a.run("select.text", json!({"text": "Blue line"})).unwrap();
@@ -246,7 +246,7 @@ mod tests {
                 let current = current_outline(app);
                 Menu::inline("Text Outline").show(ui, |ui, _| outline_menu(ui, app, current));
                 // Kit command rows fire through the command board; the app runs what a pass fired.
-                let fired = craft::ui::runtime::frame::take_output(ui.ctx());
+                let fired = waraq::ui::runtime::frame::take_output(ui.ctx());
                 app.run_fired(ui.ctx(), &fired);
             },
             a,
@@ -270,11 +270,11 @@ mod tests {
     /// start; back in the body, the body text's (none here).
     #[test]
     fn a_caret_in_a_text_box_reads_the_boxs_outline() {
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Body")), crate::Services::default());
+        let mut a = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Body")), crate::Services::default());
         a.run("insert.textBox", json!({"text": "Boxed words"})).unwrap();
         a.run("format.textEffects", json!({"outline": {"color": "00B050", "width": 2.25}})).unwrap();
         assert_eq!(current_outline(&a), Rgb::parse("00B050").map(|c| (c, 2.25)));
-        a.run("caret.set", json!({"pos": wordcraft_doc::Pos::body(0, 2)})).unwrap();
+        a.run("caret.set", json!({"pos": writewaraq_doc::Pos::body(0, 2)})).unwrap();
         assert_eq!(current_outline(&a), None, "the body text has no outline");
     }
 
@@ -285,7 +285,7 @@ mod tests {
         use egui::accesskit::Role;
         use egui_kittest::kittest::Queryable;
 
-        let a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Transform")), crate::Services::default());
+        let a = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Transform")), crate::Services::default());
         let mut h = crate::test_harness::builder().with_size(egui::vec2(600.0, 700.0)).build_ui_state(
             |ui, app: &mut WordApp| {
                 Menu::inline("Transform").show(ui, |ui, cx| transform_menu(ui, cx, app));

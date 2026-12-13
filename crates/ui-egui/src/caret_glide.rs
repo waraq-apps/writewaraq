@@ -29,7 +29,7 @@
 
 use std::hash::{Hash, Hasher};
 
-use craft::behavior::motion::MotionMode;
+use waraq::behavior::motion::MotionMode;
 use egui::{Pos2, Rect};
 
 use crate::WordApp;

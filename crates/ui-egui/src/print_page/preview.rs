@@ -3,23 +3,23 @@
 
 use std::sync::Arc;
 
-use craft::behavior::IconId;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{Props as _, Show as _, ShowContainer as _, Sizing, clicked};
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::{PreviewPane, PreviewState, PreviewZoom};
-use craft::ui::primitives::ContentPainterCx;
-use craft::ui::primitives::textures::{Priority, Revision, TextureState, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
-use craft::ui::style::SurfaceKind;
+use waraq::behavior::IconId;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _, Sizing, clicked};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::{PreviewPane, PreviewState, PreviewZoom};
+use waraq::ui::primitives::ContentPainterCx;
+use waraq::ui::primitives::textures::{Priority, Revision, TextureState, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
+use waraq::ui::style::SurfaceKind;
 use egui::{Color32, ColorImage, Mesh, Rect, Shape, Stroke, StrokeKind, Ui, Vec2, pos2};
-use wordcraft_layout::DocLayout;
+use writewaraq_layout::DocLayout;
 
 use super::{PrintPage, layout_key, preview_options};
 use crate::WordApp;
 
 /// The salt of the preview's thumbnail store.
-const SALT: &str = "wordcraft.print_preview";
+const SALT: &str = "writewaraq.print_preview";
 
 /// The store the sheets are drawn into. Its side limit is the GPU's, so a sheet never asks for more than a
 /// texture can hold (#6284). A store keeps the options it was first made with, so the limit is part of the salt:
@@ -38,13 +38,13 @@ pub(super) fn inputs(app: &WordApp) -> Revision {
 pub(super) struct SheetSource<'a> {
     app: &'a WordApp,
     lay: &'a Arc<DocLayout>,
-    sheets: &'a [wordcraft_engine::print::Sheet],
+    sheets: &'a [writewaraq_engine::print::Sheet],
     inputs: Revision,
 }
 
 impl<'a> SheetSource<'a> {
     /// A source over `sheets` of `lay`.
-    pub(super) fn new(app: &'a WordApp, lay: &'a Arc<DocLayout>, sheets: &'a [wordcraft_engine::print::Sheet]) -> Self {
+    pub(super) fn new(app: &'a WordApp, lay: &'a Arc<DocLayout>, sheets: &'a [writewaraq_engine::print::Sheet]) -> Self {
         SheetSource { app, lay, sheets, inputs: inputs(app) }
     }
 }
@@ -70,7 +70,7 @@ impl ThumbSource<usize> for SheetSource<'_> {
             }
             let x0 = ((slot.x + (slot.width - pg.w * k) / 2.0) * scale).round() as i64;
             let y0 = ((slot.y + (slot.height - pg.h * k) / 2.0) * scale).round() as i64;
-            let page = wordcraft_render::render_page(&self.app.session.doc, pg, page_scale, &preview_options(self.app));
+            let page = writewaraq_render::render_page(&self.app.session.doc, pg, page_scale, &preview_options(self.app));
             let straight = page.to_straight();
             composite_page(&mut image, &straight, (page.width as usize).max(1), x0, y0);
         }
@@ -137,7 +137,7 @@ fn paint_sheet_edge(draw: &ContentPainterCx, picture: Rect) {
 /// the sheet pans.
 pub(super) fn show(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>) {
     let params = app.print.settings.params();
-    let sheets = match wordcraft_engine::print::sheets(&params, lay, app.session.current_pages(lay)) {
+    let sheets = match writewaraq_engine::print::sheets(&params, lay, app.session.current_pages(lay)) {
         Ok(sheets) => sheets,
         Err(error) => {
             Text::new(error.to_string()).show(ui);
@@ -239,8 +239,8 @@ mod tests {
     use super::*;
 
     use serde_json::json;
-    use wordcraft_doc::{Document, Paragraph, Rgb, para_block};
-    use wordcraft_engine::Session;
+    use writewaraq_doc::{Document, Paragraph, Rgb, para_block};
+    use writewaraq_engine::Session;
 
     const PAPER: Rgb = Rgb(200, 10, 20);
 
@@ -259,7 +259,7 @@ mod tests {
     fn render_first_sheet(app: &WordApp, request: &ThumbRequest) -> ColorImage {
         let lay = app.session.print_layout(app.session.prefs.print_markup);
         let settings = app.print.settings.params();
-        let sheets = wordcraft_engine::print::sheets(&settings, &lay, app.session.current_pages(&lay)).unwrap();
+        let sheets = writewaraq_engine::print::sheets(&settings, &lay, app.session.current_pages(&lay)).unwrap();
         let ThumbRender::Ready(image) = SheetSource::new(app, &lay, &sheets).render(&0, request) else {
             panic!("the sheet must render immediately");
         };
@@ -338,13 +338,13 @@ mod tests {
 
     #[test]
     fn print_preview_paints_an_outside_outline_around_the_actual_picture() {
-        let light = check_preview_outline("light", craft::theme::Mode::Light);
-        let dark = check_preview_outline("dark", craft::theme::Mode::Dark);
+        let light = check_preview_outline("light", waraq::theme::Mode::Light);
+        let dark = check_preview_outline("dark", waraq::theme::Mode::Dark);
         assert_ne!(light.0, dark.0, "the built-in modes paint different wells");
         assert_ne!(light.1, dark.1, "the outline follows the mode");
     }
 
-    fn check_preview_outline(theme: &str, mode: craft::theme::Mode) -> (Color32, Color32) {
+    fn check_preview_outline(theme: &str, mode: waraq::theme::Mode) -> (Color32, Color32) {
         let mut app = WordApp::new(Session::new(preview_document(Some(PAPER))), crate::Services::default());
         app.run("ui.theme", serde_json::json!({"value": theme})).unwrap();
         let mut h = crate::test_harness::builder_with(|| crate::test_harness::install_spec().app_id(crate::os_window::app_id()))
@@ -405,9 +405,9 @@ mod tests {
 
     #[test]
     fn discrete_preview_zoom_keeps_the_outline_of_a_visible_sheet() {
-        use craft::theme::ModeChoice;
-        use craft::ui::patterns::form_dialogs::PreviewView;
-        use craft::ui::runtime::{env::RootEnv, frame::FrameInput};
+        use waraq::theme::ModeChoice;
+        use waraq::ui::patterns::form_dialogs::PreviewView;
+        use waraq::ui::runtime::{env::RootEnv, frame::FrameInput};
         use egui::load::SizedTexture;
 
         struct Fixture {
@@ -444,7 +444,7 @@ mod tests {
                 },
                 Fixture { texture, view, well, geometry: None },
             );
-            craft::ui::shell::embed::before_input(&h.ctx, |_| FrameInput::new(RootEnv::new().mode(mode)));
+            waraq::ui::shell::embed::before_input(&h.ctx, |_| FrameInput::new(RootEnv::new().mode(mode)));
             h.run_steps(2);
             let (picture, clip) = h.state().geometry.unwrap();
             let size_at_zoom = texture_size * h.state().view.transform.scale;
@@ -499,7 +499,7 @@ mod tests {
 
     #[test]
     fn sub_point_room_keeps_the_sheet_outline_inside_the_clip() {
-        use craft::ui::patterns::form_dialogs::PreviewView;
+        use waraq::ui::patterns::form_dialogs::PreviewView;
         use egui::load::SizedTexture;
 
         struct Fixture {

@@ -1,9 +1,9 @@
-use craft::menu::CommandRef;
-use craft::ui::contract::{Props as _, Show as _};
-use craft::ui::display::Divider;
-use craft::ui::list::ThumbAspect;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::FacePaint;
+use waraq::menu::CommandRef;
+use waraq::ui::contract::{Props as _, Show as _};
+use waraq::ui::display::Divider;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::FacePaint;
 
 use egui::{Rect, Stroke, pos2};
 

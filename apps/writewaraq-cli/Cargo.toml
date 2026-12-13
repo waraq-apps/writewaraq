@@ -1,0 +1,30 @@
+[package]
+name = "writewaraq-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "WriteWaraq command line: convert, inspect, render, run commands, MCP server"
+
+[[bin]]
+name = "writewaraq-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+writewaraq-doc = { workspace = true }
+writewaraq-engine = { workspace = true }
+writewaraq-render = { workspace = true }
+writewaraq-mcp = { workspace = true }
+writewaraq-zotero = { workspace = true }
+writewaraq-validate = { workspace = true }
+serde_json = { workspace = true }
+sys-locale = "0.3"
+
+[dev-dependencies]
+writewaraq-fonts = { workspace = true }
+writewaraq-geom = { workspace = true, features = ["image"] }
+image = { workspace = true }
+waraq-zip = { workspace = true }

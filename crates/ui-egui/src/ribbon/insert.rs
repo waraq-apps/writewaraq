@@ -1,17 +1,17 @@
 use super::common::menu_button;
 use super::{WordApp, json};
-use craft::behavior::{DisplayOrder, IconId, ItemSource, SizeHint};
-use craft::keymap::CommandRef;
-use craft::menu::{RibbonGroup, RibbonRow};
-use craft::pages::ui::TableSizePicker;
-use craft::ui::buttons::{Arrangement, Button, IconButton};
-use craft::ui::contract::{ActivateOn, BodyCx, CollectionEvent, Gap, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::Divider;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::{HAlign, TextRun};
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
+use waraq::behavior::{DisplayOrder, IconId, ItemSource, SizeHint};
+use waraq::keymap::CommandRef;
+use waraq::menu::{RibbonGroup, RibbonRow};
+use waraq::pages::ui::TableSizePicker;
+use waraq::ui::buttons::{Arrangement, Button, IconButton};
+use waraq::ui::contract::{ActivateOn, BodyCx, CollectionEvent, Gap, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::{HAlign, TextRun};
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use egui::Ui;
 
 /// The symbol grid's cells: positions are their own keys.
@@ -143,15 +143,15 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("wordcraft.link").into()), |ui| {
+    row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("writewaraq.link").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::with_params("ui.dialog", json!({"name": "link"})))
                 .label(crate::tl!("Link"))
-                .icon(IconId::new("wordcraft.link"))
+                .icon(IconId::new("writewaraq.link"))
                 .show(ui);
             Button::command(CommandRef::with_params("ui.dialog", json!({"name": "bookmark"})))
                 .label(crate::tl!("Bookmark"))
-                .icon(IconId::new("wordcraft.bookmark"))
+                .icon(IconId::new("writewaraq.bookmark"))
                 .show(ui);
             Button::command(CommandRef::with_params("insert.crossReference", json!({})))
                 .label(crate::tl!("Cross-reference"))
@@ -236,7 +236,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     // This session's building blocks, then the document's own Quick Parts.
                     let mut parts: Vec<String> = app.session.building_blocks.keys().cloned().collect();
                     let mut seen: std::collections::HashSet<String> = parts.iter().cloned().collect();
-                    let glossary = app.session.doc.glossary.iter().filter(|e| e.gallery == wordcraft_doc::QUICK_PARTS_GALLERY);
+                    let glossary = app.session.doc.glossary.iter().filter(|e| e.gallery == writewaraq_doc::QUICK_PARTS_GALLERY);
                     parts.extend(glossary.filter(|e| seen.insert(e.name.clone())).map(|e| e.name.clone()));
                     for name in parts {
                         MenuItem::command(CommandRef::with_params("insert.quickParts", json!({"insert": name}))).label(name).show(ui);
@@ -399,7 +399,7 @@ pub(super) fn drop_cap_payload(position: &str) -> serde_json::Value {
 /// Insert › Drop Cap's menu (#2601): None, Dropped and In margin (the current one marked),
 /// then the Drop Cap dialog.
 fn drop_cap_items(ui: &mut Ui, app: &mut WordApp) {
-    let state = wordcraft_engine::cmd::insert::drop_cap_state(&app.session);
+    let state = writewaraq_engine::cmd::insert::drop_cap_state(&app.session);
     for (label, v) in [("None", "none"), ("Dropped", "dropped"), ("In margin", "margin")] {
         MenuItem::command(CommandRef::with_params("insert.dropCap", drop_cap_payload(v)))
             .label(crate::tl!(label))

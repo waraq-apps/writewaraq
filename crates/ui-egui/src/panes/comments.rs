@@ -1,18 +1,18 @@
-use craft::behavior::{EditEvent, IconId, Selection};
-use craft::review::ThreadId;
-use craft::review::ui::CommentsPanelState;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Props, Show, ShowContainer, Sizing};
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::sections::GroupBox;
-use craft::ui::text::TextField;
+use waraq::behavior::{EditEvent, IconId, Selection};
+use waraq::review::ThreadId;
+use waraq::review::ui::CommentsPanelState;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Props, Show, ShowContainer, Sizing};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::sections::GroupBox;
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
-use wordcraft_doc::{Document, StoryRef};
-use wordcraft_engine::Session;
+use writewaraq_doc::{Document, StoryRef};
+use writewaraq_engine::Session;
 
 use super::WordApp;
 

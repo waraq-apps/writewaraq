@@ -1,10 +1,10 @@
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{RibbonGroup, RibbonRow}; // PLAN: assumed ribbon-w8 adds the craft-menu dependency and passes the `RibbonRow`
-use craft::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
-use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::MenuItem;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow}; // PLAN: assumed ribbon-w8 adds the waraq-menu dependency and passes the `RibbonRow`
+use waraq::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
+use waraq::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::MenuItem;
 
 use super::common::menu_button;
 use super::language::language_menu;

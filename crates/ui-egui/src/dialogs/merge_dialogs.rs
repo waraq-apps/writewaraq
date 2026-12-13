@@ -1,17 +1,17 @@
-use craft::behavior::{ColumnWidth, SelectionChange, keyed};
-use craft::theme::variant::Tone;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{
+use waraq::behavior::{ColumnWidth, SelectionChange, keyed};
+use waraq::theme::variant::Tone;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnKey, ColumnSpec, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
 };
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::list::{List, ListRow};
-use craft::ui::patterns::form_dialogs::{FormButtons, FormCx, HostedReport, ReportNote};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::table::Table;
-use craft::ui::text::{NumberField, TextField};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::patterns::form_dialogs::{FormButtons, FormCx, HostedReport, ReportNote};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::table::Table;
+use waraq::ui::text::{NumberField, TextField};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -292,7 +292,7 @@ impl WordForm for MergeRecordsForm {
     /// An empty or out-of-range selection is refused before any save prompt.
     fn check(&self, app: &WordApp) -> Result<(), Label> {
         let p = self.params().ok_or_else(|| -> Label { tl!("Enter a number.").into() })?;
-        wordcraft_engine::cmd::mailings::merge_range(&app.session, &p).map(|_| ()).map_err(|e| Label::from(e.to_string()))
+        writewaraq_engine::cmd::mailings::merge_range(&app.session, &p).map(|_| ()).map_err(|e| Label::from(e.to_string()))
     }
     fn commands(&self) -> Vec<(String, Value)> {
         let id = if self.print { "mailings.printDocuments" } else { "mailings.finish" };

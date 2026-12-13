@@ -18,8 +18,8 @@
 
 use crate::para::ClKind;
 use crate::*;
-use wordcraft_doc::props::Align;
-use wordcraft_doc::section::{DocGrid, DocGridType};
+use writewaraq_doc::props::Align;
+use writewaraq_doc::section::{DocGrid, DocGridType};
 
 fn lay(doc: &Document) -> DocLayout {
     layout(doc, &mut LayoutCache::new(), &LayoutOptions::default())
@@ -168,7 +168,7 @@ fn an_east_asian_font_without_ideographs_turns_it_off() {
 #[test]
 fn east_asian_theme_slot_overrides_inherited_named_font() {
     crate::test_fonts();
-    use wordcraft_doc::props::ThemeFont;
+    use writewaraq_doc::props::ThemeFont;
 
     // Base default names an installed font without ideographs (`Source Serif 4`).
     // A style or run setting `minorEastAsia` overrides it: with no non-CJK `a:ea` face, spaces stay.
@@ -179,10 +179,10 @@ fn east_asian_theme_slot_overrides_inherited_named_font() {
     let q = quarter(&d);
     assert_eq!(gaps(&d), [0.0, q, 0.0, after(&d, 7), q, after(&d, 11), 0.0], "theme slot overrides inherited font_ea");
 
-    // When the theme's `a:ea` face (in `wordcraft:theme.fonts`) itself is an installed font without
+    // When the theme's `a:ea` face (in `writewaraq:theme.fonts`) itself is an installed font without
     // ideographs, the space is suppressed.
     let mut themed_no_cjk = d.clone();
-    themed_no_cjk.passthrough.insert("wordcraft:theme.fonts".into(), Arc::new(b"minor\tface\tea\tSource Serif 4\n".to_vec()));
+    themed_no_cjk.passthrough.insert("writewaraq:theme.fonts".into(), Arc::new(b"minor\tface\tea\tSource Serif 4\n".to_vec()));
     assert!(gaps(&themed_no_cjk).iter().all(|g| *g == 0.0), "theme a:ea without ideographs: {:?}", gaps(&themed_no_cjk));
 
     // A Latin theme slot (`minorHAnsi`) resolves to `settings.minor_font`: if installed and lacking
@@ -202,7 +202,7 @@ fn east_asian_theme_slot_overrides_inherited_named_font() {
 #[test]
 fn east_asian_theme_script_fonts_follow_the_theme_language() {
     crate::test_fonts();
-    use wordcraft_doc::props::ThemeFont;
+    use writewaraq_doc::props::ThemeFont;
 
     for (lang, script) in [("zh-CN", "Hans"), ("zh-TW", "Hant"), ("zh-Hant-CN", "Hant"), ("ja-JP", "Jpan"), ("ko-KR", "Hang")] {
         for (scheme, slot) in [("major", ThemeFont::MajorEastAsia), ("minor", ThemeFont::MinorEastAsia)] {
@@ -212,20 +212,20 @@ fn east_asian_theme_script_fonts_follow_the_theme_language() {
             let settings = format!(
                 r#"<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:themeFontLang w:eastAsia="{lang}"/></w:settings>"#
             );
-            d.passthrough.insert("wordcraft:settings.orig".into(), Arc::new(settings.into_bytes()));
-            d.passthrough.insert("wordcraft:theme.fonts".into(), Arc::new(format!("{scheme}\tface\tea\tSource Serif 4\n").into_bytes()));
+            d.passthrough.insert("writewaraq:settings.orig".into(), Arc::new(settings.into_bytes()));
+            d.passthrough.insert("writewaraq:theme.fonts".into(), Arc::new(format!("{scheme}\tface\tea\tSource Serif 4\n").into_bytes()));
             let main = gaps(&d);
             assert!(main.iter().all(|g| *g == 0.0));
             // The same installed face without ideographs suppresses spacing when selected by script.
             d.passthrough.insert(
-                "wordcraft:theme.fonts".into(),
+                "writewaraq:theme.fonts".into(),
                 Arc::new(format!("{scheme}\tface\tea\t\n{scheme}\tscript\t{script}\tSource Serif 4\n").into_bytes()),
             );
             assert_eq!(gaps(&d), main, "{scheme}: {lang}/{script}");
 
             // A nonempty main face takes precedence over the script entry.
             d.passthrough.insert(
-                "wordcraft:theme.fonts".into(),
+                "writewaraq:theme.fonts".into(),
                 Arc::new(format!("{scheme}\tscript\t{script}\tSource Serif 4\n{scheme}\tface\tea\tMissing CJK Face 8749\n").into_bytes()),
             );
             assert!(gaps(&d).iter().any(|g| *g > 0.0), "{scheme}: main face wins");

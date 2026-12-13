@@ -12,10 +12,10 @@ fn harness(a: WordApp) -> egui_kittest::Harness<'static, WordApp> {
 /// Like [`harness`], in the integrated frame the desktop app draws on Windows and Linux (S-L417): the title bar draws
 /// the caption buttons. The shared test spec has no decided frame, so the bar draws none.
 fn integrated_harness(a: WordApp) -> egui_kittest::Harness<'static, WordApp> {
-    use craft::ui::shell::{Caption, CaptionFamily, Captions, Frame};
-    use craft::window::policy::{Decision, Desktop, DesktopKind};
+    use waraq::ui::shell::{Caption, CaptionFamily, Captions, Frame};
+    use waraq::window::policy::{Decision, Desktop, DesktopKind};
     let spec = || {
-        let layout = craft::window::Layout { left: vec![], right: vec![Caption::Minimize, Caption::Maximize, Caption::Close] };
+        let layout = waraq::window::Layout { left: vec![], right: vec![Caption::Minimize, Caption::Maximize, Caption::Close] };
         let frame = Frame::Integrated(Captions { family: CaptionFamily::Windows, layout });
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
         crate::test_harness::install_spec().frame(Decision { frame, overridden: None, desktop })
@@ -73,7 +73,7 @@ fn drag_moves_the_window(h: &mut egui_kittest::Harness<'static, WordApp>, at: eg
 }
 
 fn new_app() -> WordApp {
-    WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default())
+    WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default())
 }
 
 /// How [`autosave_harness`] has the saved file in its window.
@@ -91,22 +91,22 @@ enum Reopen {
 /// `reopen` says, with the title bar drawn over it. `files` answers a later Save As pick.
 fn autosave_harness(
     reopen: Reopen,
-    files: &std::sync::Arc<craft::host::ScriptedFiles>,
+    files: &std::sync::Arc<waraq::host::ScriptedFiles>,
 ) -> (egui_kittest::Harness<'static, WordApp>, std::path::PathBuf) {
-    let dir = std::env::temp_dir().join(format!("wordcraft-ui-autosave-label-{}-{reopen:?}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-ui-autosave-label-{}-{reopen:?}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("draft.docx");
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default())
-        .with_host(std::sync::Arc::new(craft::host::Host::builder(crate::APP).files(files.clone()).build()));
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default())
+        .with_host(std::sync::Arc::new(waraq::host::Host::builder(crate::APP).files(files.clone()).build()));
     a.run("text.insert", json!({"text": "Hello"})).unwrap();
     a.run("file.save", json!({"path": path.to_string_lossy()})).unwrap();
     assert!(a.autosaves(), "a saved .docx is covered by AutoSave");
     if reopen != Reopen::No {
-        a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default())
-            .with_host(std::sync::Arc::new(craft::host::Host::builder(crate::APP).files(files.clone()).build()));
+        a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default())
+            .with_host(std::sync::Arc::new(waraq::host::Host::builder(crate::APP).files(files.clone()).build()));
         if reopen == Reopen::FromBytes {
-            let data = wordcraft_engine::cmd::insert::base64_encode(&std::fs::read(&path).unwrap());
+            let data = writewaraq_engine::cmd::insert::base64_encode(&std::fs::read(&path).unwrap());
             a.execute("file.open", json!({"path": path.to_string_lossy(), "data": data})).unwrap();
         } else {
             a.run("file.open", json!({"path": path.to_string_lossy()})).unwrap();
@@ -120,7 +120,7 @@ fn autosave_harness(
 /// #3370: clicking the AutoSave switch label toggles AutoSave on and off.
 #[test]
 fn clicking_the_autosave_label_toggles_autosave() {
-    let files = std::sync::Arc::new(craft::host::ScriptedFiles::new());
+    let files = std::sync::Arc::new(waraq::host::ScriptedFiles::new());
     let (mut h, dir) = autosave_harness(Reopen::No, &files);
     assert!(h.state().autosaves());
     h.get_by_label("AutoSave").click();
@@ -136,7 +136,7 @@ fn clicking_the_autosave_label_toggles_autosave() {
 /// asked for Save As. Clicking it now turns AutoSave on for that file.
 #[test]
 fn clicking_autosave_on_an_opened_file_turns_it_on() {
-    let files = std::sync::Arc::new(craft::host::ScriptedFiles::new());
+    let files = std::sync::Arc::new(waraq::host::ScriptedFiles::new());
     let (mut h, dir) = autosave_harness(Reopen::FromDisk, &files);
     h.get_by_label("AutoSave").click();
     crate::test_harness::frames(&mut h, 2);
@@ -149,11 +149,11 @@ fn clicking_autosave_on_an_opened_file_turns_it_on() {
 /// AutoSave: it shows the block and clicking it asks for Save As, after which AutoSave is on.
 #[test]
 fn clicking_autosave_on_a_document_opened_from_bytes_asks_for_save_as() {
-    let files = std::sync::Arc::new(craft::host::ScriptedFiles::new());
+    let files = std::sync::Arc::new(waraq::host::ScriptedFiles::new());
     let (mut h, dir) = autosave_harness(Reopen::FromBytes, &files);
     assert_eq!(h.state().autosave_switch_block(), Some(crate::AutoSaveBlock::NotSavedHere));
     let copy = dir.join("copy.docx");
-    files.queue(craft::host::Picked::Paths(vec![copy.clone()]));
+    files.queue(waraq::host::Picked::Paths(vec![copy.clone()]));
     h.get_by_label("AutoSave").click();
     crate::test_harness::frames(&mut h, 2);
     assert!(copy.is_file(), "Save As saved a copy");
@@ -184,7 +184,7 @@ fn undo_list_matches_the_session_and_undoes_up_to_the_clicked_row() {
     h.get_by_role_and_label(Role::ListBoxOption, "Bold").click();
     crate::test_harness::frames(&mut h, 3);
     assert_eq!(h.state().session.undo_history(), ["Typing"], "three steps undone in one go");
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Hello");
+    assert_eq!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body), "Hello");
     assert_eq!(h.query_all_by_role(Role::ListBoxOption).count(), 0, "the list closes");
 }
 
@@ -209,13 +209,13 @@ fn undo_list_row_returns_focus_to_the_document() {
     click_at(&mut h, row, egui::PointerButton::Primary);
     assert_eq!(h.query_all_by_role(Role::ListBoxOption).count(), 0, "picking a row closes the Undo list");
     assert!(h.state().session.undo_history().is_empty(), "the step was undone");
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "", "the undone text is gone");
+    assert_eq!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body), "", "the undone text is gone");
     assert!(h.state().canvas.focused(&h.ctx), "the row click returns focus to the document");
 
     h.event(egui::Event::Text("!".into()));
     crate::test_harness::frames(&mut h, 2);
     assert_eq!(
-        h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body),
+        h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body),
         "!",
         "typing reaches the document immediately after picking an Undo list row"
     );
@@ -229,7 +229,7 @@ fn undo_list_cancel_closes_without_undoing() {
     a.run("text.insert", json!({"text": "Hello"})).unwrap();
     let before: Vec<String> = a.session.undo_history().into_iter().map(str::to_string).collect();
     assert!(!before.is_empty());
-    let text_before = a.session.doc.plain_text(wordcraft_doc::StoryRef::Body).to_string();
+    let text_before = a.session.doc.plain_text(writewaraq_doc::StoryRef::Body).to_string();
 
     let mut h = harness(a);
     h.get_by_label("Undo History").click();
@@ -242,7 +242,7 @@ fn undo_list_cancel_closes_without_undoing() {
 
     let after: Vec<String> = h.state().session.undo_history().into_iter().map(str::to_string).collect();
     assert_eq!(after, before, "nothing undone");
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), text_before, "document text unchanged");
+    assert_eq!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body), text_before, "document text unchanged");
     assert_eq!(h.query_all_by_role(Role::ListBoxOption).count(), 0, "Cancel closes the list");
 }
 
@@ -415,8 +415,8 @@ fn the_integrated_title_bar_moves_and_closes_the_window() {
 /// bar did: the title is drawn as its Rename Document button, not only given as the bar's accessible name.
 #[test]
 fn the_title_shows_in_a_native_frame() {
-    use craft::ui::shell::Frame;
-    use craft::window::policy::{Decision, Desktop, DesktopKind};
+    use waraq::ui::shell::Frame;
+    use waraq::window::policy::{Decision, Desktop, DesktopKind};
     use egui::accesskit::Role;
     let spec = || {
         let desktop = Desktop { kind: DesktopKind::Other, ssd: None, gtk_theme: None, icon_theme: None };
@@ -451,7 +451,7 @@ fn hide_quick_access_toolbar_takes_the_toolbar_out_of_the_title_bar() {
 #[test]
 fn the_font_box_warns_where_the_status_bar_does_and_before_typing() {
     let mut a = new_app();
-    let missing = "Wordcraft Nowhere Face";
+    let missing = "WriteWaraq Nowhere Face";
     // An empty paragraph in a missing font: no letters show it yet, still worth a warning.
     a.session.run("select.all", &json!({})).unwrap();
     a.session.run("format.font", &json!({"name": missing})).unwrap();
@@ -467,22 +467,22 @@ fn the_font_box_warns_where_the_status_bar_does_and_before_typing() {
     a.session.run("select.all", &json!({})).unwrap();
     a.session.run("format.font", &json!({"name": "JetBrains Mono"})).unwrap();
     a.session.run("caret.docEnd", &json!({})).unwrap();
-    a.session.run("format.font", &json!({"name": "Wordcraft Just Picked"})).unwrap();
-    assert!(a.font_box_warning("Wordcraft Just Picked").is_some(), "picked at the caret");
+    a.session.run("format.font", &json!({"name": "WriteWaraq Just Picked"})).unwrap();
+    assert!(a.font_box_warning("WriteWaraq Just Picked").is_some(), "picked at the caret");
     // Over a selection the box shows the selected text's font, which the list decides.
     a.session.run("select.all", &json!({})).unwrap();
-    assert!(a.font_box_warning("Wordcraft Half Typed").is_none());
+    assert!(a.font_box_warning("WriteWaraq Half Typed").is_none());
 }
 
 #[test]
 fn the_east_asian_font_box_names_the_face_its_text_is_drawn_in() {
     // MS Mincho is roman in many font tables; the run's font is drawn in Cambria then, but CJK
     // text never is: it goes to the run's font or a fallback face.
-    let mincho = "Wordcraft Mincho Gone";
-    let mut doc = wordcraft_doc::Document::new();
+    let mincho = "WriteWaraq Mincho Gone";
+    let mut doc = writewaraq_doc::Document::new();
     doc.settings.roman_fonts = vec![mincho.into()];
-    let mut a = WordApp::new(wordcraft_engine::Session::new(doc), crate::Services::default());
-    let want = wordcraft_engine::cmd::font::east_asian_shown_as(&a.session.doc, mincho, "JetBrains Mono");
+    let mut a = WordApp::new(writewaraq_engine::Session::new(doc), crate::Services::default());
+    let want = writewaraq_engine::cmd::font::east_asian_shown_as(&a.session.doc, mincho, "JetBrains Mono");
     assert!(want.is_some(), "not installed");
     assert_eq!(a.east_asian_font_box_warning(mincho, "JetBrains Mono"), want, "an empty paragraph warns");
 }
@@ -495,24 +495,24 @@ fn the_font_dialog_warns_for_a_missing_font_over_a_selection() {
     a.session.run("text.insert", &json!({"text": "Hello"})).unwrap();
     a.session.run("select.all", &json!({})).unwrap();
     a.session.run("format.font", &json!({"name": "JetBrains Mono"})).unwrap();
-    assert!(a.east_asian_font_box_warning("Wordcraft Mincho Gone", "JetBrains Mono").is_some(), "the Asian box");
-    assert!(a.font_dialog_warning("Wordcraft Dialog Gone").is_some(), "the Latin box");
+    assert!(a.east_asian_font_box_warning("WriteWaraq Mincho Gone", "JetBrains Mono").is_some(), "the Asian box");
+    assert!(a.font_dialog_warning("WriteWaraq Dialog Gone").is_some(), "the Latin box");
     assert!(a.font_dialog_warning("JetBrains Mono").is_none(), "an installed font");
     // The ribbon's box over the selection shows the selected text's font: the list decides.
-    assert!(a.font_box_warning("Wordcraft Dialog Gone").is_none());
+    assert!(a.font_box_warning("WriteWaraq Dialog Gone").is_none());
 }
 
 #[test]
 fn the_asian_box_names_the_face_cjk_text_gets_even_for_a_font_latin_text_uses() {
     // The status bar lists the font with the face its Latin text is drawn in; Chinese, Japanese
     // and Korean text in it would go to the Latin text font or a fallback face instead.
-    let gone = "Wordcraft Both Ways Gone";
+    let gone = "WriteWaraq Both Ways Gone";
     let mut a = new_app();
     a.session.run("text.insert", &json!({"text": "Hello"})).unwrap();
     a.session.run("select.all", &json!({})).unwrap();
     a.session.run("format.font", &json!({"name": gone})).unwrap();
     assert!(a.font_box_warning(gone).is_some(), "listed for its Latin text");
-    let want = wordcraft_engine::cmd::font::east_asian_shown_as(&a.session.doc, gone, "JetBrains Mono");
+    let want = writewaraq_engine::cmd::font::east_asian_shown_as(&a.session.doc, gone, "JetBrains Mono");
     assert!(want.is_some());
     assert_eq!(a.east_asian_font_box_warning(gone, "JetBrains Mono"), want);
 }
@@ -520,7 +520,7 @@ fn the_asian_box_names_the_face_cjk_text_gets_even_for_a_font_latin_text_uses() 
 /// The whole app at `width` × 700 with the interface at `percent`, Discord shown, a selection over a document with
 /// Track Changes on, past the frames the fonts need.
 fn narrow_harness(width: f32, percent: u16) -> egui_kittest::Harness<'static, WordApp> {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Several words here")), crate::Services::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Several words here")), crate::Services::default());
     a.ui.show_discord = true;
     a.run("ui.interfaceSize", json!({"percent": percent})).unwrap();
     a.run("review.trackChanges", json!({"value": true})).unwrap();
@@ -664,10 +664,10 @@ fn status_bar_controls_width_cache_is_per_window_and_avoids_discard_loops() {
     use std::sync::Arc;
     use std::time::Duration;
 
-    use craft::host::{Host, InlineJobs};
-    use craft::ui::InstallSpec;
-    use craft::ui::testing::windows::FakeSystem;
-    use craft_ui_test_kit::windows::Windows as Kit;
+    use waraq::host::{Host, InlineJobs};
+    use waraq::ui::InstallSpec;
+    use waraq::ui::testing::windows::FakeSystem;
+    use waraq_ui_test_kit::windows::Windows as Kit;
     use egui::{Pos2, Rect, ViewportId, ViewportInfo, vec2};
 
     // 1. Multi-window rendering (`Kit`): both wide (800 pt root) and narrow (400 pt child) windows
@@ -675,9 +675,9 @@ fn status_bar_controls_width_cache_is_per_window_and_avoids_discard_loops() {
     // Run background texture renders inline so a page-picture wake from `TextureLoader` cannot race
     // the verification pass's `delay > Duration::ZERO` assertion.
     let jobs = Arc::new(InlineJobs);
-    let kit = Kit::with(InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(FakeSystem::new())).jobs(jobs.clone()));
-    let host = Host::builder(crate::APP).i18n(crate::i18n::catalogs()).lang(craft::i18n::Lang::EN).jobs(jobs).build();
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello")), crate::Services::default())
+    let kit = Kit::with(InstallSpec::new(waraq::host::target::ShellInfo::default(), Arc::new(FakeSystem::new())).jobs(jobs.clone()));
+    let host = Host::builder(crate::APP).i18n(crate::i18n::catalogs()).lang(waraq::i18n::Lang::EN).jobs(jobs).build();
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Hello")), crate::Services::default())
         .with_host(Arc::new(host));
 
     let win1 = a.windows.shown();
@@ -697,10 +697,10 @@ fn status_bar_controls_width_cache_is_per_window_and_avoids_discard_loops() {
     let step_kit = |a: &mut WordApp, focus_root: bool| {
         kit.root_info(info(wide_rect, focus_root));
         kit.child_info(info(narrow_rect, !focus_root));
-        craft::ui::shell::embed::before_input(&kit.ctx, |out| a.frame_input(out));
+        waraq::ui::shell::embed::before_input(&kit.ctx, |out| a.frame_input(out));
         kit.frame(Vec::new(), Vec::new(), |ui| {
             a.logic(ui.ctx());
-            craft::ui::shell::embed::logic(ui.ctx(), || a.close_decision());
+            waraq::ui::shell::embed::logic(ui.ctx(), || a.close_decision());
             a.ui(ui);
         })
     };
@@ -720,9 +720,9 @@ fn status_bar_controls_width_cache_is_per_window_and_avoids_discard_loops() {
     assert!(fit2.step() >= 1, "narrow window compacts controls (step >= 1): {fit2:?}");
     assert_ne!(fit1, fit2, "per-window status fits are distinct");
 
-    let has_zoom_slider = |out: &craft_ui_test_kit::windows::Out, vp: ViewportId| {
+    let has_zoom_slider = |out: &waraq_ui_test_kit::windows::Out, vp: ViewportId| {
         let (_, tree) = out.trees.iter().find(|(id, _)| *id == vp).expect("viewport access tree");
-        tree.keys().into_iter().any(|key| tree.role_of(key) == Some(craft::ui::contract::Role::SLIDER) && tree.name_of(key) == Some("Zoom"))
+        tree.keys().into_iter().any(|key| tree.role_of(key) == Some(waraq::ui::contract::Role::SLIDER) && tree.name_of(key) == Some("Zoom"))
     };
     assert!(has_zoom_slider(&out, ViewportId::ROOT), "wide window keeps the Zoom slider");
     assert!(!has_zoom_slider(&out, child_vp), "narrow window drops the Zoom slider at step >= 1");
@@ -743,7 +743,7 @@ fn status_bar_controls_width_cache_is_per_window_and_avoids_discard_loops() {
     let settle_one_pass = |app: &mut WordApp, width: f32, expect_compact: bool| -> super::Fit {
         let run_pass = |app: &mut WordApp| -> (usize, Duration) {
             let mut passes = 0;
-            craft::ui::shell::embed::before_input(&kit.ctx, |out| app.frame_input(out));
+            waraq::ui::shell::embed::before_input(&kit.ctx, |out| app.frame_input(out));
             let full = kit.ctx.run_ui(
                 egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(width, 700.0))), ..Default::default() },
                 |ui| {
@@ -787,7 +787,7 @@ fn status_bar_controls_width_cache_is_per_window_and_avoids_discard_loops() {
     assert_ne!(settled_narrow, settled_wide);
 }
 
-/// Finds the painted track and knob rects inside a rendered `craft::ui::choice::Switch`.
+/// Finds the painted track and knob rects inside a rendered `waraq::ui::choice::Switch`.
 /// `Switch` sets `PARTS = false` and exposes only its `Role::Switch` node and toggled state, so
 /// the thumb position is read from the unblurred filled shapes painted inside the switch rect.
 fn switch_track_and_knob(shapes: &[egui::epaint::ClippedShape], switch_rect: egui::Rect) -> (egui::Rect, egui::Rect) {
@@ -824,7 +824,7 @@ fn switch_track_and_knob(shapes: &[egui::epaint::ClippedShape], switch_rect: egu
 /// left-to-right interface, and mirrors through `WordApp::root_env()` for an Arabic interface.
 #[test]
 fn the_autosave_knob_sits_right_when_on_and_mirrors_right_to_left() {
-    use craft::i18n::Direction;
+    use waraq::i18n::Direction;
     use egui::accesskit::{Role, Toggled};
 
     struct ResetLang;
@@ -847,7 +847,7 @@ fn the_autosave_knob_sits_right_when_on_and_mirrors_right_to_left() {
     a.read_from = Some(path);
 
     let mut h = harness(a);
-    // Arabic UI labels draw even when built without `CRAFT_FONTS_DIR` (embedded Arabic faces).
+    // Arabic UI labels draw even when built without `WARAQ_FONTS_DIR` (embedded Arabic faces).
     h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
     let mut measure = |lang: crate::i18n::Lang, on: bool| -> (egui::Rect, egui::Rect) {
         h.state_mut().run("ui.language", json!({"value": lang.code()})).unwrap();
@@ -869,7 +869,7 @@ fn the_autosave_knob_sits_right_when_on_and_mirrors_right_to_left() {
     assert!(ltr_off_knob.center().x < ltr_off_track.center().x, "left to right, off: knob sits left ({ltr_off_knob:?} in {ltr_off_track:?})");
 
     let Some(ar) = crate::i18n::Lang::from_code("ar") else {
-        eprintln!("skipped RTL check: built without the craft-i18n Arabic catalog (set CRAFT_I18N_DIR to a checkout)");
+        eprintln!("skipped RTL check: built without the waraq-i18n Arabic catalog (set WARAQ_I18N_DIR to a checkout)");
         return;
     };
     let (rtl_on_track, rtl_on_knob) = measure(ar, true);
@@ -888,8 +888,8 @@ fn the_autosave_knob_sits_right_when_on_and_mirrors_right_to_left() {
 fn ribbon_and_chrome_buttons_have_responsive_hover_lighting_and_contrast() {
     use egui::accesskit::Role;
 
-    fn to_color32(rgba: craft::theme::Rgba) -> egui::Color32 {
-        egui::Color32::from(craft::theme::Srgba::from(rgba))
+    fn to_color32(rgba: waraq::theme::Rgba) -> egui::Color32 {
+        egui::Color32::from(waraq::theme::Srgba::from(rgba))
     }
 
     fn find_button_fill(shapes: &[egui::epaint::ClippedShape], rect: egui::Rect) -> Option<(egui::Color32, egui::CornerRadius)> {
@@ -919,7 +919,7 @@ fn ribbon_and_chrome_buttons_have_responsive_hover_lighting_and_contrast() {
         h.ctx.all_styles_mut(|s| s.animation_time = egui::Style::default().animation_time);
         crate::test_harness::frames(&mut h, 10);
 
-        let env = craft::ui::runtime::env::Env::of_root(&h.ctx);
+        let env = waraq::ui::runtime::env::Env::of_root(&h.ctx);
         let expected_hover = to_color32(env.tokens.color.state.hover);
 
         // Test representative buttons across Ribbon, title bar QAT, and status bar.
@@ -965,8 +965,8 @@ fn ribbon_and_chrome_buttons_have_responsive_hover_lighting_and_contrast() {
 fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narrow_windows() {
     use egui::accesskit::Role;
 
-    fn to_color32(rgba: craft::theme::Rgba) -> egui::Color32 {
-        egui::Color32::from(craft::theme::Srgba::from(rgba))
+    fn to_color32(rgba: waraq::theme::Rgba) -> egui::Color32 {
+        egui::Color32::from(waraq::theme::Srgba::from(rgba))
     }
 
     for theme in ["light", "dark"] {
@@ -986,7 +986,7 @@ fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narr
                 assert!(rect.width() > rect.height() + 10.0, "{theme} {width}: expected full labelled Discord pill, got {rect:?}");
             }
 
-            let env = craft::ui::runtime::env::Env::of_root(&h.ctx);
+            let env = waraq::ui::runtime::env::Env::of_root(&h.ctx);
             let accent_strong = to_color32(env.tokens.color.accent.strong);
             let on_strong = to_color32(env.tokens.color.text.on_strong);
 
@@ -1063,8 +1063,8 @@ fn title_bar_discord_button_keeps_accent_fill_and_icon_contrast_in_wide_and_narr
 fn discord_icons_distinguish_title_bar_pill_and_ribbon_accent() {
     use egui::accesskit::Role;
 
-    fn to_color32(rgba: craft::theme::Rgba) -> egui::Color32 {
-        egui::Color32::from(craft::theme::Srgba::from(rgba))
+    fn to_color32(rgba: waraq::theme::Rgba) -> egui::Color32 {
+        egui::Color32::from(waraq::theme::Srgba::from(rgba))
     }
 
     for theme in ["light", "dark"] {
@@ -1077,7 +1077,7 @@ fn discord_icons_distinguish_title_bar_pill_and_ribbon_accent() {
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 700.0)).build_ui_state(app_frame, a);
         crate::test_harness::frames(&mut h, 6);
 
-        let env = craft::ui::runtime::env::Env::of_root(&h.ctx);
+        let env = waraq::ui::runtime::env::Env::of_root(&h.ctx);
         let on_strong = to_color32(env.tokens.color.text.on_strong);
         let accent_solid = to_color32(env.tokens.color.accent.solid);
 
@@ -1133,7 +1133,7 @@ fn status_bar_view_mode_toggles_and_zoom_slider_proportions() {
     let slider = h.get_by_role_and_label(Role::Slider, "Zoom").rect();
     let zoom_in = h.get_by_role_and_label(Role::Button, "Zoom In").rect();
 
-    let env = craft::ui::runtime::env::Env::of_root(&h.ctx);
+    let env = waraq::ui::runtime::env::Env::of_root(&h.ctx);
     let gap_section = env.tokens.space.gap.section;
     let gap_item = env.tokens.space.gap.item;
     let gap_row = env.tokens.space.gap.row;
@@ -1214,7 +1214,7 @@ fn the_title_bar_search_keeps_its_index_until_the_commands_or_the_language_chang
     crate::test_harness::frames(&mut h, 4);
     assert!(std::sync::Arc::ptr_eq(&built, &index(&h)), "idle passes keep the index");
 
-    let same_commands = wordcraft_engine::Registry::new(h.state().session.registry.all().to_vec());
+    let same_commands = writewaraq_engine::Registry::new(h.state().session.registry.all().to_vec());
     h.state_mut().session.registry = std::sync::Arc::new(same_commands);
     crate::test_harness::frames(&mut h, 1);
     let rebuilt = index(&h);
@@ -1295,20 +1295,20 @@ fn status_bar_reruns_for_marks_field_codes_and_dictionary_generation_at_same_rev
     struct RemoveWord(&'static str);
     impl Drop for RemoveWord {
         fn drop(&mut self) {
-            wordcraft_engine::proof::remove_word(self.0);
+            writewaraq_engine::proof::remove_word(self.0);
         }
     }
 
-    let hidden = wordcraft_doc::CharProps { hidden: Some(true), ..Default::default() };
-    let mut doc = wordcraft_doc::Document::from_text("Visible");
+    let hidden = writewaraq_doc::CharProps { hidden: Some(true), ..Default::default() };
+    let mut doc = writewaraq_doc::Document::from_text("Visible");
     // A short page keeps layout cheap while letting a few hidden lines or expanded fields spill onto page 2.
     doc.last_section.page_h = 120.0;
     doc.last_section.margin_top = 18.0;
     doc.last_section.margin_bottom = 18.0;
     for i in 0..8 {
-        doc.body.push(wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text(&format!("Hidden line {i}"), hidden.clone())));
+        doc.body.push(writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text(&format!("Hidden line {i}"), hidden.clone())));
     }
-    let mut app = WordApp::new(wordcraft_engine::Session::new(doc), crate::Services::default());
+    let mut app = WordApp::new(writewaraq_engine::Session::new(doc), crate::Services::default());
     app.ui.language = "en".into();
     for _ in 0..10 {
         app.run("insert.field", json!({"instr": "AUTHOR \\* UPPER \\* MERGEFORMAT", "result": "x"})).unwrap();
@@ -1365,7 +1365,7 @@ fn status_bar_reruns_for_marks_field_codes_and_dictionary_generation_at_same_rev
     let sb_dict = h.state().status_bar_slot_version().unwrap();
     let rb_dict = h.state().ribbon_slot_version().unwrap();
     let _guard = RemoveWord("slotversionprobe42");
-    wordcraft_engine::proof::add_word("slotversionprobe42");
+    writewaraq_engine::proof::add_word("slotversionprobe42");
     assert_eq!(h.state().session.rev(), rev);
     assert_ne!(h.state().status_bar_slot_version(), Some(sb_dict));
     assert_ne!(h.state().ribbon_slot_version(), Some(rb_dict));
@@ -1417,7 +1417,7 @@ fn ribbon_reruns_for_non_rev_state() {
     assert!(h.query_by_label("Style: MLA").is_some(), "ribbon must rerun to show Style: MLA");
 
     let rb_src = h.state().ribbon_slot_version().unwrap();
-    h.state_mut().session.doc.sources.push(wordcraft_doc::Source {
+    h.state_mut().session.doc.sources.push(writewaraq_doc::Source {
         tag: "S1".into(),
         author: "Doe".into(),
         title: "Book".into(),
@@ -1438,11 +1438,11 @@ fn ribbon_reruns_for_non_rev_state() {
 
     // 4. session.units(), canvas.link_from, ui.nav_tab, and remembered split-button colours at the same rev.
     let rb_units = h.state().ribbon_slot_version().unwrap();
-    h.state_mut().session.prefs.units = Some(wordcraft_geom::Unit::Centimeters);
+    h.state_mut().session.prefs.units = Some(writewaraq_geom::Unit::Centimeters);
     assert_ne!(h.state().ribbon_slot_version(), Some(rb_units));
 
     let rb_link = h.state().ribbon_slot_version().unwrap();
-    h.state_mut().canvas.link_from = Some(wordcraft_doc::Pos::body(0, 0));
+    h.state_mut().canvas.link_from = Some(writewaraq_doc::Pos::body(0, 0));
     assert_ne!(h.state().ribbon_slot_version(), Some(rb_link));
 
     let rb_nav = h.state().ribbon_slot_version().unwrap();
@@ -1514,7 +1514,7 @@ fn status_bar_version_tracks_layout_inputs_outside_rev_and_ignores_expired_messa
     let rev = app.session.rev();
 
     // An expired message no longer holds the bar live (the field is only cleared on a document switch).
-    app.status = Some(crate::Status { text: "done".into(), until: 0.0, tone: craft::theme::variant::Tone::Neutral });
+    app.status = Some(crate::Status { text: "done".into(), until: 0.0, tone: waraq::theme::variant::Tone::Neutral });
     assert!(app.status_message().is_none());
     let sb0 = app.status_bar_slot_version().expect("an expired status message must not keep the bar live");
     app.status("shown now");

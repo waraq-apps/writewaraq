@@ -1,7 +1,7 @@
 //! The adapter that turns the edit events of a field gesture into undo steps of the session.
 
-use craft::behavior::{EditEvents, Value};
-use craft::ui::edit::{StepName, UndoMarks};
+use waraq::behavior::{EditEvents, Value};
+use waraq::ui::edit::{StepName, UndoMarks};
 
 use crate::WordApp;
 
@@ -31,15 +31,15 @@ pub(crate) fn apply_edits<T: Value>(app: &mut WordApp, events: EditEvents<T>, ap
     let mut host = std::mem::take(&mut app.edits);
     for event in events {
         match event {
-            craft::behavior::EditEvent::Begin { id, .. } => {
+            waraq::behavior::EditEvent::Begin { id, .. } => {
                 app.edits_gesture = Some((id, false));
             }
-            craft::behavior::EditEvent::Update { .. } => {}
+            waraq::behavior::EditEvent::Update { .. } => {}
             _ => {
                 app.edits_gesture = None;
             }
         }
-        let is_update = matches!(event, craft::behavior::EditEvent::Update { .. });
+        let is_update = matches!(event, waraq::behavior::EditEvent::Update { .. });
         let event_id = event.id();
         host.handle(app, event, |app, val| {
             if is_update
@@ -64,12 +64,12 @@ pub(crate) fn apply_edits<T: Value>(app: &mut WordApp, events: EditEvents<T>, ap
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::behavior::{CancelReason, EditEvent, GestureId, Mixed};
+    use waraq::behavior::{CancelReason, EditEvent, GestureId, Mixed};
     use serde_json::json;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     fn app() -> WordApp {
-        WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default())
+        WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default())
     }
 
     fn set_margin(app: &mut WordApp, v: Option<f64>) {

@@ -2,15 +2,15 @@
 
 use std::sync::Arc;
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::{Bind, Props as _, Show as _, TooltipSpec};
-use craft::ui::menu::search::{HelpEntry, SearchIndex, SearchWords, Synonyms};
-use craft::ui::patterns::panels::{CommandPalette, PaletteFace};
-use craft::ui::runtime::env::{Env, EnvView, Label, WordTemplate};
-use craft::ui::runtime::inspect;
-use craft::ui::style::FieldLook;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::{Bind, Props as _, Show as _, TooltipSpec};
+use waraq::ui::menu::search::{HelpEntry, SearchIndex, SearchWords, Synonyms};
+use waraq::ui::patterns::panels::{CommandPalette, PaletteFace};
+use waraq::ui::runtime::env::{Env, EnvView, Label, WordTemplate};
+use waraq::ui::runtime::inspect;
+use waraq::ui::style::FieldLook;
 use egui::Ui;
 use serde_json::json;
 
@@ -19,7 +19,7 @@ use crate::WordApp;
 /// The search's entries and their index, kept between passes. Building the index folds every command's labels, so it
 /// is built again only when the commands or the interface language change, not in every pass the field shows.
 pub(crate) struct SearchCache {
-    registry: Arc<wordcraft_engine::Registry>,
+    registry: Arc<writewaraq_engine::Registry>,
     lang: &'static str,
     entries: Vec<HelpEntry>,
     pub(crate) index: Arc<SearchIndex>,
@@ -98,7 +98,7 @@ pub(super) fn show(app: &mut WordApp, ui: &mut Ui, compact: bool) -> egui::Rect 
     let ((rect, out, cache), _) = inspect::record(ui, crate::keytips::search_region(), |ui| {
         let mut rect = None;
         if compact {
-            let button = IconButton::new(IconId::new("wordcraft.search")).label(name.clone()).tooltip(TooltipSpec::new(name.clone())).show(ui);
+            let button = IconButton::new(IconId::new("writewaraq.search")).label(name.clone()).tooltip(TooltipSpec::new(name.clone())).show(ui);
             if button.response.clicked() {
                 open = true;
             }
@@ -132,7 +132,7 @@ mod tests {
     /// #7983: a search result names the ribbon place of its command.
     #[test]
     fn search_entries_show_the_ribbon_location() {
-        let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
+        let app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Services::default());
         let entries = super::help_entries(&app);
         let bold = entries.iter().find(|e| e.command().id == "format.bold").expect("format.bold is searchable");
         assert!(!bold.path().is_empty(), "the entry has a path");

@@ -2,7 +2,7 @@
 //! `ui.closeWindow`, `ui.clipboard`, `ui.resize`, the warm-up gate and keyboard delivery.
 
 use super::*;
-use craft::automation::control::{ControlChannel, ControlRequest, Reply};
+use waraq::automation::control::{ControlChannel, ControlRequest, Reply};
 
 /// A context with the framework runtime installed, as the app's host installs it.
 fn installed() -> egui::Context {
@@ -27,7 +27,7 @@ fn harness(app: WordApp) -> egui_kittest::Harness<'static, WordApp> {
 fn frames(h: &mut egui_kittest::Harness<'_, WordApp>, n: usize) {
     for _ in 0..n {
         let ctx = h.ctx.clone();
-        craft::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
+        waraq::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
         h.step();
     }
 }
@@ -89,9 +89,9 @@ fn automation_files_are_png_only_inside_the_roots_and_never_follow_links() {
 
     let other = dir.join("other");
     std::fs::create_dir_all(&other).unwrap();
-    let roots = wordcraft_engine::file_access::AutomationRoots::new(None, Some(&other)).unwrap();
+    let roots = writewaraq_engine::file_access::AutomationRoots::new(None, Some(&other)).unwrap();
     let outside = dir.join("outside.png");
-    let r = wordcraft_engine::file_access::confine(roots.as_ref(), || control::write_automation_file(outside.to_str().unwrap(), png_bytes));
+    let r = writewaraq_engine::file_access::confine(roots.as_ref(), || control::write_automation_file(outside.to_str().unwrap(), png_bytes));
     assert!(r.is_err());
     assert!(!outside.exists());
 }
@@ -274,8 +274,8 @@ fn ui_closewindow_asks_the_close_guard_like_the_os_button() {
 /// `ui.clipboard` writes the flavours it is given; the others stay absent.
 #[test]
 fn ui_clipboard_sets_each_flavour_it_is_given() {
-    use craft::platform::clipboard::{Clipboard, MemoryClipboard};
-    use craft::ui::runtime::commands::ClipboardHandle;
+    use waraq::platform::clipboard::{Clipboard, MemoryClipboard};
+    use waraq::ui::runtime::commands::ClipboardHandle;
     let ctx = crate::test_harness::context_with(|| crate::test_harness::install_spec().clipboard(Clipboard::new(MemoryClipboard::default())));
     let mut a = app();
     let r = call(&mut a, &ctx, "ui.clipboard", json!({"text": "plain", "html": "<b>rich</b>"}));
@@ -372,7 +372,7 @@ fn control_keyboard_preserves_native_focus_and_document_protection() {
 #[test]
 fn a_script_opens_the_dialog_a_launcher_command_asks_for() {
     let ctx = installed();
-    let fresh = || WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let fresh = || WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     let mut a = fresh();
     let r = call(&mut a, &ctx, "engine.execute", json!({"command": "format.fontDialog"}));
     assert_eq!(r["ok"], json!(true), "{r}");
@@ -405,7 +405,7 @@ fn every_method_the_protocol_doc_lists_is_answered() {
     let ctx = installed();
     for method in methods {
         let r = call(&mut app(), &ctx, method, json!({}));
-        let unknown = wordcraft_engine::CmdError::Unknown(method.to_string()).to_string();
+        let unknown = writewaraq_engine::CmdError::Unknown(method.to_string()).to_string();
         assert_ne!(r["error"].as_str(), Some(unknown.as_str()), "the doc lists `{method}`, which the control channel doesn't answer");
     }
     let (req, _rx) = ControlRequest::new("ui.drag", json!({"from": {"x": 10.0, "y": 10.0}, "to": {"x": 20.0, "y": 20.0}}));

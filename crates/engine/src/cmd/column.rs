@@ -9,10 +9,10 @@
 //! such cells, as in Word (`table::extend_selection`).
 
 use serde_json::{Value, json};
-use wordcraft_doc::edit::Fragment;
-use wordcraft_doc::props::CharProps;
-use wordcraft_doc::{Block, Paragraph, Pos};
-use wordcraft_layout::hit::ColumnSelection;
+use writewaraq_doc::edit::Fragment;
+use writewaraq_doc::props::CharProps;
+use writewaraq_doc::{Block, Paragraph, Pos};
+use writewaraq_layout::hit::ColumnSelection;
 
 use super::{parse_pos, pos_json};
 use crate::{CmdError, CmdResult, ColumnBlock, CommandSpec, Selection, Session, p};

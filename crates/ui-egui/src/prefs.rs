@@ -1,21 +1,21 @@
-//! The saved preferences: [`Prefs`] is the settings type of the `wordcraft` store, and
+//! The saved preferences: [`Prefs`] is the settings type of the `writewaraq` store, and
 //! [`legacy_ui_json`] and [`import_legacy_window`] read the `ui.json` older builds wrote, once.
 
-// PLAN: Cargo.toml of ui-egui needs craft-settings, craft-keymap, craft-font-manager, craft-platform,
-// craft-print, toml_edit and craft-window's restore store; the app-hub owns the manifest.
+// PLAN: Cargo.toml of ui-egui needs waraq-settings, waraq-keymap, waraq-font-manager, waraq-platform,
+// waraq-print, toml_edit and waraq-window's restore store; the app-hub owns the manifest.
 
-use craft::settings::{MergeRule, SectionError, Settings};
+use waraq::settings::{MergeRule, SectionError, Settings};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::scroll::ScrollSpeed;
 use crate::{DEFAULT_TAB, DisplayServer, MAX_RECENT, MAX_RECENT_FONTS, StatusCount, dialogs_insert, i18n, panes, print_page, theme};
 
-/// The user's custom shortcuts. A wrapper because `craft::keymap::Overrides` has no `PartialEq`, which
+/// The user's custom shortcuts. A wrapper because `waraq::keymap::Overrides` has no `PartialEq`, which
 /// [`Settings`] needs to see whether a save is due.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct Shortcuts(pub craft::keymap::Overrides);
+pub struct Shortcuts(pub waraq::keymap::Overrides);
 
 impl PartialEq for Shortcuts {
     fn eq(&self, other: &Self) -> bool {
@@ -53,7 +53,7 @@ pub struct Prefs {
     pub recent_colors: Vec<String>,
     /// The font pickers' stars and Recently Used Fonts (the section at the top of the font list,
     /// #2068), shared by every font box.
-    pub font_picker: craft::font_manager::picker::FontPickerSettings,
+    pub font_picker: waraq::font_manager::picker::FontPickerSettings,
     /// Interface theme: light, dark, or follow the OS appearance (#115).
     pub theme: theme::Appearance,
     /// Interface size (#475, #822): Auto (the display scale the system reports) or an absolute
@@ -76,7 +76,7 @@ pub struct Prefs {
     pub nav_pane: bool,
     /// Where the Styles pane sits (#1756). The session owns it while running (see [`crate::WordApp::prefs`]).
     #[serde(deserialize_with = "crate::lenient_styles_pane_dock")]
-    pub styles_pane_dock: wordcraft_engine::StylesPaneDock,
+    pub styles_pane_dock: writewaraq_engine::StylesPaneDock,
     /// The floating Styles pane's `[x, y, width, height]`, also kept while it is docked.
     #[serde(deserialize_with = "crate::lenient_float_rect", skip_serializing_if = "Option::is_none")]
     pub styles_pane_float: Option<[f32; 4]>,
@@ -92,7 +92,7 @@ pub struct Prefs {
     pub pane_order: Vec<String>,
     /// Headings whose sub-headings the Navigation pane hides (#1997); per session, not saved.
     #[serde(skip)]
-    pub nav_collapsed: std::collections::HashSet<wordcraft_doc::Path>,
+    pub nav_collapsed: std::collections::HashSet<writewaraq_doc::Path>,
     pub show_discord: bool,
     /// User name (File › Options) for comments and tracked changes. `None` (no saved name) keeps
     /// the default; a saved empty name stays empty (#4368).
@@ -101,7 +101,7 @@ pub struct Prefs {
     /// Interface language: `auto` (follow the system) or a code from [`i18n::LANGUAGES`].
     pub language: String,
     /// Editing preferences; the session owns them while running (see [`crate::WordApp::prefs`]).
-    pub editing: wordcraft_engine::Prefs,
+    pub editing: writewaraq_engine::Prefs,
     /// Read Aloud speed (1 = normal) and whether it skips citations and bibliographies.
     pub read_aloud_rate: f32,
     pub read_aloud_skip_citations: bool,
@@ -120,7 +120,7 @@ pub struct Prefs {
     pub keyboard: Shortcuts,
     /// Custom ribbon tabs and groups, hidden tabs and the Quick Access Toolbar (Customize Ribbon,
     /// #379); the session owns them while running.
-    pub ribbon: wordcraft_engine::RibbonLayout,
+    pub ribbon: writewaraq_engine::RibbonLayout,
     /// Caption labels the user added (References › Insert Caption › New Label), kept between
     /// runs like Word keeps them in its Normal template (#402).
     pub caption_labels: Vec<String>,
@@ -128,12 +128,12 @@ pub struct Prefs {
     pub last_caption_label: String,
     /// Draw › Add Pen: the pens added to the pen gallery; the session owns them while running.
     /// Entries that aren't pens are dropped on reading.
-    #[serde(deserialize_with = "wordcraft_engine::cmd::draw::lenient_pens")]
-    pub ink_pens: Vec<wordcraft_engine::cmd::draw::CustomPen>,
+    #[serde(deserialize_with = "writewaraq_engine::cmd::draw::lenient_pens")]
+    pub ink_pens: Vec<writewaraq_engine::cmd::draw::CustomPen>,
     /// File › Options › General: initials for comments; empty = the user name's. The session
     /// owns them while running, like `author`.
     pub initials: String,
-    /// The File › Options pane last shown ([`wordcraft_engine::cmd::options::PANES`]).
+    /// The File › Options pane last shown ([`writewaraq_engine::cmd::options::PANES`]).
     pub options_pane: String,
     /// File › Options › Advanced: how many recent documents File › Home and Open list (0–50).
     pub recent_count: usize,
@@ -168,9 +168,9 @@ pub struct Prefs {
     #[serde(default, alias = "touchpadScrollSpeed")]
     pub touchpad_scroll_speed: ScrollSpeed,
     /// File › Options › Agents: the port agents connect on, the folders they may open from and save
-    /// to, and what `wordcraft-cli mcp` does while the app is closed ([`crate::agents`]). Saved as
-    /// the `integrations` section, which `wordcraft-cli mcp` reads too. Agents can't change it.
-    pub integrations: craft::automation::agents::AgentSettings,
+    /// to, and what `writewaraq-cli mcp` does while the app is closed ([`crate::agents`]). Saved as
+    /// the `integrations` section, which `writewaraq-cli mcp` reads too. Agents can't change it.
+    pub integrations: waraq::automation::agents::AgentSettings,
 }
 
 impl Default for Prefs {
@@ -189,7 +189,7 @@ impl Default for Prefs {
             date_time_language: String::new(),
             date_time_update: false,
             recent_colors: Vec::new(),
-            font_picker: craft::font_manager::picker::FontPickerSettings::default(),
+            font_picker: waraq::font_manager::picker::FontPickerSettings::default(),
             theme: theme::Appearance::default(),
             interface_size: theme::InterfaceSize::default(),
             legacy_interface_size: None,
@@ -197,7 +197,7 @@ impl Default for Prefs {
             legacy_dark: None,
             nav_tab: "headings".into(),
             nav_pane: false,
-            styles_pane_dock: wordcraft_engine::StylesPaneDock::Right,
+            styles_pane_dock: writewaraq_engine::StylesPaneDock::Right,
             styles_pane_float: None,
             styles_pane_width: None,
             pane_places: Default::default(),
@@ -206,7 +206,7 @@ impl Default for Prefs {
             show_discord: true,
             author: None,
             language: i18n::AUTO.into(),
-            editing: wordcraft_engine::Prefs::default(),
+            editing: writewaraq_engine::Prefs::default(),
             read_aloud_rate: 1.0,
             read_aloud_skip_citations: true,
             keytips_enabled: true,
@@ -214,7 +214,7 @@ impl Default for Prefs {
             check_spelling: true,
             caret_animation: true,
             keyboard: Shortcuts::default(),
-            ribbon: wordcraft_engine::RibbonLayout::default(),
+            ribbon: writewaraq_engine::RibbonLayout::default(),
             caption_labels: Vec::new(),
             last_caption_label: String::new(),
             ink_pens: Vec::new(),
@@ -232,7 +232,7 @@ impl Default for Prefs {
             font_download_notice: true,
             scroll_speed: ScrollSpeed::default(),
             touchpad_scroll_speed: ScrollSpeed::default(),
-            integrations: craft::automation::agents::AgentSettings::default(),
+            integrations: waraq::automation::agents::AgentSettings::default(),
         }
     }
 }
@@ -245,7 +245,7 @@ impl Prefs {
 }
 
 impl Settings for Prefs {
-    const APP_ID: &'static str = "wordcraft";
+    const APP_ID: &'static str = "writewaraq";
     const SCHEMA_VERSION: u32 = 1;
 
     /// Recent lists merge as most-recently-used lists, user entry lists entry by entry, the
@@ -295,8 +295,8 @@ fn tab_name(v: &toml_edit::Value) -> Option<String> {
     Some(name.map_or_else(|| v.to_string().trim().to_string(), str::to_lowercase))
 }
 
-/// [`legacy_ui_json`] over the one `ui.json` slot craft-libs' legacy import hands the parse
-/// (desktop `ui.json`, web `wordcraft.ui`).
+/// [`legacy_ui_json`] over the one `ui.json` slot waraq-libs' legacy import hands the parse
+/// (desktop `ui.json`, web `writewaraq.ui`).
 pub fn legacy_ui_json_slots(slots: &[Result<Option<&[u8]>, &std::io::Error>]) -> Result<(Prefs, Vec<SectionError>), String> {
     match slots.first() {
         Some(Ok(Some(bytes))) => legacy_ui_json(bytes),
@@ -348,8 +348,8 @@ fn legacy_keyboard(saved: &Value) -> Option<Shortcuts> {
         return None;
     }
     if saved.get("assigned").is_some() || saved.get("removed").is_some() {
-        let reg = wordcraft_engine::cmd::registry();
-        return Some(Shortcuts(wordcraft_engine::keymap::overrides_from_legacy(&reg, saved)));
+        let reg = writewaraq_engine::cmd::registry();
+        return Some(Shortcuts(writewaraq_engine::keymap::overrides_from_legacy(&reg, saved)));
     }
     serde_json::from_value(saved.clone()).ok()
 }
@@ -450,17 +450,17 @@ impl Default for LegacyWindow {
 /// Records the main window of an old `ui.json` in the window store, once. The old file knew no
 /// monitor scale, so 1 is assumed; the store's own repair drops a size that is no size, and a
 /// position a minimized window parked far off screen is dropped.
-pub fn import_legacy_window(bytes: &[u8], store: &mut craft::window::restore::Store) {
+pub fn import_legacy_window(bytes: &[u8], store: &mut waraq::window::restore::Store) {
     let Ok(v) = serde_json::from_slice::<Value>(bytes) else { return };
     let Some(window) = v.get("window") else { return };
     let Ok(old) = serde_json::from_value::<LegacyWindow>(window.clone()) else { return };
     let position = old.position.filter(|p| p.iter().all(|c| c.is_finite() && *c > -30000.0 && *c < 1.0e6));
-    let mut placement = craft::behavior::placement::Placement::new([old.width, old.height], 1.0);
+    let mut placement = waraq::behavior::placement::Placement::new([old.width, old.height], 1.0);
     placement.normal.pos = position.unwrap_or([0.0; 2]);
     placement.position_px = position.map(|p| p.map(|c| c.round() as i32));
     placement.maximized = old.maximized;
     if let Some(repaired) = placement.repaired() {
-        store.set(craft::window::restore::MAIN, &repaired);
+        store.set(waraq::window::restore::MAIN, &repaired);
     }
 }
 

@@ -1,7 +1,7 @@
-//! WordCraft PDF export through the shared `craft-pdf` writer and Krilla drawing primitives.
+//! WriteWaraq PDF export through the shared `waraq-pdf` writer and Krilla drawing primitives.
 //!
 //! [`export`] lays the document out and draws each page's display list
-//! ([`wordcraft_layout::display::page_display`]) into a PDF page:
+//! ([`writewaraq_layout::display::page_display`]) into a PDF page:
 //!
 //! - **Text as real text:** glyph runs are written with embedded, subsetted fonts and a Unicode
 //!   mapping taken from the paragraph text, so text is selectable, searchable and extractable.
@@ -28,8 +28,8 @@ use std::collections::{HashMap, HashSet};
 use std::num::{NonZeroU16, NonZeroU32};
 use std::sync::Arc;
 
-use craft_metafile::{Picture, PlacedItem};
-use craft_pdf::write::{self, Metadata, WriteError, Writer, backend as krilla};
+use waraq_metafile::{Picture, PlacedItem};
+use waraq_pdf::write::{self, Metadata, WriteError, Writer, backend as krilla};
 use krilla::annotation::{Annotation, LinkAnnotation, Target};
 use krilla::color::rgb;
 use krilla::destination::XyzDestination;
@@ -44,15 +44,15 @@ use krilla::paint::{Fill, FillRule, LineCap, LineJoin, Stroke, StrokeDash};
 use krilla::surface::Surface;
 use krilla::tagging::{Artifact, ArtifactType, ContentTag, Identifier, Node, SpanTag, TableHeaderScope, Tag, TagGroup, TagKind, TagTree};
 use krilla::text::{Font, GlyphId, KrillaGlyph};
-use wordcraft_doc::graphic::GraphicKind;
-use wordcraft_doc::para::{InlineObject, ShapeKind};
-use wordcraft_doc::{Document, Path as DocPath, Rgb, StoryRef};
-use wordcraft_fonts::FaceRef;
-use wordcraft_geom::Rect;
-use wordcraft_layout::display::Paint;
-use wordcraft_layout::display::{Draw, ItemDisplay, Stroke as LineStyle};
-use wordcraft_layout::para::{ClKind, LineEnd};
-use wordcraft_layout::{DocLayout, LayoutCache, NumeralMode, Page, Placed, layout};
+use writewaraq_doc::graphic::GraphicKind;
+use writewaraq_doc::para::{InlineObject, ShapeKind};
+use writewaraq_doc::{Document, Path as DocPath, Rgb, StoryRef};
+use writewaraq_fonts::FaceRef;
+use writewaraq_geom::Rect;
+use writewaraq_layout::display::Paint;
+use writewaraq_layout::display::{Draw, ItemDisplay, Stroke as LineStyle};
+use writewaraq_layout::para::{ClKind, LineEnd};
+use writewaraq_layout::{DocLayout, LayoutCache, NumeralMode, Page, Placed, layout};
 
 mod export;
 mod exporter;

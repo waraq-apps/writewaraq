@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque, hash_map::Entry};
 
-use craft_image_codecs::CodecError;
-use craft_tiff::{ByteOrder, EntrySpan, FieldType, ParseOptions, Tiff, directory_entries, entry_span, tags};
+use waraq_image_codecs::CodecError;
+use waraq_tiff::{ByteOrder, EntrySpan, FieldType, ParseOptions, Tiff, directory_entries, entry_span, tags};
 
 /// A bound of the validator's own admission (depth, directory count, entry count) was reached: the graph was not
 /// fully assessed, which is no evidence that it is malformed, so alone it is a lost assessment (`Limited`), never a grade.
@@ -99,7 +99,7 @@ fn init_walk(bytes: &[u8], limits: ParseOptions) -> Result<PausedWalk<'_>, Codec
     }
 
     let Some((order, big)) = Tiff::sniff(bytes) else {
-        return Err(CodecError::Malformed { format: craft_image_codecs::Format::Tiff, message: "not a TIFF or BigTIFF header".into() });
+        return Err(CodecError::Malformed { format: waraq_image_codecs::Format::Tiff, message: "not a TIFF or BigTIFF header".into() });
     };
     let walk = DirectoryWalk {
         bytes,
@@ -114,7 +114,7 @@ fn init_walk(bytes: &[u8], limits: ParseOptions) -> Result<PausedWalk<'_>, Codec
         end: if big { 16 } else { 8 },
     };
     let malformed_root =
-        || CodecError::Malformed { format: craft_image_codecs::Format::Tiff, message: "the first TIFF directory is missing or cut off".into() };
+        || CodecError::Malformed { format: waraq_image_codecs::Format::Tiff, message: "the first TIFF directory is missing or cut off".into() };
     let root_offset = walk.offset(if big { 8 } else { 4 }).filter(|&offset| offset != 0).ok_or_else(malformed_root)?;
     directory_entries(bytes, root_offset, order, big, walk.limits.max_entries).map_err(|_| malformed_root())?;
     Ok(PausedWalk {
@@ -560,7 +560,7 @@ fn span_uint(bytes: &[u8], order: ByteOrder, span: EntrySpan, index: u64) -> Opt
 }
 
 /// Stored strip or tile dimensions of the selected decode page, including edge tile padding.
-pub(crate) fn chunk_dimensions(bytes: &[u8], page: &craft_image_codecs::TiffPage) -> (u64, u64) {
+pub(crate) fn chunk_dimensions(bytes: &[u8], page: &waraq_image_codecs::TiffPage) -> (u64, u64) {
     let w = u64::from(page.width);
     let h = u64::from(page.height);
     let Some((order, big)) = Tiff::sniff(bytes) else { return (w, h) };
@@ -581,7 +581,7 @@ pub(crate) fn chunk_dimensions(bytes: &[u8], page: &craft_image_codecs::TiffPage
 
 /// The stored `(offset, length)` ranges of the page's strips or tiles, from its offset and byte-count tables: at
 /// most `limit` of them, in order.
-pub(crate) fn chunks(bytes: &[u8], page: &craft_image_codecs::TiffPage, limit: usize) -> Vec<(usize, usize)> {
+pub(crate) fn chunks(bytes: &[u8], page: &waraq_image_codecs::TiffPage, limit: usize) -> Vec<(usize, usize)> {
     observation_contract! {
         rules: "-";
         collections: "type.Vec*4";
@@ -616,7 +616,7 @@ pub(crate) fn chunks(bytes: &[u8], page: &craft_image_codecs::TiffPage, limit: u
 /// The selected page's `JPEGTables` tag (347, TIFF Technical Note #2) value slice, when present as
 /// a `BYTE` or `UNDEFINED` entry of at least two bytes inside `bytes` (the exact form `tiff` 0.11
 /// accepts and prepends to each `ModernJPEG` strip or tile).
-pub(crate) fn jpeg_tables<'a>(bytes: &'a [u8], page: &craft_image_codecs::TiffPage) -> Option<&'a [u8]> {
+pub(crate) fn jpeg_tables<'a>(bytes: &'a [u8], page: &waraq_image_codecs::TiffPage) -> Option<&'a [u8]> {
     let (order, big) = Tiff::sniff(bytes)?;
     let dir = directory_entries(bytes, page.ifd_offset, order, big, ParseOptions::default().max_entries).ok()?;
     for pos in dir.positions() {
@@ -643,7 +643,7 @@ pub(crate) fn jpeg_tables<'a>(bytes: &'a [u8], page: &craft_image_codecs::TiffPa
 ///   and byte-count tables peak at 8 + (32 + 8) bytes per chunk once both are read, and the other
 ///   lists at 32 + 8 bytes per value (`Image::from_reader`);
 /// - a fixed reader, cycle-tracking maps and one-entry vectors.
-pub(crate) fn worker_open_bytes(bytes: &[u8], page: &craft_image_codecs::TiffPage) -> u64 {
+pub(crate) fn worker_open_bytes(bytes: &[u8], page: &waraq_image_codecs::TiffPage) -> u64 {
     observation_contract! {
         rules: "-";
         collections: "field.declared*1";

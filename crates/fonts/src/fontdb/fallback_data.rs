@@ -127,7 +127,7 @@ impl Coverage {
             _ => {
                 if self.ranges.len() >= Self::MAX_RANGES {
                     self.compact();
-                    // A compaction must free a quarter of the cap, or a crafted file could make
+                    // A compaction must free a quarter of the cap, or a built file could make
                     // every later mapping sort all the ranges again.
                     if self.ranges.len() > Self::MAX_RANGES / 4 * 3 {
                         return false;

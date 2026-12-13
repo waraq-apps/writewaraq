@@ -1,15 +1,15 @@
-use craft::behavior::{ColumnWidth, IconId};
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::theme::ControlSize;
-use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Text};
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::menu::MenuItem;
-use craft::ui::runtime::commands::CommandRef;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::style::TypeRole;
-use craft::ui::text::NumberField;
+use waraq::behavior::{ColumnWidth, IconId};
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::theme::ControlSize;
+use waraq::ui::buttons::{Arrangement, Button};
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::menu::MenuItem;
+use waraq::ui::runtime::commands::CommandRef;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::NumberField;
 
 use super::arrange::{align_menu, group_menu, rotate_menu, wrap_menu};
 use super::common::{menu_button, size_menu};
@@ -34,7 +34,7 @@ fn heading_row(ui: &mut Ui, heading: Text) {
 // Layout › Margins, Orientation, Size and Columns: the caret section's setting is marked, as
 // Text Direction's is (#1206).
 pub(super) fn margins_items(ui: &mut Ui, app: &mut WordApp) {
-    let current = wordcraft_engine::cmd::page::margins_preset_at(&app.session);
+    let current = writewaraq_engine::cmd::page::margins_preset_at(&app.session);
     // The two uniform presets name their margin in the measurement unit (`2,54 cm`, #838).
     for (l, k, uniform) in [
         ("Normal  {size} all", "normal", Some(72.0)),
@@ -59,13 +59,13 @@ pub(super) fn margins_items(ui: &mut Ui, app: &mut WordApp) {
 }
 
 pub(super) fn orientation_items(ui: &mut Ui, app: &mut WordApp) {
-    let land = wordcraft_engine::cmd::page::sect(&app.session).landscape;
+    let land = writewaraq_engine::cmd::page::sect(&app.session).landscape;
     MenuItem::command(CommandRef::with_params("layout.orientation", json!({"value": "portrait"}))).label(tl!("Portrait")).radio_mark(!land).show(ui);
     MenuItem::command(CommandRef::with_params("layout.orientation", json!({"value": "landscape"}))).label(tl!("Landscape")).radio_mark(land).show(ui);
 }
 
 pub(super) fn columns_items(ui: &mut Ui, app: &mut WordApp) {
-    let current = wordcraft_engine::cmd::page::columns_preset_at(&app.session);
+    let current = writewaraq_engine::cmd::page::columns_preset_at(&app.session);
     for (l, k, params) in [
         ("One", "one", json!({"count": 1})),
         ("Two", "two", json!({"count": 2})),
@@ -82,14 +82,14 @@ pub(super) fn columns_items(ui: &mut Ui, app: &mut WordApp) {
 /// Fills the Layout ribbon tab (Page Setup, Paragraph, Arrange).
 pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(
-        RibbonGroup::new("layout.pageSetup", tl!("Page Setup"), IconId::new("wordcraft.more").into()).launcher(CommandRef::new("layout.pageSetup")),
+        RibbonGroup::new("layout.pageSetup", tl!("Page Setup"), IconId::new("writewaraq.more").into()).launcher(CommandRef::new("layout.pageSetup")),
         |ui| {
             // Text Direction works on what the caret is in: table cells, a text box, else the section.
-            let dir = wordcraft_engine::cmd::page::text_direction_at(&app.session);
+            let dir = writewaraq_engine::cmd::page::text_direction_at(&app.session);
             let stacked =
                 |label: &'static str, icon: &'static str| Button::new(tl!(label)).icon(crate::icons::spec(icon)).arrangement(Arrangement::Stacked);
             menu_button(ui, stacked("Text\nDirection", "textDirection"), tl!("Text Direction"), Some("layout.textDirection"), |ui, _| {
-                use wordcraft_doc::props::TextDirection;
+                use writewaraq_doc::props::TextDirection;
                 for (label, d) in [
                     ("Horizontal", TextDirection::Horizontal),
                     ("Rotate all text 90°", TextDirection::Down),
@@ -163,7 +163,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             if app.session.doc.para_at(&app.session.sel.focus).is_none() {
                 return;
             }
-            let rp = wordcraft_engine::cmd::para::selection_para(&app.session);
+            let rp = writewaraq_engine::cmd::para::selection_para(&app.session);
             let lengths = crate::options::lengths(app.session.units());
             let mut left = Some(f64::from(rp.indent_left));
             let mut right = Some(f64::from(rp.indent_right));
@@ -220,7 +220,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         },
     );
-    row.group(RibbonGroup::new("layout.arrange", tl!("Arrange"), IconId::new("wordcraft.more").into()), |ui| {
+    row.group(RibbonGroup::new("layout.arrange", tl!("Arrange"), IconId::new("writewaraq.more").into()), |ui| {
         Button::command(CommandRef::new("arrange.position")).icon(IconId::new("position")).arrangement(Arrangement::Stacked).show(ui);
         wrap_menu(ui, app);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {

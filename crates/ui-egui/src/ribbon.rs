@@ -1,13 +1,13 @@
 //! The ribbon: tab strip and every tab's groups. Each control runs a command by id.
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::RibbonLook;
-use craft::menu::{Ribbon, RibbonOutput, RibbonRow, RibbonTab};
-use craft::theme::Variant;
-use craft::ui::contract::{Bind, Entry};
-use craft::ui::primitives::IconSpec;
-use craft::ui::tabs::StripEnd;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::RibbonLook;
+use waraq::menu::{Ribbon, RibbonOutput, RibbonRow, RibbonTab};
+use waraq::theme::Variant;
+use waraq::ui::contract::{Bind, Entry};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::tabs::StripEnd;
 use egui::Ui;
 use serde_json::json;
 
@@ -80,7 +80,7 @@ pub(crate) fn no_ribbon() -> RibbonOutput<String> {
 /// points high, the least target size the accessibility standard asks for (and the old ribbon's
 /// 24-point-wide icon buttons), a tight gap apart; tabs in the text colour over a 3-point
 /// underline; the body on its own lighter fill, ruled above and below.
-pub(crate) const RIBBON_LOOK: RibbonLook = RibbonLook::new(36, 17).arrow(10).row(24).tabs(3).body(craft::menu::ribbon::RibbonBody::Band);
+pub(crate) const RIBBON_LOOK: RibbonLook = RibbonLook::new(36, 17).arrow(10).row(24).tabs(3).body(waraq::menu::ribbon::RibbonBody::Band);
 
 /// Draws the Read toolbar or the full ribbon, switching to and from the contextual Equation and
 /// Outlining tabs and showing the available tab strip. The output carries the record of the ribbon's
@@ -105,7 +105,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         app.ui.tab = prev;
     }
     // Outline view brings up the Outlining tab; closing it goes back.
-    if app.session.view.mode == wordcraft_layout::ViewMode::Outline {
+    if app.session.view.mode == writewaraq_layout::ViewMode::Outline {
         if app.outline_prev_tab.is_none() {
             app.outline_prev_tab = Some(app.ui.tab.clone());
             app.ui.tab = "Outlining".into();
@@ -142,7 +142,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
             // A custom tab's name is the user's own text: shown as typed.
             let label = if *custom { name.clone() } else { tl!(name.as_str()).to_string() };
             let tab = RibbonTab::new(name.clone(), label);
-            let contextual = wordcraft_engine::ribbon::CONTEXTUAL_TABS.contains(&name.as_str()) && !user_tabs.iter().any(|e| e.name == *name);
+            let contextual = writewaraq_engine::ribbon::CONTEXTUAL_TABS.contains(&name.as_str()) && !user_tabs.iter().any(|e| e.name == *name);
             if contextual { tab.contextual() } else { tab }
         })
         .collect();
@@ -159,7 +159,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         // The strip lays these out start to end, so Share, the old strip's outermost button, comes last. Comments and
         // Editing are plain (ghost) buttons, as in v0.18.1; Share is a filled accent button.
         StripEnd::command(tl!("Comments").to_string(), IconSpec::svg(IconId::new("comment")), CommandRef::new("view.commentsPane")),
-        StripEnd::menu(editing_label.to_string(), IconSpec::svg(IconId::new("wordcraft.pencil")), &modes),
+        StripEnd::menu(editing_label.to_string(), IconSpec::svg(IconId::new("writewaraq.pencil")), &modes),
         StripEnd::command(
             tl!("Share").to_string(),
             IconSpec::svg(IconId::new("share")),

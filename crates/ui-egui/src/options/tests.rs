@@ -1,14 +1,14 @@
 use serde_json::json;
-use wordcraft_geom::Unit;
+use writewaraq_geom::Unit;
 
-use craft::ui::patterns::preferences::{PrefValue, PreferencesModel};
+use waraq::ui::patterns::preferences::{PrefValue, PreferencesModel};
 
 use super::{OptionsModel, length, unit_suffix};
 use crate::prefs::{Prefs, legacy_ui_json};
 use crate::{Services, StatusCount, WordApp};
 
 fn app() -> WordApp {
-    WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default())
+    WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Services::default())
 }
 
 /// Runs `f` over a model of `app` inside one frame of a headless harness.
@@ -40,7 +40,7 @@ fn row_enabled(model: &OptionsModel<'_>, key: &str) -> bool {
 
 /// The app showing File › Options on the Accessibility page.
 /// The runtime is installed over `system`, the reader it resolves the system's motion from.
-fn options_harness(mut a: WordApp, system: craft::platform::appearance::SystemReader) -> egui_kittest::Harness<'static, WordApp> {
+fn options_harness(mut a: WordApp, system: waraq::platform::appearance::SystemReader) -> egui_kittest::Harness<'static, WordApp> {
     a.run("ui.backstage", json!({"value": true, "page": "options", "pane": "accessibility"})).unwrap();
     let mut h = crate::test_harness::builder_with(move || crate::test_harness::install_spec().system(system)).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -58,14 +58,14 @@ fn options_harness(mut a: WordApp, system: craft::platform::appearance::SystemRe
 fn options_frames(h: &mut egui_kittest::Harness<'static, WordApp>, n: usize) {
     for _ in 0..n {
         let ctx = h.ctx.clone();
-        craft::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
+        waraq::ui::shell::embed::before_input(&ctx, |out| h.state_mut().frame_input(out));
         h.step();
     }
 }
 
 /// A reader of the system that answers `reduced` to "reduce motion".
-fn system_reducing_motion(reduced: bool) -> craft::platform::appearance::SystemReader {
-    let reader = craft::platform::appearance::SystemReader::unwatched();
+fn system_reducing_motion(reduced: bool) -> waraq::platform::appearance::SystemReader {
+    let reader = waraq::platform::appearance::SystemReader::unwatched();
     reader.report_reduced_motion(reduced);
     reader
 }
@@ -108,11 +108,11 @@ fn the_dictionaries_folder_survives_a_restart() {
     let mut a = app();
     a.run("file.options", json!({"dictionariesFolder": dir.to_string_lossy()})).unwrap();
     let saved = serde_json::to_vec(&a.prefs()).unwrap();
-    wordcraft_engine::proof::hunspell::set_dictionary_dir(None);
+    writewaraq_engine::proof::hunspell::set_dictionary_dir(None);
     let mut b = app();
     b.apply_prefs(serde_json::from_slice::<Prefs>(&saved).unwrap());
     assert_eq!(b.session.prefs.dictionaries_folder.as_deref(), Some(dir.to_string_lossy().as_ref()));
-    assert_eq!(wordcraft_engine::proof::hunspell::search_dirs(None).first(), Some(&dir), "searched first");
+    assert_eq!(writewaraq_engine::proof::hunspell::search_dirs(None).first(), Some(&dir), "searched first");
 }
 
 /// #1792: Check spelling as you type is saved with the other proofing choices.
@@ -351,7 +351,7 @@ fn animation_help_distinguishes_software_drawing_from_the_system_setting() {
 #[test]
 fn software_drawing_stops_animations_that_follow_the_system() {
     use crate::theme::Animations;
-    use craft::behavior::MotionMode;
+    use waraq::behavior::MotionMode;
     let mut a = app();
     assert_eq!(a.ui.animations, Animations::System);
     assert_ne!(a.resolved_root().motion, MotionMode::Off, "a graphics card animates");
@@ -367,10 +367,10 @@ fn length_fields_follow_the_region() {
     let mut a = app();
     a.run("file.options", json!({"region": "pl-PL"})).unwrap();
     assert_eq!((a.session.units(), a.session.region().decimal()), (Unit::Centimeters, ','));
-    let fmt = craft::i18n::Format::from_tag("pl-PL");
+    let fmt = waraq::i18n::Format::from_tag("pl-PL");
     assert_eq!(length(72.0, Unit::Centimeters, &fmt), "2,54 cm");
     assert_eq!(length(108.0, Unit::Inches, &fmt), "1,5\"", "the user's unit, still the region's decimal comma");
-    let us = craft::i18n::Format::from_tag("en-US");
+    let us = waraq::i18n::Format::from_tag("en-US");
     assert_eq!(length(72.0, Unit::Inches, &us), "1\"");
 }
 
@@ -393,7 +393,7 @@ fn length_units_follow_the_interface_language() {
     // The frames bind the interface language through the input the app hands the runtime.
     crate::test_harness::frames(&mut h, 2);
     assert_eq!(unit_suffix(Unit::Centimeters), " см");
-    assert_eq!(length(72.0, Unit::Centimeters, &craft::i18n::Format::from_tag("ru-RU")), "2,54 см");
+    assert_eq!(length(72.0, Unit::Centimeters, &waraq::i18n::Format::from_tag("ru-RU")), "2,54 см");
     h.state_mut().run("ui.language", json!({"value": "en"})).unwrap();
     crate::test_harness::frames(&mut h, 2);
     assert_eq!(unit_suffix(Unit::Millimeters), " mm", "English keeps the English names");
@@ -401,7 +401,7 @@ fn length_units_follow_the_interface_language() {
 
 #[test]
 fn screen_text_smoothing_options_round_trip_and_work_without_a_document() {
-    use wordcraft_engine::cmd::view::TextSmoothing;
+    use writewaraq_engine::cmd::view::TextSmoothing;
     let mut a = app();
     a.start_screen();
     a.run("view.textSmoothing", json!({"value":"grayscale"})).unwrap();
@@ -418,7 +418,7 @@ fn screen_text_smoothing_options_round_trip_and_work_without_a_document() {
 
 #[test]
 fn screen_paper_color_options_round_trip_and_work_without_a_document() {
-    use wordcraft_engine::cmd::view::PaperColor;
+    use writewaraq_engine::cmd::view::PaperColor;
     let mut a = app();
     a.start_screen();
     a.run("view.paperColor", json!({"value":"green"})).unwrap();
@@ -472,13 +472,13 @@ fn proofing_custom_dictionary_interaction() {
 fn a_bound_custom_dictionary_does_not_restore_saved_backup_words() {
     let saved = Prefs {
         dictionary: vec!["zqxbackupword".to_string()],
-        editing: wordcraft_engine::Prefs { custom_dictionary: Some("/nonexistent/custom.dic".to_string()), ..Default::default() },
+        editing: writewaraq_engine::Prefs { custom_dictionary: Some("/nonexistent/custom.dic".to_string()), ..Default::default() },
         ..Default::default()
     };
 
     let mut a = app();
     a.apply_prefs(saved);
-    assert!(!wordcraft_engine::proof::user_dictionary().contains(&"zqxbackupword".to_string()), "backup words stay out of memory");
+    assert!(!writewaraq_engine::proof::user_dictionary().contains(&"zqxbackupword".to_string()), "backup words stay out of memory");
     assert_eq!(a.session.prefs.custom_dictionary.as_deref(), Some("/nonexistent/custom.dic"), "the file setting is kept");
 }
 

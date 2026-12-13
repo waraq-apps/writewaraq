@@ -1,4 +1,4 @@
-//! The pre-cutover local implementations, kept as an oracle: the shared `craft_mime::detect`
+//! The pre-cutover local implementations, kept as an oracle: the shared `waraq_mime::detect`
 //! functions plus the cp1252 wrapper must agree with them byte for byte.
 
 use super::cp1252;
@@ -27,7 +27,7 @@ fn unmarked_utf16(b: &[u8]) -> Option<bool> {
     None
 }
 
-/// Does `b` look like plain text, so a file with an extension WordCraft doesn't know (a
+/// Does `b` look like plain text, so a file with an extension WriteWaraq doesn't know (a
 /// playlist, a log, a config file…) can open as text the way Word's text import opens it?
 ///
 /// Text has a BOM, or reads as UTF-16 by its zero bytes, or has no NUL byte and next to no

@@ -1,18 +1,18 @@
-use craft::behavior::Mixed;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+use waraq::behavior::Mixed;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::Block;
-use wordcraft_engine::Selection;
+use writewaraq_doc::Block;
+use writewaraq_engine::Selection;
 
 use super::labels::{BUILT_IN_LABELS, NUMBER_FORMATS, SEPARATORS, own_labels};
 use crate::WordApp;
@@ -57,7 +57,7 @@ impl CaptionForm {
     pub fn read(app: &WordApp) -> CaptionForm {
         let labels = own_labels(app);
         // In a table the caption is for the table, unless a picture or shape in it is selected.
-        let in_table = wordcraft_engine::cmd::objects::object_selection(&app.session).is_none()
+        let in_table = writewaraq_engine::cmd::objects::object_selection(&app.session).is_none()
             && app.session.sel.focus.path.depth() > 0
             && app
                 .session
@@ -143,7 +143,7 @@ impl WordForm for CaptionForm {
         }) {
             return;
         }
-        let prefix = wordcraft_engine::cmd::references::caption_preview(session, &options).unwrap_or_default();
+        let prefix = writewaraq_engine::cmd::references::caption_preview(session, &options).unwrap_or_default();
         self.preview = Some(CaptionPreview { document, revision, selection: session.sel.clone(), number_options: options, prefix });
     }
 

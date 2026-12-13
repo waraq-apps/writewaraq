@@ -4,9 +4,9 @@ use super::{
     Arc, Fill, FillRule, Image, LineCap, LineJoin, NormalizedF32, Path, PathBuilder, Picture, PlacedItem, Rect, Size, Stroke, StrokeDash, Surface,
     Transform, krilla, rgb,
 };
-use craft_metafile::Item;
+use waraq_metafile::Item;
 use kurbo::Shape as _;
-use wordcraft_doc::picfx::PicFx;
+use writewaraq_doc::picfx::PicFx;
 
 /// Largest picture side we embed (pixels).
 const MAX_IMAGE_SIDE: u32 = 30_000;
@@ -24,7 +24,7 @@ pub(crate) struct Vector {
 /// Parses a metafile and embeds its bitmaps and pattern tiles. None when the picture has no usable
 /// size.
 pub(crate) fn build_vector(bytes: &[u8]) -> Option<Vector> {
-    let mut pic = craft_metafile::parse(bytes).ok()?;
+    let mut pic = waraq_metafile::parse(bytes).ok()?;
     if !pic.has_size() {
         return None;
     }
@@ -39,7 +39,7 @@ pub(crate) fn build_vector(bytes: &[u8]) -> Option<Vector> {
                     let n = (tile.width as usize).saturating_mul(tile.height as usize).saturating_mul(4);
                     let img = (tile.width > 0 && tile.height > 0 && tile.rgba.len() == n)
                         .then(|| Image::from_rgba8(tile.rgba.clone(), tile.width, tile.height));
-                    (img, wordcraft_layout::metafile_average_color(&tile.rgba))
+                    (img, writewaraq_layout::metafile_average_color(&tile.rgba))
                 })
                 .clone(),
             _ => (it.take_pixels().map(|(w, h, px)| Image::from_rgba8(px, w, h)), [0; 4]),
@@ -70,7 +70,7 @@ pub(crate) fn vector_picture(ex: &mut Exporter, s: &mut Surface, v: &Vector, r: 
         s.push_opacity(norm(alpha));
     }
     s.push_clip_path(clip, &FillRule::NonZero);
-    for it in v.pic.place(target, wordcraft_layout::crop_sides(*crop)) {
+    for it in v.pic.place(target, writewaraq_layout::crop_sides(*crop)) {
         match it {
             PlacedItem::Path { path, fill, stroke, line, even_odd, region, clips } => {
                 let Some(p) = path_from(&path) else { continue };
@@ -110,7 +110,7 @@ pub(crate) fn vector_picture(ex: &mut Exporter, s: &mut Surface, v: &Vector, r: 
             }
             PlacedItem::Pattern { index, path, even_odd, tile, region, clips } => {
                 let Some(p) = path_from(&path) else { continue };
-                let Some(craft_metafile::Item::Pattern { tile: t, .. }) = v.pic.items.get(index) else { continue };
+                let Some(waraq_metafile::Item::Pattern { tile: t, .. }) = v.pic.items.get(index) else { continue };
                 let rule = if even_odd { FillRule::EvenOdd } else { FillRule::NonZero };
                 let paint = match v.images.get(index) {
                     Some(Some(img)) => tile_pattern(s, img, t.width, t.height, tile).map(|p| (p.into(), norm(1.0))),
@@ -127,7 +127,7 @@ pub(crate) fn vector_picture(ex: &mut Exporter, s: &mut Surface, v: &Vector, r: 
                 pop_clips(s, n);
             }
             PlacedItem::Text { index, transform, clip, region, clips } => {
-                let Some(craft_metafile::Item::Text(t)) = v.pic.items.get(index) else { continue };
+                let Some(waraq_metafile::Item::Text(t)) = v.pic.items.get(index) else { continue };
                 let Some(n) = push_clips(s, region.as_deref(), &clips) else { continue };
                 let text_clip = clip.and_then(|c| path_from(&c.to_path(0.1)));
                 if let Some(c) = &text_clip {
@@ -151,7 +151,7 @@ pub(crate) fn vector_picture(ex: &mut Exporter, s: &mut Surface, v: &Vector, r: 
 
 /// Pushes a metafile item's clip region and clip paths; pop them with [`pop_clips`] and the count
 /// returned. None (nothing pushed) when a clip has no area to draw in.
-fn push_clips(s: &mut Surface, region: Option<&kurbo::BezPath>, clips: &[Arc<craft_metafile::PlacedClip>]) -> Option<usize> {
+fn push_clips(s: &mut Surface, region: Option<&kurbo::BezPath>, clips: &[Arc<waraq_metafile::PlacedClip>]) -> Option<usize> {
     let mut paths = Vec::with_capacity(clips.len() + 1);
     if let Some(region) = region {
         paths.push((path_from(region)?, FillRule::NonZero));
@@ -172,23 +172,23 @@ fn pop_clips(s: &mut Surface, n: usize) {
 }
 
 /// A metafile pen for `path`: `width` (points, at least [`HAIRLINE`]), the pen's caps, joins,
-/// miter limit and dashes (`wordcraft_layout::metafile_dashes`, with the hairline as the pixel).
-fn pen(paint: krilla::paint::Paint, opacity: NormalizedF32, width: f64, line: &craft_metafile::LineStyle, path: &kurbo::BezPath) -> Stroke {
+/// miter limit and dashes (`writewaraq_layout::metafile_dashes`, with the hairline as the pixel).
+fn pen(paint: krilla::paint::Paint, opacity: NormalizedF32, width: f64, line: &waraq_metafile::LineStyle, path: &kurbo::BezPath) -> Stroke {
     let line_cap = match line.cap {
-        craft_metafile::Cap::Round => LineCap::Round,
-        craft_metafile::Cap::Square => LineCap::Square,
-        craft_metafile::Cap::Flat => LineCap::Butt,
+        waraq_metafile::Cap::Round => LineCap::Round,
+        waraq_metafile::Cap::Square => LineCap::Square,
+        waraq_metafile::Cap::Flat => LineCap::Butt,
     };
     let line_join = match line.join {
-        craft_metafile::Join::Round => LineJoin::Round,
-        craft_metafile::Join::Bevel => LineJoin::Bevel,
-        craft_metafile::Join::Miter => LineJoin::Miter,
+        waraq_metafile::Join::Round => LineJoin::Round,
+        waraq_metafile::Join::Bevel => LineJoin::Bevel,
+        waraq_metafile::Join::Miter => LineJoin::Miter,
     };
-    let dash = if line.dash.is_empty() { None } else { wordcraft_layout::metafile_dashes(&line.dash, width == 0.0, HAIRLINE, path.perimeter(1.0)) };
+    let dash = if line.dash.is_empty() { None } else { writewaraq_layout::metafile_dashes(&line.dash, width == 0.0, HAIRLINE, path.perimeter(1.0)) };
     Stroke {
         paint,
         width: width.max(HAIRLINE) as f32,
-        miter_limit: wordcraft_layout::metafile_miter_limit(line.miter_limit),
+        miter_limit: writewaraq_layout::metafile_miter_limit(line.miter_limit),
         line_cap,
         line_join,
         opacity,
@@ -228,18 +228,18 @@ fn path_from(b: &kurbo::BezPath) -> Option<Path> {
 /// fails here only because it has corrections.
 pub(crate) fn load_image(data: &Arc<Vec<u8>>, fx: PicFx) -> Option<Image> {
     // The shared probe also charges what the decoder holds beside its output (#3644).
-    if !wordcraft_geom::picture::probe(data).is_ok_and(|p| p.fits(wordcraft_geom::MAX_DECODED_BYTES)) {
+    if !writewaraq_geom::picture::probe(data).is_ok_and(|p| p.fits(writewaraq_geom::MAX_DECODED_BYTES)) {
         return None;
     }
-    load_image_within(data, fx, wordcraft_geom::MAX_DECODED_BYTES)
+    load_image_within(data, fx, writewaraq_geom::MAX_DECODED_BYTES)
 }
 
 /// [`load_image`] with an explicit RGBA byte budget (a small one in tests).
 pub(crate) fn load_image_within(data: &Arc<Vec<u8>>, fx: PicFx, budget: u64) -> Option<Image> {
-    let fmt = wordcraft_geom::picture::guess_format(data)?;
-    // The decision to draw or not is the shared one (`wordcraft_geom::picture`), the one strict
+    let fmt = writewaraq_geom::picture::guess_format(data)?;
+    // The decision to draw or not is the shared one (`writewaraq_geom::picture`), the one strict
     // export checks with.
-    let dec = wordcraft_geom::picture::decode_for_drawing(data, budget, MAX_IMAGE_SIDE).ok()?;
+    let dec = writewaraq_geom::picture::decode_for_drawing(data, budget, MAX_IMAGE_SIDE).ok()?;
     let (w, h) = (dec.width(), dec.height());
     if !fx.changes_pixels() && fmt == image::ImageFormat::Jpeg && matches!(dec.color(), image::ColorType::L8 | image::ColorType::Rgb8) {
         return Image::from_jpeg(data.clone().into(), true).ok();

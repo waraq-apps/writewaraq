@@ -1,10 +1,10 @@
 //! File › Home and File › Open: the greeting with templates and recent documents, and the Open
 //! page's Browse buttons over the same recent list.
 
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Props as _, Show as _, clicked};
-use craft::ui::shell::{RecentFile, RecentList, RecentSort, RecentView, StartAction, StartLayout, StartScreen, Template};
-use craft::ui::style::DataColor;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Props as _, Show as _, clicked};
+use waraq::ui::shell::{RecentFile, RecentList, RecentSort, RecentView, StartAction, StartLayout, StartScreen, Template};
+use waraq::ui::style::DataColor;
 use egui::{Color32, Ui};
 use serde_json::json;
 
@@ -64,7 +64,7 @@ fn run_actions(app: &mut WordApp, actions: Vec<StartAction>) {
 /// Home: a greeting, Blank plus a short row of templates with a link to New, then Recent.
 pub(super) fn home(ui: &mut Ui, app: &mut WordApp) {
     let ctx = ui.ctx().clone();
-    let hour = wordcraft_engine::cmd::local_now().3.0;
+    let hour = writewaraq_engine::cmd::local_now().3.0;
     let greeting = if hour < 12 {
         "Good morning"
     } else if hour < 18 {
@@ -106,7 +106,7 @@ pub(super) fn open(ui: &mut Ui, app: &mut WordApp) {
         let _ = app.run("ui.openFileDialog", json!({}));
     }
     // Linux and the BSDs (#576): the system dialog needs a file chooser portal or zenity; when it
-    // doesn't show up, WordCraft's own browser is always one click away.
+    // doesn't show up, WriteWaraq's own browser is always one click away.
     #[cfg(all(unix, not(target_os = "macos"), not(target_arch = "wasm32")))]
     if clicked(
         &Button::new(label("Browse in WriteWaraq…"))

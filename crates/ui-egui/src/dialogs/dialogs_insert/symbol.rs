@@ -1,22 +1,22 @@
 use std::sync::Arc;
 
-use craft::behavior::{ColumnWidth, Selection, SelectionChange, keyed};
-use craft::font_manager::Catalog;
-use craft::font_manager::picker::FontPickerSettings;
-use craft::theme::Mode;
-use craft::ui::contract::{Bind, CollectionEvent, ColumnKey, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::{Kbd, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{ListRow, ThumbAspect, ThumbSize};
-use craft::ui::patterns::form_dialogs::{FormCx, FormDialog};
-use craft::ui::primitives::ContentPainterCx;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::table::Table;
-use craft::ui::tabs::{Tab, TabKind, TabStrip};
-use craft::ui::text::TextField;
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
+use waraq::behavior::{ColumnWidth, Selection, SelectionChange, keyed};
+use waraq::font_manager::Catalog;
+use waraq::font_manager::picker::FontPickerSettings;
+use waraq::theme::Mode;
+use waraq::ui::contract::{Bind, CollectionEvent, ColumnKey, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::{Kbd, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{ListRow, ThumbAspect, ThumbSize};
+use waraq::ui::patterns::form_dialogs::{FormCx, FormDialog};
+use waraq::ui::primitives::ContentPainterCx;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::table::Table;
+use waraq::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::ui::text::TextField;
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -212,7 +212,7 @@ impl SymbolForm {
             .doc
             .para_at(&app.session.sel.focus)
             .map(|p| app.session.doc.styles.resolve_char(p.props.style.as_deref(), &app.session.typing_props()).font)
-            .unwrap_or_else(|| wordcraft_doc::styles::BODY_FONT.to_string())
+            .unwrap_or_else(|| writewaraq_doc::styles::BODY_FONT.to_string())
     }
 
     /// The font the grid shows: the chosen one, or the text's.
@@ -227,7 +227,7 @@ impl SymbolForm {
             return;
         }
         // The face the document's text would use (with Word's font substitutes).
-        let face = wordcraft_fonts::word::resolve(&family, false, false).face.get();
+        let face = writewaraq_fonts::word::resolve(&family, false, false).face.get();
         self.chars = face.chars().into_iter().map(|(c, _)| c).filter(|c| !c.is_control() && !(0xD800..=0xDFFF).contains(&(*c as u32))).collect();
         self.chars_of = Some(family);
         // Keep the selection when the new font has it; otherwise its first character.
@@ -527,7 +527,7 @@ fn symbol_body(
 /// Paints `ch` in `font` as the tile's picture. The image comes from `previews::glyph_image`.
 fn paint_glyph(cx: &ContentPainterCx<'_>, rect: egui::Rect, ch: char, font: &str, dark: bool) {
     let ctx = cx.painter.ctx();
-    let chr = wordcraft_doc::props::CharProps { font: Some(font.to_string()).filter(|f| !f.is_empty()), ..Default::default() };
+    let chr = writewaraq_doc::props::CharProps { font: Some(font.to_string()).filter(|f| !f.is_empty()), ..Default::default() };
     let ppp = ctx.pixels_per_point();
     // The texture is kept by what makes the picture, so a settled grid paints without rendering again.
     let key = egui::Id::unique(("symbol-glyph", ch, font, dark, rect.width().round() as i32, rect.height().round() as i32, (ppp * 100.0) as i32));
@@ -568,7 +568,7 @@ fn special_table(ui: &mut Ui, form: &mut SymbolForm) -> bool {
             let shown = if c.is_whitespace() || matches!(*c, '\u{00AD}' | '\u{200B}' | '\u{2060}') { String::new() } else { c.to_string() };
             let row = ListRow::new(shown).cells(icx.cells()).cell(name.clone(), word(label));
             // The chord comes from the framework's command chords, as the ribbon's.
-            match command.and_then(|id| craft::ui::runtime::commands::chord(&ctx, &craft::ui::runtime::commands::CommandRef::from(id))) {
+            match command.and_then(|id| waraq::ui::runtime::commands::chord(&ctx, &waraq::ui::runtime::commands::CommandRef::from(id))) {
                 Some(chord) => row.cell_field(keys.clone(), Kbd::chord(chord), |_| ()),
                 None => row,
             }
@@ -621,7 +621,7 @@ fn symbol_page(ui: &mut Ui, form: &mut SymbolForm, catalog: Option<&Arc<Catalog>
     {
         form.jump_to(name);
     }
-    // The theme's mode, not egui's `dark_mode`, which the craft theme does not drive (light tiles in the light theme, #8021).
+    // The theme's mode, not egui's `dark_mode`, which the waraq theme does not drive (light tiles in the light theme, #8021).
     let dark = Env::of(ui).view().mode() == Mode::Dark;
     let activated = glyph_grid(ui, form, dark) | recent_row(ui, form, dark);
     if let Some(c) = form.selected {

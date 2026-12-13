@@ -1,7 +1,7 @@
-use wordcraft_geom::picture::Refusal;
+use writewaraq_geom::picture::Refusal;
 
 use super::{Affine, Arc, Document, FontDb, HashMap, Item, Mutex, Page, Picture, Pixmap, PlacedItem, RenderContext, Seg, Shape, Weak, kurbo, peniko};
-use craft_metafile::{ClipPath, Tile};
+use waraq_metafile::{ClipPath, Tile};
 use std::collections::HashSet;
 
 /// Upper bound on the bytes the two decoded-media caches keep together (about 256 MB), half each;
@@ -120,31 +120,31 @@ const MAX_DECODE_SIDE: u32 = u16::MAX as u32;
 /// Decode an encoded image to a premultiplied pixmap. The dimension limit above and the default
 /// allocation cap (512 MB, what `load_from_memory` applied) bound the decode during paint.
 pub fn decode_pixmap(bytes: &[u8]) -> Option<Pixmap> {
-    decode_pixmap_fx(bytes, wordcraft_doc::picfx::PicFx::default())
+    decode_pixmap_fx(bytes, writewaraq_doc::picfx::PicFx::default())
 }
 
 /// [`decode_pixmap`] with a picture's brightness and contrast applied (#1711, #1766), under the
 /// same decode limits.
-pub fn decode_pixmap_fx(bytes: &[u8], fx: wordcraft_doc::picfx::PicFx) -> Option<Pixmap> {
+pub fn decode_pixmap_fx(bytes: &[u8], fx: writewaraq_doc::picfx::PicFx) -> Option<Pixmap> {
     decode_pixmap_checked(bytes, fx).ok()
 }
 
 /// [`decode_pixmap_fx`], with why a picture isn't decoded (#5637).
-fn decode_pixmap_checked(bytes: &[u8], fx: wordcraft_doc::picfx::PicFx) -> Result<Pixmap, Refusal> {
+fn decode_pixmap_checked(bytes: &[u8], fx: writewaraq_doc::picfx::PicFx) -> Result<Pixmap, Refusal> {
     // The shared probe also charges what the decoder holds beside its output (#3644).
-    let probe = wordcraft_geom::picture::probe(bytes)?;
-    if !probe.fits(wordcraft_geom::MAX_DECODED_BYTES) {
+    let probe = writewaraq_geom::picture::probe(bytes)?;
+    if !probe.fits(writewaraq_geom::MAX_DECODED_BYTES) {
         return Err(Refusal::TooLarge { width: probe.width, height: probe.height });
     }
-    decode_pixmap_within(bytes, fx, wordcraft_geom::MAX_DECODED_BYTES).ok_or_else(|| Refusal::Broken("it could not be decoded".into()))
+    decode_pixmap_within(bytes, fx, writewaraq_geom::MAX_DECODED_BYTES).ok_or_else(|| Refusal::Broken("it could not be decoded".into()))
 }
 
 /// [`decode_pixmap_fx`] with an explicit RGBA byte budget (a small one in tests).
-pub(crate) fn decode_pixmap_within(bytes: &[u8], fx: wordcraft_doc::picfx::PicFx, budget: u64) -> Option<Pixmap> {
-    // The decision to draw or not is the shared one (`wordcraft_geom::picture`), the one strict
+pub(crate) fn decode_pixmap_within(bytes: &[u8], fx: writewaraq_doc::picfx::PicFx, budget: u64) -> Option<Pixmap> {
+    // The decision to draw or not is the shared one (`writewaraq_geom::picture`), the one strict
     // export checks with.
-    let decoded = wordcraft_geom::picture::decode_for_drawing(bytes, budget, MAX_DECODE_SIDE);
-    if let Err(wordcraft_geom::picture::Refusal::TooLarge { width, height }) = &decoded {
+    let decoded = writewaraq_geom::picture::decode_for_drawing(bytes, budget, MAX_DECODE_SIDE);
+    if let Err(writewaraq_geom::picture::Refusal::TooLarge { width, height }) = &decoded {
         // Logged once a picture: its refusal is cached with it (`pixmap_for`).
         log::warn!("a {width}×{height} picture needs more than {budget} bytes to decode: it is not drawn (in the text, a grey box takes its place)");
     }
@@ -178,18 +178,18 @@ pub(crate) fn premul_pixmap(w: u32, h: u32, rgba: &[u8]) -> Option<Pixmap> {
 
 /// Pixel size of an encoded image.
 pub fn image_size(bytes: &[u8]) -> Option<(u32, u32)> {
-    wordcraft_geom::picture::dimensions(bytes)
+    writewaraq_geom::picture::dimensions(bytes)
 }
 
 /// The natural size in points of a Windows Metafile or Enhanced Metafile picture, and the file
 /// extension it is stored under (`"wmf"` or `"emf"`), or None for anything else (#802). Very large
 /// frames are scaled down to 22 inches on the longer side, keeping the shape.
 pub fn metafile_size(bytes: &[u8]) -> Option<(f32, f32, &'static str)> {
-    if !craft_metafile::is_metafile(bytes) {
+    if !waraq_metafile::is_metafile(bytes) {
         return None;
     }
     // The frame comes from the header where the file has one, so no bitmap is decoded for it.
-    let (w, h) = craft_metafile::size(bytes).ok()?;
+    let (w, h) = waraq_metafile::size(bytes).ok()?;
     if !(w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0) {
         return None;
     }
@@ -249,7 +249,7 @@ pub(crate) fn geometry_bytes(pic: &Picture) -> usize {
                 (segs.capacity() * seg).saturating_add(tile_bytes)
             }
             Item::Text(t) => {
-                std::mem::size_of::<craft_metafile::Text>() + t.text.len() + t.dx.len() * std::mem::size_of::<f32>() + t.font.family.len()
+                std::mem::size_of::<waraq_metafile::Text>() + t.text.len() + t.dx.len() * std::mem::size_of::<f32>() + t.font.family.len()
             }
         };
         let region_bytes = region.as_ref().map_or(0, |r| r.len() * std::mem::size_of::<[f32; 4]>());
@@ -269,7 +269,7 @@ pub(crate) fn geometry_bytes(pic: &Picture) -> usize {
 /// the caller falls back to the raster path (and the grey box).
 pub(crate) fn vector_for(doc: &Document, key: &str) -> Option<Arc<Vector>> {
     let bytes = doc.media.get(key)?;
-    if !craft_metafile::is_metafile(bytes) {
+    if !waraq_metafile::is_metafile(bytes) {
         return None;
     }
     if let Some(v) = lock(vectors()).get(key, bytes) {
@@ -287,7 +287,7 @@ pub(crate) fn vector_for(doc: &Document, key: &str) -> Option<Arc<Vector>> {
 /// Parses a metafile and decodes its bitmaps and pattern tiles. None when the picture has no
 /// usable size.
 pub(crate) fn build_vector(bytes: &[u8]) -> Option<Vector> {
-    let mut pic = craft_metafile::parse(bytes).ok()?;
+    let mut pic = waraq_metafile::parse(bytes).ok()?;
     if !pic.has_size() {
         return None;
     }
@@ -306,7 +306,7 @@ pub(crate) fn build_vector(bytes: &[u8]) -> Option<Vector> {
             let (pm, avg) = tiles
                 .entry(key)
                 .or_insert_with(|| {
-                    (premul_pixmap(tile.width, tile.height, &tile.rgba).map(Arc::new), wordcraft_layout::metafile_average_color(&tile.rgba))
+                    (premul_pixmap(tile.width, tile.height, &tile.rgba).map(Arc::new), writewaraq_layout::metafile_average_color(&tile.rgba))
                 })
                 .clone();
             if fresh {
@@ -381,7 +381,7 @@ pub(crate) fn draw_vector(ctx: &mut RenderContext, v: &Vector, r: &kurbo::Rect, 
     }
     ctx.push_clip_layer(&r.to_path(0.1));
     let pixel = device_pixel(view);
-    for it in v.pic.place(*r, wordcraft_layout::crop_sides(*crop)) {
+    for it in v.pic.place(*r, writewaraq_layout::crop_sides(*crop)) {
         match it {
             PlacedItem::Path { path, fill, stroke, line, even_odd, region, clips } => clipped(ctx, region.as_deref(), &clips, |ctx| {
                 if let Some(f) = fill {
@@ -472,7 +472,7 @@ pub(crate) fn draw_vector(ctx: &mut RenderContext, v: &Vector, r: &kurbo::Rect, 
 fn clipped(
     ctx: &mut RenderContext,
     region: Option<&kurbo::BezPath>,
-    clips: &[Arc<craft_metafile::PlacedClip>],
+    clips: &[Arc<waraq_metafile::PlacedClip>],
     draw: impl FnOnce(&mut RenderContext),
 ) {
     if let Some(region) = region {
@@ -491,37 +491,37 @@ fn clipped(
 }
 
 /// A metafile pen for `path` as a stroke `width` wide (page points, at least one device `pixel`):
-/// its caps, joins, miter limit and dashes (`wordcraft_layout::metafile_dashes`).
-fn pen(width: f64, pixel: f64, line: &craft_metafile::LineStyle, path: &kurbo::BezPath) -> kurbo::Stroke {
+/// its caps, joins, miter limit and dashes (`writewaraq_layout::metafile_dashes`).
+fn pen(width: f64, pixel: f64, line: &waraq_metafile::LineStyle, path: &kurbo::BezPath) -> kurbo::Stroke {
     let cap = match line.cap {
-        craft_metafile::Cap::Round => kurbo::Cap::Round,
-        craft_metafile::Cap::Square => kurbo::Cap::Square,
-        craft_metafile::Cap::Flat => kurbo::Cap::Butt,
+        waraq_metafile::Cap::Round => kurbo::Cap::Round,
+        waraq_metafile::Cap::Square => kurbo::Cap::Square,
+        waraq_metafile::Cap::Flat => kurbo::Cap::Butt,
     };
     let join = match line.join {
-        craft_metafile::Join::Round => kurbo::Join::Round,
-        craft_metafile::Join::Bevel => kurbo::Join::Bevel,
-        craft_metafile::Join::Miter => kurbo::Join::Miter,
+        waraq_metafile::Join::Round => kurbo::Join::Round,
+        waraq_metafile::Join::Bevel => kurbo::Join::Bevel,
+        waraq_metafile::Join::Miter => kurbo::Join::Miter,
     };
     let stroke = kurbo::Stroke::new(width.max(pixel))
         .with_caps(cap)
         .with_join(join)
-        .with_miter_limit(f64::from(wordcraft_layout::metafile_miter_limit(line.miter_limit)));
+        .with_miter_limit(f64::from(writewaraq_layout::metafile_miter_limit(line.miter_limit)));
     if line.dash.is_empty() {
         return stroke;
     }
-    match wordcraft_layout::metafile_dashes(&line.dash, width == 0.0, pixel, path.perimeter(1.0)) {
+    match writewaraq_layout::metafile_dashes(&line.dash, width == 0.0, pixel, path.perimeter(1.0)) {
         Some(dash) => stroke.with_dashes(0.0, dash),
         None => stroke,
     }
 }
 
-/// Draws a metafile text run: `tf` maps its text space (`craft_metafile::Text::transform`) to the
+/// Draws a metafile text run: `tf` maps its text space (`waraq_metafile::Text::transform`) to the
 /// device.
-fn draw_vector_text(ctx: &mut RenderContext, t: &craft_metafile::Text, tf: Affine) {
-    let (face, shaped) = wordcraft_layout::metafile_text_run(t);
+fn draw_vector_text(ctx: &mut RenderContext, t: &waraq_metafile::Text, tf: Affine) {
+    let (face, shaped) = writewaraq_layout::metafile_text_run(t);
     let glyphs: Vec<_> = shaped.iter().map(|g| (g.cluster, f64::from(g.x_advance), f64::from(g.x_offset), f64::from(g.y_offset))).collect();
-    let Some(lay) = wordcraft_layout::layout_metafile_text(t, face.upem, face.ascent, face.descent, &glyphs) else { return };
+    let Some(lay) = writewaraq_layout::layout_metafile_text(t, face.upem, face.ascent, face.descent, &glyphs) else { return };
     let k = lay.em / face.upem.max(1.0);
     let canvas = kurbo::Rect::new(0.0, 0.0, f64::from(ctx.width()), f64::from(ctx.height()));
     // An opaque background mode fills the character cells first.
@@ -590,8 +590,8 @@ fn device_pixel(view: Affine) -> f64 {
 pub(crate) fn draw_page_picture(ctx: &mut RenderContext, doc: &Document, page: &Page, view: Affine) {
     let Some(pic) = &doc.settings.page_picture else { return };
     let Some(bytes) = doc.media.get(&pic.media) else { return };
-    let Some((nw, nh)) = wordcraft_geom::picture::background_size(bytes).map(|(w, h)| (f64::from(w), f64::from(h))) else { return };
-    let Ok(pm) = pixmap_for(doc, &pic.media, wordcraft_doc::picfx::PicFx::default()) else { return };
+    let Some((nw, nh)) = writewaraq_geom::picture::background_size(bytes).map(|(w, h)| (f64::from(w), f64::from(h))) else { return };
+    let Ok(pm) = pixmap_for(doc, &pic.media, writewaraq_doc::picfx::PicFx::default()) else { return };
     let (pw, ph) = (pm.width().max(1) as f64, pm.height().max(1) as f64);
     let (w, h) = (page.w as f64, (page.h as f64).min(1e6));
     if !(w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0) {
@@ -625,7 +625,7 @@ pub(crate) fn draw_page_picture(ctx: &mut RenderContext, doc: &Document, page: &
     ctx.reset_paint_transform();
 }
 
-pub(crate) fn pixmap_for(doc: &Document, key: &str, fx: wordcraft_doc::picfx::PicFx) -> Decoded {
+pub(crate) fn pixmap_for(doc: &Document, key: &str, fx: writewaraq_doc::picfx::PicFx) -> Decoded {
     let Some(bytes) = doc.media.get(key) else { return Err(Refusal::NotAPicture) };
     // Corrected pixels are cached apart from the picture's own (the same picture can be shown
     // both ways).

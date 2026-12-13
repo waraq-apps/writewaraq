@@ -1,11 +1,11 @@
 //! Caret movement and selection.
 
 use serde_json::Value;
-use wordcraft_doc::math_edit::MathPos;
-use wordcraft_doc::para::{NBSP, OBJ};
-use wordcraft_doc::props::TextDirection;
-use wordcraft_doc::{InlineObject, Paragraph, Path, Pos, StoryRef};
-use wordcraft_layout::ViewMode;
+use writewaraq_doc::math_edit::MathPos;
+use writewaraq_doc::para::{NBSP, OBJ};
+use writewaraq_doc::props::TextDirection;
+use writewaraq_doc::{InlineObject, Paragraph, Path, Pos, StoryRef};
+use writewaraq_layout::ViewMode;
 
 use super::{parse_pos, sel_result};
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
@@ -109,7 +109,7 @@ fn rtl_para(s: &Session) -> bool {
 /// Is the caret's paragraph bidirectional (right to left, or with right-to-left text)? Arrow keys
 /// move visually there.
 fn bidi_para(s: &Session) -> bool {
-    s.doc.para_at(&s.sel.focus).is_some_and(|p| wordcraft_doc::bidi::has_rtl(&p.text) || s.doc.styles.resolve_para(&p.props).bidi)
+    s.doc.para_at(&s.sel.focus).is_some_and(|p| writewaraq_doc::bidi::has_rtl(&p.text) || s.doc.styles.resolve_para(&p.props).bidi)
 }
 
 /// Left/Right: with a selection and no Shift, collapse to its edge.
@@ -187,7 +187,7 @@ fn lr_along(s: &mut Session, v: &Value, is_left: bool) -> CmdResult {
 /// left, as in Word (#4138). Leaving it puts the caret on the far side, so the same arrow then
 /// moves on instead of going back in. A caret.left/right that itself left an equation (sent
 /// while editing one) moves on too.
-fn into_equation(s: &mut Session, from: &Pos, edge: usize, is_left: bool, hidden: wordcraft_layout::HideDeleted) -> Option<CmdResult> {
+fn into_equation(s: &mut Session, from: &Pos, edge: usize, is_left: bool, hidden: writewaraq_layout::HideDeleted) -> Option<CmdResult> {
     let off = if is_left { edge.checked_sub(OBJ.len_utf8())? } else { edge };
     let para = s.doc.para_at(from)?;
     if !matches!(para.object_at(off), Some(InlineObject::Equation { .. })) || (hidden.any() && hidden.hides(&s.doc, para.props_of_char(off).del)) {
@@ -208,8 +208,8 @@ fn visual_lr(s: &mut Session, v: &Value, is_left: bool) -> CmdResult {
     let from = s.sel.focus.clone();
     let l = s.layout();
     let to = match l.visual_step(&from, is_left, s.page_hint) {
-        Some(wordcraft_layout::VisualStep::Moved(p)) => p,
-        Some(wordcraft_layout::VisualStep::Edge { start, stop, last_line, rtl }) => {
+        Some(writewaraq_layout::VisualStep::Moved(p)) => p,
+        Some(writewaraq_layout::VisualStep::Edge { start, stop, last_line, rtl }) => {
             let at = |off| Pos { off, ..from.clone() };
             if is_left != rtl {
                 logical_step(s, &at(start), true)
@@ -260,7 +260,7 @@ fn hidden_deletion_edge(para: &Paragraph, off: usize, is_left: bool, hides: impl
     }
 }
 
-fn logical_edge(s: &Session, from: &Pos, is_left: bool, hidden: wordcraft_layout::HideDeleted) -> usize {
+fn logical_edge(s: &Session, from: &Pos, is_left: bool, hidden: writewaraq_layout::HideDeleted) -> usize {
     if hidden.any()
         && let Some(para) = s.doc.para_at(from)
     {
@@ -323,7 +323,7 @@ fn visible_word_start(para: &Paragraph, off: usize, hides: impl Fn(Option<u32>) 
         let Some(slice) = para.text.get(start..range_end) else { continue };
         for (rel, c) in slice.char_indices().rev() {
             seen_visible = true;
-            if wordcraft_doc::bidi::is_word_char(c) {
+            if writewaraq_doc::bidi::is_word_char(c) {
                 seen_word = true;
                 idx = start + rel;
             } else if seen_word {
@@ -355,8 +355,8 @@ fn visible_word_end(para: &Paragraph, off: usize, hides: impl Fn(Option<u32>) ->
             let abs = start + rel;
             last_end = Some(abs + c.len_utf8());
             let is_first = first_word.is_none();
-            let fw = *first_word.get_or_insert_with(|| wordcraft_doc::bidi::is_word_char(c) && c != '\'');
-            let w = wordcraft_doc::bidi::is_word_char(c);
+            let fw = *first_word.get_or_insert_with(|| writewaraq_doc::bidi::is_word_char(c) && c != '\'');
+            let w = writewaraq_doc::bidi::is_word_char(c);
             if c == ' ' || c == NBSP {
                 in_space = true;
                 continue;
@@ -636,7 +636,7 @@ fn select_paragraph(s: &mut Session, v: &Value) -> CmdResult {
         && a.path.0.get(..n.saturating_sub(1)) == b.path.0.get(..n.saturating_sub(1))
         && let (Some(&row), Some(&cell)) = (a.path.0.get(n.saturating_sub(3)), a.path.0.get(n.saturating_sub(2)))
     {
-        let tp = wordcraft_doc::Path(tp.to_vec());
+        let tp = writewaraq_doc::Path(tp.to_vec());
         let (row, cell) = (row as usize, cell as usize);
         let last = s.doc.table(a.story, &tp).and_then(|t| t.rows.get(row)?.cells.get(cell)).map(|c| c.blocks.len().saturating_sub(1));
         let only = last.is_some_and(|l| a.path.0.last().is_some_and(|&i| i as usize == l));

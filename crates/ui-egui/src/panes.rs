@@ -4,10 +4,10 @@
 //! them around the document, with their title bars, menus and resize edges; the session's view flags
 //! say which are open.
 
-use craft::theme::SizeTokens;
-use craft::ui::contract::SizeLimits;
-use craft::ui::patterns::dock::{PaneContent, PaneEdges, PaneSpec, PaneState};
-use craft::ui::runtime::env::PaneEdge;
+use waraq::theme::SizeTokens;
+use waraq::ui::contract::SizeLimits;
+use waraq::ui::patterns::dock::{PaneContent, PaneEdges, PaneSpec, PaneState};
+use waraq::ui::runtime::env::PaneEdge;
 use egui::{Ui, vec2};
 
 use crate::WordApp;
@@ -44,7 +44,7 @@ pub(crate) use state::{lenient_order, lenient_places};
 /// The task panes, in their default order: each edge's first pane is outermost.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Pane {
-    /// SmartArt Design › Text Pane, while a SmartArt graphic WordCraft can edit is selected.
+    /// SmartArt Design › Text Pane, while a SmartArt graphic WriteWaraq can edit is selected.
     SmartArtText,
     Navigation,
     Clipboard,
@@ -187,7 +187,7 @@ impl PaneContent<Pane> for Content<'_, '_> {
         Some(state::pane_state(&self.app.borrow(), *pane, self.rtl))
     }
 
-    fn body(&mut self, pane: &Pane, ui: &mut Ui, _cx: &mut craft::ui::contract::BodyCx<'_>) {
+    fn body(&mut self, pane: &Pane, ui: &mut Ui, _cx: &mut waraq::ui::contract::BodyCx<'_>) {
         let mut app = self.app.borrow_mut();
         pane_body(&mut app, ui, *pane);
     }

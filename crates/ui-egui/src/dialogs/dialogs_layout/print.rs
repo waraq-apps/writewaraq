@@ -1,15 +1,15 @@
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton, Section};
-use craft::ui::text::{NumberField, TextField};
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton, Section};
+use waraq::ui::text::{NumberField, TextField};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::mailings::{ENVELOPE_SIZES, LABEL_PRODUCTS};
-use wordcraft_geom::Region;
+use writewaraq_engine::cmd::mailings::{ENVELOPE_SIZES, LABEL_PRODUCTS};
+use writewaraq_geom::Region;
 
 use crate::WordApp;
 use crate::dialogs::host::{Asks, WordForm, labelled, open_form};

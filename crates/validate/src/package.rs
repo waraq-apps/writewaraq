@@ -1863,7 +1863,7 @@ fn parse_opc_children(
     let mut depth = 0usize;
     let mut valid_root = false;
     let mut roots = 0usize;
-    let mut inventory_complete = text.chars().all(craft_xml::is_xml_char);
+    let mut inventory_complete = text.chars().all(waraq_xml::is_xml_char);
     let mut at_start = true;
     // An element whose namespace is unknown may be a declaration the walk did not visit, so a traversal
     // that met one (by a declaration's local name) is not complete.
@@ -1923,7 +1923,7 @@ fn parse_opc_children(
             Event::GeneralRef(e) => {
                 let defined = matches!(e.as_ref(), b"lt" | b"gt" | b"amp" | b"apos" | b"quot");
                 unknown_namespace |= !defined && !e.as_ref().starts_with(b"#");
-                inventory_complete &= depth > 0 && (defined || e.resolve_char_ref().is_ok_and(|c| c.is_some_and(craft_xml::is_xml_char)));
+                inventory_complete &= depth > 0 && (defined || e.resolve_char_ref().is_ok_and(|c| c.is_some_and(waraq_xml::is_xml_char)));
             }
             Event::CData(_) => inventory_complete &= depth > 0,
             Event::Comment(e) => inventory_complete &= !e.ends_with(b"-") && !e.windows(2).any(|bytes| bytes == b"--"),
@@ -1931,7 +1931,7 @@ fn parse_opc_children(
                 let target = e.target();
                 inventory_complete &= !target.eq_ignore_ascii_case(b"xml")
                     && target.iter().all(|&b| b != b':')
-                    && std::str::from_utf8(target).is_ok_and(craft_xml::is_name);
+                    && std::str::from_utf8(target).is_ok_and(waraq_xml::is_name);
             }
             Event::Decl(e) => inventory_complete &= at_start && opc_xml_decl_valid(&e),
             // An unevaluated DTD can change declarations or present replacement markup
@@ -1958,7 +1958,7 @@ fn references_unexpanded_entity(raw: &[u8]) -> bool {
 fn valid_qname(raw: &[u8]) -> bool {
     std::str::from_utf8(raw).is_ok_and(|name| {
         let mut parts = name.split(':');
-        parts.next().is_some_and(craft_xml::is_name) && parts.next().is_none_or(craft_xml::is_name) && parts.next().is_none()
+        parts.next().is_some_and(waraq_xml::is_name) && parts.next().is_none_or(waraq_xml::is_name) && parts.next().is_none()
     })
 }
 
@@ -1975,10 +1975,10 @@ fn valid_element_name(raw: &[u8]) -> bool {
 fn illegal_binding(prefix: &PrefixDeclaration<'_>, value: &str) -> bool {
     const XMLNS_NS: &str = "http://www.w3.org/2000/xmlns/";
     match prefix {
-        PrefixDeclaration::Default => matches!(value, craft_xml::XML_NS | XMLNS_NS),
+        PrefixDeclaration::Default => matches!(value, waraq_xml::XML_NS | XMLNS_NS),
         PrefixDeclaration::Named(b"xmlns") => true,
-        PrefixDeclaration::Named(b"xml") => value != craft_xml::XML_NS,
-        PrefixDeclaration::Named(_) => value.is_empty() || matches!(value, craft_xml::XML_NS | XMLNS_NS),
+        PrefixDeclaration::Named(b"xml") => value != waraq_xml::XML_NS,
+        PrefixDeclaration::Named(_) => value.is_empty() || matches!(value, waraq_xml::XML_NS | XMLNS_NS),
     }
 }
 
@@ -2024,7 +2024,7 @@ fn opc_attributes_valid(res: &NamespaceResolver, element: &BytesStart, work: &mu
             return false;
         }
         let Ok(value) = attr.normalized_value(quick_xml::XmlVersion::Implicit1_0) else { return false };
-        if !value.chars().all(craft_xml::is_xml_char) {
+        if !value.chars().all(waraq_xml::is_xml_char) {
             return false;
         }
         if let Some(prefix) = attr.key.as_namespace_binding() {

@@ -10,17 +10,17 @@
 //! at the pointer, so the list of parts is the pointer's), and the part takes the press, the cursor and the
 //! drag. A ruler drag ends in [`ruler_params`] and shows the same preview.
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CursorIcon, HitLevel, HitPriority, Metrics, PartKey, PointerButton, PressPhase, Sense};
-use craft::keymap::Mods;
-use craft::pages::ui::{PageBody, PlacedPage};
-use craft::ui::contract::{Common, Component, Cx, MeasureCx, PaintUi, PartsCx, Pointer as _, Props, Remember as _, Role, Show as _};
-use craft::ui::primitives::{PaintShape, StrokeWidth};
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx};
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CursorIcon, HitLevel, HitPriority, Metrics, PartKey, PointerButton, PressPhase, Sense};
+use waraq::keymap::Mods;
+use waraq::pages::ui::{PageBody, PlacedPage};
+use waraq::ui::contract::{Common, Component, Cx, MeasureCx, PaintUi, PartsCx, Pointer as _, Props, Remember as _, Role, Show as _};
+use waraq::ui::primitives::{PaintShape, StrokeWidth};
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx};
 use egui::{CornerRadius, Pos2, Rect, Response, Ui, Vec2, pos2};
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::table_resize::{self, Edge, Plan, ResizeTarget, Share};
-use wordcraft_layout::DocLayout;
+use writewaraq_engine::cmd::table_resize::{self, Edge, Plan, ResizeTarget, Share};
+use writewaraq_layout::DocLayout;
 
 use crate::WordApp;
 
@@ -141,7 +141,7 @@ pub(crate) fn ruler_row(app: &WordApp, layout: &DocLayout, page: usize) -> Optio
     let rtl_columns = table.props.bidi_visual.then(|| table.cols());
     let mut drawn = Vec::new();
     for item in &page.items {
-        let wordcraft_layout::Placed::Cell { rect, table: drawn_table, row: r, cell, story, .. } = item else { continue };
+        let writewaraq_layout::Placed::Cell { rect, table: drawn_table, row: r, cell, story, .. } = item else { continue };
         if *story != focus.story || *drawn_table != path || *r != row {
             continue;
         }
@@ -240,7 +240,7 @@ fn resize_cursor(edge: Edge) -> CursorIcon {
 
 /// The screen rectangle of page-point area `a` on `placed`, cut to the part of the page that shows; `None` when
 /// none of it shows.
-pub(crate) fn screen_area(placed: &PlacedPage, a: &wordcraft_geom::Rect) -> Option<Rect> {
+pub(crate) fn screen_area(placed: &PlacedPage, a: &writewaraq_geom::Rect) -> Option<Rect> {
     let r = Rect::from_two_pos(screen_of(placed, a.x, a.y), screen_of(placed, a.right(), a.bottom()));
     let (top, bottom) = placed.band;
     let shown = Rect::from_min_max(pos2(placed.rect.min.x, placed.rect.min.y + top), pos2(placed.rect.max.x, placed.rect.min.y + bottom));
@@ -353,7 +353,7 @@ impl<'a> TableBorders<'a> {
 }
 
 /// The face and edge of a resize handle at `r`.
-fn resize_handle(draw: &craft::ui::primitives::Draw<'_>, r: Rect, style: &TableBordersStyle) {
+fn resize_handle(draw: &waraq::ui::primitives::Draw<'_>, r: Rect, style: &TableBordersStyle) {
     let shape = PaintShape::Rect(r, CornerRadius::ZERO);
     draw.fill(&shape, style.face);
     draw.stroke(&shape, StrokeWidth::Thin, style.edge);
@@ -550,13 +550,13 @@ pub(crate) fn caret_handles(
     app: &WordApp,
     pages: &[PlacedPage],
     layout: &DocLayout,
-) -> Vec<(usize, Option<wordcraft_geom::Rect>, Option<wordcraft_geom::Rect>)> {
+) -> Vec<(usize, Option<writewaraq_geom::Rect>, Option<writewaraq_geom::Rect>)> {
     let focus = &app.session.sel.focus;
     let Some((tp, _, _)) = focus.path.cell() else { return Vec::new() };
     pages
         .iter()
         .map(|placed| {
-            let (m, z) = wordcraft_engine::cmd::table_mouse::caret_handles(layout, &app.session.doc, focus.story, &tp, placed.page);
+            let (m, z) = writewaraq_engine::cmd::table_mouse::caret_handles(layout, &app.session.doc, focus.story, &tp, placed.page);
             (placed.page, m, z)
         })
         .filter(|(_, m, z)| m.is_some() || z.is_some())

@@ -4,8 +4,8 @@
 
 use serde_json::json;
 use std::sync::Arc;
-use wordcraft_doc::props::{BorderStyle, VertAlign};
-use wordcraft_doc::{Pos, StoryRef};
+use writewaraq_doc::props::{BorderStyle, VertAlign};
+use writewaraq_doc::{Pos, StoryRef};
 
 use crate::Session;
 
@@ -13,18 +13,18 @@ use crate::Session;
 /// Deleting the empty heading mark keeps the next paragraph as body text.
 #[test]
 fn deleting_a_preceding_empty_heading_keeps_the_body_paragraph_style() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("\nBody paragraph."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("\nBody paragraph."));
     run(&mut s, "para.style", json!({"style": "Heading1"}));
     run(&mut s, "text.delete", json!({}));
     let p = s.doc.para_at(&Pos::body(0, 0)).unwrap();
     assert_eq!(p.text, "Body paragraph.");
     assert_eq!(p.props.style, None);
-    assert_eq!(wordcraft_layout::outline::levels(&s.doc), [wordcraft_layout::outline::BODY]);
+    assert_eq!(writewaraq_layout::outline::levels(&s.doc), [writewaraq_layout::outline::BODY]);
 }
 
 /// Create an empty session for command-driven typing fixtures.
 fn s() -> Session {
-    Session::new(wordcraft_doc::Document::new())
+    Session::new(writewaraq_doc::Document::new())
 }
 
 /// Execute a registry command and report its id on a test failure.
@@ -136,7 +136,7 @@ fn sample_text_preserves_typing_and_paragraph_formatting() {
     run(&mut s, "para.alignCenter", json!({}));
     typ(&mut s, "=rand(2,1)\n");
     for p in s.doc.body.iter().filter_map(|b| b.as_para()).take(2) {
-        assert_eq!(p.props.align, Some(wordcraft_doc::props::Align::Center));
+        assert_eq!(p.props.align, Some(writewaraq_doc::props::Align::Center));
         assert_eq!(p.props_at(0).bold, Some(true));
     }
 }
@@ -197,8 +197,8 @@ fn enter_on_an_empty_nested_item_moves_it_up_a_level_first() {
 
 #[test]
 fn enter_outdents_an_empty_list_item_and_drops_direct_indents() {
-    use wordcraft_doc::props::{NumRef, ParaProps};
-    use wordcraft_doc::styles::Style;
+    use writewaraq_doc::props::{NumRef, ParaProps};
+    use writewaraq_doc::styles::Style;
 
     let fixture = typed("* One\n\tTwo\n");
     let at = fixture.sel.focus.clone();
@@ -288,7 +288,7 @@ fn enter_on_an_empty_item_numbered_by_its_style_moves_it_up_a_level() {
     let doc_rels =
         format!("<Relationships {rels_ns}>{}{}</Relationships>", rel("rId1", "styles", "styles.xml"), rel("rId2", "numbering", "numbering.xml"));
     let ct = r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>"#;
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [
         ("[Content_Types].xml", ct),
         ("_rels/.rels", main.as_str()),
@@ -297,7 +297,7 @@ fn enter_on_an_empty_item_numbered_by_its_style_moves_it_up_a_level() {
         ("word/styles.xml", styles.as_str()),
         ("word/numbering.xml", numbering.as_str()),
     ] {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     let doc = crate::io::open_bytes("t.docx", &z.finish().unwrap()).unwrap();
     let mut s = Session::new(doc);
@@ -426,7 +426,7 @@ fn list_autoformat_triggers() {
     assert_eq!(paras(&s), vec![para("Alpha", Some(0)), para("beta", Some(0))]);
     assert_eq!(label_at(&s, 0), "%1.");
     let n = s.doc.para_at(&Pos::body(0, 0)).and_then(|p| p.props.numbering).unwrap();
-    assert_eq!(s.doc.numbering.level(n.num, 0).map(|l| l.format), Some(wordcraft_doc::section::NumFormat::LowerLetter));
+    assert_eq!(s.doc.numbering.level(n.num, 0).map(|l| l.format), Some(writewaraq_doc::section::NumFormat::LowerLetter));
 }
 
 /// #3352: typing the trigger at the start of an already-written paragraph (not only a fresh,
@@ -570,11 +570,11 @@ fn autocorrect_replacement_list_follows_the_texts_language() {
 fn autocorrect_options_change_what_typing_does() {
     let mut s = s();
     // A user entry, a deleted built-in entry, an added exception; names of days.
-    run(&mut s, "tools.autocorrect", json!({"add": {"from": "wc", "to": "WordCraft"}}));
+    run(&mut s, "tools.autocorrect", json!({"add": {"from": "wc", "to": "WriteWaraq"}}));
     run(&mut s, "tools.autocorrect", json!({"delete": "teh"}));
     run(&mut s, "tools.autocorrect", json!({"addException": "approx."}));
     typ(&mut s, "wc ships on monday. teh end is approx. three weeks ");
-    assert_eq!(s.doc.plain_text(StoryRef::Body), "WordCraft ships on Monday. Teh end is approx. three weeks ");
+    assert_eq!(s.doc.plain_text(StoryRef::Body), "WriteWaraq ships on Monday. Teh end is approx. three weeks ");
     // AutoFormat options off: straight quotes, no dashes, no list; sentences not capitalised.
     let mut s = self::s();
     run(&mut s, "tools.autocorrect", json!({"smartQuotes": false, "dashes": false, "bullets": false, "capSentences": false, "capDays": false}));
@@ -722,12 +722,12 @@ fn bold_and_italic_marks_become_formatting() {
 fn autocorrect_goes_on_after_bold_and_italic_marks() {
     // After a space or punctuation, the word without its marks is replaced and capitalized.
     let mut s = s();
-    run(&mut s, "tools.autocorrect", json!({"boldItalic": true, "add": {"from": "wc", "to": "WordCraft"}}));
+    run(&mut s, "tools.autocorrect", json!({"boldItalic": true, "add": {"from": "wc", "to": "WriteWaraq"}}));
     typ(&mut s, "*teh* end. _wc_.");
-    assert_eq!(s.doc.plain_text(StoryRef::Body), "The end. WordCraft.");
+    assert_eq!(s.doc.plain_text(StoryRef::Body), "The end. WriteWaraq.");
     let p = s.doc.para_at(&Pos::body(0, 0)).unwrap();
     let at = |t: &str| p.props_of_char(p.text.find(t).unwrap()).clone();
-    assert_eq!((at("The").bold, at("WordCraft").italic, at(" end").bold), (Some(true), Some(true), None));
+    assert_eq!((at("The").bold, at("WriteWaraq").italic, at(" end").bold), (Some(true), Some(true), None));
     // One Undo brings the marks back as typed.
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(s.doc.plain_text(StoryRef::Body), "The end. _wc_.");
@@ -744,11 +744,11 @@ fn autocorrect_goes_on_after_bold_and_italic_marks() {
     }
     // After Enter too; a longer replacement moves the Enter with it, and Undo keeps the Enter.
     let mut s = self::s();
-    run(&mut s, "tools.autocorrect", json!({"boldItalic": true, "add": {"from": "wc", "to": "WordCraft"}}));
+    run(&mut s, "tools.autocorrect", json!({"boldItalic": true, "add": {"from": "wc", "to": "WriteWaraq"}}));
     typ(&mut s, "*teh*\nok. *wc*\nnext");
-    assert_eq!(s.doc.plain_text(StoryRef::Body), "The\nOk. WordCraft\nnext");
+    assert_eq!(s.doc.plain_text(StoryRef::Body), "The\nOk. WriteWaraq\nnext");
     let p = s.doc.para_at(&Pos::body(1, 0)).unwrap();
-    assert_eq!(p.props_of_char(p.text.find("WordCraft").unwrap()).bold, Some(true));
+    assert_eq!(p.props_of_char(p.text.find("WriteWaraq").unwrap()).bold, Some(true));
     let mut s = self::s();
     run(&mut s, "tools.autocorrect", json!({"boldItalic": true}));
     typ(&mut s, "*teh*\n");
@@ -908,7 +908,7 @@ fn a_tracked_border_line_is_a_deletion_and_a_formatting_change() {
 
 #[test]
 fn a_tracked_border_line_at_the_top_supersedes_another_authors_formatting() {
-    use wordcraft_doc::props::Align;
+    use writewaraq_doc::props::Align;
     // Ana centers the characters' paragraph; Ben's Enter gives it the border. The formatting
     // change is Ben's and holds Ana's centered paragraph without a border.
     let mut s = typed("---");
@@ -933,7 +933,7 @@ fn a_tracked_table_line_keeps_its_characters_as_a_deletion() {
     let mut s = typed("+--+------+");
     run(&mut s, "review.trackChanges", json!({"value": true}));
     typ(&mut s, "\nA");
-    let Some(wordcraft_doc::Block::Table(t)) = s.doc.body.first().map(|b| &**b) else { panic!("no table: {:?}", paras(&s)) };
+    let Some(writewaraq_doc::Block::Table(t)) = s.doc.body.first().map(|b| &**b) else { panic!("no table: {:?}", paras(&s)) };
     assert_eq!(t.rows[0].cells[0].blocks[0].as_para().map(|p| p.text.as_str()), Some("A"), "the caret is in the first cell");
     assert!(all_deleted(&s, 1, "+--+------+"), "{:?}", paras(&s));
     // Enter after the deleted characters makes no second table.
@@ -945,7 +945,7 @@ fn a_tracked_table_line_keeps_its_characters_as_a_deletion() {
     assert!(s.doc.body.get(1).and_then(|b| b.as_para()).is_some_and(|p| p.text == "+--+------+"));
     // The table was inserted untracked, so Reject All keeps it before the characters.
     assert_eq!(s.doc.body.len(), 2, "{:?}", paras(&s));
-    assert!(matches!(s.doc.body.first().map(|b| &**b), Some(wordcraft_doc::Block::Table(_))));
+    assert!(matches!(s.doc.body.first().map(|b| &**b), Some(writewaraq_doc::Block::Table(_))));
 }
 
 #[test]
@@ -991,7 +991,7 @@ fn a_border_line_the_content_control_locks_refuse_to_delete_stays_as_backspace_l
     // "---" inside an editable rich text control that sits in one locked against editing:
     // Backspace can't delete its characters, so Enter is refused too, untracked, and the line
     // stays as it is.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("A\nB\n---\nC\nD"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("A\nB\n---\nC\nD"));
     s.sel = crate::Selection { anchor: Pos::body(0, 0), focus: Pos::body(4, 1) };
     run(&mut s, "developer.richText", json!({"tag": "outer"}));
     s.sel = crate::Selection { anchor: Pos::body(1, 0), focus: Pos::body(3, 1) };
@@ -1105,7 +1105,7 @@ fn tab_and_backspace_at_a_paragraph_start_set_its_indents() {
     assert_eq!(indents(&s), (None, None));
     // At the start of a list item numbered by its style, Tab types a tab character, as with the
     // option off.
-    let mut s = style_inherited_list(wordcraft_doc::numbering::ListKind::Numbered, false);
+    let mut s = style_inherited_list(writewaraq_doc::numbering::ListKind::Numbered, false);
     run(&mut s, "tools.autocorrect", json!({"tabIndent": true}));
     run(&mut s, "caret.docStart", json!({}));
     typ(&mut s, "\t");
@@ -1146,7 +1146,7 @@ fn tab_before_a_later_line_of_a_paragraph_indents_the_whole_paragraph() {
     assert_eq!(s.doc.plain_text(StoryRef::Body), "One\nT\two");
     // Before a later line of a list item numbered by its style, Tab takes it down a level, as
     // for a list item numbered directly.
-    let mut s = style_inherited_list(wordcraft_doc::numbering::ListKind::Numbered, false);
+    let mut s = style_inherited_list(writewaraq_doc::numbering::ListKind::Numbered, false);
     run(&mut s, "tools.autocorrect", json!({"tabIndent": true}));
     run(&mut s, "caret.docStart", json!({}));
     run(&mut s, "caret.end", json!({}));
@@ -1159,9 +1159,9 @@ fn tab_before_a_later_line_of_a_paragraph_indents_the_whole_paragraph() {
     assert_eq!(p.props.numbering.map(|n| n.level), Some(1));
     assert_eq!(indents(&s), (None, None));
     // A list level past the last one, from a style or set directly, goes to the last level.
-    let mut s = style_inherited_list(wordcraft_doc::numbering::ListKind::Numbered, false);
+    let mut s = style_inherited_list(writewaraq_doc::numbering::ListKind::Numbered, false);
     let style = Arc::make_mut(&mut s.doc.styles).styles.iter_mut().find(|x| x.id == "ListBase").unwrap();
-    style.para.numbering = style.para.numbering.map(|n| wordcraft_doc::props::NumRef { level: u8::MAX, ..n });
+    style.para.numbering = style.para.numbering.map(|n| writewaraq_doc::props::NumRef { level: u8::MAX, ..n });
     run(&mut s, "tools.autocorrect", json!({"tabIndent": true}));
     run(&mut s, "caret.docStart", json!({}));
     run(&mut s, "caret.end", json!({}));
@@ -1171,18 +1171,18 @@ fn tab_before_a_later_line_of_a_paragraph_indents_the_whole_paragraph() {
     typ(&mut s, "\t");
     assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap().props.numbering.map(|n| n.level), Some(8));
     let num = s.doc.para_at(&Pos::body(0, 0)).unwrap().props.numbering.unwrap().num;
-    s.doc.para_mut(StoryRef::Body, &Pos::body(1, 0).path).unwrap().props.numbering = Some(wordcraft_doc::props::NumRef { num, level: u8::MAX });
+    s.doc.para_mut(StoryRef::Body, &Pos::body(1, 0).path).unwrap().props.numbering = Some(writewaraq_doc::props::NumRef { num, level: u8::MAX });
     s.sel = crate::Selection::caret(Pos::body(1, 0));
     typ(&mut s, "\t");
     assert_eq!(s.doc.para_at(&Pos::body(1, 0)).unwrap().props.numbering.map(|n| n.level), Some(8));
-    s.doc.para_mut(StoryRef::Body, &Pos::body(0, 0).path).unwrap().props.numbering = Some(wordcraft_doc::props::NumRef { num, level: u8::MAX });
+    s.doc.para_mut(StoryRef::Body, &Pos::body(0, 0).path).unwrap().props.numbering = Some(writewaraq_doc::props::NumRef { num, level: u8::MAX });
     run(&mut s, "caret.docStart", json!({}));
     run(&mut s, "caret.down", json!({}));
     run(&mut s, "caret.home", json!({}));
     assert_eq!((s.sel.focus.path.clone(), s.sel.focus.off), (Pos::body(0, 0).path, 6), "the caret is before \"More\"");
     typ(&mut s, "\t");
     assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap().props.numbering.map(|n| n.level), Some(8));
-    s.doc.para_mut(StoryRef::Body, &Pos::body(0, 0).path).unwrap().props.numbering = Some(wordcraft_doc::props::NumRef { num, level: u8::MAX });
+    s.doc.para_mut(StoryRef::Body, &Pos::body(0, 0).path).unwrap().props.numbering = Some(writewaraq_doc::props::NumRef { num, level: u8::MAX });
     run(&mut s, "outline.demote", json!({}));
     assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap().props.numbering.map(|n| n.level), Some(8));
 }
@@ -1194,7 +1194,7 @@ fn with_tab_indents_on_tab_in_a_table_cell_moves_to_the_next_cell() {
     run(&mut s, "caret.home", json!({}));
     typ(&mut s, "\t");
     assert_eq!(s.sel.focus.path.cell().map(|(_, r, c)| (r, c)), Some((0, 1)));
-    let Some(wordcraft_doc::Block::Table(t)) = s.doc.body.first().map(|b| &**b) else { panic!("no table: {:?}", paras(&s)) };
+    let Some(writewaraq_doc::Block::Table(t)) = s.doc.body.first().map(|b| &**b) else { panic!("no table: {:?}", paras(&s)) };
     let a = t.rows[0].cells[0].blocks[0].as_para().unwrap();
     assert_eq!((a.text.as_str(), a.props.indent_left, a.props.indent_first), ("A", None, None));
 }
@@ -1220,7 +1220,7 @@ fn with_tab_indents_off_backspace_before_an_indented_paragraph_joins_it() {
 #[test]
 fn plus_and_hyphen_line_becomes_a_table() {
     let mut s = typed("+--+------+\nA");
-    let Some(wordcraft_doc::Block::Table(t)) = s.doc.body.first().map(|b| &**b) else { panic!("no table: {:?}", paras(&s)) };
+    let Some(writewaraq_doc::Block::Table(t)) = s.doc.body.first().map(|b| &**b) else { panic!("no table: {:?}", paras(&s)) };
     assert_eq!(t.rows.len(), 1);
     assert_eq!(t.grid.len(), 2);
     assert!((t.grid[1] / t.grid[0] - 3.0).abs() < 0.01, "widths follow the hyphens: {:?}", t.grid);
@@ -1285,9 +1285,9 @@ fn a_line_that_is_not_a_short_line_of_body_text_stays_as_it_is() {
     // A list item numbered by the Normal style is not body text either.
     let mut q = self::s();
     run(&mut q, "tools.autocorrect", json!({"headingStyles": true}));
-    let num = Arc::make_mut(&mut q.doc.numbering).try_add_list(wordcraft_doc::ListKind::Bullet).unwrap();
+    let num = Arc::make_mut(&mut q.doc.numbering).try_add_list(writewaraq_doc::ListKind::Bullet).unwrap();
     if let Some(normal) = Arc::make_mut(&mut q.doc.styles).get_mut("Normal") {
-        normal.para.numbering = Some(wordcraft_doc::props::NumRef { num, level: 0 });
+        normal.para.numbering = Some(writewaraq_doc::props::NumRef { num, level: 0 });
     }
     typ(&mut q, "Item\n\n");
     assert!(styled(&q).iter().all(|(_, st)| st.as_deref().is_none_or(|st| !st.starts_with("Heading"))), "{:?}", styled(&q));
@@ -1368,7 +1368,7 @@ fn a_tracked_heading_autoformat_can_be_rejected() {
 
 #[test]
 fn a_tracked_heading_autoformat_supersedes_another_authors_formatting() {
-    use wordcraft_doc::props::Align;
+    use writewaraq_doc::props::Align;
     // Ana centers a zero-tab line; Ben's Enter makes it Heading 1.
     let mut s = with_heading_styles("Title\n");
     run(&mut s, "review.trackChanges", json!({"value": true}));
@@ -1440,7 +1440,7 @@ fn enter_in_an_editable_region_after_a_protected_short_line_breaks_the_paragraph
     // Read only, with an editable region from the end of "Title" to the start of "End.": Enter
     // twice in the region breaks the paragraph and leaves the protected line Normal text, and a
     // border line typed there goes under the paragraph above it, inside the region.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Title\nX\nEnd."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Title\nX\nEnd."));
     run(&mut s, "tools.autocorrect", json!({"headingStyles": true}));
     s.sel = crate::Selection { anchor: Pos::body(0, 5), focus: Pos::body(2, 0) };
     run(&mut s, "review.restrict", json!({"exception": "add"}));
@@ -1451,7 +1451,7 @@ fn enter_in_an_editable_region_after_a_protected_short_line_breaks_the_paragraph
     assert!(styled(&s).iter().all(|(_, st)| st.is_none()), "{:?}", styled(&s));
     typ(&mut s, "---\n");
     assert!(s.doc.para_at(&Pos::body(2, 0)).and_then(|p| p.props.borders).and_then(|b| b.bottom).is_some());
-    assert_eq!(s.doc.plain_text(StoryRef::Body).replace(wordcraft_doc::para::OBJ, ""), "Title\n\n\n\nEnd.");
+    assert_eq!(s.doc.plain_text(StoryRef::Body).replace(writewaraq_doc::para::OBJ, ""), "Title\n\n\n\nEnd.");
 }
 
 #[test]
@@ -1475,7 +1475,7 @@ fn smileys_are_replaced_inside_words_too() {
 
 #[test]
 fn a_large_mixed_document_types_like_word() {
-    // The corpus typed into Word and WordCraft side by side; the paragraph structure must match.
+    // The corpus typed into Word and WriteWaraq side by side; the paragraph structure must match.
     let mut s = s();
     let prose = "The keeper's log runs to four hundred pages, and almost every one begins with the weather. ";
     typ(&mut s, &format!("Notes\n{}\n", prose.repeat(20)));
@@ -1689,8 +1689,8 @@ fn a_retyped_link_text_is_tracked() {
 
 #[test]
 fn a_link_keeps_a_selection_it_cannot_retype() {
-    use wordcraft_doc::props::CharProps;
-    use wordcraft_doc::{InlineObject, Path};
+    use writewaraq_doc::props::CharProps;
+    use writewaraq_doc::{InlineObject, Path};
     let url = "https://example.org/";
     // A second retyped link keeps its own selection's formatting: the first one's left no
     // formatting pending for it.
@@ -1710,7 +1710,7 @@ fn a_link_keeps_a_selection_it_cannot_retype() {
     run(&mut s, "insert.link", json!({"url": url, "text": "both"}));
     assert_eq!(s.doc.plain_text(StoryRef::Body), "one\ntwo");
     // A selection in a field's result is only linked; the field's next update owns that text.
-    let mut doc = wordcraft_doc::Document::from_text("See ");
+    let mut doc = writewaraq_doc::Document::from_text("See ");
     let c = CharProps::default();
     let p = doc.para_mut(StoryRef::Body, &Path::top(0)).unwrap();
     let start = p.len();
@@ -1803,7 +1803,7 @@ fn undoing_bold_at_the_caret_turns_bold_typing_off_again() {
     assert_eq!(p.text, "abc");
     assert_ne!(p.props_of_char(0).bold, Some(true));
     // Redo brings bold typing back.
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "format.bold", json!({"value": true}));
     run(&mut s, "edit.undo", json!({}));
     run(&mut s, "edit.redo", json!({}));
@@ -1813,7 +1813,7 @@ fn undoing_bold_at_the_caret_turns_bold_typing_off_again() {
 
 /// `text` with the characters from `from` to `to` bold, the caret at `caret`.
 fn with_bold(text: &str, from: usize, to: usize, caret: usize) -> Session {
-    let mut s = Session::new(wordcraft_doc::Document::from_text(text));
+    let mut s = Session::new(writewaraq_doc::Document::from_text(text));
     run(&mut s, "select.range", json!({"anchor": {"block": 0, "off": from}, "focus": {"block": 0, "off": to}}));
     run(&mut s, "format.bold", json!({"value": true}));
     run(&mut s, "caret.set", json!({"pos": {"block": 0, "off": caret}}));
@@ -1905,7 +1905,7 @@ fn backspace_at_the_document_start_keeps_waiting_formatting() {
     assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap().text, "Xbc def");
     assert!(bold_at(&s, 0));
     // Bold at the caret before plain "abc", then a Backspace that does nothing: X is still bold.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("abc"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("abc"));
     run(&mut s, "caret.set", json!({"pos": {"block": 0, "off": 0}}));
     run(&mut s, "format.bold", json!({"value": true}));
     typ(&mut s, "\u{8}X");
@@ -1913,7 +1913,7 @@ fn backspace_at_the_document_start_keeps_waiting_formatting() {
     assert!(bold_at(&s, 0) && !bold_at(&s, 1));
     // "xyz" then bold "Abc": Backspace deletes the bold A, the second joins the paragraphs, and X
     // takes the plain z to its left.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("xyz\nAbc"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("xyz\nAbc"));
     run(&mut s, "select.range", json!({"anchor": {"block": 1, "off": 0}, "focus": {"block": 1, "off": 3}}));
     run(&mut s, "format.bold", json!({"value": true}));
     run(&mut s, "caret.set", json!({"pos": {"block": 1, "off": 1}}));
@@ -1937,7 +1937,7 @@ fn ctrl_backspace_at_the_document_start_keeps_waiting_formatting() {
     assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap().text, "Xb def");
     assert!(bold_at(&s, 0) && !bold_at(&s, 1));
     // Bold at the caret before plain "abc", then a Ctrl+Backspace that does nothing: X is bold.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("abc"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("abc"));
     run(&mut s, "caret.set", json!({"pos": {"block": 0, "off": 0}}));
     run(&mut s, "format.bold", json!({"value": true}));
     run(&mut s, "text.deleteWordBack", json!({}));
@@ -1953,7 +1953,7 @@ fn ctrl_backspace_at_the_document_start_keeps_waiting_formatting() {
     assert!(!bold_at(&s, 3));
     // "pq" then "Ab", "A" bold: Backspace deletes the bold A, Ctrl+Backspace joins the
     // paragraphs, X is plain.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("pq\nAb"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("pq\nAb"));
     run(&mut s, "select.range", json!({"anchor": {"block": 1, "off": 0}, "focus": {"block": 1, "off": 1}}));
     run(&mut s, "format.bold", json!({"value": true}));
     run(&mut s, "caret.set", json!({"pos": {"block": 1, "off": 1}}));
@@ -2003,7 +2003,7 @@ fn backspace_formatting_is_not_kept_past_find_or_go_to() {
     assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap().text, "y plain Q");
     assert!(!bold_at(&s, 8));
     // Go To a paragraph puts a caret before a plain word: Q is plain.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Xy plain\nword"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Xy plain\nword"));
     run(&mut s, "select.range", json!({"anchor": {"block": 0, "off": 0}, "focus": {"block": 0, "off": 1}}));
     run(&mut s, "format.bold", json!({"value": true}));
     run(&mut s, "caret.set", json!({"pos": {"block": 0, "off": 1}}));
@@ -2075,9 +2075,9 @@ fn backspace_formatting_is_not_kept_past_a_direct_caret_move_and_back() {
 /// carried over, and Bold picked at the caret.
 #[test]
 fn a_refused_backspace_keeps_the_formatting_waiting_at_the_caret() {
-    let w = wordcraft_doc::para::OBJ.len_utf8();
+    let w = writewaraq_doc::para::OBJ.len_utf8();
     // "abC" in a content control, "C" bold.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("abC"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("abC"));
     run(&mut s, "select.range", json!({"anchor": {"block": 0, "off": 2}, "focus": {"block": 0, "off": 3}}));
     run(&mut s, "format.bold", json!({"value": true}));
     run(&mut s, "select.range", json!({"anchor": {"block": 0, "off": 0}, "focus": {"block": 0, "off": 3}}));
@@ -2095,7 +2095,7 @@ fn a_refused_backspace_keeps_the_formatting_waiting_at_the_caret() {
     assert_eq!(s.waiting().and_then(|p| p.bold), Some(true), "the refused Backspace keeps the carried bold");
     // Bold picked at the caret, then a refused Backspace: still bold.
     run(&mut s, "caret.set", json!({"pos": {"block": 0, "off": w + 1}}));
-    s.pending = Some(wordcraft_doc::props::CharProps { bold: Some(true), ..Default::default() });
+    s.pending = Some(writewaraq_doc::props::CharProps { bold: Some(true), ..Default::default() });
     assert!(s.run("text.backspace", &json!({})).is_err(), "the control is locked");
     assert_eq!(s.waiting().and_then(|p| p.bold), Some(true), "the refused Backspace keeps the Bold picked at the caret");
 }
@@ -2145,7 +2145,7 @@ fn tracked_backspace_carries_the_deleted_characters_formatting() {
     assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap().text, "xy XAbc");
     assert!(!bold_at(&s, 3));
     // A bold A this author typed with Track Changes on: Backspace removes it, X is still bold.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("xy "));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("xy "));
     run(&mut s, "review.trackChanges", json!({"value": true}));
     run(&mut s, "caret.set", json!({"pos": {"block": 0, "off": 3}}));
     run(&mut s, "format.bold", json!({"value": true}));
@@ -2348,7 +2348,7 @@ fn down_and_up_from_a_line_start_beside_a_table_go_into_it() {
     let cell = |r: u32, c: u32| {
         let mut p = table.0.clone();
         p.extend([r, c, 0]);
-        wordcraft_doc::Path(p)
+        writewaraq_doc::Path(p)
     };
     // From the start of the line above, left of the cells' text: the first cell, then the one
     // below, not the paragraph after the table.
@@ -2439,7 +2439,7 @@ fn shift_f5_goes_back_through_the_last_edits() {
     assert_eq!(back(), Pos::body(1, 3));
     assert_eq!(back(), Pos::body(0, 3));
     assert_eq!(back(), Pos::body(2, 5), "then round again");
-    assert!(Session::new(wordcraft_doc::Document::new()).run("edit.goBack", &json!({})).is_err(), "nothing edited yet");
+    assert!(Session::new(writewaraq_doc::Document::new()).run("edit.goBack", &json!({})).is_err(), "nothing edited yet");
 }
 
 #[test]
@@ -2460,7 +2460,7 @@ fn shift_right_at_the_end_of_a_cell_selects_the_cell_first() {
     // In an empty cell the first press takes it.
     let mut empty = table.0.clone();
     empty.extend([1, 0, 0]);
-    let pos = Pos { story: StoryRef::Body, path: wordcraft_doc::Path(empty), off: 0 };
+    let pos = Pos { story: StoryRef::Body, path: writewaraq_doc::Path(empty), off: 0 };
     run(&mut s, "caret.set", json!({"pos": pos}));
     assert_eq!(shift_right(&mut s), Some(((1, 1), (0, 0))));
 }
@@ -2530,7 +2530,7 @@ fn arrow_keys_stop_in_a_visible_empty_paragraph_in_no_markup() {
 }
 
 /// The equation being edited and the caret in it.
-fn editing(s: &Session) -> Option<(Pos, wordcraft_doc::math_edit::MathPos)> {
+fn editing(s: &Session) -> Option<(Pos, writewaraq_doc::math_edit::MathPos)> {
     s.math.as_ref().map(|m| (m.at.clone(), m.pos.clone()))
 }
 
@@ -2557,9 +2557,9 @@ fn equations_between_a_and_b(n: usize) -> Session {
 
 #[test]
 fn left_and_right_keys_step_into_and_out_of_an_equation() {
-    use wordcraft_doc::math_edit::{MathPos, units};
-    let e = wordcraft_doc::para::OBJ.len_utf8();
-    let end = MathPos::new(Vec::new(), units(&wordcraft_doc::math::parse_linear("x+y")));
+    use writewaraq_doc::math_edit::{MathPos, units};
+    let e = writewaraq_doc::para::OBJ.len_utf8();
+    let end = MathPos::new(Vec::new(), units(&writewaraq_doc::math::parse_linear("x+y")));
     let mut s = equations_between_a_and_b(1);
     // Right from "a|" opens the equation at its start; leaving it past its end puts the caret
     // after it, so the next Right goes on over "b".
@@ -2597,7 +2597,7 @@ fn left_and_right_keys_step_into_and_out_of_an_equation() {
 fn arrow_keys_skip_a_deleted_equation_in_no_markup() {
     let mut s = equations_between_a_and_b(1);
     let before = Pos::body(0, 1);
-    let after = Pos::body(0, 1 + wordcraft_doc::para::OBJ.len_utf8());
+    let after = Pos::body(0, 1 + writewaraq_doc::para::OBJ.len_utf8());
     run(&mut s, "review.trackChanges", json!({"value": true}));
     run(&mut s, "select.range", json!({"anchor": before, "focus": after}));
     run(&mut s, "text.delete", json!({}));
@@ -2614,12 +2614,12 @@ fn arrow_keys_skip_a_deleted_equation_in_no_markup() {
 
 #[test]
 fn arrow_keys_enter_a_visible_equation_across_a_hidden_deletion() {
-    use wordcraft_doc::math_edit::{MathPos, units};
+    use writewaraq_doc::math_edit::{MathPos, units};
 
-    let equation_width = wordcraft_doc::para::OBJ.len_utf8();
+    let equation_width = writewaraq_doc::para::OBJ.len_utf8();
     let before = "a".len();
     let after = "aé".len();
-    let end = MathPos::new(Vec::new(), units(&wordcraft_doc::math::parse_linear("x+y")));
+    let end = MathPos::new(Vec::new(), units(&writewaraq_doc::math::parse_linear("x+y")));
     for markup in ["noMarkup", "allMarkup"] {
         for (key, shift_key, equation, from, across, math_pos) in [
             ("Right", "Shift+Right", after, before, after + equation_width, MathPos::default()),
@@ -2652,7 +2652,7 @@ fn arrow_keys_enter_a_visible_equation_across_a_hidden_deletion() {
 
 #[test]
 fn right_out_of_an_equation_steps_into_the_one_beside_it() {
-    let e = wordcraft_doc::para::OBJ.len_utf8();
+    let e = writewaraq_doc::para::OBJ.len_utf8();
     let mut s = equations_between_a_and_b(2);
     run(&mut s, "caret.set", json!({"pos": Pos::body(0, 1)}));
     arrow(&mut s, "Right");
@@ -2660,7 +2660,7 @@ fn right_out_of_an_equation_steps_into_the_one_beside_it() {
     arrow_out(&mut s, "Right");
     assert_eq!(s.sel.focus, Pos::body(0, 1 + e), "between the two equations");
     arrow(&mut s, "Right");
-    assert_eq!(editing(&s), Some((Pos::body(0, 1 + e), wordcraft_doc::math_edit::MathPos::default())), "into the second one");
+    assert_eq!(editing(&s), Some((Pos::body(0, 1 + e), writewaraq_doc::math_edit::MathPos::default())), "into the second one");
     arrow_out(&mut s, "Right");
     arrow(&mut s, "Left");
     assert_eq!(editing(&s).map(|(at, _)| at), Some(Pos::body(0, 1 + e)), "Left goes back into the second one");
@@ -2677,9 +2677,9 @@ fn two_initial_capitals_are_corrected() {
     assert_eq!(typed("TEh ").doc.plain_text(StoryRef::Body), "The ");
     // A user exception.
     let mut s = typed("");
-    run(&mut s, "tools.autocorrect", json!({"addInitialCapsException": "WCraft"}));
-    typ(&mut s, "WCraft ");
-    assert_eq!(s.doc.plain_text(StoryRef::Body), "WCraft ");
+    run(&mut s, "tools.autocorrect", json!({"addInitialCapsException": "WWaraq"}));
+    typ(&mut s, "WWaraq ");
+    assert_eq!(s.doc.plain_text(StoryRef::Body), "WWaraq ");
 }
 
 #[test]
@@ -2802,7 +2802,7 @@ fn plain_text_paste_keeps_an_empty_paragraph_in_a_list() {
 }
 
 /// Each body paragraph's text and paragraph formatting.
-fn para_formats(s: &Session) -> Vec<(String, wordcraft_doc::props::ParaProps)> {
+fn para_formats(s: &Session) -> Vec<(String, writewaraq_doc::props::ParaProps)> {
     s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| (p.text.clone(), p.props.clone())).collect()
 }
 
@@ -2873,7 +2873,7 @@ fn typing_rtl_letters_into_an_empty_paragraph_makes_it_rtl() {
     let s = typed("سلام\nHello");
     assert_eq!(bidi(&s, 1), Some(true), "Enter carries the paragraph's direction on, as in Word");
     // A style that sets left-to-right wins.
-    let mut doc = Session::new(wordcraft_doc::Document::new());
+    let mut doc = Session::new(writewaraq_doc::Document::new());
     if let Some(st) = Arc::make_mut(&mut doc.doc.styles).get_mut("Normal") {
         st.para.bidi = Some(false);
     }
@@ -2922,9 +2922,9 @@ fn select_all_then_delete_removes_tables() {
 /// of into its result (Zotero then reports the citation as edited by hand).
 #[test]
 fn typing_after_a_citation_goes_outside_its_field() {
-    use wordcraft_doc::props::CharProps;
-    use wordcraft_doc::{InlineObject, Path};
-    let mut doc = wordcraft_doc::Document::from_text("Cats purr ");
+    use writewaraq_doc::props::CharProps;
+    use writewaraq_doc::{InlineObject, Path};
+    let mut doc = writewaraq_doc::Document::from_text("Cats purr ");
     let c = CharProps::default();
     let p = doc.para_mut(StoryRef::Body, &Path::top(0)).unwrap();
     let start = p.len();
@@ -2940,7 +2940,7 @@ fn typing_after_a_citation_goes_outside_its_field() {
     assert_eq!(s.doc.plain_text(StoryRef::Body), "Cats purr (Smith 2020). Dogs bark.");
     let f = s.doc.field_ranges(StoryRef::Body);
     assert_eq!(f.len(), 1);
-    let inside = Pos { off: f[0].start.off + wordcraft_doc::para::OBJ.len_utf8(), ..f[0].start.clone() };
+    let inside = Pos { off: f[0].start.off + writewaraq_doc::para::OBJ.len_utf8(), ..f[0].start.clone() };
     assert_eq!(s.doc.copy_range(&inside, &f[0].end).plain_text(), "(Smith 2020)");
 }
 
@@ -2959,7 +2959,7 @@ fn tab_in_a_table_inserted_in_right_to_left_text_moves_left() {
             .iter()
             .flat_map(|p| p.items.iter())
             .find_map(|it| match it {
-                wordcraft_layout::Placed::Cell { rect, row, cell, covered: false, .. } if *row == r && *cell == c => Some(rect.x),
+                writewaraq_layout::Placed::Cell { rect, row, cell, covered: false, .. } if *row == r && *cell == c => Some(rect.x),
                 _ => None,
             })
             .expect("cell laid out");
@@ -3014,9 +3014,9 @@ fn two_section_docx(kind: &str) -> Vec<u8> {
             ),
         ),
     ];
-    let mut zip = craft_zip::Writer::new();
+    let mut zip = waraq_zip::Writer::new();
     for (name, data) in files {
-        zip.add(name, data.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        zip.add(name, data.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
     zip.finish().unwrap()
 }
@@ -3084,9 +3084,9 @@ fn break_on_the_last_paragraph_docx(then: Option<&str>) -> Vec<u8> {
             ),
         ),
     ];
-    let mut zip = craft_zip::Writer::new();
+    let mut zip = waraq_zip::Writer::new();
     for (name, data) in files {
-        zip.add(name, data.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        zip.add(name, data.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
     zip.finish().unwrap()
 }
@@ -3320,7 +3320,7 @@ fn numbers(s: &mut Session) -> Vec<(Option<String>, String)> {
         .iter()
         .flat_map(|p| &p.items)
         .filter_map(|i| {
-            if let wordcraft_layout::Placed::Lines { para, l0: 0, .. } = i { Some(para.label.as_ref().map(|lb| lb.text.clone())) } else { None }
+            if let writewaraq_layout::Placed::Lines { para, l0: 0, .. } = i { Some(para.label.as_ref().map(|lb| lb.text.clone())) } else { None }
         })
         .collect();
     let styles = s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.props.style.clone().unwrap_or_else(|| "Normal".into()));
@@ -3444,7 +3444,7 @@ fn backspace_with_the_whole_table_selected_removes_the_table() {
     assert_eq!(tables(&s), 0, "the table stays: {:?}", table_cells(&s));
     assert_eq!(texts(&s), ["before", "after"]);
     // The caret is in the paragraph that followed the table.
-    assert_eq!(s.sel.focus, Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(1), off: 0 });
+    assert_eq!(s.sel.focus, Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(1), off: 0 });
     assert!(s.sel.is_collapsed());
     // One undo brings it back.
     run(&mut s, "edit.undo", json!({}));
@@ -3487,7 +3487,7 @@ fn delete_or_backspace_with_the_paragraph_before_and_the_table_selected_removes_
         run(&mut s, key, json!({}));
         assert_eq!(tables(&s), 0, "{key}: {:?}", table_cells(&s));
         assert_eq!(texts(&s), ["after"], "{key}");
-        assert_eq!(s.sel.focus, Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 0 }, "{key}");
+        assert_eq!(s.sel.focus, Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(0), off: 0 }, "{key}");
     }
 }
 
@@ -3521,10 +3521,10 @@ fn backspace_deletes_selected_columns_and_delete_clears_them() {
 fn promote_and_demote_only_change_list_levels_in_selected_cells() {
     for (command, changed_level) in [("para.promote", 0), ("para.demote", 2)] {
         let mut s = table_between(0, 1);
-        let num = Arc::make_mut(&mut s.doc.numbering).try_add_list(wordcraft_doc::ListKind::Numbered).unwrap();
+        let num = Arc::make_mut(&mut s.doc.numbering).try_add_list(writewaraq_doc::ListKind::Numbered).unwrap();
         let story = StoryRef::Body;
         for path in s.doc.para_paths(story) {
-            s.doc.para_mut(story, &path).unwrap().props.numbering = Some(wordcraft_doc::props::NumRef { num, level: 1 });
+            s.doc.para_mut(story, &path).unwrap().props.numbering = Some(writewaraq_doc::props::NumRef { num, level: 1 });
         }
 
         run(&mut s, "table.selectColumn", json!({}));
@@ -3536,14 +3536,14 @@ fn promote_and_demote_only_change_list_levels_in_selected_cells() {
         for path in s.doc.para_paths(story) {
             let expected = if path.cell().is_some_and(|(_, _, col)| col == 1) { changed_level } else { 1 };
             let actual = s.doc.para(story, &path).unwrap().props.numbering;
-            assert_eq!(actual, Some(wordcraft_doc::props::NumRef { num, level: expected }), "{command}: {path:?}");
+            assert_eq!(actual, Some(writewaraq_doc::props::NumRef { num, level: expected }), "{command}: {path:?}");
         }
 
         run(&mut s, "edit.undo", json!({}));
         for path in s.doc.para_paths(story) {
             assert_eq!(
                 s.doc.para(story, &path).unwrap().props.numbering,
-                Some(wordcraft_doc::props::NumRef { num, level: 1 }),
+                Some(writewaraq_doc::props::NumRef { num, level: 1 }),
                 "undo {command}: {path:?}",
             );
         }
@@ -3557,17 +3557,17 @@ fn promote_keeps_the_heading_at_the_end_of_a_text_selection_in_scope() {
         run(&mut s, "caret.set", json!({"pos": Pos::body(index, 0)}));
         run(&mut s, "para.style", json!({"style": "Heading2"}));
     }
-    assert_eq!(wordcraft_layout::outline::levels(&s.doc), [2, 2, 2]);
+    assert_eq!(writewaraq_layout::outline::levels(&s.doc), [2, 2, 2]);
     run(&mut s, "select.range", json!({"anchor": Pos::body(0, 1), "focus": Pos::body(1, 0)}));
     assert!(s.cell_range().is_none());
     run(&mut s, "para.promote", json!({}));
-    assert_eq!(wordcraft_layout::outline::levels(&s.doc), [1, 1, 2]);
+    assert_eq!(writewaraq_layout::outline::levels(&s.doc), [1, 1, 2]);
 }
 
 /// The first top-level table's cells, row by row, one entry per block: a paragraph's text, or
 /// `<table>` for a nested table.
 fn cell_blocks(s: &Session) -> Vec<Vec<Vec<String>>> {
-    let block = |b: &std::sync::Arc<wordcraft_doc::Block>| b.as_para().map_or_else(|| "<table>".to_string(), |p| p.plain_text());
+    let block = |b: &std::sync::Arc<writewaraq_doc::Block>| b.as_para().map_or_else(|| "<table>".to_string(), |p| p.plain_text());
     s.doc
         .body
         .iter()
@@ -3592,7 +3592,7 @@ fn delete_on_whole_cells_leaves_one_empty_paragraph_in_each() {
         typ(&mut s, "n");
         let b2 = |s: &Session| s.doc.body.get(1).and_then(|b| b.as_table()).map(|t| t.rows[1].cells[1].blocks.clone()).unwrap_or_default();
         let nested = b2(&s).iter().find(|b| b.as_table().is_some()).map(|b| (**b).clone()).expect("setup: a table nested in b2");
-        s.doc.insert_block(StoryRef::Body, &wordcraft_doc::Path(vec![1, 0, 0, 0]), nested).unwrap();
+        s.doc.insert_block(StoryRef::Body, &writewaraq_doc::Path(vec![1, 0, 0, 0]), nested).unwrap();
         s
     };
     let all: Vec<(usize, usize)> = (0..3).flat_map(|r| (0..3).map(move |c| (r, c))).collect();
@@ -3621,8 +3621,8 @@ fn delete_on_whole_cells_leaves_one_empty_paragraph_in_each() {
         assert_eq!(cell_blocks(&s), want, "{select} {key}");
         // The paragraph left keeps the cell's last paragraph's formatting (its mark ends the cell).
         if cleared.contains(&(0, 0)) {
-            let p = s.doc.para(StoryRef::Body, &wordcraft_doc::Path(vec![1, 0, 0, 0])).map(|p| p.props.align);
-            assert_eq!(p, Some(Some(wordcraft_doc::props::Align::Right)), "{select} {key}");
+            let p = s.doc.para(StoryRef::Body, &writewaraq_doc::Path(vec![1, 0, 0, 0])).map(|p| p.props.align);
+            assert_eq!(p, Some(Some(writewaraq_doc::props::Align::Right)), "{select} {key}");
         }
         assert!(s.sel.is_collapsed(), "{select} {key}");
         assert_eq!(s.sel.focus.path.cell().map(|(_, r, c)| (r, c)), cleared.first().copied(), "{select} {key}");
@@ -3828,14 +3828,14 @@ fn change_case_follows_turkic_case_mapping() {
 
 /// The words body paragraph `i` has a spelling squiggle under, in order.
 fn squiggles(s: &mut Session, i: usize) -> Vec<String> {
-    let path = wordcraft_doc::Path::top(i);
+    let path = writewaraq_doc::Path::top(i);
     let text = s.doc.para(StoryRef::Body, &path).map(|p| p.text.clone()).unwrap_or_default();
     let l = s.layout();
     l.pages
         .iter()
         .flat_map(|pg| pg.items.iter())
         .filter_map(|it| match it {
-            wordcraft_layout::Placed::Lines { para, path: p, l0: 0, .. } if *p == path => {
+            writewaraq_layout::Placed::Lines { para, path: p, l0: 0, .. } if *p == path => {
                 Some(para.issues.iter().filter(|i| !i.2).filter_map(|i| text.get(i.0..i.1).map(str::to_string)).collect::<Vec<_>>())
             }
             _ => None,
@@ -4007,7 +4007,7 @@ fn picture_between_paragraphs(floating: bool) -> Session {
     run(&mut s, "insert.picture", json!({"data": crate::cmd::insert::base64_encode(&crate::tests::tiny_png()), "width": 50}));
     typ(&mut s, "\nTwo");
     let pic = Pos::body(1, 0);
-    let end = Pos { off: pic.off + wordcraft_doc::para::OBJ.len_utf8(), ..pic.clone() };
+    let end = Pos { off: pic.off + writewaraq_doc::para::OBJ.len_utf8(), ..pic.clone() };
     run(&mut s, "select.range", json!({"anchor": pic, "focus": end}));
     if floating {
         run(&mut s, "arrange.wrap", json!({"wrap": "square"}));
@@ -4035,7 +4035,7 @@ fn a_break_on_a_selected_picture_goes_in_front_of_it() {
     // Word for Mac: Shift+Enter or a page break on a selected picture puts the break in front of
     // it (an inline picture moves down a line or to the next page; a floating one's anchor does)
     // and keeps it selected (#4126). A column break is treated the same way.
-    use wordcraft_doc::para::{COLUMN_BREAK, OBJ, PAGE_BREAK};
+    use writewaraq_doc::para::{COLUMN_BREAK, OBJ, PAGE_BREAK};
     for (id, c) in [("text.lineBreak", '\n'), ("text.pageBreak", PAGE_BREAK), ("text.columnBreak", COLUMN_BREAK)] {
         for floating in [false, true] {
             let mut s = picture_between_paragraphs(floating);
@@ -4060,7 +4060,7 @@ fn a_break_on_a_picture_in_a_picture_control_keeps_the_picture_selected() {
     // selected (#4126).
     let mut s = picture_between_paragraphs(false);
     run(&mut s, "developer.picture", json!({}));
-    let obj = wordcraft_doc::para::OBJ.len_utf8();
+    let obj = writewaraq_doc::para::OBJ.len_utf8();
     let pic = Pos::body(1, obj);
     run(&mut s, "select.range", json!({"anchor": pic, "focus": Pos { off: obj * 2, ..pic.clone() }}));
     let before = crate::cmd::objects::object_selection(&s).map(|(_, o)| o.clone()).expect("the picture is selected");
@@ -4082,7 +4082,7 @@ fn right_arrow_moves_through_a_ligature_one_letter_at_a_time() {
         .pages
         .iter()
         .flat_map(|p| p.items.iter())
-        .any(|it| matches!(it, wordcraft_layout::Placed::Lines { para, .. } if para.glyphs.len() < para.clusters.len()));
+        .any(|it| matches!(it, writewaraq_layout::Placed::Lines { para, .. } if para.glyphs.len() < para.clusters.len()));
     assert!(drawn_as_one_glyph, "Source Serif 4 should draw ffi as a ligature");
     run(&mut s, "caret.home", json!({}));
     let mut xs = Vec::new();
@@ -4097,15 +4097,15 @@ fn right_arrow_moves_through_a_ligature_one_letter_at_a_time() {
 }
 
 /// Two original paragraphs whose list comes from a style, optionally through a basedOn chain.
-fn style_inherited_list(kind: wordcraft_doc::numbering::ListKind, chain: bool) -> Session {
-    use wordcraft_doc::props::NumRef;
-    use wordcraft_doc::styles::Style;
-    let mut doc = wordcraft_doc::Document::from_text("Alpha\nBeta");
+fn style_inherited_list(kind: writewaraq_doc::numbering::ListKind, chain: bool) -> Session {
+    use writewaraq_doc::props::NumRef;
+    use writewaraq_doc::styles::Style;
+    let mut doc = writewaraq_doc::Document::from_text("Alpha\nBeta");
     let num = Arc::make_mut(&mut doc.numbering).try_add_list(kind).unwrap();
     Arc::make_mut(&mut doc.styles).styles.push(Style {
         id: "ListBase".into(),
         name: "Original List".into(),
-        para: wordcraft_doc::ParaProps { numbering: Some(NumRef { num, level: 0 }), ..Default::default() },
+        para: writewaraq_doc::ParaProps { numbering: Some(NumRef { num, level: 0 }), ..Default::default() },
         ..Default::default()
     });
     if chain {
@@ -4117,14 +4117,14 @@ fn style_inherited_list(kind: wordcraft_doc::numbering::ListKind, chain: bool) -
         });
     }
     for i in 0..2 {
-        doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(i)).unwrap().props.style = Some(if chain { "ListChild" } else { "ListBase" }.into());
+        doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(i)).unwrap().props.style = Some(if chain { "ListChild" } else { "ListBase" }.into());
     }
     Session::new(doc)
 }
 
 #[test]
 fn toggle_style_inherited_list_off_preserves_other_paragraphs_and_round_trips() {
-    use wordcraft_doc::numbering::ListKind;
+    use writewaraq_doc::numbering::ListKind;
     for (kind, command) in [(ListKind::Bullet, "para.bullets"), (ListKind::Numbered, "para.numbering")] {
         for chain in [false, true] {
             let mut s = style_inherited_list(kind, chain);
@@ -4157,16 +4157,16 @@ fn toggle_style_inherited_list_off_preserves_other_paragraphs_and_round_trips() 
 
 #[test]
 fn explicit_list_off_override_is_not_toggled_off_again() {
-    use wordcraft_doc::numbering::ListKind;
-    use wordcraft_doc::props::NumRef;
+    use writewaraq_doc::numbering::ListKind;
+    use writewaraq_doc::props::NumRef;
     for (kind, command) in [(ListKind::Bullet, "para.bullets"), (ListKind::Numbered, "para.numbering")] {
         let mut s = style_inherited_list(kind, true);
-        s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props.numbering = Some(NumRef { num: 0, level: 0 });
+        s.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().props.numbering = Some(NumRef { num: 0, level: 0 });
         s.sel = crate::Selection::caret(Pos::body(0, 2));
         run(&mut s, command, json!({}));
         assert!(s.doc.para_at(&Pos::body(0, 0)).unwrap().props.numbering.is_some_and(|n| n.num != 0));
         // A mixed selection must turn the list on, rather than remove the inherited item.
-        s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props.numbering = Some(NumRef { num: 0, level: 0 });
+        s.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().props.numbering = Some(NumRef { num: 0, level: 0 });
         s.sel = crate::Selection { anchor: Pos::body(0, 0), focus: Pos::body(1, 4) };
         run(&mut s, command, json!({}));
         for i in 0..2 {
@@ -4178,8 +4178,8 @@ fn explicit_list_off_override_is_not_toggled_off_again() {
 
 #[test]
 fn list_toggle_uses_effective_level_and_override() {
-    use wordcraft_doc::numbering::{ListKind, levels_for};
-    use wordcraft_doc::props::NumRef;
+    use writewaraq_doc::numbering::{ListKind, levels_for};
+    use writewaraq_doc::props::NumRef;
     for (kind, command, wrong) in [(ListKind::Bullet, "para.bullets", "para.numbering"), (ListKind::Numbered, "para.numbering", "para.bullets")] {
         for override_level in [false, true] {
             for explicit_kind in [false, true] {
@@ -4215,9 +4215,9 @@ fn list_toggle_uses_effective_level_and_override() {
 
 #[test]
 fn list_paragraph_style_survives_inherited_toggle_off() {
-    use wordcraft_doc::numbering::ListKind;
-    use wordcraft_doc::props::{Align, ParaProps};
-    use wordcraft_doc::styles::Style;
+    use writewaraq_doc::numbering::ListKind;
+    use writewaraq_doc::props::{Align, ParaProps};
+    use writewaraq_doc::styles::Style;
     for kind in [ListKind::Bullet, ListKind::Numbered] {
         let mut s = style_inherited_list(kind, false);
         *Arc::make_mut(&mut s.doc.styles).styles.iter_mut().find(|x| x.id == "ListParagraph").unwrap() = Style {
@@ -4227,7 +4227,7 @@ fn list_paragraph_style_survives_inherited_toggle_off() {
             para: ParaProps { align: Some(Align::Right), space_after: Some(17.0), ..Default::default() },
             ..Default::default()
         };
-        s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props.style = Some("ListParagraph".into());
+        s.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().props.style = Some("ListParagraph".into());
         let before = s.doc.clone();
         run(&mut s, if kind == ListKind::Bullet { "para.bullets" } else { "para.numbering" }, json!({}));
         let p = s.doc.para_at(&Pos::body(0, 0)).unwrap();
@@ -4258,7 +4258,7 @@ fn list_paragraph_style_survives_inherited_toggle_off() {
 #[test]
 fn direct_list_toggle_still_clears_the_automatic_list_paragraph_style() {
     for command in ["para.bullets", "para.numbering"] {
-        let mut s = Session::new(wordcraft_doc::Document::from_text("Direct list"));
+        let mut s = Session::new(writewaraq_doc::Document::from_text("Direct list"));
         run(&mut s, command, json!({}));
         assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap().props.style.as_deref(), Some("ListParagraph"));
         run(&mut s, command, json!({}));
@@ -4270,22 +4270,22 @@ fn direct_list_toggle_still_clears_the_automatic_list_paragraph_style() {
 
 #[test]
 fn a_new_list_uses_the_requested_kind_after_a_mixed_format_list() {
-    use wordcraft_doc::numbering::{ListKind, levels_for};
-    use wordcraft_doc::props::{NumRef, ParaProps};
+    use writewaraq_doc::numbering::{ListKind, levels_for};
+    use writewaraq_doc::props::{NumRef, ParaProps};
     for (kind, command) in [(ListKind::Bullet, "para.bullets"), (ListKind::Numbered, "para.numbering")] {
         let mut s = style_inherited_list(kind, false);
         let opposite = if kind == ListKind::Bullet { ListKind::Numbered } else { ListKind::Bullet };
         Arc::make_mut(&mut s.doc.numbering).abstracts[0].levels[0] = levels_for(opposite)[0].clone();
         let num = s.doc.numbering.nums[0].id;
-        s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props.numbering = Some(NumRef { num, level: 1 });
-        s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap().props = ParaProps::default();
+        s.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().props.numbering = Some(NumRef { num, level: 1 });
+        s.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(1)).unwrap().props = ParaProps::default();
         let before = s.doc.para_at(&Pos::body(0, 0)).unwrap().clone();
         s.sel = crate::Selection::caret(Pos::body(1, 0));
         run(&mut s, command, json!({}));
         let n = s.doc.para_at(&Pos::body(1, 0)).unwrap().props.numbering.unwrap();
         assert_eq!(n.level, 0);
         let level = s.doc.numbering.level(n.num, n.level).unwrap();
-        assert_eq!(level.format == wordcraft_doc::section::NumFormat::Bullet, kind == ListKind::Bullet);
+        assert_eq!(level.format == writewaraq_doc::section::NumFormat::Bullet, kind == ListKind::Bullet);
         assert_eq!(s.doc.para_at(&Pos::body(0, 0)).unwrap(), &before);
     }
 }
@@ -4331,15 +4331,15 @@ fn highlight_toggle_handles_mixed_inherited_and_pending_formatting() {
     assert_eq!(s.run("format.state", &json!({})).unwrap()["highlight"], json!("0000FF"));
     run(&mut s, "format.highlight", json!({}));
     assert_eq!(s.run("format.state", &json!({})).unwrap()["highlight"], serde_json::Value::Null);
-    Arc::make_mut(&mut s.doc.styles).default_chr.highlight = Some(wordcraft_doc::props::Highlight::Blue);
+    Arc::make_mut(&mut s.doc.styles).default_chr.highlight = Some(writewaraq_doc::props::Highlight::Blue);
     run(&mut s, "format.highlight", json!({"color":"blue"}));
     run(&mut s, "format.highlight", json!({}));
-    assert!(s.doc.body[0].as_para().unwrap().runs.iter().all(|r| r.props.highlight == Some(wordcraft_doc::props::Highlight::None)));
+    assert!(s.doc.body[0].as_para().unwrap().runs.iter().all(|r| r.props.highlight == Some(writewaraq_doc::props::Highlight::None)));
     run(&mut s, "caret.docEnd", json!({}));
     run(&mut s, "format.highlight", json!({}));
-    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(wordcraft_doc::props::Highlight::Blue));
+    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(writewaraq_doc::props::Highlight::Blue));
     run(&mut s, "format.highlight", json!({}));
-    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(wordcraft_doc::props::Highlight::None));
+    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(writewaraq_doc::props::Highlight::None));
     run(&mut s, "text.insert", json!({"text":"X"}));
     run(&mut s, "select.text", json!({"text":"X"}));
     assert_eq!(s.run("format.state", &json!({})).unwrap()["highlight"], serde_json::Value::Null);
@@ -4357,7 +4357,7 @@ fn highlight_at_a_caret_leaves_the_word_alone() {
     run(&mut s, "caret.right", json!({}));
     run(&mut s, "format.highlight", json!({"color":"yellow"}));
     assert!(s.doc.body[0].as_para().unwrap().runs.iter().all(|r| r.props.highlight.is_none()));
-    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(wordcraft_doc::props::Highlight::Yellow));
+    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(writewaraq_doc::props::Highlight::Yellow));
     run(&mut s, "text.insert", json!({"text":"X"}));
     run(&mut s, "select.text", json!({"text":"X"}));
     assert_eq!(s.run("format.state", &json!({})).unwrap()["highlight"], json!("FFFF00"));
@@ -4367,9 +4367,9 @@ fn highlight_at_a_caret_leaves_the_word_alone() {
     run(&mut s, "caret.docStart", json!({}));
     run(&mut s, "caret.right", json!({}));
     run(&mut s, "format.highlight", json!({}));
-    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(wordcraft_doc::props::Highlight::Yellow));
+    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(writewaraq_doc::props::Highlight::Yellow));
     run(&mut s, "format.highlight", json!({}));
-    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(wordcraft_doc::props::Highlight::None));
+    assert_eq!(s.pending.as_ref().unwrap().highlight, Some(writewaraq_doc::props::Highlight::None));
     // Bold after Highlight formats the word and keeps both for what is typed next.
     run(&mut s, "format.highlight", json!({}));
     run(&mut s, "format.bold", json!({}));
@@ -4384,11 +4384,11 @@ fn highlight_at_a_caret_leaves_the_word_alone() {
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn highlight_toggle_checks_past_the_resolved_run_limit() {
-    use wordcraft_doc::para::Run;
-    use wordcraft_doc::props::{CharProps, Highlight};
+    use writewaraq_doc::para::Run;
+    use writewaraq_doc::props::{CharProps, Highlight};
     for count in [10_000, 10_001, 10_002] {
         for inherited in [false, true] {
-            let mut doc = wordcraft_doc::Document::from_text(&format!("{}\nZ", "x".repeat(count)));
+            let mut doc = writewaraq_doc::Document::from_text(&format!("{}\nZ", "x".repeat(count)));
             doc.para_mut(StoryRef::Body, &Pos::body(0, 0).path).unwrap().runs = (0..count)
                 .map(|i| Run { len: 1, props: CharProps { highlight: Some(Highlight::Blue), bold: Some(i % 2 == 0), ..Default::default() } })
                 .collect();
@@ -4423,7 +4423,7 @@ fn highlight_toggle_checks_past_the_resolved_run_limit() {
 /// document, colour choice or undo history when the preview toggles highlighting off.
 #[test]
 fn highlight_preview_preserves_the_session_colour_and_document() {
-    use wordcraft_doc::props::Highlight;
+    use writewaraq_doc::props::Highlight;
     let mut s = typed("Alpha");
     run(&mut s, "select.all", json!({}));
     run(&mut s, "format.highlight", json!({"color":"blue"}));
@@ -4440,8 +4440,8 @@ fn highlight_preview_preserves_the_session_colour_and_document() {
 /// inherited mark colours; adjacent unselected cells and undo/redo keep their formatting.
 #[test]
 fn highlight_toggle_checks_whole_cell_marks() {
-    use wordcraft_doc::props::Highlight;
-    use wordcraft_doc::{CharProps, Paragraph};
+    use writewaraq_doc::props::Highlight;
+    use writewaraq_doc::{CharProps, Paragraph};
     for inherited in [false, true] {
         for empty in [false, true] {
             let mut s = s();
@@ -4502,9 +4502,9 @@ fn highlight_toggle_checks_whole_cell_marks() {
 /// empty paragraph between blue runs; repeated toggles and undo preserve these targets.
 #[test]
 fn highlight_toggle_checks_ordinary_paragraph_marks() {
-    use wordcraft_doc::props::Highlight;
+    use writewaraq_doc::props::Highlight;
     for text in ["AB", "AB\n\nAB", "\n"] {
-        let mut doc = wordcraft_doc::Document::from_text(text);
+        let mut doc = writewaraq_doc::Document::from_text(text);
         Arc::make_mut(&mut doc.styles).default_chr.highlight = Some(Highlight::Blue);
         let paths = doc.para_paths(StoryRef::Body);
         for path in &paths {
@@ -4538,8 +4538,8 @@ fn highlight_toggle_checks_ordinary_paragraph_marks() {
 /// so a different mark colour must not prevent clearing the selected blue characters.
 #[test]
 fn highlight_partial_column_ignores_unselected_marks() {
-    use wordcraft_doc::props::Highlight;
-    let mut doc = wordcraft_doc::Document::from_text("AB\nAB");
+    use writewaraq_doc::props::Highlight;
+    let mut doc = writewaraq_doc::Document::from_text("AB\nAB");
     for path in doc.para_paths(StoryRef::Body) {
         let p = doc.para_mut(StoryRef::Body, &path).unwrap();
         p.mark.highlight = Some(Highlight::Yellow);
@@ -4670,8 +4670,8 @@ fn backspace_after_marker_and_floating_anchors_still_joins_paragraphs() {
     let (a, f) = (Pos::body(1, 0), Pos::body(1, 3));
     run(&mut s, "select.range", json!({"anchor": a, "focus": f}));
     run(&mut s, "arrange.wrap", json!({"wrap": "inFrontOfText"}));
-    s.doc.insert_object(&Pos::body(1, 0), wordcraft_doc::InlineObject::BookmarkStart { name: "anchor".into() }, &Default::default()).unwrap();
-    s.doc.insert_object(&Pos::body(1, 0), wordcraft_doc::InlineObject::CommentStart { id: 1 }, &Default::default()).unwrap();
+    s.doc.insert_object(&Pos::body(1, 0), writewaraq_doc::InlineObject::BookmarkStart { name: "anchor".into() }, &Default::default()).unwrap();
+    s.doc.insert_object(&Pos::body(1, 0), writewaraq_doc::InlineObject::CommentStart { id: 1 }, &Default::default()).unwrap();
     run(&mut s, "caret.set", json!({"pos": {"story": "body", "path": [1], "off": 9}}));
     run(&mut s, "text.backspace", json!({}));
     assert_eq!(s.doc.body.iter().filter(|b| b.as_para().is_some()).count(), 1);
@@ -4912,7 +4912,7 @@ fn label_and_text_x(s: &mut Session) -> (f32, f32) {
         .iter()
         .flat_map(|p| &p.items)
         .find_map(|i| {
-            if let wordcraft_layout::Placed::Lines { para, l0: 0, .. } = i {
+            if let writewaraq_layout::Placed::Lines { para, l0: 0, .. } = i {
                 // The text starts where the first cluster is placed, after the label's suffix or tab stop.
                 para.label.as_ref().and_then(|lb| para.lines.first().and_then(|line| line.xs.first().map(|&x| (lb.x, x))))
             } else {
@@ -5021,7 +5021,7 @@ fn enter_in_a_drop_cap_paragraph_makes_a_normal_paragraph() {
 /// there is no adjacent line in the flow) for both `tbRl` (`"down"`) and `btLr` (`"up"`).
 #[test]
 fn arrow_keys_navigate_vertical_text() {
-    use wordcraft_doc::Path;
+    use writewaraq_doc::Path;
 
     let set = |s: &mut Session, anchor: Pos, focus: Pos| {
         s.sel = crate::Selection { anchor, focus };

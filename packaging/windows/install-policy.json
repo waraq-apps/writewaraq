@@ -1,288 +1,288 @@
 {
-  "id": "wordcraft",
-  "name": "WordCraft",
+  "id": "writewaraq",
+  "name": "WriteWaraq",
   "upgradeCode": "075497F9-E861-45D0-9C7F-A74F8C34E6BA",
   "sources": [
-    "wordcraft.wxs"
+    "writewaraq.wxs"
   ],
-  "icon": "assets/app-icon/wordcraft.ico",
+  "icon": "assets/app-icon/writewaraq.ico",
   "localization": [],
   "extensions": [
     "UI",
     "Util"
   ],
   "payloads": [
-    "wordcraft-cli.exe",
-    "wordcraft.exe"
+    "writewaraq-cli.exe",
+    "writewaraq.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\wordcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\writewaraq.exe",
       "",
-      "[#WordcraftExe]"
+      "[#WriteWaraqExe]"
     ],
     [
       "-1",
       "Software\\RegisteredApplications",
-      "WordCraft",
-      "Software\\WordCraft\\Capabilities"
+      "WriteWaraq",
+      "Software\\WriteWaraq\\Capabilities"
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities",
+      "Software\\WriteWaraq\\Capabilities",
       "ApplicationName",
-      "WordCraft"
+      "WriteWaraq"
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities",
+      "Software\\WriteWaraq\\Capabilities",
       "ApplicationDescription",
       "Write and design documents; open and save Word files."
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities",
+      "Software\\WriteWaraq\\Capabilities",
       "ApplicationIcon",
-      "\"[#WordcraftExe]\",0"
+      "\"[#WriteWaraqExe]\",0"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe",
+      "Software\\Classes\\Applications\\writewaraq.exe",
       "FriendlyAppName",
-      "WordCraft"
+      "WriteWaraq"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\writewaraq.exe\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.Document\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.Document\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.docx\\OpenWithProgids",
-      "WordCraft.Document",
+      "WriteWaraq.Document",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".docx",
       ""
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities\\FileAssociations",
+      "Software\\WriteWaraq\\Capabilities\\FileAssociations",
       ".docx",
-      "WordCraft.Document"
+      "WriteWaraq.Document"
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.DocumentMacroEnabled\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.DocumentMacroEnabled\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.docm\\OpenWithProgids",
-      "WordCraft.DocumentMacroEnabled",
+      "WriteWaraq.DocumentMacroEnabled",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".docm",
       ""
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities\\FileAssociations",
+      "Software\\WriteWaraq\\Capabilities\\FileAssociations",
       ".docm",
-      "WordCraft.DocumentMacroEnabled"
+      "WriteWaraq.DocumentMacroEnabled"
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.Template\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.Template\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.dotx\\OpenWithProgids",
-      "WordCraft.Template",
+      "WriteWaraq.Template",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".dotx",
       ""
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities\\FileAssociations",
+      "Software\\WriteWaraq\\Capabilities\\FileAssociations",
       ".dotx",
-      "WordCraft.Template"
+      "WriteWaraq.Template"
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.TemplateMacroEnabled\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.TemplateMacroEnabled\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.dotm\\OpenWithProgids",
-      "WordCraft.TemplateMacroEnabled",
+      "WriteWaraq.TemplateMacroEnabled",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".dotm",
       ""
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities\\FileAssociations",
+      "Software\\WriteWaraq\\Capabilities\\FileAssociations",
       ".dotm",
-      "WordCraft.TemplateMacroEnabled"
+      "WriteWaraq.TemplateMacroEnabled"
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.LegacyDocument\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.LegacyDocument\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.doc\\OpenWithProgids",
-      "WordCraft.LegacyDocument",
+      "WriteWaraq.LegacyDocument",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".doc",
       ""
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities\\FileAssociations",
+      "Software\\WriteWaraq\\Capabilities\\FileAssociations",
       ".doc",
-      "WordCraft.LegacyDocument"
+      "WriteWaraq.LegacyDocument"
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.LegacyTemplate\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.LegacyTemplate\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.dot\\OpenWithProgids",
-      "WordCraft.LegacyTemplate",
+      "WriteWaraq.LegacyTemplate",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".dot",
       ""
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities\\FileAssociations",
+      "Software\\WriteWaraq\\Capabilities\\FileAssociations",
       ".dot",
-      "WordCraft.LegacyTemplate"
+      "WriteWaraq.LegacyTemplate"
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.RichText\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.RichText\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.rtf\\OpenWithProgids",
-      "WordCraft.RichText",
+      "WriteWaraq.RichText",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".rtf",
       ""
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities\\FileAssociations",
+      "Software\\WriteWaraq\\Capabilities\\FileAssociations",
       ".rtf",
-      "WordCraft.RichText"
+      "WriteWaraq.RichText"
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.OpenDocumentText\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.OpenDocumentText\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.odt\\OpenWithProgids",
-      "WordCraft.OpenDocumentText",
+      "WriteWaraq.OpenDocumentText",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".odt",
       ""
     ],
     [
       "-1",
-      "Software\\WordCraft\\Capabilities\\FileAssociations",
+      "Software\\WriteWaraq\\Capabilities\\FileAssociations",
       ".odt",
-      "WordCraft.OpenDocumentText"
+      "WriteWaraq.OpenDocumentText"
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.Markdown\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.Markdown\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.md\\OpenWithProgids",
-      "WordCraft.Markdown",
+      "WriteWaraq.Markdown",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".md",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\WordCraft.PlainText\\shell\\open\\command",
+      "Software\\Classes\\WriteWaraq.PlainText\\shell\\open\\command",
       "",
-      "\"[#WordcraftExe]\" \"%1\""
+      "\"[#WriteWaraqExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.txt\\OpenWithProgids",
-      "WordCraft.PlainText",
+      "WriteWaraq.PlainText",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\writewaraq.exe\\SupportedTypes",
       ".txt",
       ""
     ]

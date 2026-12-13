@@ -17,10 +17,10 @@ pub(crate) struct ChromeOpen {
     /// The Undo drop-down.
     pub(crate) undo: bool,
     /// The actions marked in the open Undo drop-down; back to none whenever the drop-down is closed.
-    pub(crate) undo_mark: craft::ui::list::UndoMark,
+    pub(crate) undo_mark: waraq::ui::list::UndoMark,
     /// The rows and mark the Undo drop-down had when it closed, drawn through its exit fade: a pick has already
     /// undone those steps, so the live history would empty the list as it fades (#8141).
-    pub(crate) undo_closing: Option<(Vec<String>, craft::ui::list::UndoMark)>,
+    pub(crate) undo_closing: Option<(Vec<String>, waraq::ui::list::UndoMark)>,
     /// The command search.
     pub(crate) search: bool,
     /// How the title bar's controls at the end fit the room the leading controls leave them.
@@ -31,7 +31,7 @@ pub(crate) struct ChromeOpen {
     /// avoids full-document text extraction and character scans.
     pub(crate) status_words: Option<(u64, u64, usize)>,
     /// Cached ribbon output for `keytips::show` when the ribbon slot replays via `MemoView`.
-    pub(crate) last_ribbon: Option<craft::menu::RibbonOutput<String>>,
+    pub(crate) last_ribbon: Option<waraq::menu::RibbonOutput<String>>,
     /// True while a ribbon context menu is held open so `ribbon_slot_version` advances each frame
     /// (keeping `MemoView` mounted with the same `Id` while bypassing replay so `HeldMenu.frame` stays fresh).
     pub(crate) ribbon_context_menu: bool,
@@ -105,8 +105,8 @@ pub(crate) fn union(rects: impl IntoIterator<Item = egui::Rect>) -> Option<egui:
 }
 
 /// The direction the interface flows in, for the text that carries a file name or path.
-pub(crate) fn interface_direction() -> craft::i18n::Direction {
-    if crate::i18n::current().rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr }
+pub(crate) fn interface_direction() -> waraq::i18n::Direction {
+    if crate::i18n::current().rtl() { waraq::i18n::Direction::Rtl } else { waraq::i18n::Direction::Ltr }
 }
 
 /// Why the caret's language isn't spell-checked (dictionary unreadable or missing), if it isn't.
@@ -114,11 +114,11 @@ pub(crate) fn dictionary_problem(lang: &str, unreadable: &Option<(std::path::Pat
     match (unreadable, missing) {
         (Some((file, reason)), _) => Some(crate::i18n::fmt(
             tl!("The spelling dictionary for {language} couldn't be read, so it isn't checked. File: {file}. Reason: {reason}"),
-            &[("language", lang), ("file", &craft::i18n::path(&file.to_string_lossy(), interface_direction())), ("reason", reason)],
+            &[("language", lang), ("file", &waraq::i18n::path(&file.to_string_lossy(), interface_direction())), ("reason", reason)],
         )),
         (None, Some(name)) => Some(crate::i18n::fmt(
             tl!(
-                "No spelling dictionary for {language} is installed, so it isn't checked. WriteWaraq looks for the Hunspell dictionary {name} in the WORDCRAFT_DICTIONARIES folder and in the usual system locations."
+                "No spelling dictionary for {language} is installed, so it isn't checked. WriteWaraq looks for the Hunspell dictionary {name} in the WRITEWARAQ_DICTIONARIES folder and in the usual system locations."
             ),
             &[("language", lang), ("name", name)],
         )),
@@ -136,12 +136,12 @@ pub(crate) fn qat_enabled(ctx: &egui::Context, app: &WordApp, id: &str) -> bool 
         // In the Markdown Source pane Undo and Redo are the field's own typing history (S-L187), which the
         // runtime resolves; the session's steps are not what they act on.
         "edit.undo" | "edit.redo" if app.session.md_source.is_some() => {
-            craft::ui::runtime::commands::resolve(ctx, craft::keymap::CommandRef::new(id)).enabled
+            waraq::ui::runtime::commands::resolve(ctx, waraq::keymap::CommandRef::new(id)).enabled
         }
         "edit.undo" => app.session.can_undo(),
         "edit.redo" => app.session.can_redo(),
         "file.save" => app.has_document(),
-        _ => craft::ui::runtime::commands::resolve(ctx, craft::keymap::CommandRef::new(id)).enabled,
+        _ => waraq::ui::runtime::commands::resolve(ctx, waraq::keymap::CommandRef::new(id)).enabled,
     }
 }
 
@@ -161,7 +161,7 @@ pub enum Screen {
 }
 
 impl Screen {
-    pub fn of(v: &wordcraft_engine::ViewState) -> Self {
+    pub fn of(v: &writewaraq_engine::ViewState) -> Self {
         if v.focus_mode {
             Screen::Focus
         } else if v.full_screen_view {
@@ -182,8 +182,8 @@ impl Screen {
 
     /// The shell's screen mode for the view: Focus, Immersive (Full Screen View), Full Screen With Menu
     /// Bar, else Standard.
-    pub fn mode(v: &wordcraft_engine::ViewState) -> craft::ui::shell::ScreenMode {
-        use craft::ui::shell::ScreenMode;
+    pub fn mode(v: &writewaraq_engine::ViewState) -> waraq::ui::shell::ScreenMode {
+        use waraq::ui::shell::ScreenMode;
         if v.focus_mode {
             ScreenMode::Focus
         } else if v.full_screen_view {
@@ -198,23 +198,23 @@ impl Screen {
 
 /// [`WordApp::cached_missing_fonts`]: the list, and the warnings by font key.
 pub type MissingFontsCache =
-    (std::sync::Arc<Vec<wordcraft_engine::cmd::font::MissingFont>>, std::sync::Arc<std::collections::HashMap<String, String>>);
+    (std::sync::Arc<Vec<writewaraq_engine::cmd::font::MissingFont>>, std::sync::Arc<std::collections::HashMap<String, String>>);
 
 /// [`WordApp::missing_fonts`]: the layout the list was read from, and the list.
-pub type MissingFontsMemo = (std::sync::Weak<wordcraft_layout::DocLayout>, MissingFontsCache);
+pub type MissingFontsMemo = (std::sync::Weak<writewaraq_layout::DocLayout>, MissingFontsCache);
 
 impl WordApp {
-    /// [`wordcraft_engine::cmd::font::missing_fonts`] for `layout`, and the font box's warnings
-    /// by [`font_key`](wordcraft_engine::cmd::font::font_key) (the layout-changing ones, with the
+    /// [`writewaraq_engine::cmd::font::missing_fonts`] for `layout`, and the font box's warnings
+    /// by [`font_key`](writewaraq_engine::cmd::font::font_key) (the layout-changing ones, with the
     /// faces drawn instead), read again only when the document is laid out again (adding or
     /// removing a font lays it out again).
-    pub fn cached_missing_fonts(&mut self, layout: &std::sync::Arc<wordcraft_layout::DocLayout>) -> MissingFontsCache {
+    pub fn cached_missing_fonts(&mut self, layout: &std::sync::Arc<writewaraq_layout::DocLayout>) -> MissingFontsCache {
         if !self.missing_fonts.0.upgrade().is_some_and(|seen| std::sync::Arc::ptr_eq(&seen, layout)) {
-            let found = wordcraft_engine::cmd::font::missing_fonts(&self.session.doc, layout);
+            let found = writewaraq_engine::cmd::font::missing_fonts(&self.session.doc, layout);
             let warnings = found
                 .iter()
                 .filter(|f| !f.metric_compatible)
-                .map(|f| (wordcraft_engine::cmd::font::font_key(&f.font), f.shown_as.join(", ")))
+                .map(|f| (writewaraq_engine::cmd::font::font_key(&f.font), f.shown_as.join(", ")))
                 .collect();
             self.missing_fonts = (std::sync::Arc::downgrade(layout), (std::sync::Arc::new(found), std::sync::Arc::new(warnings)));
         }
@@ -228,14 +228,14 @@ impl WordApp {
     /// of a line), the substitute layout will draw it in is named instead.
     pub fn font_box_warning(&mut self, font: &str) -> Option<String> {
         let ahead = self.session.sel.is_collapsed();
-        self.font_box_warning_or(font, ahead, |doc| wordcraft_engine::cmd::font::shown_as(doc, font))
+        self.font_box_warning_or(font, ahead, |doc| writewaraq_engine::cmd::font::shown_as(doc, font))
     }
 
     /// The Font dialog's font box's warning for `font`, the font OK applies: from the status
     /// bar's list, else the substitute layout will draw it in, whatever is selected, as no text
     /// may show the font yet.
     pub fn font_dialog_warning(&mut self, font: &str) -> Option<String> {
-        self.font_box_warning_or(font, true, |doc| wordcraft_engine::cmd::font::shown_as(doc, font))
+        self.font_box_warning_or(font, true, |doc| writewaraq_engine::cmd::font::shown_as(doc, font))
     }
 
     /// The Font dialog's Asian text font box's warning for `font_ea` (the Latin text font being
@@ -245,15 +245,15 @@ impl WordApp {
     /// in. Whatever is selected: selected Latin text shows no East Asian font, but text typed or
     /// pasted into it would be in it.
     pub fn east_asian_font_box_warning(&mut self, font_ea: &str, font: &str) -> Option<String> {
-        let shown = wordcraft_engine::cmd::font::east_asian_shown_as(&self.session.doc, font_ea, font)?;
-        wordcraft_engine::cmd::font::warns(font_ea, &shown).then_some(shown)
+        let shown = writewaraq_engine::cmd::font::east_asian_shown_as(&self.session.doc, font_ea, font)?;
+        writewaraq_engine::cmd::font::warns(font_ea, &shown).then_some(shown)
     }
 
     /// The font box's warning for `font`: from the status bar's list, else, when the box shows
     /// a font to come (`ahead`), the family `unshown` says its text will be drawn in.
-    fn font_box_warning_or(&mut self, font: &str, ahead: bool, unshown: impl FnOnce(&wordcraft_doc::Document) -> Option<String>) -> Option<String> {
+    fn font_box_warning_or(&mut self, font: &str, ahead: bool, unshown: impl FnOnce(&writewaraq_doc::Document) -> Option<String>) -> Option<String> {
         let layout = self.session.layout();
-        let key = wordcraft_engine::cmd::font::font_key(font);
+        let key = writewaraq_engine::cmd::font::font_key(font);
         if let Some(w) = self.cached_missing_fonts(&layout).1.get(&key) {
             return Some(w.clone());
         }
@@ -261,7 +261,7 @@ impl WordApp {
         // no shown text yet, so the list can't have it: name the family it will be drawn in. A
         // ribbon box over a selection shows the selected text's font, which the list covers.
         let shown = ahead.then(|| unshown(&self.session.doc)).flatten()?;
-        wordcraft_engine::cmd::font::warns(font, &shown).then_some(shown)
+        writewaraq_engine::cmd::font::warns(font, &shown).then_some(shown)
     }
 
     /// The count in `unit` for the status bar, computing only word count when `unit` is
@@ -297,7 +297,7 @@ impl WordApp {
             let words = self.session.word_count();
             self.chrome.status_words = Some((self.session.document_id(), key, words));
             self.status_counts =
-                (key, StatusCounts { words, chars: wordcraft_doc::count_chars(&text), chars_no_spaces: wordcraft_doc::count_chars_no_spaces(&text) });
+                (key, StatusCounts { words, chars: writewaraq_doc::count_chars(&text), chars_no_spaces: writewaraq_doc::count_chars_no_spaces(&text) });
         }
         self.status_counts.1
     }
@@ -378,7 +378,7 @@ impl WordApp {
             for c in &self.session.doc.settings.theme_colors {
                 (c.0, c.1, c.2).hash(&mut h);
             }
-            let st = wordcraft_engine::cmd::format::cached_state(&self.session);
+            let st = writewaraq_engine::cmd::format::cached_state(&self.session);
             hash_json_value(&st, &mut h);
             if let Some(p) = self.session.doc.para_at(&self.session.sel.focus) {
                 p.props.align.hash(&mut h);
@@ -523,7 +523,7 @@ impl WordApp {
         self.ui.dark_page.hash(&mut h);
         self.font_generation.hash(&mut h);
         if self.ui.tab == "Review" {
-            wordcraft_engine::proof::dictionary_generation().hash(&mut h);
+            writewaraq_engine::proof::dictionary_generation().hash(&mut h);
         }
         self.equation_symbol_set.hash(&mut h);
         self.smart_art_item.hash(&mut h);
@@ -578,7 +578,7 @@ impl WordApp {
         self.session.read_aloud.open.hash(&mut h);
         self.chrome.status_fit.step().hash(&mut h);
         self.font_generation.hash(&mut h);
-        wordcraft_engine::proof::dictionary_generation().hash(&mut h);
+        writewaraq_engine::proof::dictionary_generation().hash(&mut h);
         self.chrome.focus_tick.hash(&mut h);
         self.command_states.revision().hash(&mut h);
         Some(h.finish())

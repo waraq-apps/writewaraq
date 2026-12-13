@@ -5,34 +5,34 @@
 
 use std::cell::RefCell;
 
-use craft::behavior::{ColumnKey, ColumnWidth, IconId, Selection, SelectionChange, keyed};
-use craft::table::ui::{ChartPrimitive, paint_chart};
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, ColumnWidth, IconId, Selection, SelectionChange, keyed};
+use waraq::table::ui::{ChartPrimitive, paint_chart};
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
 };
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ListRow, ThumbAspect, ThumbSize};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ListRow, ThumbAspect, ThumbSize};
 // PLAN: assumed `FormCx::accept` (dialogs-w5, S-L285)
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::primitives::DataWidth;
-use craft::ui::runtime::env::Label;
-use craft::ui::style::DataColor;
-use craft::ui::table::Table;
-use craft::ui::text::TextField;
-use craft::ui::tile_grid::{GridZoom, Tile, TileGrid};
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::primitives::DataWidth;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::DataColor;
+use waraq::ui::table::Table;
+use waraq::ui::text::TextField;
+use waraq::ui::tile_grid::{GridZoom, Tile, TileGrid};
 use egui::{Color32, Ui, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::chart::{ChartSpec, ChartType, MAX_POINTS, MAX_SERIES};
+use writewaraq_doc::chart::{ChartSpec, ChartType, MAX_POINTS, MAX_SERIES};
 
 use crate::WordApp;
 use crate::dialogs::host::{Asks, WordForm, open_form};
 
 /// Insert › Chart (`change` false) or Chart Design › Change Chart Type (`change` true).
-// PLAN: assumed `ChartType: Deserialize` (wordcraft-doc)
+// PLAN: assumed `ChartType: Deserialize` (writewaraq-doc)
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChartTypeForm {
@@ -46,7 +46,7 @@ pub struct ChartTypeForm {
 
 impl ChartTypeForm {
     pub fn new(app: &WordApp, change: bool) -> Option<ChartTypeForm> {
-        let current = wordcraft_engine::cmd::chart::selected_chart(&app.session);
+        let current = writewaraq_engine::cmd::chart::selected_chart(&app.session);
         if change && current.is_none() {
             return None;
         }
@@ -93,7 +93,7 @@ pub struct ChartDataForm {
 
 impl ChartDataForm {
     pub fn new(app: &WordApp) -> Option<ChartDataForm> {
-        let c = wordcraft_engine::cmd::chart::selected_chart(&app.session)?;
+        let c = writewaraq_engine::cmd::chart::selected_chart(&app.session)?;
         Some(Self::of(&c))
     }
 
@@ -411,7 +411,7 @@ fn data_body(ui: &mut Ui, f: &mut ChartDataForm) {
         }
         row.cell_field(
             remove_row_column.clone(),
-            IconButton::new(IconId::new("wordcraft.close")).label(tl!("Remove row").to_string()).enabled(can_remove_row),
+            IconButton::new(IconId::new("writewaraq.close")).label(tl!("Remove row").to_string()).enabled(can_remove_row),
             move |out| {
                 if out.clicked() {
                     edits.borrow_mut().push(Edit::RemoveRow(at));

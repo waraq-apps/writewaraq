@@ -1,39 +1,39 @@
 //! File › Options (#485): a page list on the left (General, Display, Proofing, Save, Language,
 //! Accessibility, Advanced, Agents), the chosen page's settings on the right, shown through the
-//! framework's `PreferencesPage`. Only settings WordCraft carries out are shown. Every row applies
+//! framework's `PreferencesPage`. Only settings WriteWaraq carries out are shown. Every row applies
 //! at once through the command agents use (`file.options` and the `ui.*`/`view.*` commands), so a
 //! setting an agent changes and the same setting changed here take one path. Settings the app keeps
 //! outside the engine are written directly by [`OptionsModel::set`].
 
-use craft::behavior::{EditEvent, MotionMode, keyed};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Props as _, Show, ShowCollection, ShowContainer};
-use craft::ui::display::{Elide, Shade, Text};
-use craft::ui::form::{FieldDecimals, SliderField, SliderFieldLayout};
-use craft::ui::layout_components::Row;
-use craft::ui::list::{List, ListRow};
-use craft::ui::patterns::preferences::{GroupSpec, PageSpec, PrefValue, PreferencesModel, PreferencesPage, RowKind, RowSpec};
-use craft::ui::runtime::env::{LengthUnits, UnitKind, Units};
-use craft::ui::runtime::memory::Remember;
+use waraq::behavior::{EditEvent, MotionMode, keyed};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show, ShowCollection, ShowContainer};
+use waraq::ui::display::{Elide, Shade, Text};
+use waraq::ui::form::{FieldDecimals, SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::patterns::preferences::{GroupSpec, PageSpec, PrefValue, PreferencesModel, PreferencesPage, RowKind, RowSpec};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind, Units};
+use waraq::ui::runtime::memory::Remember;
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::runtime::windows::WindowHost;
-use craft::ui::style::TypeRole;
-use craft::ui::text::TextField;
+use waraq::ui::runtime::windows::WindowHost;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::options::{MAX_INITIALS_CHARS, MAX_WORD_CHARS, PANES};
-use wordcraft_geom::Unit;
+use writewaraq_engine::cmd::options::{MAX_INITIALS_CHARS, MAX_WORD_CHARS, PANES};
+use writewaraq_geom::Unit;
 
 use crate::WordApp;
 
 /// `v` points in `unit`, written with `fmt`'s decimal separator (`2,54 cm`), with the unit named in
 /// the interface language (`2,54 см` in Russian).
-pub fn length(v: f32, unit: Unit, fmt: &craft::i18n::Format) -> String {
+pub fn length(v: f32, unit: Unit, fmt: &waraq::i18n::Format) -> String {
     format!("{}{}", unit.number(v, fmt.separators().0), unit_suffix(unit))
 }
 
 /// [`length`] under the name dialogs use for a length in a chosen unit.
-pub fn length_in(unit: Unit, v: f32, fmt: &craft::i18n::Format) -> String {
+pub fn length_in(unit: Unit, v: f32, fmt: &waraq::i18n::Format) -> String {
     length(v, unit, fmt)
 }
 
@@ -139,8 +139,8 @@ impl Strings {
     fn build(app: &mut WordApp, native: f32) -> Strings {
         use crate::i18n::{AUTO, Lang};
         use crate::theme::InterfaceSize;
-        use wordcraft_engine::cmd::view::PaperColor;
-        use wordcraft_layout::NumeralMode;
+        use writewaraq_engine::cmd::view::PaperColor;
+        use writewaraq_layout::NumeralMode;
 
         let drawn = InterfaceSize::AUTO.drawn_percent_within(native, app.auto_scale_limit);
         // The template keeps the percent sign outside its placeholder, so `fmt` isolates the number
@@ -173,7 +173,7 @@ impl Strings {
 
         let paper = PaperColor::ALL.iter().map(|c| (id_of(c), tl!(c.label()).to_string())).collect();
         let paper_id = id_of(&app.session.prefs.paper_color);
-        let smoothing = wordcraft_engine::cmd::view::TextSmoothing::ALL.iter().map(|c| (id_of(c), tl!(c.label()).to_string())).collect();
+        let smoothing = writewaraq_engine::cmd::view::TextSmoothing::ALL.iter().map(|c| (id_of(c), tl!(c.label()).to_string())).collect();
         let smoothing_id = id_of(&app.session.prefs.text_smoothing);
         let numerals = [NumeralMode::Arabic, NumeralMode::Hindi, NumeralMode::Context, NumeralMode::System]
             .iter()
@@ -316,7 +316,7 @@ impl PreferencesModel for OptionsModel<'_> {
         let s = &self.strings;
         let prefs = &app.session.prefs;
         let marks = prefs.marks;
-        let protected = wordcraft_engine::cmd::protect::enforced(&app.session.doc);
+        let protected = writewaraq_engine::cmd::protect::enforced(&app.session.doc);
         let settings = &app.session.doc.settings;
         let browser = app.autosave_block() == Some(crate::AutoSaveBlock::Browser);
         let b = |key, label, on| RowSpec::new(key, label, RowKind::Bool(on));
@@ -651,7 +651,7 @@ impl PreferencesModel for OptionsModel<'_> {
             ("general.darkPage", Bool(v)) => self.run("view.darkMode", json!({"value": v})),
             ("general.startScreen", Bool(v)) => self.run("ui.startScreen", json!({"value": v})),
             ("general.userName", Text(t)) => {
-                if !wordcraft_engine::cmd::protect::enforced(&self.app.session.doc) {
+                if !writewaraq_engine::cmd::protect::enforced(&self.app.session.doc) {
                     self.app.session.author = t;
                 }
             }
@@ -759,12 +759,12 @@ impl PreferencesModel for OptionsModel<'_> {
             return false;
         }
         // The launcher's switch, the link's state, the port, the agent folders and the closed-app
-        // choice: the framework's Agents page, as in every Craft app.
+        // choice: the framework's Agents page, as in every Waraq app.
         #[cfg(not(target_arch = "wasm32"))]
         return crate::agents::page(self.app, ui);
         #[cfg(target_arch = "wasm32")]
         {
-            Text::new(tl!("Every command is available to scripts and AI agents: run `wordcraft-cli mcp` for an MCP server, or start the app with `--control <port>` for the JSON control channel."))
+            Text::new(tl!("Every command is available to scripts and AI agents: run `writewaraq-cli mcp` for an MCP server, or start the app with `--control <port>` for the JSON control channel."))
                 .show(ui);
             false
         }
@@ -792,7 +792,7 @@ impl OptionsModel<'_> {
     /// holds the draft while an edit is open and drops it when the saved path changes (an agent's
     /// `file.options`) or the page is left, so no edit open always shows the saved path.
     /// A button that runs `command` when clicked; whether it did.
-    fn command_button(&mut self, ui: &mut Ui, label: impl Into<craft::ui::runtime::env::Label>, command: &str) -> bool {
+    fn command_button(&mut self, ui: &mut Ui, label: impl Into<waraq::ui::runtime::env::Label>, command: &str) -> bool {
         let clicked = Button::new(label).show(ui).clicked();
         if clicked {
             self.run(command, json!({}));
@@ -802,7 +802,7 @@ impl OptionsModel<'_> {
 
     /// The Read Aloud speed: a slider with its number, as the player's.
     fn read_aloud_speed(&mut self, ui: &mut Ui) -> bool {
-        use wordcraft_engine::speech::{MAX_RATE, MIN_RATE};
+        use writewaraq_engine::speech::{MAX_RATE, MIN_RATE};
         let rate = f64::from(self.app.session.read_aloud.rate());
         let out = SliderField::new(tl!("Speed"), Bind::given(rate), f64::from(MIN_RATE)..=f64::from(MAX_RATE))
             .step(0.05)
@@ -868,7 +868,7 @@ impl OptionsModel<'_> {
     /// The custom dictionary: the words Add to Dictionary kept, each with a Remove button, and a
     /// field to add one.
     fn custom_dictionary(&mut self, ui: &mut Ui) -> bool {
-        let words = wordcraft_engine::proof::user_dictionary();
+        let words = writewaraq_engine::proof::user_dictionary();
         if words.is_empty() {
             Text::new(tl!("No words yet. Add to Dictionary on a misspelled word puts it here.")).role(TypeRole::Caption).shade(Shade::Faint).show(ui);
         }
@@ -909,10 +909,10 @@ impl OptionsModel<'_> {
 /// The dictionary each language found (#1063): its file, "no dictionary found", or why the file
 /// couldn't be read. The engine keeps the report until the dictionaries change.
 fn dictionary_files(ui: &mut Ui) {
-    let direction = if crate::i18n::current().rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr };
-    for found in wordcraft_engine::packs::dictionaries_found().iter() {
+    let direction = if crate::i18n::current().rtl() { waraq::i18n::Direction::Rtl } else { waraq::i18n::Direction::Ltr };
+    for found in writewaraq_engine::packs::dictionaries_found().iter() {
         let language = language_name(found.lang);
-        let file = found.file.as_ref().map(|f| craft::i18n::path(&f.to_string_lossy(), direction));
+        let file = found.file.as_ref().map(|f| waraq::i18n::path(&f.to_string_lossy(), direction));
         let line = match (file, found.error.as_deref()) {
             (Some(f), Some(e)) => {
                 crate::i18n::fmt(tl!("{language}: {file} (unreadable: {reason})"), &[("language", language), ("file", &f), ("reason", e)])
@@ -925,8 +925,8 @@ fn dictionary_files(ui: &mut Ui) {
 }
 
 /// The interface name of a language with a Hunspell dictionary.
-fn language_name(lang: wordcraft_engine::proof::ProofLang) -> &'static str {
-    use wordcraft_engine::proof::ProofLang;
+fn language_name(lang: writewaraq_engine::proof::ProofLang) -> &'static str {
+    use writewaraq_engine::proof::ProofLang;
     match lang {
         ProofLang::Pl => tl!("Polish"),
         ProofLang::Pt => tl!("Portuguese (Brazil)"),
@@ -954,7 +954,7 @@ fn language_name(lang: wordcraft_engine::proof::ProofLang) -> &'static str {
     }
 }
 
-/// File ▸ Options ▸ General: make WordCraft the default app for Word documents (#295). Only where
+/// File ▸ Options ▸ General: make WriteWaraq the default app for Word documents (#295). Only where
 /// the host can (`Services::make_default_app`: Windows opens Default apps, Linux and BSD use
 /// `xdg-mime`); macOS shows how to do it in Finder, the web shows nothing.
 #[cfg(not(target_arch = "wasm32"))]

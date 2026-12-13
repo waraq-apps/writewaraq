@@ -1,7 +1,7 @@
 //! The sample card of the Table of Contents and Table of Figures dialogs.
 
-use craft::ui::display::{Picture, PictureSize};
-use craft::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::display::{Picture, PictureSize};
+use waraq::ui::list::{ThumbAspect, ThumbSize};
 
 /// Tab leaders offered: (value, label).
 pub(crate) const LEADERS: [(&str, &str); 4] = [("none", "(none)"), ("dot", "........"), ("hyphen", "--------"), ("underscore", "________")];

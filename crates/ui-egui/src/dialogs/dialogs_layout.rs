@@ -7,10 +7,10 @@
 
 use std::ops::RangeInclusive;
 
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
-use craft::ui::text::{NamedOr, NumberField, NumberName, NumberPick};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::text::{NamedOr, NumberField, NumberName, NumberPick};
 use egui::Ui;
 use serde_json::Value;
 
@@ -101,7 +101,7 @@ pub(crate) fn count_field(ui: &mut Ui, label: &str, value: &mut u32, range: Rang
 /// same words ("Start at:").
 pub(crate) fn count_box(
     ui: &mut Ui,
-    label: impl Into<craft::ui::runtime::env::Label>,
+    label: impl Into<waraq::ui::runtime::env::Label>,
     value: &mut u32,
     range: RangeInclusive<u32>,
     enabled: bool,
@@ -119,7 +119,7 @@ pub(crate) fn count_box(
 }
 
 /// The value a number field's events leave, `None` when they carry none.
-fn edited(events: &craft::behavior::EditEvents<Option<f64>>) -> Option<f64> {
+fn edited(events: &waraq::behavior::EditEvents<Option<f64>>) -> Option<f64> {
     events.iter().filter_map(|e| e.value().copied().flatten()).next_back()
 }
 

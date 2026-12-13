@@ -1,6 +1,6 @@
 use std::fmt::Write as _;
 
-use craft::ui::primitives::textures::MAX_TEXTURE;
+use waraq::ui::primitives::textures::MAX_TEXTURE;
 
 use super::{DocLayout, Hash, Hasher, Page, Placed, Pos, Rect, WordApp, json};
 
@@ -26,7 +26,7 @@ pub(super) fn view_key(app: &WordApp, dim_body: bool, hidden: Option<&Pos>) -> u
     // for one drawn under these.
     (crate::screen_text::current().key(), app.session.prefs.text_smoothing).hash(&mut h);
     let v = &app.session.view;
-    (v.marks, app.session.prefs.marks, v.show_markup, v.dark_mode, wordcraft_render::DARK_PAPER, v.hide_ink, v.draw.replay).hash(&mut h);
+    (v.marks, app.session.prefs.marks, v.show_markup, v.dark_mode, writewaraq_render::DARK_PAPER, v.hide_ink, v.draw.replay).hash(&mut h);
     (v.read_mode, v.read_page_color, app.session.prefs.paper_color).hash(&mut h);
     app.session.prefs.markup.hash(&mut h);
     dim_body.hash(&mut h);
@@ -164,26 +164,26 @@ pub(super) fn shown_layout(app: &mut WordApp) -> std::sync::Arc<DocLayout> {
 
 /// The document the pages of [`shown_layout`] are drawn from: the previewed copy while the page
 /// shows Insert › Table's preview, whose paragraph paths are the layout's (#3931).
-pub(crate) fn page_doc(app: &WordApp) -> &wordcraft_doc::Document {
+pub(crate) fn page_doc(app: &WordApp) -> &writewaraq_doc::Document {
     app.canvas.table_preview_layout.as_ref().map_or(&app.session.doc, |(_, doc, _, _)| doc)
 }
 
 /// The previewed copy's selection while the page shows Insert › Table's preview: the caret and
 /// selection are drawn from it, as the document's own name other places in the preview's layout.
-pub(crate) fn preview_sel(app: &WordApp) -> Option<&wordcraft_engine::Selection> {
+pub(crate) fn preview_sel(app: &WordApp) -> Option<&writewaraq_engine::Selection> {
     app.canvas.table_preview_layout.as_ref().map(|(_, _, sel, _)| sel)
 }
 
 /// Whether the pages are drawn dark: View › Switch Modes, or in Read Mode the Page color's
 /// Inverse (Switch Modes is ignored there). Drawing over the pages (ink, drag previews) follows it.
 pub(crate) fn dark_page(app: &WordApp) -> bool {
-    use wordcraft_engine::cmd::view::ReadPageColor;
+    use writewaraq_engine::cmd::view::ReadPageColor;
     let v = &app.session.view;
     if v.read_mode { v.read_page_color == ReadPageColor::Inverse } else { v.dark_mode }
 }
 
 /// Render options for this view's page rasters: marks, markup, dark page, header/body dimming.
-pub(super) fn page_render_options(app: &WordApp, dim_body: bool) -> wordcraft_render::RenderOptions {
+pub(super) fn page_render_options(app: &WordApp, dim_body: bool) -> writewaraq_render::RenderOptions {
     let mut opts = screen_render_options();
     // Pages, and only pages, follow the system's own text settings once they are known ([`crate::screen_text`]);
     // `view_key` has them, so a change redraws the pages.
@@ -196,7 +196,7 @@ pub(super) fn page_render_options(app: &WordApp, dim_body: bool) -> wordcraft_re
     opts.display.hide_ink = app.session.view.hide_ink || app.session.view.draw.replay;
     opts.display.revisions = app.session.prefs.markup.clone();
     opts.dark = dark_page(app);
-    opts.dark_paper = wordcraft_render::DARK_PAPER;
+    opts.dark_paper = writewaraq_render::DARK_PAPER;
     // A screen tint (View › Paper color) paints the page, unless the page is drawn dark.
     if !opts.dark {
         opts.paper = app.session.prefs.paper_color.color();
@@ -204,11 +204,11 @@ pub(super) fn page_render_options(app: &WordApp, dim_body: bool) -> wordcraft_re
     // In Read Mode the Page color sets the paper: Sepia and Inverse as before, None the
     // selected screen tint (white without one).
     if app.session.view.read_mode {
-        use wordcraft_engine::cmd::view::ReadPageColor;
+        use writewaraq_engine::cmd::view::ReadPageColor;
         opts.read_paper = Some(match app.session.view.read_page_color {
             ReadPageColor::None => app.session.prefs.paper_color.color(),
-            ReadPageColor::Sepia => wordcraft_render::SEPIA_PAPER,
-            ReadPageColor::Inverse => wordcraft_doc::props::Rgb::WHITE,
+            ReadPageColor::Sepia => writewaraq_render::SEPIA_PAPER,
+            ReadPageColor::Inverse => writewaraq_doc::props::Rgb::WHITE,
         });
     }
     opts.display.dim_header = !dim_body;
@@ -222,14 +222,14 @@ pub(super) fn page_render_options(app: &WordApp, dim_body: bool) -> wordcraft_re
 /// too fine to gain from, and a page has four times the pixels to rasterise three times. "Subpixel (LCD)" draws it
 /// on any screen, in the system's stripe order, RGB when it names none (macOS never does).
 pub(super) fn lcd_for(
-    choice: wordcraft_engine::cmd::view::TextSmoothing,
+    choice: writewaraq_engine::cmd::view::TextSmoothing,
     asked: Option<crate::screen_text::SubpixelOrder>,
     stripes: Option<crate::screen_text::SubpixelOrder>,
     ppp: f32,
-) -> Option<wordcraft_render::LcdOrder> {
+) -> Option<writewaraq_render::LcdOrder> {
     use crate::screen_text::SubpixelOrder;
-    use wordcraft_engine::cmd::view::TextSmoothing;
-    use wordcraft_render::LcdOrder;
+    use writewaraq_engine::cmd::view::TextSmoothing;
+    use writewaraq_render::LcdOrder;
     let order = |stripes: SubpixelOrder| match stripes {
         SubpixelOrder::Rgb => LcdOrder::Rgb,
         SubpixelOrder::Bgr => LcdOrder::Bgr,
@@ -306,8 +306,8 @@ pub(super) fn picture_pixels(page: egui::Rect, region: Option<egui::Rect>, ppp: 
 /// Baselines sit on whole device pixels (hinting does that; unhinted text is moved there). These are fixed per
 /// platform: such rasters are cached without the system's text settings in their keys, so they must not follow
 /// them. Pages do ([`page_render_options`]).
-pub(crate) fn screen_render_options() -> wordcraft_render::RenderOptions {
-    let mut opts = wordcraft_render::RenderOptions { baseline_snap: true, ..Default::default() };
+pub(crate) fn screen_render_options() -> writewaraq_render::RenderOptions {
+    let mut opts = writewaraq_render::RenderOptions { baseline_snap: true, ..Default::default() };
     crate::screen_text::ScreenText::PLATFORM.apply(&mut opts);
     opts
 }
@@ -315,8 +315,8 @@ pub(crate) fn screen_render_options() -> wordcraft_render::RenderOptions {
 /// Render options for the template thumbnails of File › New: the platform's text, as [`screen_render_options`],
 /// without the baseline snapping. A thumbnail is a page shrunk to a tile, drawn as it was before pages were
 /// sharpened.
-pub(crate) fn thumbnail_render_options() -> wordcraft_render::RenderOptions {
-    let mut opts = wordcraft_render::RenderOptions::default();
+pub(crate) fn thumbnail_render_options() -> writewaraq_render::RenderOptions {
+    let mut opts = writewaraq_render::RenderOptions::default();
     crate::screen_text::ScreenText::PLATFORM.apply(&mut opts);
     opts
 }

@@ -1,9 +1,9 @@
 [package]
-name = "wordcraft-doc"
+name = "writewaraq-doc"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "WordCraft document model: stories, paragraphs, runs, tables, sections, styles, numbering, fields, notes, comments, revisions; edit primitives"
+description = "WriteWaraq document model: stories, paragraphs, runs, tables, sections, styles, numbering, fields, notes, comments, revisions; edit primitives"
 
 [lints]
 workspace = true
@@ -13,12 +13,12 @@ workspace = true
 # `zip_guard::zip64_entry_count_sample`) and the step count of
 # `work::count`; turned on only as a dev-dependency, so never built into
 # the app.
-test-support = ["craft-zip/test-support"]
+test-support = ["waraq-zip/test-support"]
 
 [dependencies]
-craft-codepage = { workspace = true }
-wordcraft-geom = { workspace = true }
-craft-zip = { workspace = true }
+waraq-codepage = { workspace = true }
+writewaraq-geom = { workspace = true }
+waraq-zip = { workspace = true }
 base64 = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
@@ -27,5 +27,5 @@ thiserror = { workspace = true }
 unicode-segmentation = { workspace = true }
 
 [dev-dependencies]
-craft-zip = { workspace = true, features = ["test-support"] }
+waraq-zip = { workspace = true, features = ["test-support"] }
 proptest = { workspace = true }

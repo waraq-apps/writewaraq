@@ -2,29 +2,29 @@
 //! Mode), with the page tool, caret, selection marks, overlays, rulers and balloons shown over
 //! them.
 
-// PLAN: `Cargo.toml` (app-hub) needs `craft-pages`, `craft-ui-canvas`, `craft-review` and `craft-behavior`
+// PLAN: `Cargo.toml` (app-hub) needs `waraq-pages`, `waraq-ui-canvas`, `waraq-review` and `waraq-behavior`
 // as dependencies for the paths below.
 
 use std::cell::Cell;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use craft::behavior::intent::EditCommand;
-use craft::behavior::kurbo::{Point, Size};
-use craft::pages::layout::{Fit, LayoutOptions, PageDisplay, SCREEN_POINTS_PER_POINT};
-use craft::pages::ui::reading::{ReadingMetrics, reading_size};
-use craft::pages::ui::{GoTo, MarkArea, MarkKind, PageBody, PageView, PageViewState, PlacedPage, ReadingNav, ReadingState, ReadingView, TextMarks};
-use craft::ui::canvas::{Autoscroll, ContextSource, MiddleButton, NavigationOptions, ToolHost, ToolHostResponse, ToolPass, WheelScheme};
-use craft::ui::contract::Show as _;
+use waraq::behavior::intent::EditCommand;
+use waraq::behavior::kurbo::{Point, Size};
+use waraq::pages::layout::{Fit, LayoutOptions, PageDisplay, SCREEN_POINTS_PER_POINT};
+use waraq::pages::ui::reading::{ReadingMetrics, reading_size};
+use waraq::pages::ui::{GoTo, MarkArea, MarkKind, PageBody, PageView, PageViewState, PlacedPage, ReadingNav, ReadingState, ReadingView, TextMarks};
+use waraq::ui::canvas::{Autoscroll, ContextSource, MiddleButton, NavigationOptions, ToolHost, ToolHostResponse, ToolPass, WheelScheme};
+use waraq::ui::contract::Show as _;
 
-use craft::ui::runtime::env::Env;
-use craft::ui::runtime::focus::{self, EditSet, FocusTarget};
-use craft::ui::style::DataColor;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::runtime::focus::{self, EditSet, FocusTarget};
+use waraq::ui::style::DataColor;
 use egui::{Color32, Pos2, Rect, Ui, pos2, vec2};
 use serde_json::json;
-use wordcraft_doc::{PartKind, Pos, StoryRef};
-use wordcraft_layout::display::CommentDisplay;
-use wordcraft_layout::{DocLayout, Page, Placed};
+use writewaraq_doc::{PartKind, Pos, StoryRef};
+use writewaraq_layout::display::CommentDisplay;
+use writewaraq_layout::{DocLayout, Page, Placed};
 
 use crate::WordApp;
 
@@ -122,7 +122,7 @@ pub struct CanvasState {
     /// The caret's glide and blink.
     pub(crate) glide: crate::caret_glide::CaretGlide,
     /// The comment selection and drafts, shared by the Comments pane and the balloons.
-    pub(crate) comments: craft::review::ui::CommentsPanelState,
+    pub(crate) comments: waraq::review::ui::CommentsPanelState,
     /// Document comment ID of the inline draft; the shared editor stores only its current ordinal.
     pub(crate) comment_draft_id: Option<u32>,
     /// The one context-menu ask waiting for the pass (`ui.contextMenu`).
@@ -133,8 +133,8 @@ pub struct CanvasState {
     /// its dashed preview from it (`table_resize`).
     pub(crate) table_resize: Option<crate::table_resize::ResizeDrag>,
     /// The ruler drag's gesture, from its first applied step to its commit or cancel.
-    // PLAN: assumed `craft::behavior::GestureId` (the framework's `behavior::value::GestureId`).
-    pub(crate) ruler_gesture: Option<craft::behavior::GestureId>,
+    // PLAN: assumed `waraq::behavior::GestureId` (the framework's `behavior::value::GestureId`).
+    pub(crate) ruler_gesture: Option<waraq::behavior::GestureId>,
     /// The content control's open popup, until it closes.
     pub(crate) control_popup: Option<crate::content_controls::ControlPopup>,
     /// The SmartArt text typing run in progress.
@@ -207,9 +207,9 @@ pub struct CanvasState {
     pub mini_anchor: Option<Rect>,
     /// The selection the mini toolbar was put away for by a click outside the document (the
     /// ribbon, a pane, the status bar); it comes back when the selection changes.
-    pub mini_dismissed: Option<wordcraft_engine::Selection>,
+    pub mini_dismissed: Option<writewaraq_engine::Selection>,
     /// Crop mode (Picture Format › Crop) is on for the picture here (`crop`).
-    pub(crate) crop: Option<wordcraft_doc::Pos>,
+    pub(crate) crop: Option<writewaraq_doc::Pos>,
     /// An ink stroke being drawn with a pen (Draw tab).
     pub(crate) ink: Option<crate::ink::InkDrag>,
     /// The eraser is down: whether it has erased anything in this drag yet.
@@ -230,7 +230,7 @@ pub struct CanvasState {
     /// An input method's `DeleteSurrounding` just erased text with this formatting: the text it
     /// sends next replaces it, keeps the formatting and joins the same undo step
     /// (`keys::delete_surrounding`, #1480).
-    pub(crate) ime_join_text: Option<wordcraft_doc::props::CharProps>,
+    pub(crate) ime_join_text: Option<writewaraq_doc::props::CharProps>,
     /// An automatic change (AutoCorrect, AutoFormat) altered the text around the caret: the
     /// input method is asked to start afresh (#1480).
     pub(crate) ime_reset: bool,
@@ -242,11 +242,11 @@ pub struct CanvasState {
     pub(crate) ime_interrupted_preedit: bool,
     /// The last bounded surrounding window and the `(revision, cursor, anchor)` it was built
     /// from. An idle pass reuses it instead of walking a long paragraph again.
-    pub(crate) ime_window_cache: Option<(u64, wordcraft_doc::Pos, wordcraft_doc::Pos, Option<wordcraft_doc::ime_text::ImeWindow>)>,
+    pub(crate) ime_window_cache: Option<(u64, writewaraq_doc::Pos, writewaraq_doc::Pos, Option<writewaraq_doc::ime_text::ImeWindow>)>,
     /// Create Link is waiting for a click on the text box to link to: the linking box's object.
-    pub(crate) link_from: Option<wordcraft_doc::Pos>,
+    pub(crate) link_from: Option<writewaraq_doc::Pos>,
     /// The kind of tab stop a click on the ruler sets (the selector in the rulers' corner).
-    pub tab_kind: wordcraft_doc::props::TabAlign,
+    pub tab_kind: writewaraq_doc::props::TabAlign,
     /// The rows and columns hovered in Insert › Table's grid this frame: the page shows that
     /// table where it would go (#3931). Set by the grid each frame, taken by [`show`].
     pub(crate) table_preview: Option<(usize, usize)>,
@@ -266,10 +266,10 @@ pub struct CanvasState {
     /// copy's selection, with what it was laid out for (command, params, document id, revision,
     /// selection, and the document's own layout, which a view change replaces), so a still pointer
     /// doesn't lay the document out every frame. Set only while the page shows the preview.
-    table_preview_layout: Option<(TablePreviewKey, wordcraft_doc::Document, wordcraft_engine::Selection, Arc<DocLayout>)>,
+    table_preview_layout: Option<(TablePreviewKey, writewaraq_doc::Document, writewaraq_engine::Selection, Arc<DocLayout>)>,
     /// Snapshot of `session.doc` for `(document_id, rev)`, shared via `Arc::clone` across
     /// unchanged frames instead of cloning the full `Document` every pass.
-    doc_snapshot: Option<((u64, u64), Arc<wordcraft_doc::Document>)>,
+    doc_snapshot: Option<((u64, u64), Arc<writewaraq_doc::Document>)>,
     /// On the web, Mod+Shift+V pasted formatting from its key press: the browser's paste event
     /// that follows is the same keystroke and pastes nothing (#5616). Any other key press, pointer
     /// press, focus change, or wait past `PASTE_WAIT` clears it.
@@ -283,7 +283,7 @@ pub struct CanvasState {
     pub(crate) paste_event_consumed_same_frame: bool,
 }
 
-type TablePreviewKey = ((String, serde_json::Value, u64, u64, wordcraft_engine::Selection), Arc<DocLayout>);
+type TablePreviewKey = ((String, serde_json::Value, u64, u64, writewaraq_engine::Selection), Arc<DocLayout>);
 
 impl CanvasState {
     /// Returns cached `(body.y, body.bottom)` pairs for `layout`, rebuilding only when the layout changes.
@@ -523,7 +523,7 @@ fn update_viewport(app: &mut WordApp, full: Rect, metrics: &ReadingMetrics, side
         }
         app.canvas.web_force_reflow = false;
     } else {
-        if app.session.view.mode == wordcraft_layout::ViewMode::Web {
+        if app.session.view.mode == writewaraq_layout::ViewMode::Web {
             // Web Layout wraps to the work area (#1876).
             let scale = app.session.view.zoom.clamp(0.1, 5.0) * PX_PER_PT;
             // The page view keeps its side gutter (`PageSpacing::side`) clear on both sides of a page, so the page
@@ -563,7 +563,7 @@ fn prepare_layout(app: &mut WordApp, full: Rect, metrics: &ReadingMetrics, side:
 }
 
 /// A click on the page leaves the selected comment balloon.
-fn dismiss_balloon_on_canvas_click(app: &mut WordApp, out: &craft::pages::ui::PageViewOutput) {
+fn dismiss_balloon_on_canvas_click(app: &mut WordApp, out: &waraq::pages::ui::PageViewOutput) {
     if app.canvas.selected_balloon().is_some() && out.canvas.click_at().is_some() {
         deselect_balloon(app);
     }
@@ -581,20 +581,20 @@ fn hold_scroll_for_preview(app: &mut WordApp, offset: &mut (f64, f64)) -> bool {
 }
 
 /// The selection's rects by page, in page points, from the layout `layout` is of (the preview's while one shows).
-fn selection_page_rects(app: &mut WordApp, layout: &DocLayout) -> Vec<(usize, wordcraft_geom::Rect)> {
+fn selection_page_rects(app: &mut WordApp, layout: &DocLayout) -> Vec<(usize, writewaraq_geom::Rect)> {
     if let Some(sel) = preview_sel(app) {
         let (a, b) = sel.ordered();
-        if a == b { Vec::new() } else { wordcraft_engine::cmd::table_mouse::selection_rects(layout, page_doc(app), &a, &b, app.session.page_hint) }
+        if a == b { Vec::new() } else { writewaraq_engine::cmd::table_mouse::selection_rects(layout, page_doc(app), &a, &b, app.session.page_hint) }
     } else if crate::objects::selected(app).is_some() {
         Vec::new()
     } else if let Some(range) = app.session.cell_range() {
-        wordcraft_engine::cmd::table_mouse::cell_rects(layout, &app.session.doc, range)
+        writewaraq_engine::cmd::table_mouse::cell_rects(layout, &app.session.doc, range)
     } else if !app.session.sel.is_collapsed() {
         match app.session.column_segments() {
             Some(segs) => segs.iter().flat_map(|(a, b)| layout.selection_rects(&app.session.doc, a, b, app.session.page_hint)).collect(),
             None => {
                 let (a, b) = app.session.sel.ordered();
-                wordcraft_engine::cmd::table_mouse::selection_rects(layout, &app.session.doc, &a, &b, app.session.page_hint)
+                writewaraq_engine::cmd::table_mouse::selection_rects(layout, &app.session.doc, &a, &b, app.session.page_hint)
             }
         }
     } else {
@@ -609,13 +609,13 @@ fn live_selection_screen_rects(app: &mut WordApp, pages: &[PlacedPage]) -> Vec<R
     let selected: Vec<_> = if crate::objects::selected(app).is_some() {
         Vec::new()
     } else if let Some(range) = app.session.cell_range() {
-        wordcraft_engine::cmd::table_mouse::cell_rects(&layout, &app.session.doc, range)
+        writewaraq_engine::cmd::table_mouse::cell_rects(&layout, &app.session.doc, range)
     } else if !app.session.sel.is_collapsed() {
         match app.session.column_segments() {
             Some(segs) => segs.iter().flat_map(|(a, b)| layout.selection_rects(&app.session.doc, a, b, app.session.page_hint)).collect(),
             None => {
                 let (a, b) = app.session.sel.ordered();
-                wordcraft_engine::cmd::table_mouse::selection_rects(&layout, &app.session.doc, &a, &b, app.session.page_hint)
+                writewaraq_engine::cmd::table_mouse::selection_rects(&layout, &app.session.doc, &a, &b, app.session.page_hint)
             }
         }
     } else {
@@ -625,7 +625,7 @@ fn live_selection_screen_rects(app: &mut WordApp, pages: &[PlacedPage]) -> Vec<R
 }
 
 /// Page-point rects on the pages that are on screen, as screen rects.
-fn screen_rects(rects: &[(usize, wordcraft_geom::Rect)], pages: &[PlacedPage]) -> Vec<Rect> {
+fn screen_rects(rects: &[(usize, writewaraq_geom::Rect)], pages: &[PlacedPage]) -> Vec<Rect> {
     rects
         .iter()
         .filter_map(|(page, r)| {
@@ -638,13 +638,13 @@ fn screen_rects(rects: &[(usize, wordcraft_geom::Rect)], pages: &[PlacedPage]) -
 }
 
 /// A page-point rect as a mark area.
-fn mark_area(page: usize, r: &wordcraft_geom::Rect, kind: MarkKind) -> MarkArea {
-    let rect = craft::behavior::kurbo::Rect::new(f64::from(r.x), f64::from(r.y), f64::from(r.x + r.w), f64::from(r.y + r.h));
+fn mark_area(page: usize, r: &writewaraq_geom::Rect, kind: MarkKind) -> MarkArea {
+    let rect = waraq::behavior::kurbo::Rect::new(f64::from(r.x), f64::from(r.y), f64::from(r.x + r.w), f64::from(r.y + r.h));
     MarkArea::new(page, rect, kind)
 }
 
 /// The selection, Find › Reading Highlight and Read Aloud marks, in page points.
-pub(crate) fn mark_areas(app: &mut WordApp, layout: &DocLayout, selected: &[(usize, wordcraft_geom::Rect)]) -> Vec<MarkArea> {
+pub(crate) fn mark_areas(app: &mut WordApp, layout: &DocLayout, selected: &[(usize, writewaraq_geom::Rect)]) -> Vec<MarkArea> {
     let mut areas: Vec<MarkArea> = selected.iter().map(|(page, r)| mark_area(*page, r, MarkKind::Selection)).collect();
     // Find's places are the document's, not the preview's.
     if preview_sel(app).is_none() {
@@ -671,7 +671,7 @@ pub(crate) fn mark_areas(app: &mut WordApp, layout: &DocLayout, selected: &[(usi
     areas
 }
 
-/// The navigation options of WordCraft's canvas: the document wheel scheme, the document wheel notch
+/// The navigation options of WriteWaraq's canvas: the document wheel scheme, the document wheel notch
 /// ([`crate::scroll::NOTCH_PX`]), eased wheel scrolling when animations are enabled, and middle-click autoscroll
 /// where the platform has the gesture (not macOS, iOS or the web, whose middle button has its own meaning).
 fn navigation_options(animations: bool) -> NavigationOptions {
@@ -691,7 +691,7 @@ fn navigation_options(animations: bool) -> NavigationOptions {
 /// The session's view settings as the page view's state for this pass.
 fn sync_view_state(app: &WordApp, state: &mut PageViewState) {
     let v = &app.session.view;
-    let web = v.mode != wordcraft_layout::ViewMode::Print;
+    let web = v.mode != writewaraq_layout::ViewMode::Print;
     let editing_part = matches!(app.session.sel.focus.story, StoryRef::Part(_));
     state.continuous = true;
     state.cover = false;
@@ -713,11 +713,11 @@ fn sync_view_state(app: &WordApp, state: &mut PageViewState) {
         state.zoom = session_zoom;
     }
     state.display = if web || v.fit == "onePage" || v.fit == "pageWidth" || v.single_column { PageDisplay::Single } else { PageDisplay::Columns };
-    state.hide_white_space = v.hide_white_space && v.mode == wordcraft_layout::ViewMode::Print && !editing_part;
+    state.hide_white_space = v.hide_white_space && v.mode == writewaraq_layout::ViewMode::Print && !editing_part;
 }
 
 /// Every page of the pass's layout on screen: the layout's content rects moved by where a placed page shows.
-fn laid_rects(out: &craft::pages::ui::PageViewOutput) -> Vec<Rect> {
+fn laid_rects(out: &waraq::pages::ui::PageViewOutput) -> Vec<Rect> {
     let Some(shift) = out.pages.iter().find_map(|placed| {
         let r = out.layout.rects.get(placed.page)?;
         Some(placed.rect.min - pos2(r.x0 as f32, r.y0 as f32))
@@ -863,7 +863,7 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
     let areas = mark_areas(app, layout, &selected);
     let bodies = app.canvas.cached_page_bodies(layout);
     let show_rulers = app.session.view.ruler
-        && app.session.view.mode == wordcraft_layout::ViewMode::Print
+        && app.session.view.mode == writewaraq_layout::ViewMode::Print
         && crate::chrome::Screen::of(&app.session.view) == crate::chrome::Screen::Normal;
     let options =
         LayoutOptions { markup: f64::from(markup_width(app)), min_columns: if app.session.view.multi_page { 2 } else { 1 }, ..LayoutOptions::WORD };
@@ -895,7 +895,7 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
         // Hide White Space cuts each page to its text area: without the bodies the pages show whole.
         .bodies(&bodies)
         .navigation(navigation_options(animations))
-        .editor(craft::ui::primitives::EditorPurpose::Text)
+        .editor(waraq::ui::primitives::EditorPurpose::Text)
         .inactive_edits(inactive_edits)
         .rulers(show_rulers)
         .snap(crate::objects::snap(app, layout))
@@ -970,7 +970,7 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
         let side = side.max(0.0);
         if app.canvas.page_side.is_none_or(|prev| (prev - side).abs() > 0.01) {
             app.canvas.page_side = Some(side);
-            if app.session.view.mode == wordcraft_layout::ViewMode::Web {
+            if app.session.view.mode == writewaraq_layout::ViewMode::Web {
                 app.canvas.web_force_reflow = true;
                 ui.ctx().request_discard("page view side gutter changed");
                 if !ui.ctx().will_discard() {
@@ -1086,8 +1086,8 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
 
     dismiss_balloon_on_canvas_click(app, &out);
     // A press in the document brings back a mini toolbar a click outside it put away (S-L414).
-    if let craft::behavior::PressPhase::Down { start, .. } = &out.canvas.press.phase
-        && start.button == craft::behavior::PointerButton::Primary
+    if let waraq::behavior::PressPhase::Down { start, .. } = &out.canvas.press.phase
+        && start.button == waraq::behavior::PointerButton::Primary
     {
         app.canvas.mini_dismissed = None;
     }

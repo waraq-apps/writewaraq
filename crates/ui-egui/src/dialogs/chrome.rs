@@ -1,7 +1,7 @@
 //! Modal dialog chrome: modal nudge/shake animations and decorations (#3859, #4076, #7321).
 
-use craft::ui::runtime::env::Env;
-use craft::ui::style::rgba_color;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::style::rgba_color;
 use egui::emath::TSTransform;
 use egui::{Context, CornerRadius, Id, LayerId, Order, Stroke, StrokeKind, Ui, vec2};
 
@@ -46,7 +46,7 @@ pub(crate) fn trigger_prompt_nudge(ctx: &Context, id: Id) {
 /// trigger the nudge.
 pub(crate) fn apply_modal_nudge(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    if craft::ui::runtime::measure::active(&ctx) {
+    if waraq::ui::runtime::measure::active(&ctx) {
         return;
     }
 
@@ -78,19 +78,19 @@ pub(crate) fn apply_modal_nudge(app: &mut WordApp, ui: &mut Ui) {
     // When popups/menus are open inside a modal dialog, overlay::top points to the popup.
     // Walk up .parent to locate the target modal dialog's own overlay entry so clicking
     // inside the dialog (outside the popup) does not falsely trigger a shake.
-    let top_id = craft::ui::runtime::overlay::top(&ctx);
-    let mut modal_entry = top_id.and_then(|tid| craft::ui::runtime::overlay::entry(&ctx, tid));
+    let top_id = waraq::ui::runtime::overlay::top(&ctx);
+    let mut modal_entry = top_id.and_then(|tid| waraq::ui::runtime::overlay::entry(&ctx, tid));
     while let Some(entry) = modal_entry.as_ref() {
         if entry.rank.is_modal() {
             break;
         }
-        modal_entry = entry.parent.and_then(|pid| craft::ui::runtime::overlay::entry(&ctx, pid));
+        modal_entry = entry.parent.and_then(|pid| waraq::ui::runtime::overlay::entry(&ctx, pid));
     }
     let modal_entry = modal_entry.filter(|e| e.rank.is_modal());
     let modal_layer_id = ctx.memory(|m| m.top_modal_layer());
 
     let (dialog_rect, area_layer_id) = if let Some(ref entry) = modal_entry {
-        (Some(entry.rect), Some(LayerId::new(Order::Foreground, craft::ui::runtime::memory::sub(entry.id, "area"))))
+        (Some(entry.rect), Some(LayerId::new(Order::Foreground, waraq::ui::runtime::memory::sub(entry.id, "area"))))
     } else if let Some(layer) = modal_layer_id {
         (ctx.memory(|m| m.area_rect(layer.id)), Some(layer))
     } else {
@@ -105,8 +105,8 @@ pub(crate) fn apply_modal_nudge(app: &mut WordApp, ui: &mut Ui) {
     // (such as dropdown popups or submenus) so presses on popup extensions are inside.
     let mut inside_rects = vec![rect];
     if let Some(ref entry) = modal_entry {
-        for family_id in craft::ui::runtime::overlay::family(&ctx, entry.id) {
-            if let Some(e) = craft::ui::runtime::overlay::entry(&ctx, family_id) {
+        for family_id in waraq::ui::runtime::overlay::family(&ctx, entry.id) {
+            if let Some(e) = waraq::ui::runtime::overlay::entry(&ctx, family_id) {
                 inside_rects.push(e.rect);
                 if let Some(anchor) = e.anchor {
                     inside_rects.push(anchor);

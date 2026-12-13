@@ -2,9 +2,9 @@
 //! multi-paragraph results, and custom document properties round-trip. All markup here is
 //! synthetic, written from ECMA-376.
 
-use wordcraft_doc::para::OBJ;
-use wordcraft_doc::{CharProps, Document, InlineObject, Path, StoryRef};
-use wordcraft_docx::{read, write};
+use writewaraq_doc::para::OBJ;
+use writewaraq_doc::{CharProps, Document, InlineObject, Path, StoryRef};
+use writewaraq_docx::{read, write};
 
 const W_NS: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main""#;
 const ROOT_RELS: &str = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/></Relationships>"#;
@@ -14,9 +14,9 @@ const CITE_B: &str = r#""citationItems":[{"id":7,"uris":["http://zotero.org/user
 const BIBL: &str = r#" ADDIN ZOTERO_BIBL {"uncited":[],"omitted":[],"custom":[]} CSL_BIBLIOGRAPHY "#;
 
 fn zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, bytes) in entries {
-        zw.add(name, bytes, craft_zip::Compression::Deflated).unwrap();
+        zw.add(name, bytes, waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
@@ -126,7 +126,7 @@ fn count(xml: &str, kind: &str) -> usize {
 }
 
 fn document_xml(docx: &[u8]) -> String {
-    let mut z = craft_zip::Archive::open(docx, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut z = waraq_zip::Archive::open(docx, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
 
     String::from_utf8(z.read("word/document.xml", 16 << 20).unwrap().unwrap()).unwrap()
 }
@@ -170,7 +170,7 @@ fn custom_property_bookmark_links_survive_saves_and_value_edits() {
         let before = d.custom_props.clone();
         for _ in 0..2 {
             let out = write(&d).unwrap();
-            let mut z = craft_zip::Archive::open(&out, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+            let mut z = waraq_zip::Archive::open(&out, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
             let xml = String::from_utf8(z.read("docProps/custom.xml", 16 << 20).unwrap().unwrap()).unwrap();
             assert!(xml.contains(r#"linkTarget="OriginalBookmark""#), "{xml}");
             assert!(xml.contains(r#"linkTarget="RawBookmark""#), "{xml}");

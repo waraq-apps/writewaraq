@@ -1,5 +1,5 @@
 //! Custom keyboard shortcuts (Tools › Customize Keyboard, `tools.customizeKeyboard`). The user's
-//! changes are craft-keymap [`Overrides`]: a command's entry is the full list of keys that
+//! changes are waraq-keymap [`Overrides`]: a command's entry is the full list of keys that
 //! replaces its registry `shortcut`s, so an assignment that takes a built-in key gives the losing
 //! command an entry of its own.
 //!
@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 
-use craft_keymap::{Binding, Chord, CommandDef, CommandRef, Keymap, Overrides, Platform, Scope, Scopes};
+use waraq_keymap::{Binding, Chord, CommandDef, CommandRef, Keymap, Overrides, Platform, Scope, Scopes};
 use serde_json::Value;
 
 use crate::{CommandSpec, Registry};
@@ -130,7 +130,7 @@ mod tests {
     /// nothing, and Reset All brings the built-ins back; agents do it without the dialog.
     #[test]
     fn user_keys_override_and_remove_built_ins() {
-        let mut s = crate::Session::new(wordcraft_doc::Document::new());
+        let mut s = crate::Session::new(writewaraq_doc::Document::new());
         let bold = keys(&mut s, "format.bold");
         let italic = keys(&mut s, "format.italic");
         let underline = keys(&mut s, "format.underline");

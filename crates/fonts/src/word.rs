@@ -51,7 +51,7 @@ const SERIF: &[&str] = &["Caladea", "Times New Roman", "Liberation Serif", "Geor
 const MONO: &[&str] = &["Courier New", "Liberation Mono", "Cousine", "Menlo", "Consolas", "DejaVu Sans Mono", "JetBrains Mono"];
 
 /// Word's symbol fonts (Symbol, Wingdings…) are proprietary: their characters are drawn as their
-/// Unicode equivalents (`wordcraft_doc::symbol_fonts`) from these faces or any face that has them.
+/// Unicode equivalents (`writewaraq_doc::symbol_fonts`) from these faces or any face that has them.
 /// A check box's ballot boxes take their face from this list too (`FontDb::fallback_for`, #7863).
 pub(crate) const SYMBOL: &[&str] = &["Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols", "Noto Sans Symbols 2", "Source Sans 3"];
 
@@ -258,7 +258,7 @@ fn is_mono_name(family: &str) -> bool {
 }
 
 /// Ascent and descent (em) of Word's symbol fonts, which aren't open fonts. Their characters are
-/// drawn from other faces (`wordcraft_doc::symbol_fonts`), but Word sizes a line by the font
+/// drawn from other faces (`writewaraq_doc::symbol_fonts`), but Word sizes a line by the font
 /// itself: a Symbol bullet makes its line taller than the text alone. The values are those Word's
 /// PDFs give the fonts (`/Ascent`, `/Descent`).
 pub fn symbol_font_metrics(family: &str) -> Option<(f64, f64)> {

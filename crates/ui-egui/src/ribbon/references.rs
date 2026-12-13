@@ -1,13 +1,13 @@
 use super::common::menu_button;
 use super::{WordApp, json};
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::menu::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Divider;
-use craft::ui::layout_components::Stack;
-use craft::ui::menu::MenuItem;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::menu::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button};
+use waraq::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::menu::MenuItem;
 
 pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Table of Contents", crate::tl!("Table of Contents"), IconId::new("toc").into()), |ui| {
@@ -116,7 +116,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 crate::tl!("Citation Style"),
                 Some("references.citationStyle"),
                 |ui, _| {
-                    for st in &wordcraft_engine::cmd::citations::STYLES {
+                    for st in &writewaraq_engine::cmd::citations::STYLES {
                         MenuItem::command(CommandRef::with_params("references.citationStyle", json!({"style": st.name})))
                             .label(crate::tl!(st.name))
                             .radio_mark(st.name == current)

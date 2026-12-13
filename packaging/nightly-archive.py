@@ -17,7 +17,7 @@ import tarfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from nightly_paths import OwnedBuildRoot
 
-APP_DOCS = {"README.md", "LICENSE", "LICENSE-MIT", "LICENSE-APACHE", "COPYRIGHT", "NOTICE", "ATTRIBUTION.md"}
+APP_DOCS = {"README.md", "LICENSE", "LICENSE-MIT", "LICENSE-APACHE", "COPYRIGHT", "NOTICE", "NOTICE-ATTRIBUTION.md"}
 MAX_MEMBER_BYTES = 512 * 1024 * 1024
 MAX_TOTAL_BYTES = 1024 * 1024 * 1024
 MAX_MEMBERS = 128
@@ -33,8 +33,8 @@ def checked_entries(root, stage):
     total = 0
     for entry in entries:
         name = entry.name
-        # wordcraft is the launcher and wordcraft-bin the GUI it starts (nightly.sh).
-        if name not in {"wordcraft", "wordcraft-bin", "wordcraft-nightly.png"} and not notice(name):
+        # writewaraq is the launcher and writewaraq-bin the GUI it starts (nightly.sh).
+        if name not in {"writewaraq", "writewaraq-bin", "writewaraq-nightly.png"} and not notice(name):
             raise ValueError(f"unexpected nightly member: {name}")
         if len(name.encode("utf-8")) > 100:
             raise ValueError(f"nightly member must be a short regular file: {name}")
@@ -46,14 +46,14 @@ def checked_entries(root, stage):
             raise ValueError(f"case-colliding nightly member: {name}")
         folded.add(name.casefold())
     required = {
-        "wordcraft",
-        "wordcraft-bin",
-        "wordcraft-nightly.png",
+        "writewaraq",
+        "writewaraq-bin",
+        "writewaraq-nightly.png",
         "README.md",
         "LICENSE-MIT",
         "LICENSE-APACHE",
         "NOTICE",
-        "ATTRIBUTION.md",
+        "NOTICE-ATTRIBUTION.md",
     }
     if not required.issubset({item.name for item in entries}):
         raise ValueError("required GUI/icon/notices missing")

@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 
-use craft::ui::patterns::form_dialogs::{
+use waraq::ui::patterns::form_dialogs::{
     AboutInfo, AboutLayout, AboutLink, AboutTab, Contributor as ContributorCredit, Credits, HostedAbout, ModelCredit,
 };
 
@@ -69,7 +69,7 @@ pub fn credits() -> Credits {
 /// source), one to a line. A Nightly window names its channel, its exact feed version
 /// and commit, and offers a link to report a problem.
 pub fn about_info() -> AboutInfo {
-    about_info_for(crate::os_window::identity(), option_env!("WORDCRAFT_BUILD_SHA"))
+    about_info_for(crate::os_window::identity(), option_env!("WRITEWARAQ_BUILD_SHA"))
 }
 
 /// The About tab's three lines for `identity`: (name, blurb, version line). A Nightly window's
@@ -77,7 +77,7 @@ pub fn about_info() -> AboutInfo {
 fn about_text(identity: crate::os_window::LaunchIdentity, commit: Option<&str>) -> (String, String, String) {
     match identity {
         crate::os_window::LaunchIdentity::NightlyV1 => {
-            let version = option_env!("WORDCRAFT_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
+            let version = option_env!("WRITEWARAQ_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
             let commit = commit.filter(|value| !value.is_empty()).unwrap_or("unavailable");
             (
                 crate::os_window::name_for(identity).to_string(),
@@ -139,7 +139,7 @@ mod nightly_about_tests {
         let (name, blurb, version) = super::about_text(LaunchIdentity::NightlyV1, Some(COMMIT));
         assert_eq!(name, "WriteWaraq Nightly");
         assert!(blurb.contains("word processor"));
-        let package = option_env!("WORDCRAFT_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
+        let package = option_env!("WRITEWARAQ_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
         assert_eq!(version, format!("{package}\nCommit: {COMMIT}"));
     }
 
@@ -167,9 +167,9 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use craft::ui::contract::Role;
-    use craft::ui::dialog::DialogHost;
-    use craft::ui::testing::Fixture;
+    use waraq::ui::contract::Role;
+    use waraq::ui::dialog::DialogHost;
+    use waraq::ui::testing::Fixture;
 
     use super::*;
 
@@ -186,10 +186,10 @@ mod tests {
         fixture.by_role(Role::TABLE).first().expect("the credits table shows").rect
     }
 
-    /// Verifies that WordCraft's `about(AboutTab::Models)` (`AboutLayout::Listed` with the baked
+    /// Verifies that WriteWaraq's `about(AboutTab::Models)` (`AboutLayout::Listed` with the baked
     /// `MODELS` table) fits within the dialog and refits its `Company` column when narrowed.
-    /// The original drag-then-content-change refit check (#5588) belongs in `craft-libs` and is
-    /// tracked in `storytold/craft-libs#3372`.
+    /// The original drag-then-content-change refit check (#5588) belongs in `waraq-libs` and is
+    /// tracked in `waraq-apps/waraq-libs#3372`.
     #[test]
     fn models_table_refits_to_narrower_window() {
         let wide = egui::vec2(1400.0, 800.0);

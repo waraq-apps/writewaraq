@@ -1,12 +1,12 @@
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{RibbonGroup, RibbonRow}; // PLAN: assumed ribbon-w8 adds the craft-menu dependency and passes the `RibbonRow`
-use craft::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::MenuItem;
-use craft::ui::pickers::Select;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow}; // PLAN: assumed ribbon-w8 adds the waraq-menu dependency and passes the `RibbonRow`
+use waraq::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::MenuItem;
+use waraq::ui::pickers::Select;
 
 use super::common::{labelled, menu_button};
 use super::{Ui, WordApp, json};
@@ -69,7 +69,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("view.show", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()), |ui| {
+    row.group(RibbonGroup::new("view.show", tl!("Show").to_string(), IconId::new("writewaraq.ruler").into()), |ui| {
         // Three rows fill the group's height; a fourth check box would run into its label.
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             show_check(ui, app, "Ruler", "view.ruler", v.ruler);
@@ -132,7 +132,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("view.window", tl!("Window").to_string(), IconId::new("wordcraft.more").into()), |ui| {
+    row.group(RibbonGroup::new("view.window", tl!("Window").to_string(), IconId::new("writewaraq.more").into()), |ui| {
         Button::command(CommandRef::new("view.newWindow"))
             .label(tl!("New\nWindow").to_string())
             .icon(IconId::new("newWindow"))
@@ -145,7 +145,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
         Button::command(CommandRef::new("view.split"))
             .label(tl!("Split").to_string())
-            .icon(IconId::new("wordcraft.split"))
+            .icon(IconId::new("writewaraq.split"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         // Across the app's windows (#322; `windows`), read in this pass.
@@ -215,7 +215,7 @@ fn show_check(ui: &mut Ui, app: &mut WordApp, label: &str, id: &str, on: bool) {
 /// The Outlining tab (Outline view): outline levels, moving, expanding and collapsing, what is
 /// shown, and closing the view.
 pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    use wordcraft_engine::layout::outline::{BODY, para_level};
+    use writewaraq_engine::layout::outline::{BODY, para_level};
     let o = app.session.view.outline.clone();
     let level = app.session.doc.para_at(&app.session.sel.focus).map(|p| para_level(&app.session.doc, p)).unwrap_or(BODY);
     let name = |l: u8| if l >= BODY { tl!("Body Text").to_string() } else { crate::i18n::fmt(tl!("Level {n}"), &[("n", &l.to_string())]) };
@@ -261,8 +261,8 @@ pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
 }
 
-/// The other WordCraft windows by title; picking one runs `id` with it.
-fn window_list(ui: &mut Ui, others: &[wordcraft_engine::cmd::view::OtherWindow], id: &str) {
+/// The other WriteWaraq windows by title; picking one runs `id` with it.
+fn window_list(ui: &mut Ui, others: &[writewaraq_engine::cmd::view::OtherWindow], id: &str) {
     if others.is_empty() {
         MenuItem::new(tl!("No other WriteWaraq windows are open.").to_string()).enabled(false).show(ui);
     }

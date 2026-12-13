@@ -2,26 +2,26 @@
 //! control in Design Mode), check boxes that tick on click, and the list or calendar of a
 //! drop-down, combo box or date picker. Everything ends in a `developer.*` command.
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CursorIcon, HitLevel, HitPriority, HitShape, Metrics, PartKey, PartRef, PointerButton, PressPhase, Sense};
-use craft::pages::ui::PageBody;
-use craft::ui::buttons::Button;
-use craft::ui::contract::overlay::Anchor;
-use craft::ui::contract::{
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CursorIcon, HitLevel, HitPriority, HitShape, Metrics, PartKey, PartRef, PointerButton, PressPhase, Sense};
+use waraq::pages::ui::PageBody;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::overlay::Anchor;
+use waraq::ui::contract::{
     Access, Bind, Common, Component, Cx, Entry, MeasureCx, Name, NoValue, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Role, Show as _,
     ShowContainer as _, Trigger,
 };
-use craft::ui::menu::Menu;
-use craft::ui::pickers::{Calendar, CalendarView, DatePrecision, PickedDate};
-use craft::ui::popover::Popover;
-use craft::ui::primitives::{PaintShape, StrokeWidth, TextRun};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx, TypeRole};
+use waraq::ui::menu::Menu;
+use waraq::ui::pickers::{Calendar, CalendarView, DatePrecision, PickedDate};
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::{PaintShape, StrokeWidth, TextRun};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx, TypeRole};
 use egui::{CornerRadius, Rect, Response, Ui, Vec2, pos2, vec2};
 use serde_json::json;
-use wordcraft_doc::Pos;
-use wordcraft_doc::control::{ControlKind, ControlRange};
-use wordcraft_layout::DocLayout;
+use writewaraq_doc::Pos;
+use writewaraq_doc::control::{ControlKind, ControlRange};
+use writewaraq_layout::DocLayout;
 
 use crate::WordApp;
 
@@ -120,7 +120,7 @@ fn clicked(phase: &PressPhase) -> bool {
 /// The frames and title tabs of the content controls, their check boxes and the list or date button of the control
 /// the caret is in. The check boxes and the button are parts, so a press on one never reaches the page tool, and it
 /// keeps the page's keyboard focus: a list or calendar opened from the page gives the focus back to it as it closes.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control)]
 struct ContentControls<'a> {
     #[common]
@@ -375,14 +375,14 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
 fn date_of(app: &WordApp, at: &Pos) -> Option<(i64, u32, u32)> {
     let r = app.session.doc.control_at(at)?;
     match &r.control.kind {
-        ControlKind::Date { full_date, .. } => wordcraft_engine::cmd::controls::parse_date(full_date),
+        ControlKind::Date { full_date, .. } => writewaraq_engine::cmd::controls::parse_date(full_date),
         _ => None,
     }
 }
 
 fn today() -> (i64, u32, u32) {
     // The local day, as Word's date picker shows it (#1707).
-    let (y, m, d, ..) = wordcraft_engine::cmd::local_now();
+    let (y, m, d, ..) = writewaraq_engine::cmd::local_now();
     (y, m, d)
 }
 
@@ -394,7 +394,7 @@ mod tests {
     /// A harness showing a drop-down control followed by text, with the caret in the control and
     /// its list button on screen.
     fn dropdown_harness() -> egui_kittest::Harness<'static, WordApp> {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
         app.run("text.insert", json!({"text": "tail text"})).unwrap();
         app.run("caret.docStart", json!({})).unwrap();
         app.run("developer.dropDown", json!({"items": ["A", "B"]})).unwrap();
@@ -529,7 +529,7 @@ mod tests {
         h.state()
             .session
             .doc
-            .control_ranges(wordcraft_doc::StoryRef::Body)
+            .control_ranges(writewaraq_doc::StoryRef::Body)
             .iter()
             .any(|r| matches!(r.control.kind, ControlKind::CheckBox { checked: true, .. }))
     }
@@ -537,7 +537,7 @@ mod tests {
     /// #7862: a click on a check box control ticks it and leaves the keyboard with the page.
     #[test]
     fn ticking_a_check_box_leaves_the_keyboard_with_the_page() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
         app.run("developer.checkBox", json!({})).unwrap();
         let mut h = harness(app);
         focus_page(&mut h);
@@ -550,7 +550,7 @@ mod tests {
     /// Verifies that a real key reaches the document after the control's popup closes.
     fn end_key_reaches_page(h: &mut egui_kittest::Harness<'static, WordApp>) {
         assert!(page_focused(h), "the page has the keyboard");
-        let end = h.state().session.doc.end_of(wordcraft_doc::StoryRef::Body);
+        let end = h.state().session.doc.end_of(writewaraq_doc::StoryRef::Body);
         assert_ne!(h.state().session.sel.focus, end, "the trailing text leaves room for the caret to move");
         h.key_press(egui::Key::End);
         crate::test_harness::frames(h, 2);
@@ -563,7 +563,7 @@ mod tests {
         for choose_item in [false, true] {
             let mut h = dropdown_harness();
             focus_page(&mut h);
-            let story = wordcraft_doc::StoryRef::Body;
+            let story = writewaraq_doc::StoryRef::Body;
             let original = h.state().session.doc.plain_text(story);
             let caret_before = h.state().session.sel.focus.clone();
             let button = h.get_by_label("Choose item").rect().center();
@@ -589,13 +589,13 @@ mod tests {
     /// #9384: the calendar uses a popover and gives the document the keyboard after a pick.
     #[test]
     fn closing_the_calendar_returns_focus_to_the_page_from_a_ribbon_field() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
         app.run("text.insert", json!({"text": "tail text"})).unwrap();
         app.run("caret.docStart", json!({})).unwrap();
         app.run("developer.datePicker", json!({"date": "2000-01-15", "format": "yyyy-MM-dd"})).unwrap();
         let mut h = harness(app);
         focus_font_size(&mut h);
-        let story = wordcraft_doc::StoryRef::Body;
+        let story = writewaraq_doc::StoryRef::Body;
         let opener = h.get_by_label("Choose item").rect().center();
         click_at(&mut h, opener);
         assert!(popup_open(h.state()), "the calendar is open");
@@ -619,7 +619,7 @@ mod tests {
     /// #9384: the check box also takes the keyboard from a ribbon field.
     #[test]
     fn ticking_a_check_box_returns_focus_to_the_page_from_a_ribbon_field() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
         app.run("developer.checkBox", json!({})).unwrap();
         let mut h = harness(app);
         focus_font_size(&mut h);

@@ -1,4 +1,4 @@
-//! glibc malloc tuning for native binaries (adapted from Storytold's `photocraft` #8743).
+//! glibc malloc tuning for native binaries (adapted from Storytold's `photowaraq` #8743).
 //!
 //! With glibc's defaults, transient large buffers (page render targets, autofit tables, decoded
 //! images) raise glibc's dynamic `mmap` and `trim` thresholds (up to 32 MiB on 64-bit), so later
@@ -52,7 +52,7 @@ pub fn apply() {
     }
     // `exec` replaces the current process in place and only returns on error.
     let err = cmd.args(args).env(TRIM_THRESHOLD_VAR, TRIM_THRESHOLD).exec();
-    let _ = writeln!(std::io::stderr(), "wordcraft: could not restart with {TRIM_THRESHOLD_VAR} set ({err})");
+    let _ = writeln!(std::io::stderr(), "writewaraq: could not restart with {TRIM_THRESHOLD_VAR} set ({err})");
 }
 
 /// No-op on platforms without Linux glibc.

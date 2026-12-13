@@ -3,33 +3,33 @@
 //! (line style, width and colour, and which edges) and cell alignment, over a live preview. OK
 //! runs `table.newStyle` / `table.modifyStyle` with only what changed.
 
-use craft::behavior::Anchor9;
-use craft::color_ui::ui::ColorPickerTab;
-use craft::font_manager::picker::FontPickerSettings;
-use craft::ui::buttons::{Button, ControlPlace, GroupLevel, ToggleButton};
-use craft::ui::contract::{Bind, Entry, Gap, Props as _, Show as _, ShowContainer as _, Sizing, Trigger};
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::dialog::DialogId;
-use craft::ui::display::{Picture, PictureSize, Text};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::menu::Menu;
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::pickers::{ComboBox, ReferencePoint, ReferencePointKind, Select};
-use craft::ui::popover::Popover;
-use craft::ui::primitives::{ContentPainterCx, Glyph, IconSpec};
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::Section;
-use craft::ui::style::{UiTokens, rgba_color};
-use craft::ui::text::TextField;
+use waraq::behavior::Anchor9;
+use waraq::color_ui::ui::ColorPickerTab;
+use waraq::font_manager::picker::FontPickerSettings;
+use waraq::ui::buttons::{Button, ControlPlace, GroupLevel, ToggleButton};
+use waraq::ui::contract::{Bind, Entry, Gap, Props as _, Show as _, ShowContainer as _, Sizing, Trigger};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::{Picture, PictureSize, Text};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::menu::Menu;
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::pickers::{ComboBox, ReferencePoint, ReferencePointKind, Select};
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::{ContentPainterCx, Glyph, IconSpec};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::Section;
+use waraq::ui::style::{UiTokens, rgba_color};
+use waraq::ui::text::TextField;
 use egui::{Color32, Painter, Rect, Shape, Stroke, Ui, pos2, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::props::{Align, Border, BorderStyle, Borders, TableLook, Underline, VAlign};
-use wordcraft_doc::styles::{PartFormat, PartSet, TablePart, TableStyleProps};
-use wordcraft_doc::{CharProps, Rgb, TextColor};
-use wordcraft_engine::cmd::table_style::{self, CELL_ALIGNS};
+use writewaraq_doc::props::{Align, Border, BorderStyle, Borders, TableLook, Underline, VAlign};
+use writewaraq_doc::styles::{PartFormat, PartSet, TablePart, TableStyleProps};
+use writewaraq_doc::{CharProps, Rgb, TextColor};
+use writewaraq_engine::cmd::table_style::{self, CELL_ALIGNS};
 
 use crate::WordApp;
 use crate::colors::{ColorFieldEmpty, Palette, color_field};
@@ -287,7 +287,7 @@ fn edges_on(b: &Borders, edges: &str) -> bool {
 
 /// A square showing which edges a border choice draws: the drawn edges in the icon colour, the
 /// others as faint dotted guides.
-#[derive(craft::ui::contract::MemoProps)]
+#[derive(waraq::ui::contract::MemoProps)]
 struct EdgeGlyph {
     edges: &'static str,
 }
@@ -370,7 +370,7 @@ fn paint_preview(cx: &ContentPainterCx<'_>, rect: Rect, style: Option<&TableStyl
     // The page is white whatever the interface theme; the style's colours are data, so they go through
     // `data_shapes` and dim with a disabled picture.
     cx.data_shapes([Shape::rect_filled(rect, 2.0, Color32::WHITE)]);
-    cx.painter.rect_stroke(rect, 2.0, Stroke::new(cx.stroke_width(craft::ui::primitives::StrokeWidth::Thin), cx.ink()), egui::StrokeKind::Inside);
+    cx.painter.rect_stroke(rect, 2.0, Stroke::new(cx.stroke_width(waraq::ui::primitives::StrokeWidth::Thin), cx.ink()), egui::StrokeKind::Inside);
     let Some(st) = style else { return };
     let mut shapes: Vec<Shape> = Vec::new();
     let formats: Vec<PartFormat> = TablePart::ALL.iter().map(|p| st.part(*p)).collect();
@@ -566,7 +566,7 @@ impl TableStyleForm {
         Section::fixed(lab("Formatting")).show(ui, |ui, _| {
             // Row 1: Font, size, and B / I / U toggles.
             Row::new().gap(Gap::Inline).wrap(true).show(ui, |ui, _| {
-                let sizes: Vec<Entry<String>> = wordcraft_engine::cmd::format::SIZES
+                let sizes: Vec<Entry<String>> = writewaraq_engine::cmd::format::SIZES
                     .iter()
                     .map(|s| {
                         let s = size_text(*s);
@@ -577,7 +577,7 @@ impl TableStyleForm {
                     Row::new().gap(Gap::Inline).show(ui, |ui, _| {
                         let font_label = lab("Font:");
                         Text::new(font_label.clone()).show(ui);
-                        craft::ui::runtime::env::with_env(
+                        waraq::ui::runtime::env::with_env(
                             ui,
                             |overrides| {
                                 overrides.values.set(ControlPlace::Ribbon);
@@ -591,7 +591,7 @@ impl TableStyleForm {
                 Row::new().gap(Gap::Inline).show(ui, |ui, _| {
                     let size_label = lab("Size:");
                     Text::new(size_label.clone()).show(ui);
-                    craft::ui::runtime::env::with_env(
+                    waraq::ui::runtime::env::with_env(
                         ui,
                         |overrides| {
                             overrides.values.set(ControlPlace::Ribbon);
@@ -604,7 +604,7 @@ impl TableStyleForm {
 
                 // Compact icon-only labels inside standard secondary (framed) toggle buttons so B / I / U
                 // keep full icon size and visible button outlines.
-                craft::ui::runtime::env::with_env(
+                waraq::ui::runtime::env::with_env(
                     ui,
                     |overrides| {
                         overrides.values.set(GroupLevel::Compact);
@@ -839,7 +839,7 @@ pub(crate) fn open(app: &mut WordApp, name: &str, params: &Value, parent: Option
         .styles
         .styles
         .iter()
-        .filter(|s| s.kind == wordcraft_doc::StyleKind::Table && Some(&s.id) != id.as_ref())
+        .filter(|s| s.kind == writewaraq_doc::StyleKind::Table && Some(&s.id) != id.as_ref())
         .map(|s| Base { id: s.id.clone(), name: s.name.clone(), regions: table_regions(app, &s.id) })
         .collect();
     let look = app
@@ -871,14 +871,14 @@ fn current_table_style(app: &WordApp) -> Option<String> {
     let s = &app.session;
     let (tp, _, _) = s.sel.focus.path.cell()?;
     let id = s.doc.table(s.sel.focus.story, &tp)?.props.style.clone()?;
-    s.doc.styles.get(&id).filter(|st| st.kind == wordcraft_doc::StyleKind::Table).map(|st| st.id.clone())
+    s.doc.styles.get(&id).filter(|st| st.kind == writewaraq_doc::StyleKind::Table).map(|st| st.id.clone())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use egui_kittest::kittest::Queryable;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     fn steps(h: &mut egui_kittest::Harness<'_, WordApp>) {
         for _ in 0..4 {
@@ -905,7 +905,7 @@ mod tests {
         use egui::accesskit::{Role, Toggled};
         use egui_kittest::kittest::NodeT;
 
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         app.run("insert.table", json!({"rows": 4, "cols": 3})).unwrap();
         app.run("table.newStyle", json!({"name": "AlignTest"})).unwrap();
         let dialog_id = crate::dialogs::open(&mut app, "modifyTableStyle", &json!({})).expect("dialog opened");
@@ -964,9 +964,9 @@ mod tests {
     fn choosing_default_font_and_size_on_sub_part_overrides_whole_table() {
         use crate::dialogs::host::FormHost;
         use egui::accesskit::Role;
-        use wordcraft_doc::CharProps;
+        use writewaraq_doc::CharProps;
 
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         app.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
         let default_chr = app.session.doc.styles.resolve_char(None, &CharProps::default());
         let default_size = size_text(default_chr.size);
@@ -1020,7 +1020,7 @@ mod tests {
     fn modify_table_grid_style_omits_empty_based_on_and_does_not_fail() {
         use crate::dialogs::host::FormHost;
 
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         app.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
         let dialog_id = crate::dialogs::open(&mut app, "modifyTableStyle", &json!({})).expect("dialog opened");
         app.ui.tab = "Insert".into();
@@ -1089,7 +1089,7 @@ mod tests {
     fn the_part_picker_edits_the_part_it_shows() {
         use egui::accesskit::Toggled;
         use egui_kittest::kittest::NodeT;
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         app.run("insert.table", json!({"rows": 4, "cols": 3})).unwrap();
         app.run("table.newStyle", json!({"name": "Parts"})).unwrap();
         assert!(crate::dialogs::open(&mut app, "modifyTableStyle", &json!({})).is_some());
@@ -1153,8 +1153,8 @@ mod tests {
     /// Table Grid) sends explicit "no line" edges, and the header row draws no lines.
     #[test]
     fn no_border_hides_inherited_lines() {
-        use wordcraft_layout::Placed;
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        use writewaraq_layout::Placed;
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         app.run("insert.table", json!({"rows": 2, "cols": 3})).unwrap();
         app.run("table.look", json!({"headerRow": true})).unwrap();
         app.run("table.newStyle", json!({"name": "Parts", "basedOn": "Table Grid"})).unwrap();

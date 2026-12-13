@@ -1,14 +1,14 @@
 //! The gridlines of a page: the drawing grid over the text area (View › Gridlines) and the
 //! outlines of table cells that have no printed border (View Gridlines for tables).
 
-use craft::behavior::kurbo::{Point, Rect as DocRect, Vec2};
-use craft::behavior::{Input, Metrics};
-use craft::pages::ui::PageBody;
-use craft::ui::canvas_controls::{CanvasGrid, GridCrowding};
-use craft::ui::contract::{Access, Common, Component, Cx, MeasureCx, PaintUi, Props as _, Role, Show as _};
-use craft::ui::primitives::{PaintShape, StrokeWidth};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx};
+use waraq::behavior::kurbo::{Point, Rect as DocRect, Vec2};
+use waraq::behavior::{Input, Metrics};
+use waraq::pages::ui::PageBody;
+use waraq::ui::canvas_controls::{CanvasGrid, GridCrowding};
+use waraq::ui::contract::{Access, Common, Component, Cx, MeasureCx, PaintUi, Props as _, Role, Show as _};
+use waraq::ui::primitives::{PaintShape, StrokeWidth};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx};
 use egui::{Pos2, Response, Ui};
 
 use super::story::{editing_header_footer, text_box_host};
@@ -27,14 +27,14 @@ pub(in crate::canvas) struct PageGrid {
 
 /// A step that is not a positive finite number falls back to the spec's 1/8 inch.
 fn step(spacing: f32) -> f64 {
-    if spacing.is_finite() && spacing > 0.0 { f64::from(spacing) } else { f64::from(wordcraft_doc::DEFAULT_GRID) }
+    if spacing.is_finite() && spacing > 0.0 { f64::from(spacing) } else { f64::from(writewaraq_doc::DEFAULT_GRID) }
 }
 
 /// The drawing grid of `page`, when View › Gridlines is on in Print Layout. A section with a
 /// document grid (`w:docGrid`) shows lines at its line pitch and, for a character grid, columns at
 /// its character pitch; without one the document's own spacing applies both ways.
 pub(in crate::canvas) fn page_grid(app: &WordApp, page: &Page) -> Option<PageGrid> {
-    if !(app.session.view.gridlines && app.session.view.mode == wordcraft_layout::ViewMode::Print && !app.session.view.read_mode) {
+    if !(app.session.view.gridlines && app.session.view.mode == writewaraq_layout::ViewMode::Print && !app.session.view.read_mode) {
         return None;
     }
     let settings = &app.session.doc.settings;
@@ -65,7 +65,7 @@ pub(in crate::canvas) struct TableGridlinesStyle {
 }
 
 /// The table cells' outlines of the visible pages, stroked where no printed border draws them. Display only.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control)]
 pub(in crate::canvas) struct TableGridlines<'a> {
     #[common]
@@ -146,7 +146,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
                 .show_at(ui, body.rect);
         }
         if all || editing.is_some() {
-            let at = |p: &wordcraft_geom::Point| placed.to_screen(Point::new(f64::from(p.x), f64::from(p.y)));
+            let at = |p: &writewaraq_geom::Point| placed.to_screen(Point::new(f64::from(p.x), f64::from(p.y)));
             lines.extend(gridline_segments(page, all, editing).iter().map(|(a, b)| [at(a), at(b)]));
         }
     }
@@ -157,7 +157,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
 
 /// Global View Gridlines outlines every table (#1628). While editing a header/footer, also
 /// outline that story's cells (#2197), without adding printable borders or changing the view flag.
-pub(in crate::canvas) fn gridline_cells(page: &Page, all: bool, editing: Option<StoryRef>) -> impl Iterator<Item = wordcraft_geom::Rect> + '_ {
+pub(in crate::canvas) fn gridline_cells(page: &Page, all: bool, editing: Option<StoryRef>) -> impl Iterator<Item = writewaraq_geom::Rect> + '_ {
     // Automatic header/footer guides need not scan a potentially large body placement list.
     let body = if all { page.items.as_slice() } else { &[] };
     body.iter().chain(&page.header).chain(&page.footer).filter_map(move |it| match it {
@@ -170,8 +170,8 @@ pub(in crate::canvas) fn gridline_cells(page: &Page, all: bool, editing: Option<
 /// [`gridline_cells`] minus the parts a printed border already draws. Word shows gridlines only
 /// where a cell has no border; drawn over a border, the thin blue guide tinted every bordered
 /// table blue and made its lines look uneven when zoomed out (#5967).
-pub(in crate::canvas) fn gridline_segments(page: &Page, all: bool, editing: Option<StoryRef>) -> Vec<(wordcraft_geom::Point, wordcraft_geom::Point)> {
-    use wordcraft_geom::Point;
+pub(in crate::canvas) fn gridline_segments(page: &Page, all: bool, editing: Option<StoryRef>) -> Vec<(writewaraq_geom::Point, writewaraq_geom::Point)> {
+    use writewaraq_geom::Point;
     // A rule this close to a cell edge (points) is drawn on it.
     const ON_EDGE: f32 = 0.25;
     // Rules by the line they run along (horizontal or not, coordinate in quarter points), so

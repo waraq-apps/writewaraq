@@ -5,12 +5,12 @@ use super::{
     file_dialogs, i18n, json, panes, printing, push_recent_font, read_aloud, recent_fonts_from, ribbon, system_clipboard, table_pen, theme,
     updates_ui, window_ui, windows, zotero,
 };
-use craft::platform::clock::monotonic_ms;
-use craft::theme::ComponentSet;
-use craft::ui::runtime::commands::CommandInput;
-use craft::ui::runtime::env::{AltCodePages, ResolvedRoot, RootEnv, WheelSpeed};
-use craft::ui::runtime::frame::{FrameInput, FrameOutput};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::platform::clock::monotonic_ms;
+use waraq::theme::ComponentSet;
+use waraq::ui::runtime::commands::CommandInput;
+use waraq::ui::runtime::env::{AltCodePages, ResolvedRoot, RootEnv, WheelSpeed};
+use waraq::ui::runtime::frame::{FrameInput, FrameOutput};
+use waraq::ui::runtime::windows::WindowHost;
 
 pub(crate) mod command_board;
 mod commands;
@@ -28,16 +28,16 @@ mod prefs;
 #[cfg(test)]
 pub(crate) use commands::works_without_document;
 
-/// WordCraft's own sizes over the size set. The display role is the File pages' titles (Info, Open, Print,
+/// WriteWaraq's own sizes over the size set. The display role is the File pages' titles (Info, Open, Print,
 /// Options…), production's 26 pt semibold over its 15 pt section headings; the suite's display size (38 pt) is a
-/// start screen's brand title, which WordCraft does not show.
-static APP_SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> = std::sync::LazyLock::new(|| {
-    use craft::theme::SizeValue;
+/// start screen's brand title, which WriteWaraq does not show.
+static APP_SIZES: std::sync::LazyLock<std::sync::Arc<waraq::theme::AppSizes>> = std::sync::LazyLock::new(|| {
+    use waraq::theme::SizeValue;
     let all = [("typography.display.size", 26.0), ("typography.display.line_height", 32.0)]
         .into_iter()
         .map(|(path, value)| (path.to_owned(), SizeValue::Number(value)))
         .collect();
-    std::sync::Arc::new(craft::theme::AppSizes { all, ..Default::default() })
+    std::sync::Arc::new(waraq::theme::AppSizes { all, ..Default::default() })
 });
 
 impl WordApp {
@@ -48,7 +48,7 @@ impl WordApp {
         crate::icons::register();
         // Numeral › System follows the system locale, found here rather than in layout.
         if let Some(tag) = sys_locale::get_locale() {
-            wordcraft_engine::set_system_locale(&tag);
+            writewaraq_engine::set_system_locale(&tag);
         }
         // What the window shows starts as a new window's.
         let window_ui::WindowUi {
@@ -99,7 +99,7 @@ impl WordApp {
             session,
             ui: super::prefs::Prefs { tab, backstage, backstage_page, nav_collapsed, ..super::prefs::Prefs::default() },
             services,
-            host: std::sync::Arc::new(craft::host::Host::builder(super::APP).i18n(i18n::catalogs()).lang(craft::i18n::Lang::EN).build()),
+            host: std::sync::Arc::new(waraq::host::Host::builder(super::APP).i18n(i18n::catalogs()).lang(waraq::i18n::Lang::EN).build()),
             settings: None,
             settings_notices: Default::default(),
             command_catalog: None,
@@ -143,7 +143,7 @@ impl WordApp {
             read_from: None,
             saves_in_flight: Vec::new(),
             fallback_chooser: false,
-            font_generation: wordcraft_fonts::FontDb::global().generation(),
+            font_generation: writewaraq_fonts::FontDb::global().generation(),
             #[cfg(test)]
             font_catalog: None,
             recovery_seen: false,
@@ -194,7 +194,7 @@ impl WordApp {
     }
 
     /// The app with `host` as its services: files, jobs, settings sections and the language.
-    pub fn with_host(mut self, host: std::sync::Arc<craft::host::Host>) -> Self {
+    pub fn with_host(mut self, host: std::sync::Arc<waraq::host::Host>) -> Self {
         self.host = host;
         self
     }
@@ -205,16 +205,16 @@ impl WordApp {
     }
 
     /// This frame's root values: the wheel speed, the Alt-code pages, the interface mode,
-    /// motion, scale, direction and the component set (WordCraft takes the productivity set). Built from the saved settings every frame, so a change
+    /// motion, scale, direction and the component set (WriteWaraq takes the productivity set). Built from the saved settings every frame, so a change
     /// applies at once.
     pub fn root_env(&self) -> RootEnv {
         let lang = i18n::Lang::from_pref(&self.ui.language);
-        let direction = if lang.rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr };
+        let direction = if lang.rtl() { waraq::i18n::Direction::Rtl } else { waraq::i18n::Direction::Ltr };
         let locale = sys_locale::get_locale();
         #[cfg(windows)]
-        let (ansi, oem) = craft::codepage::windows_code_pages(locale.as_deref());
+        let (ansi, oem) = waraq::codepage::windows_code_pages(locale.as_deref());
         #[cfg(not(windows))]
-        let (ansi, oem) = (1252, wordcraft_engine::cmd::text::oem_code_page(locale.as_deref()));
+        let (ansi, oem) = (1252, writewaraq_engine::cmd::text::oem_code_page(locale.as_deref()));
         let line = self.ui.scroll_speed.wheel_factor();
         #[cfg(not(target_arch = "wasm32"))]
         let point = self.ui.touchpad_scroll_speed.touchpad_factor();
@@ -245,23 +245,23 @@ impl WordApp {
         let root = self.root_env();
         match &self.ctx {
             Some(ctx) => root.resolved(ctx),
-            None => root.resolved_for(craft::theme::SystemAppearance::default()),
+            None => root.resolved_for(waraq::theme::SystemAppearance::default()),
         }
     }
 
     /// Whether the interface draws in dark mode, `System` resolved.
     pub(crate) fn ui_is_dark(&self) -> bool {
-        self.resolved_root().mode == craft::theme::Mode::Dark
+        self.resolved_root().mode == waraq::theme::Mode::Dark
     }
 
     /// Whether interface animations run now: the choice and the system's reduced-motion setting resolved.
     pub(crate) fn animations_on(&self) -> bool {
-        self.resolved_root().motion != craft::behavior::MotionMode::Off
+        self.resolved_root().motion != waraq::behavior::MotionMode::Off
     }
 
     /// Whether the system allows animations (it does not ask for reduced motion, or reports nothing).
     pub(crate) fn system_animations(&self) -> bool {
-        self.ctx.as_ref().is_none_or(|ctx| !craft::ui::runtime::env::system_appearance(ctx).appearance.reduced_motion.unwrap_or(false))
+        self.ctx.as_ref().is_none_or(|ctx| !waraq::ui::runtime::env::system_appearance(ctx).appearance.reduced_motion.unwrap_or(false))
     }
 
     /// Before each frame's passes, from `embed::before_input`: runs the commands the runtime
@@ -273,7 +273,7 @@ impl WordApp {
             // The commands the last pass's keys fired act for whoever pressed them: an agent's
             // run inside its folders, as that pass did.
             let roots = self.pass_roots.take();
-            wordcraft_engine::file_access::confine(roots.as_ref(), || self.run_fired(&ctx, &out));
+            writewaraq_engine::file_access::confine(roots.as_ref(), || self.run_fired(&ctx, &out));
             self.canvas.take_focus_after_pass(&ctx);
             self.native_scale = theme::usable_scale(ctx.native_pixels_per_point().unwrap_or(1.0));
             if let Some(native) = ctx.native_pixels_per_point()
@@ -291,8 +291,8 @@ impl WordApp {
         self.fonts_frames = self.fonts_frames.saturating_add(1).min(2);
         let lang = i18n::Lang::from_pref(&self.ui.language);
         i18n::apply_language(lang);
-        if self.host.lang() != lang.craft_lang() {
-            self.host = std::sync::Arc::new(self.host.with_lang(lang.craft_lang()));
+        if self.host.lang() != lang.waraq_lang() {
+            self.host = std::sync::Arc::new(self.host.with_lang(lang.waraq_lang()));
         }
         let commands: CommandInput = self.command_input();
         FrameInput::new(self.root_env()).commands(commands).host(self.host.clone())
@@ -329,7 +329,7 @@ impl WordApp {
     }
 
     /// The drawn window's dialog host.
-    pub fn dialog_host_mut(&mut self) -> &mut craft::ui::dialog::DialogHost {
+    pub fn dialog_host_mut(&mut self) -> &mut waraq::ui::dialog::DialogHost {
         &mut self.dialog_host
     }
 
@@ -344,7 +344,7 @@ impl WordApp {
     pub fn logic(&mut self, ctx: &egui::Context) {
         let roots = self.frame_roots(ctx);
         self.pass_roots = roots.clone();
-        wordcraft_engine::file_access::confine(roots.as_ref(), || self.frame_logic(ctx));
+        writewaraq_engine::file_access::confine(roots.as_ref(), || self.frame_logic(ctx));
     }
 
     /// [`WordApp::logic`] inside the frame's roots, if any.
@@ -358,9 +358,9 @@ impl WordApp {
         crate::language_packs::tick(self);
         // PDFs and prints show a page reference or a REF to a missing bookmark in the
         // interface's language, as Word prints them in its own.
-        wordcraft_engine::set_bookmark_error(i18n::tr(lang, "Error! Bookmark not defined."));
-        wordcraft_engine::set_reference_error(i18n::tr(lang, "Error! Reference source not found."));
-        // New documents are written in the interface's language when WordCraft can proof it
+        writewaraq_engine::set_bookmark_error(i18n::tr(lang, "Error! Bookmark not defined."));
+        writewaraq_engine::set_reference_error(i18n::tr(lang, "Error! Reference source not found."));
+        // New documents are written in the interface's language when WriteWaraq can proof it
         // (a Polish interface: Polish spelling, grammar and hyphenation from the first word).
         // An English interface writes the region's English (English (UK) on a British system,
         // #1045), a Spanish one the region's Spanish (Spanish (Uruguay) on a Uruguayan system,
@@ -447,7 +447,7 @@ impl WordApp {
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         let roots = self.frame_roots(ui.ctx()).or_else(|| self.pass_roots.clone());
         self.pass_roots = roots.clone();
-        wordcraft_engine::file_access::confine(roots.as_ref(), || self.frame_ui(ui));
+        writewaraq_engine::file_access::confine(roots.as_ref(), || self.frame_ui(ui));
     }
 
     /// [`WordApp::ui`] inside the frame's roots, if any.
@@ -470,7 +470,7 @@ impl WordApp {
         self.escape_free = self.dialog_host.is_empty()
             && !self.ui.backstage
             && !self.keytips_active
-            && !craft::ui::runtime::overlay::any_open(&ctx, craft::ui::runtime::overlay::OpenFilter::Keys)
+            && !waraq::ui::runtime::overlay::any_open(&ctx, waraq::ui::runtime::overlay::OpenFilter::Keys)
             && !crate::chrome::search::is_open(self);
         // A failed Recent open, or a failed Save As, is news only until File closes (#2938).
         if !self.ui.backstage {

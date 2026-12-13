@@ -2,7 +2,7 @@
 //! `thinThickThinLargeGap`, ECMA-376 Part 1 §17.18.2 ST_Border) on paragraphs, table cells and
 //! pages: written back as read, not as a single line. Fixtures are hand-written from the spec.
 
-use wordcraft_doc::props::BorderStyle;
+use writewaraq_doc::props::BorderStyle;
 
 const LINES: [(&str, BorderStyle); 9] = [
     ("thinThickSmallGap", BorderStyle::ThinThickSmallGap),
@@ -21,15 +21,15 @@ fn docx(body: &str) -> Vec<u8> {
     let doc = format!(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{body}</w:body></w:document>"#
     );
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, bytes) in [("_rels/.rels", root.as_bytes()), ("word/document.xml", doc.as_bytes())] {
-        zw.add(name, bytes, craft_zip::Compression::Deflated).unwrap();
+        zw.add(name, bytes, waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
 
 fn document_xml(bytes: &[u8]) -> String {
-    let mut z = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut z = waraq_zip::Archive::open(bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
 
     String::from_utf8(z.read("word/document.xml", 16 << 20).unwrap().unwrap()).unwrap()
 }
@@ -46,11 +46,11 @@ fn compound_paragraph_borders_are_written_back_as_read() {
             format!(r#"<w:p><w:pPr><w:pBdr>{}{}</w:pBdr></w:pPr><w:r><w:t>{val}</w:t></w:r></w:p>"#, side("top", val), side("bottom", val))
         })
         .collect();
-    let d = wordcraft_docx::read(&docx(&body)).unwrap();
+    let d = writewaraq_docx::read(&docx(&body)).unwrap();
     let got: Vec<Option<BorderStyle>> =
         d.body.iter().filter_map(|b| b.as_para()).map(|p| p.props.borders.and_then(|b| b.top).map(|t| t.style)).collect();
     assert_eq!(got, LINES.iter().map(|(_, s)| Some(*s)).collect::<Vec<_>>());
-    let xml = document_xml(&wordcraft_docx::write(&d).unwrap());
+    let xml = document_xml(&writewaraq_docx::write(&d).unwrap());
     for (val, _) in LINES {
         assert_eq!(xml.matches(&format!(r#"w:val="{val}""#)).count(), 2, "{val}: {xml}");
     }
@@ -65,7 +65,7 @@ fn compound_cell_and_page_borders_are_written_back_as_read() {
         side("left", "thinThickSmallGap"),
         side("right", "thinThickThinMediumGap")
     );
-    let xml = document_xml(&wordcraft_docx::write(&wordcraft_docx::read(&docx(&body)).unwrap()).unwrap());
+    let xml = document_xml(&writewaraq_docx::write(&writewaraq_docx::read(&docx(&body)).unwrap()).unwrap());
     for val in ["thickThinLargeGap", "thinThickSmallGap", "thinThickThinMediumGap"] {
         assert_eq!(xml.matches(&format!(r#"w:val="{val}""#)).count(), 1, "{val}: {xml}");
     }

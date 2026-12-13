@@ -1,19 +1,19 @@
-use craft::behavior::IconId;
-use craft::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
-use craft::ui::contract::{Bind, BodyCx, Props as _, Show as _};
-use craft::ui::display::Divider;
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::runtime::commands::CommandRef;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::text::NumberField;
+use waraq::behavior::IconId;
+use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
+use waraq::ui::contract::{Bind, BodyCx, Props as _, Show as _};
+use waraq::ui::display::Divider;
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::runtime::commands::CommandRef;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::text::NumberField;
 
 use super::common::menu_button;
 use super::{Ui, WordApp, json};
 use crate::undo_marks::apply_edits;
 
 /// Word's text wrapping styles in menu order: label, model value, `arrange.wrap` parameter.
-pub(crate) const WRAP_STYLES: [(&str, wordcraft_doc::para::Wrap, &str); 7] = {
-    use wordcraft_doc::para::Wrap;
+pub(crate) const WRAP_STYLES: [(&str, writewaraq_doc::para::Wrap, &str); 7] = {
+    use writewaraq_doc::para::Wrap;
     [
         ("In Line with Text", Wrap::Inline, "inline"),
         ("Square", Wrap::Square, "square"),
@@ -29,7 +29,7 @@ pub(crate) const WRAP_STYLES: [(&str, wordcraft_doc::para::Wrap, &str); 7] = {
 /// current one marked), then Move with Text / Fix Position on Page for a floating one. The
 /// canvas context menu shows it; the ribbon's Wrap Text button can share it.
 pub(crate) fn wrap_text_items(ui: &mut Ui, app: &mut WordApp) -> bool {
-    use wordcraft_engine::cmd::objects::{moves_with_text, selected};
+    use writewaraq_engine::cmd::objects::{moves_with_text, selected};
     let state = selected(&app.session).and_then(|(_, o)| o.frame().map(|(_, _, f)| (f.wrap, moves_with_text(f))));
     let wrap = state.map(|(w, _)| w);
     let mut ran = false;
@@ -39,7 +39,7 @@ pub(crate) fn wrap_text_items(ui: &mut Ui, app: &mut WordApp) -> bool {
     }
     Divider::horizontal().show(ui);
     // An inline object is neither: it's part of the text.
-    let with_text = state.filter(|(w, _)| *w != wordcraft_doc::para::Wrap::Inline).map(|(_, m)| m);
+    let with_text = state.filter(|(w, _)| *w != writewaraq_doc::para::Wrap::Inline).map(|(_, m)| m);
     ran |= MenuItem::command(CommandRef::with_params("arrange.moveWithText", json!({"value": true})))
         .label(tl!("Move with Text"))
         .radio_mark(with_text == Some(true))
@@ -56,12 +56,12 @@ pub(crate) fn wrap_text_items(ui: &mut Ui, app: &mut WordApp) -> bool {
 /// Arrange › Wrap Text: how the selected object sits in the text, and (Square, Tight, Through)
 /// which of its sides text flows on.
 pub(super) fn wrap_menu(ui: &mut Ui, app: &mut WordApp) {
-    let (wrap, side) = wordcraft_engine::cmd::objects::selected_or_text_box(&app.session)
+    let (wrap, side) = writewaraq_engine::cmd::objects::selected_or_text_box(&app.session)
         .and_then(|(_, o)| o.frame().map(|(_, _, f)| (f.wrap, f.wrap_text)))
         .unwrap_or_default();
     let face = Button::new(tl!("Wrap\nText")).icon(IconId::new("wrapText")).tooltip(tl!("Wrap Text")).arrangement(Arrangement::Stacked);
     menu_button(ui, face, tl!("Wrap Text"), Some("arrange.wrapText"), |ui, _| {
-        use wordcraft_doc::para::WrapText;
+        use writewaraq_doc::para::WrapText;
         for (l, w, v) in WRAP_STYLES {
             MenuItem::command(CommandRef::with_params("arrange.wrap", json!({"wrap": v}))).label(tl!(l)).radio_mark(wrap == w).show(ui);
         }
@@ -95,7 +95,7 @@ pub(super) fn rotate_menu(ui: &mut Ui) {
 /// an empty field writes nothing.
 pub(super) fn rotation_field(ui: &mut Ui, app: &mut WordApp) {
     let mut deg: Option<f64> =
-        wordcraft_engine::cmd::objects::selected_or_text_box(&app.session).and_then(|(_, o)| o.frame().map(|(_, _, f)| f64::from(f.spin().deg)));
+        writewaraq_engine::cmd::objects::selected_or_text_box(&app.session).and_then(|(_, o)| o.frame().map(|(_, _, f)| f64::from(f.spin().deg)));
     let out = NumberField::new(tl!("Rotation"), Bind::bound(&mut deg)).unit_kind(UnitKind::Degrees).range(-360.0..=360.0).commit_decimals(1).show(ui);
     apply_edits(app, out.edit.events, |app, v: Option<f64>| {
         if let Some(degrees) = v {

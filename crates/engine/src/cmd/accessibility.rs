@@ -10,11 +10,11 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
-use wordcraft_doc::fill::Fill;
-use wordcraft_doc::para::{InlineObject, OBJ, ShapeKind};
-use wordcraft_doc::props::{Rgb, TextColor, VMerge};
-use wordcraft_doc::table::Table;
-use wordcraft_doc::{Block, Document, Paragraph, PartKind, Path, Pos, StoryRef};
+use writewaraq_doc::fill::Fill;
+use writewaraq_doc::para::{InlineObject, OBJ, ShapeKind};
+use writewaraq_doc::props::{Rgb, TextColor, VMerge};
+use writewaraq_doc::table::Table;
+use writewaraq_doc::{Block, Document, Paragraph, PartKind, Path, Pos, StoryRef};
 
 /// Most issues reported (a hostile document can't make the report huge).
 const MAX_ISSUES: usize = 500;
@@ -274,7 +274,7 @@ impl Checker<'_> {
                 "action": {"label": "Repeat Header Rows", "command": "table.repeatHeader", "params": {"value": true}},
             }));
         }
-        let empty = |c: &wordcraft_doc::table::Cell| {
+        let empty = |c: &writewaraq_doc::table::Cell| {
             c.blocks.iter().all(|b| match &**b {
                 Block::Para(p) => p.text.trim().is_empty(),
                 _ => false,
@@ -345,9 +345,9 @@ pub fn contrast_ratio(a: Rgb, b: Rgb) -> f64 {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::props::{Rgb, TextColor};
-    use wordcraft_doc::table::Table;
-    use wordcraft_doc::{CharProps, Document, Paragraph, PartKind, Path, StoryRef, para_block};
+    use writewaraq_doc::props::{Rgb, TextColor};
+    use writewaraq_doc::table::Table;
+    use writewaraq_doc::{CharProps, Document, Paragraph, PartKind, Path, StoryRef, para_block};
 
     use crate::Session;
 
@@ -363,8 +363,8 @@ mod tests {
 
     #[test]
     fn picture_alt_text_reports_standalone_filenames_only() {
-        use wordcraft_doc::para::{AltText, Float, InlineObject};
-        use wordcraft_doc::{Path, StoryRef};
+        use writewaraq_doc::para::{AltText, Float, InlineObject};
+        use writewaraq_doc::{Path, StoryRef};
 
         let cases = [
             ("", "", false, false),
@@ -506,7 +506,7 @@ mod tests {
         // Nested text boxes can arrive in imported documents; the insertion command disallows making one.
         let nested_id = s.doc.add_part(PartKind::TextBox, vec![para_block(Paragraph::with_text("Nested text", Default::default()))]);
         let mut nested_box = s.doc.para(StoryRef::Body, &Path::top(0)).unwrap().objects.last().unwrap().clone();
-        let wordcraft_doc::para::InlineObject::Shape { story, .. } = &mut nested_box else { panic!("text box shape") };
+        let writewaraq_doc::para::InlineObject::Shape { story, .. } = &mut nested_box else { panic!("text box shape") };
         *story = Some(nested_id);
         let at = s.doc.end_of(StoryRef::Part(parent));
         s.doc.insert_object(&at, nested_box, &CharProps::default()).unwrap();
@@ -532,8 +532,8 @@ mod tests {
         let mut s = Session::new(Document::from_text("Body"));
         let story = StoryRef::Part(add_text_box(&mut s, StoryRef::Body));
         let owner = s.doc.para_mut(StoryRef::Body, &Path::top(0)).unwrap().objects.last_mut().unwrap();
-        let wordcraft_doc::para::InlineObject::Shape { fill, .. } = owner else { panic!("text box shape") };
-        *fill = Some(wordcraft_doc::fill::Fill::solid(Rgb::BLACK));
+        let writewaraq_doc::para::InlineObject::Shape { fill, .. } = owner else { panic!("text box shape") };
+        *fill = Some(writewaraq_doc::fill::Fill::solid(Rgb::BLACK));
         let path = Path::top(0);
         s.doc.para_mut(story, &path).unwrap().runs[0].props.color = Some(TextColor::Rgb(Rgb::WHITE));
         let contrast = |s: &Session| super::check(&s.doc).iter().any(|i| i["rule"] == "contrast" && i["pos"]["story"] == json!(story));
@@ -560,7 +560,7 @@ mod tests {
             CharProps { color: Some(TextColor::Rgb(Rgb(0xbb, 0xbb, 0xbb))), link: Some("https://example.com".into()), ..Default::default() };
         let mut blocks = vec![make("Header heading one", Some(0), CharProps::default()), make("click here", Some(2), low_contrast_link)];
         blocks.extend((0..4).map(|_| para_block(Paragraph::new())));
-        blocks.push(std::sync::Arc::new(wordcraft_doc::Block::Table(Table::new(2, 1, 80.0))));
+        blocks.push(std::sync::Arc::new(writewaraq_doc::Block::Table(Table::new(2, 1, 80.0))));
         let header = doc.add_part(PartKind::Header, blocks);
         doc.last_section.headers.default = Some(header);
         let issues = super::check(&doc);

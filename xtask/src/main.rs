@@ -19,14 +19,14 @@ const USAGE: &str = "\
 usage: cargo xtask <command>
 
 commands:
-  assets          check that every icon/image/font/asset is attributed in ATTRIBUTION.md
+  assets          check that every icon/image/font/asset is attributed in NOTICE-ATTRIBUTION.md
   layers          enforce the crate dependency layering (docs/architecture.md, Layers)
   wasm            cargo check --target wasm32-unknown-unknown for the wasm-safe crates and their wasm-safe test targets
   test            workspace tests (cargo nextest when installed, else cargo test), the interface
                   audit with its missing-translation report, then doctests
   i18n-report     the interface audit: fails on text that skips the catalog, and prints the
                   strings each language has no translation for (never a failure)
-  language        the build embeds English Language data plus only what CRAFT_PROOF_EMBED names (`en`: English
+  language        the build embeds English Language data plus only what WARAQ_PROOF_EMBED names (`en`: English
                   only), or by default the carry-over locales (de, pl, pt, it, ru) until Language packs ship
   ci              fmt --check, clippy -D warnings, test, i18n-report, language, doctest, assets,
                   layers, wasm
@@ -35,7 +35,7 @@ commands:
                   show where test corpora live; --download fetches PngSuite into corpus/pngsuite
   docx-corpus --dir <path> [--out <report.json>] [--all-pages] [--timeout <secs>] [--cli <path>]
                   open, render and round-trip every .docx under a local corpus; writes JSON + Markdown
-                  (--all-pages renders every page; --cli uses an existing wordcraft-cli;
+                  (--all-pages renders every page; --cli uses an existing writewaraq-cli;
                   `docx-corpus --help` lists all options)
   stats [--exact] count tests and lines per crate (--exact: ask the test harness via `-- --list`)
   parity          recompute the Word feature-parity summary in docs/parity-checklist.md
@@ -205,7 +205,7 @@ fn nextest_available() -> bool {
 
 /// The interface audit, which `cmd_i18n_report` runs on its own so its report is printed.
 const I18N_AUDIT: &str = "i18n::audit::untranslated_interface_text";
-const I18N_AUDIT_FILTER: &str = "package(wordcraft-ui-egui) & test(=i18n::audit::untranslated_interface_text)";
+const I18N_AUDIT_FILTER: &str = "package(writewaraq-ui-egui) & test(=i18n::audit::untranslated_interface_text)";
 
 fn cmd_test() -> Result<(), String> {
     test_run(&["-E", &format!("not ({I18N_AUDIT_FILTER})")], &["--skip", I18N_AUDIT])
@@ -213,10 +213,10 @@ fn cmd_test() -> Result<(), String> {
 
 /// The test `cmd_language` runs.
 const LANGUAGE_CHECK: &str = "packs::tests::the_default_build_embeds_only_english";
-const LANGUAGE_CHECK_FILTER: &str = "package(wordcraft-engine) & test(=packs::tests::the_default_build_embeds_only_english)";
+const LANGUAGE_CHECK_FILTER: &str = "package(writewaraq-engine) & test(=packs::tests::the_default_build_embeds_only_english)";
 
-/// CP4.4: the embedded locales are English plus what the build asked for: `CRAFT_PROOF_EMBED`
-/// (craft-proof's build.rs; `en` alone is the English-only build), else the carry-over locales
+/// CP4.4: the embedded locales are English plus what the build asked for: `WARAQ_PROOF_EMBED`
+/// (waraq-proof's build.rs; `en` alone is the English-only build), else the carry-over locales
 /// until Language packs ship.
 fn cmd_language() -> Result<(), String> {
     test_run(&["-E", LANGUAGE_CHECK_FILTER], &["--exact", LANGUAGE_CHECK])
@@ -303,7 +303,7 @@ fn cmd_corpus(download: bool) -> Result<(), String> {
         "Test corpora live under {} (git-ignored, never committed).
 Tests that use a corpus skip cleanly when it is absent.
 
-  corpus/pngsuite/   PngSuite (public domain) — wordcraft-codecs compares every file
+  corpus/pngsuite/   PngSuite (public domain) — writewaraq-codecs compares every file
                      against the `image` crate. Fetch: cargo xtask corpus --download
   corpus/psd/        PSD samples from MIT/BSD projects (ag-psd, psd-tools test data).
                      Copy files in manually; licences must be MIT/BSD/CC0.
@@ -337,8 +337,8 @@ mod tests {
 
     #[test]
     fn wasm_summary_lists_only_crates_with_checked_test_targets() {
-        let included = "wordcraft-geom".to_string();
-        let excluded: Vec<String> = WASM_TEST_EXCLUDED.iter().map(|s| format!("wordcraft-{s}")).collect();
+        let included = "writewaraq-geom".to_string();
+        let excluded: Vec<String> = WASM_TEST_EXCLUDED.iter().map(|s| format!("writewaraq-{s}")).collect();
         let mut set = vec![included.clone()];
         set.extend(excluded.iter().cloned());
 

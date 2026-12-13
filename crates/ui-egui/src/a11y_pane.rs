@@ -4,16 +4,16 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, CollectionEvent, Show as _, ShowCollection as _, ShowContainer as _, WordSetCx as _};
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{Finding, Findings, FindingsList, FindingsSummary, FindingsWords, Severity};
-use craft::ui::notices::Notice;
-use craft::ui::text::{AltText, AltTextField, TextField};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, CollectionEvent, Show as _, ShowCollection as _, ShowContainer as _, WordSetCx as _};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{Finding, Findings, FindingsList, FindingsSummary, FindingsWords, Severity};
+use waraq::ui::notices::Notice;
+use waraq::ui::text::{AltText, AltTextField, TextField};
 use egui::Ui;
 use serde_json::{Value, json};
-use wordcraft_doc::Pos;
+use writewaraq_doc::Pos;
 
 use crate::WordApp;
 
@@ -52,7 +52,7 @@ pub fn accessibility(app: &mut WordApp, ui: &mut Ui) {
         let out = FindingsList::new(tl!("Accessibility findings")).max_rows(FINDINGS_SHOWN).show_items(ui, &source, &mut |key, icx| {
             let at = *key as usize;
             let words = icx.words::<FindingsWords>();
-            let Some(found) = findings.get(at) else { return craft::ui::list::ListRow::new(String::new()) };
+            let Some(found) = findings.get(at) else { return waraq::ui::list::ListRow::new(String::new()) };
             let row = found.row(&words);
             let label = issues.get(at).and_then(|i| i.get("action")).filter(|a| a.is_object()).and_then(|a| a["label"].as_str());
             match label {
@@ -100,13 +100,13 @@ fn go_to(app: &mut WordApp, ctx: &egui::Context, issue: &Value) {
 /// Alt Text: the selected picture's, shape's, chart's or group's description and decorative mark,
 /// or the title and description of the table the caret is in.
 pub fn alt_text(app: &mut WordApp, ui: &mut Ui) {
-    if let Some((pos, obj)) = wordcraft_engine::cmd::objects::selected(&app.session) {
+    if let Some((pos, obj)) = writewaraq_engine::cmd::objects::selected(&app.session) {
         let current = AltText::new(obj.alt_text()).decorative(obj.is_decorative());
         let mut out = None;
         Stack::new().show(ui, |ui, _| {
-            craft::ui::display::Text::new(tl!("Describe what this object shows, for people who can't see it.")).show(ui);
+            waraq::ui::display::Text::new(tl!("Describe what this object shows, for people who can't see it.")).show(ui);
             out = AltTextField::new(tl!("Description:"), Bind::given(current.clone())).show(ui).events.committed().cloned();
-            craft::ui::display::Text::new(tl!("Decorative objects only add visual interest: screen readers skip them.")).show(ui);
+            waraq::ui::display::Text::new(tl!("Decorative objects only add visual interest: screen readers skip them.")).show(ui);
         });
         // An edit that lands after the selection moved belongs to no object.
         if let Some(new) = out
@@ -114,13 +114,13 @@ pub fn alt_text(app: &mut WordApp, ui: &mut Ui) {
         {
             if new.text != current.text {
                 let text = match &new.text {
-                    craft::behavior::Mixed::Same(t) => t.clone(),
+                    waraq::behavior::Mixed::Same(t) => t.clone(),
                     _ => String::new(),
                 };
                 let _ = app.run("object.altText", json!({"text": text}));
             }
             if new.decorative != current.decorative {
-                let decorative = matches!(new.decorative, craft::behavior::Mixed::Same(true));
+                let decorative = matches!(new.decorative, waraq::behavior::Mixed::Same(true));
                 let _ = app.run("object.altText", json!({"decorative": decorative}));
             }
         }
@@ -134,7 +134,7 @@ pub fn alt_text(app: &mut WordApp, ui: &mut Ui) {
     if let Some((caption, description)) = table {
         let (mut title, mut text) = (None, None);
         Stack::new().show(ui, |ui, _| {
-            craft::ui::display::Text::new(tl!("Describe what this table shows, for people who can't see it.")).show(ui);
+            waraq::ui::display::Text::new(tl!("Describe what this table shows, for people who can't see it.")).show(ui);
             let current = caption.clone().unwrap_or_default();
             title = TextField::new(tl!("Title:"), Bind::given(current)).show(ui).events.committed().cloned();
             let current = description.clone().unwrap_or_default();
@@ -152,7 +152,7 @@ pub fn alt_text(app: &mut WordApp, ui: &mut Ui) {
 }
 
 fn still_selected(app: &WordApp, pos: &Pos) -> bool {
-    wordcraft_engine::cmd::objects::selected(&app.session).is_some_and(|(p, _)| &p == pos)
+    writewaraq_engine::cmd::objects::selected(&app.session).is_some_and(|(p, _)| &p == pos)
 }
 
 #[cfg(test)]
@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn table_title_and_description_are_named_and_commit_independently() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         app.run("insert.table", json!({"rows": 1, "cols": 1})).unwrap();
         let mut h = harness(app);
         h.get_by_role_and_label(Role::TextInput, "Title:").click();
@@ -200,13 +200,13 @@ mod tests {
 
     #[test]
     fn checker_action_selects_and_marks_a_header_object() {
-        use wordcraft_doc::{Document, PartKind, StoryRef};
+        use writewaraq_doc::{Document, PartKind, StoryRef};
 
         let mut doc = Document::from_text("Body");
         doc.core.title = "T".into();
         let header = doc.add_part(PartKind::Header, vec![]);
         doc.last_section.headers.default = Some(header);
-        let mut app = WordApp::new(wordcraft_engine::Session::new(doc), crate::Services::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(doc), crate::Services::default());
         app.run("insert.shape", json!({"kind": "ellipse"})).unwrap();
         app.run("object.altText", json!({"text": "Described body shape"})).unwrap();
         app.run("caret.set", json!({"pos": app.session.doc.start_of(StoryRef::Part(header))})).unwrap();
@@ -219,7 +219,7 @@ mod tests {
         h.get_by_role_and_label(Role::Button, "Mark as decorative").click();
         h.run_steps(2);
         let session = &h.state().session;
-        let (pos, object) = wordcraft_engine::cmd::objects::selected(session).unwrap();
+        let (pos, object) = writewaraq_engine::cmd::objects::selected(session).unwrap();
         assert_eq!(pos.story, StoryRef::Part(header));
         assert!(object.is_decorative());
         assert!(!session.doc.body[0].as_para().unwrap().objects[0].is_decorative());
@@ -227,9 +227,9 @@ mod tests {
 
     #[test]
     fn object_description_commits_only_while_the_object_is_selected() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         app.run("insert.shape", json!({"kind": "ellipse"})).unwrap();
-        let (pos, _) = wordcraft_engine::cmd::objects::selected(&app.session).unwrap();
+        let (pos, _) = writewaraq_engine::cmd::objects::selected(&app.session).unwrap();
         assert!(still_selected(&app, &pos));
         let mut h = harness(app);
         h.get_by_role_and_label(Role::MultilineTextInput, "Description:").click();
@@ -238,25 +238,25 @@ mod tests {
         h.run_steps(2);
         h.get_by_role_and_label(Role::CheckBox, "Mark as decorative").click();
         h.run_steps(2);
-        let (_, object) = wordcraft_engine::cmd::objects::selected(&h.state().session).unwrap();
+        let (_, object) = writewaraq_engine::cmd::objects::selected(&h.state().session).unwrap();
         assert_eq!(object.alt_text(), "A green circle");
         assert!(object.is_decorative(), "the decorative mark commits with the object selected");
     }
 
     #[test]
     fn object_description_is_dropped_when_the_selection_moved_before_it_landed() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         // Text before the shape: a caret at the start of an empty paragraph sits on the shape, which
         // the engine counts as selecting it, so the move off it needs somewhere else to go.
         app.run("text.insert", json!({"text": "Before the shape "})).unwrap();
         app.run("insert.shape", json!({"kind": "ellipse"})).unwrap();
-        let (pos, _) = wordcraft_engine::cmd::objects::selected(&app.session).unwrap();
+        let (pos, _) = writewaraq_engine::cmd::objects::selected(&app.session).unwrap();
         let mut h = harness(app);
         h.get_by_role_and_label(Role::MultilineTextInput, "Description:").click();
         h.run_steps(2);
         let depth = h.state().session.undo_depth();
         h.get_by_role_and_label(Role::MultilineTextInput, "Description:").type_text("Stale");
-        h.state_mut().run("caret.set", json!({"pos": wordcraft_doc::Pos::body(0, 0)})).unwrap();
+        h.state_mut().run("caret.set", json!({"pos": writewaraq_doc::Pos::body(0, 0)})).unwrap();
         assert!(!still_selected(h.state(), &pos), "the caret moved off the object");
         h.run_steps(3);
         assert_eq!(h.state().session.undo_depth(), depth, "an edit that lands after the selection moved writes nothing");

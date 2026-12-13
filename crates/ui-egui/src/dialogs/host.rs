@@ -6,18 +6,18 @@
 //! and `settle` after it, once per window pass. `settle` is where a dialog's finished result is taken, so no
 //! answer is inferred from side effects.
 
-use craft::color_ui::ui::{ColorPickerDialog, ColorPickerTab};
-use craft::ui::contract::{Bind, FieldLayout, ShowContainer as _};
-use craft::ui::dialog::{ChildDialog, DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::form::Field;
-use craft::ui::patterns::form_dialogs::{AboutTab, FormButtons, FormCx, FormDialog, HostedAbout};
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::FooterButton;
+use waraq::color_ui::ui::{ColorPickerDialog, ColorPickerTab};
+use waraq::ui::contract::{Bind, FieldLayout, ShowContainer as _};
+use waraq::ui::dialog::{ChildDialog, DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::form::Field;
+use waraq::ui::patterns::form_dialogs::{AboutTab, FormButtons, FormCx, FormDialog, HostedAbout};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::FooterButton;
 use egui::{Context, Ui};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use wordcraft_doc::props::Rgb;
+use writewaraq_doc::props::Rgb;
 
 use super::dialogs_insert::symbol::{SymbolDialog, SymbolPick, SymbolRequest};
 use super::font::{FontForm, FontRequest};
@@ -732,7 +732,7 @@ impl<D: StackDialog> StackDialog for Keyed<D> {
         self.dialog.cancelled(ctx);
     }
 
-    fn preview_color(&mut self, key: &str, color: Option<craft::theme::Srgba>) {
+    fn preview_color(&mut self, key: &str, color: Option<waraq::theme::Srgba>) {
         self.dialog.preview_color(key, color);
     }
 }
@@ -761,12 +761,12 @@ pub(crate) mod testing {
 
 #[cfg(test)]
 mod tests {
-    use craft::ui::contract::Show as _;
-    use craft::ui::sections::DialogRole;
+    use waraq::ui::contract::Show as _;
+    use waraq::ui::sections::DialogRole;
     use egui_kittest::kittest::Queryable;
     use serde::Deserialize;
     use serde_json::json;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     use super::*;
 
@@ -784,7 +784,7 @@ mod tests {
         fn body(&mut self, ui: &mut Ui, _cx: &mut FormCx<'_, '_>, _asks: &mut Vec<Asks>) -> bool {
             // The dialog body runs more than once a frame (measure, then draw): a framework component
             // keeps its identity across the passes, where a bare egui label clashes with itself.
-            craft::ui::display::Text::new("Body").show(ui);
+            waraq::ui::display::Text::new("Body").show(ui);
             true
         }
         fn commands(&self) -> Vec<(String, Value)> {
@@ -801,13 +801,13 @@ mod tests {
     /// An extra footer button runs its commands, and it answers no parent.
     #[test]
     fn a_closing_extra_button_runs_its_commands() {
-        let app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         let mut h = testing::harness(app);
         open_form(h.state_mut(), None, Closing::default());
         h.run_steps(4);
         h.get_by_label("Remove").click();
         h.run_steps(4);
-        let text = h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+        let text = h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body);
         assert!(text.contains("gone"), "the button's command ran: {text:?}");
         // The framework's form dialog keeps the dialog open on every extra button (`FormDialog::extra_buttons`):
         // only OK or Cancel closes it.

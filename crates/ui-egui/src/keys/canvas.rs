@@ -1,8 +1,8 @@
 // PLAN: the Insert key has no editor input, so the overtype switch is the shortcut layer's (shell-w6).
-use craft::behavior::editor::{EditorInput, SurroundingUnit};
-use craft::behavior::intent::{EditCommand, Granularity, MoveMods, NavMove};
-use craft::ui::canvas::ToolPass;
-use craft::ui::runtime::commands::{ClipItem, ClipboardHandle};
+use waraq::behavior::editor::{EditorInput, SurroundingUnit};
+use waraq::behavior::intent::{EditCommand, Granularity, MoveMods, NavMove};
+use waraq::ui::canvas::ToolPass;
+use waraq::ui::runtime::commands::{ClipItem, ClipboardHandle};
 
 use super::ime::{
     MAX_IME_COMMIT_BYTES, MAX_IME_PREEDIT_BYTES, delete_in_equation, delete_surrounding, delete_surrounding_bytes, ime_report, ime_stamp,
@@ -116,7 +116,7 @@ const PASTE_WAIT: f64 = 1.0;
 
 /// Ends the wait for the browser paste event paired with Mod+Shift+V on a pointer press,
 /// focus change, or after `PASTE_WAIT` without one (#5616). Key and typing order against a
-/// queued paste is handled in `page_input` (after `craft` extracts `Event::Paste` into
+/// queued paste is handled in `page_input` (after `waraq` extracts `Event::Paste` into
 /// `EditorInput::Edit(EditCommand::Paste)`) and non-paste key commands clear it in `run_fired`.
 pub(crate) fn tick_paste_wait(app: &mut WordApp, ctx: &egui::Context) {
     if !app.canvas.ignore_next_paste {
@@ -134,7 +134,7 @@ pub(crate) fn tick_paste_wait(app: &mut WordApp, ctx: &egui::Context) {
 }
 
 fn mod_shift_v_pressed_this_frame(ctx: &egui::Context) -> bool {
-    let mac = craft::ui::runtime::windows::os_of(ctx) == craft::host::target::Os::Mac;
+    let mac = waraq::ui::runtime::windows::os_of(ctx) == waraq::host::target::Os::Mac;
     let chord_pressed = ctx.input(|i| {
         i.events.iter().any(|ev| {
             matches!(ev, egui::Event::Key { key: Key::V, pressed: true, modifiers, .. } if modifiers.command && modifiers.shift && !modifiers.alt && (!mac || !modifiers.ctrl))
@@ -143,8 +143,8 @@ fn mod_shift_v_pressed_this_frame(ctx: &egui::Context) -> bool {
     if !chord_pressed {
         return false;
     }
-    craft::keymap::Chord::parse("Mod+Shift+V").ok().is_some_and(|chord| {
-        craft::ui::runtime::commands::holder(ctx, &chord) == Some(craft::ui::runtime::commands::CommandRef::new("edit.pasteFormat"))
+    waraq::keymap::Chord::parse("Mod+Shift+V").ok().is_some_and(|chord| {
+        waraq::ui::runtime::commands::holder(ctx, &chord) == Some(waraq::ui::runtime::commands::CommandRef::new("edit.pasteFormat"))
     })
 }
 
@@ -395,7 +395,7 @@ fn equation_commit(app: &mut WordApp, ctx: &egui::Context, pass: &ToolPass, text
         app.session.clear_ime_joins();
         return;
     }
-    if text.len() > MAX_IME_COMMIT_BYTES || text.chars().count() > wordcraft_engine::MAX_EQUATION_TYPE_CHARS {
+    if text.len() > MAX_IME_COMMIT_BYTES || text.chars().count() > writewaraq_engine::MAX_EQUATION_TYPE_CHARS {
         // Refuse the whole commit (no prefix in either equation mode) and ask the platform to
         // start the composition afresh. It is not the replacement for a preceding deletion.
         log::warn!("ignoring an oversized IME equation commit of {} bytes", text.len());
@@ -666,7 +666,7 @@ fn cancel(app: &mut WordApp, ctx: &egui::Context) {
         return;
     }
     // Escape puts the pen or eraser down (back to selecting).
-    if app.session.view.draw.mode != wordcraft_engine::cmd::draw::DrawMode::Select {
+    if app.session.view.draw.mode != writewaraq_engine::cmd::draw::DrawMode::Select {
         let _ = app.run("draw.select", json!({}));
         return;
     }
@@ -679,15 +679,15 @@ fn cancel(app: &mut WordApp, ctx: &egui::Context) {
     // Escape in a text box (or WordArt) selects the box itself, so Delete then removes
     // it (#1538). The anchor position is just after the box's object character.
     if crate::canvas::in_text_box(app)
-        && let wordcraft_doc::StoryRef::Part(id) = app.session.sel.focus.story
+        && let writewaraq_doc::StoryRef::Part(id) = app.session.sel.focus.story
         && let Some(end) = app.session.doc.text_box_anchor(id)
-        && let Some(off) = end.off.checked_sub(wordcraft_doc::para::OBJ.len_utf8())
+        && let Some(off) = end.off.checked_sub(writewaraq_doc::para::OBJ.len_utf8())
     {
-        let start = wordcraft_doc::Pos { off, ..end.clone() };
+        let start = writewaraq_doc::Pos { off, ..end.clone() };
         let _ = app.run("select.range", json!({"anchor": start, "focus": end}));
         return;
     }
-    if matches!(app.session.sel.focus.story, wordcraft_doc::StoryRef::Part(_)) && app.session.sel.is_collapsed() {
+    if matches!(app.session.sel.focus.story, writewaraq_doc::StoryRef::Part(_)) && app.session.sel.is_collapsed() {
         let _ = app.run("insert.closeHeader", json!({}));
         return;
     }
@@ -706,7 +706,7 @@ fn cancel(app: &mut WordApp, ctx: &egui::Context) {
 /// goes back to the document (`backstagePage.back`'s default key); otherwise it leaves Focus or Full Screen View, as
 /// the page's own Escape does when the page has the keyboard.
 pub(crate) fn window_cancel(app: &mut WordApp, ctx: &egui::Context) {
-    use craft::ui::runtime::keys::{Intent, with_window_intents};
+    use waraq::ui::runtime::keys::{Intent, with_window_intents};
     if !with_window_intents(ctx, false, |window| window.take(Intent::Cancel)) {
         return;
     }
@@ -809,7 +809,7 @@ fn type_text(app: &mut WordApp, pass: &ToolPass, ctx: &egui::Context, text: &str
 ///
 /// A smart quote, an AutoCorrect replacement or a relocated insert makes this false: the edit is
 /// AutoFormat work, not the input method's own change.
-fn inserted_literal_at(app: &WordApp, text: &str, start: &wordcraft_doc::Pos) -> bool {
+fn inserted_literal_at(app: &WordApp, text: &str, start: &writewaraq_doc::Pos) -> bool {
     let Some(para) = app.session.doc.para_at(start) else { return false };
     let Some(end) = start.off.checked_add(text.len()) else { return false };
     para.text.get(start.off..end) == Some(text)
@@ -822,14 +822,14 @@ mod tests {
     /// #7675: Cut and Copy with only a caret are silent (no "not available" status line) and change nothing.
     #[test]
     fn cut_and_copy_with_nothing_selected_stay_silent() {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
         app.run("text.insert", json!({"text": "Kilns fire clay"})).unwrap();
         assert!(app.session.sel.is_collapsed());
         let ctx = egui::Context::default();
         for cmd in [EditCommand::Copy, EditCommand::Cut] {
             edit_command(&mut app, &ctx, cmd);
             assert!(app.status.is_none(), "{cmd:?}: nothing selected, nothing said");
-            assert_eq!(app.session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Kilns fire clay", "{cmd:?}: the text is untouched");
+            assert_eq!(app.session.doc.plain_text(writewaraq_doc::StoryRef::Body), "Kilns fire clay", "{cmd:?}: the text is untouched");
         }
     }
 }

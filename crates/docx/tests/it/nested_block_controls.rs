@@ -2,8 +2,8 @@
 //! saved, even when it holds a single paragraph (ECMA-376 §17.5.2.29-30; [MS-DOCX] `w15`
 //! repeating sections, which must wrap whole paragraphs or rows). All markup here is synthetic.
 
-use wordcraft_doc::{ContentControl, Document, StoryRef};
-use wordcraft_docx::{read, write};
+use writewaraq_doc::{ContentControl, Document, StoryRef};
+use writewaraq_docx::{read, write};
 
 const NS: &str =
     r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml""#;
@@ -11,15 +11,15 @@ const ROOT_RELS: &str = r#"<Relationships xmlns="http://schemas.openxmlformats.o
 
 fn package(body: &str) -> Vec<u8> {
     let doc = format!(r#"<w:document {NS}><w:body>{body}</w:body></w:document>"#);
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, bytes) in [("_rels/.rels", ROOT_RELS.as_bytes()), ("word/document.xml", doc.as_bytes())] {
-        zw.add(name, bytes, craft_zip::Compression::Deflated).unwrap();
+        zw.add(name, bytes, waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
 
 fn document_xml(docx: &[u8]) -> String {
-    let mut z = craft_zip::Archive::open(docx, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut z = waraq_zip::Archive::open(docx, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
 
     String::from_utf8(z.read("word/document.xml", 16 << 20).unwrap().unwrap()).unwrap()
 }
@@ -36,7 +36,7 @@ fn sdt(pr: &str, content: &str) -> String {
 
 fn controls(d: &Document) -> Vec<ContentControl> {
     let mut out = Vec::new();
-    wordcraft_doc::control::walk_controls(&d.body, &mut |c| out.push(c.clone()));
+    writewaraq_doc::control::walk_controls(&d.body, &mut |c| out.push(c.clone()));
     out
 }
 

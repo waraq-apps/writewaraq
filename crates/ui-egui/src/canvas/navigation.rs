@@ -1,5 +1,5 @@
-use craft::behavior::kurbo::Point;
-use craft::pages::layout::PagedLayout;
+use waraq::behavior::kurbo::Point;
+use waraq::pages::layout::PagedLayout;
 
 use super::{Pos2, WordApp};
 

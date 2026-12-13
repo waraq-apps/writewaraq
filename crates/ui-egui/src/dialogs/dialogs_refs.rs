@@ -6,7 +6,7 @@
 //! `references.citation`), so agents get the same result without the dialog. Each form is a
 //! [`WordForm`](crate::dialogs::host::WordForm) opened by name through [`open`].
 
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 use serde_json::Value;
 
 use crate::WordApp;

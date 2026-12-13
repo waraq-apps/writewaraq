@@ -1,6 +1,6 @@
 //! Original synthetic custom XML stores, written from the public OOXML package contract.
 use std::collections::BTreeMap;
-use wordcraft_doc::{Path, StoryRef};
+use writewaraq_doc::{Path, StoryRef};
 
 const REL_NS: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
 const RT: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
@@ -35,15 +35,15 @@ fn fixture() -> BTreeMap<String, Vec<u8>> {
 }
 
 fn zip(parts: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, bytes) in parts {
-        z.add(name, bytes, craft_zip::Compression::Deflated).unwrap();
+        z.add(name, bytes, waraq_zip::Compression::Deflated).unwrap();
     }
     z.finish().unwrap()
 }
 
 fn unzip(bytes: &[u8]) -> BTreeMap<String, Vec<u8>> {
-    let mut z = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut z = waraq_zip::Archive::open(bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let names: Vec<String> = z.names().map(|n| n.into_owned()).collect();
     let mut parts = BTreeMap::new();
     for name in names {
@@ -58,12 +58,12 @@ fn text(parts: &BTreeMap<String, Vec<u8>>, name: &str) -> String {
 }
 
 fn edited_cycles(input: &BTreeMap<String, Vec<u8>>, check: impl Fn(&BTreeMap<String, Vec<u8>>)) {
-    let mut doc = wordcraft_docx::read(&zip(input)).unwrap();
+    let mut doc = writewaraq_docx::read(&zip(input)).unwrap();
     for _ in 0..2 {
         doc.para_mut(StoryRef::Body, &Path::top(0)).unwrap().insert_text(0, "Unrelated edit. ", &Default::default()).unwrap();
-        let bytes = wordcraft_docx::write(&doc).unwrap();
+        let bytes = writewaraq_docx::write(&doc).unwrap();
         check(&unzip(&bytes));
-        doc = wordcraft_docx::read(&bytes).unwrap();
+        doc = writewaraq_docx::read(&bytes).unwrap();
     }
 }
 
@@ -135,9 +135,9 @@ fn absent_and_external_stores_are_not_fetched_or_written() {
 
 #[test]
 fn custom_stores_do_not_shadow_reserved_bibliography_names() {
-    let mut doc = wordcraft_docx::read(&zip(&fixture())).unwrap();
-    doc.sources.push(wordcraft_doc::Source { tag: "OriginalSource".into(), title: "Original synthetic reference".into(), ..Default::default() });
-    let out = unzip(&wordcraft_docx::write(&doc).unwrap());
+    let mut doc = writewaraq_docx::read(&zip(&fixture())).unwrap();
+    doc.sources.push(writewaraq_doc::Source { tag: "OriginalSource".into(), title: "Original synthetic reference".into(), ..Default::default() });
+    let out = unzip(&writewaraq_docx::write(&doc).unwrap());
     assert_eq!(out.get("customXml/item1_2.xml").map(Vec::as_slice), Some(DATA.as_bytes()));
     assert_eq!(out.get("customXml/itemProps1_2.xml").map(Vec::as_slice), Some(PROPS.as_bytes()));
     assert!(text(&out, "word/_rels/document.xml.rels").contains(r#"Target="../customXml/item1_2.xml""#));

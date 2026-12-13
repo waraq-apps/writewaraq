@@ -7,15 +7,15 @@ const W_NS: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingm
 const RT: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 
 fn zip(entries: &[(&str, String)]) -> Vec<u8> {
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, text) in entries {
-        z.add(name, text.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        z.add(name, text.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
     z.finish().unwrap()
 }
 
 fn unzip(bytes: &[u8]) -> BTreeMap<String, String> {
-    let mut z = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut z = waraq_zip::Archive::open(bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let names: Vec<String> = z.names().map(|n| n.into_owned()).collect();
     let mut parts = BTreeMap::new();
     for name in names {
@@ -56,15 +56,15 @@ fn fixture(settings: &str) -> Vec<u8> {
 const NAMES: [&str; 4] = ["Quill Ramsey", "Ona Vettel", "\"QR\"", "\"OV\""];
 
 /// Every part of the saved package, joined.
-fn saved(doc: &wordcraft_doc::Document) -> (BTreeMap<String, String>, String) {
-    let parts = unzip(&wordcraft_docx::write(doc).unwrap());
+fn saved(doc: &writewaraq_doc::Document) -> (BTreeMap<String, String>, String) {
+    let parts = unzip(&writewaraq_docx::write(doc).unwrap());
     let all = parts.values().cloned().collect::<Vec<_>>().join("\n");
     (parts, all)
 }
 
 #[test]
 fn remove_personal_information_and_dates_on_save() {
-    let doc = wordcraft_docx::read(&fixture("<w:removePersonalInformation/><w:removeDateAndTime/>")).unwrap();
+    let doc = writewaraq_docx::read(&fixture("<w:removePersonalInformation/><w:removeDateAndTime/>")).unwrap();
     assert!(doc.settings.remove_personal_info && doc.settings.remove_date_time);
     let before = doc.clone();
     let (parts, all) = saved(&doc);
@@ -93,21 +93,21 @@ fn remove_personal_information_and_dates_on_save() {
     let personal = settings.find("<w:removePersonalInformation/>").unwrap();
     let dates = settings.find("<w:removeDateAndTime/>").unwrap();
     assert!(zoom < personal && personal < dates, "{settings}");
-    let again = wordcraft_docx::read(&wordcraft_docx::write(&doc).unwrap()).unwrap();
+    let again = writewaraq_docx::read(&writewaraq_docx::write(&doc).unwrap()).unwrap();
     assert!(again.settings.remove_personal_info && again.settings.remove_date_time);
 }
 
 #[test]
 fn each_privacy_setting_works_alone() {
     // Dates only: names stay.
-    let doc = wordcraft_docx::read(&fixture("<w:removeDateAndTime/>")).unwrap();
+    let doc = writewaraq_docx::read(&fixture("<w:removeDateAndTime/>")).unwrap();
     let (parts, all) = saved(&doc);
     assert!(!all.contains("w:date="));
     assert!(all.contains("Quill Ramsey") && all.contains("Ona Vettel"));
     assert!(parts["docProps/core.xml"].contains("<dc:creator>Quill Ramsey</dc:creator>"));
     assert!(!parts["word/settings.xml"].contains("removePersonalInformation"));
     // Names only: dates stay.
-    let doc = wordcraft_docx::read(&fixture(r#"<w:removePersonalInformation w:val="1"/>"#)).unwrap();
+    let doc = writewaraq_docx::read(&fixture(r#"<w:removePersonalInformation w:val="1"/>"#)).unwrap();
     let (_, all) = saved(&doc);
     for name in NAMES {
         assert!(!all.contains(name), "{name} saved");
@@ -115,7 +115,7 @@ fn each_privacy_setting_works_alone() {
     assert_eq!(all.matches("w:date=").count(), 4, "two comments and two changes keep their dates");
     // Off (explicitly or absent): everything is saved as it was.
     for settings in ["", r#"<w:removePersonalInformation w:val="0"/><w:removeDateAndTime w:val="false"/>"#] {
-        let doc = wordcraft_docx::read(&fixture(settings)).unwrap();
+        let doc = writewaraq_docx::read(&fixture(settings)).unwrap();
         assert!(!doc.settings.remove_personal_info && !doc.settings.remove_date_time);
         let (parts, all) = saved(&doc);
         assert!(all.contains("Quill Ramsey") && all.contains(r#"w:initials="OV""#));

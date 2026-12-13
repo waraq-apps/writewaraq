@@ -7,7 +7,7 @@ import json,os,re,shutil,subprocess,sys,tempfile,tomllib,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 selected=set(sys.argv[1:])
 RESULTS=[]
-TMP=Path(tempfile.mkdtemp(prefix='wordcraft-r18-'))
+TMP=Path(tempfile.mkdtemp(prefix='writewaraq-r18-'))
 COPY=TMP/'crates/validate'
 shutil.copytree(ROOT/'crates/validate',COPY,ignore=shutil.ignore_patterns('__pycache__','target'))
 (ROOT/'target/r18-probe-tool').mkdir(parents=True, exist_ok=True)

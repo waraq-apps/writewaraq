@@ -15,15 +15,15 @@ fn docx(body: &str, styles: Option<&str>) -> Vec<u8> {
             format!(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">{s}</w:styles>"#),
         ));
     }
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, xml) in &parts {
-        zw.add(name, xml.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        zw.add(name, xml.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
 
 fn part(bytes: &[u8], name: &str) -> String {
-    let mut z = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut z = waraq_zip::Archive::open(bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
 
     String::from_utf8(z.read(name, 16 << 20).unwrap().unwrap()).unwrap()
 }
@@ -39,7 +39,7 @@ fn east_asian_lang_survives_a_save() {
         run("Hello", r#"<w:lang w:val="en-US" w:eastAsia="ja-JP" w:bidi="ar-SA"/>"#),
         run("中文", r#"<w:lang w:eastAsia="zh-CN"/>"#)
     );
-    let d = wordcraft_docx::read(&docx(&body, None)).unwrap();
+    let d = writewaraq_docx::read(&docx(&body, None)).unwrap();
     let p = d.body[0].as_para().unwrap();
 
     let r0 = &p.runs[0];
@@ -52,12 +52,12 @@ fn east_asian_lang_survives_a_save() {
     assert_eq!(r1.props.lang_ea.as_deref(), Some("zh-CN"));
     assert_eq!(r1.props.lang_bidi, None);
 
-    let out = wordcraft_docx::write(&d).unwrap();
+    let out = writewaraq_docx::write(&d).unwrap();
     let xml = part(&out, "word/document.xml");
     assert!(xml.contains(r#"w:eastAsia="ja-JP""#), "{xml}");
     assert!(xml.contains(r#"w:eastAsia="zh-CN""#), "{xml}");
 
-    let back = wordcraft_docx::read(&out).unwrap();
+    let back = writewaraq_docx::read(&out).unwrap();
     let back_p = back.body[0].as_para().unwrap();
     assert_eq!(back_p.runs[0].props.lang.as_deref(), Some("en-US"));
     assert_eq!(back_p.runs[0].props.lang_ea.as_deref(), Some("ja-JP"));
@@ -70,12 +70,12 @@ fn east_asian_lang_style_and_whitespace_trim() {
     let styles =
         r#"<w:style w:type="character" w:styleId="CJKLang"><w:name w:val="CJK Language"/><w:rPr><w:lang w:eastAsia="  ko-KR  "/></w:rPr></w:style>"#;
     let body = format!(r#"<w:p>{}</w:p>"#, run("한국어", r#"<w:rStyle w:val="CJKLang"/>"#));
-    let d = wordcraft_docx::read(&docx(&body, Some(styles))).unwrap();
+    let d = writewaraq_docx::read(&docx(&body, Some(styles))).unwrap();
 
     let style = d.styles.get("CJKLang").unwrap();
     assert_eq!(style.chr.lang_ea.as_deref(), Some("ko-KR"));
 
-    let out = wordcraft_docx::write(&d).unwrap();
+    let out = writewaraq_docx::write(&d).unwrap();
     let styles_xml = part(&out, "word/styles.xml");
     assert!(styles_xml.contains(r#"w:eastAsia="ko-KR""#), "{styles_xml}");
 }

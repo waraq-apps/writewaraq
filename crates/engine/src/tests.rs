@@ -1,13 +1,13 @@
-// A copy of craft-proof's hand-written Czech fixture (`crates/proof/src/cs/test_dict.rs` in
-// craft-libs, which a dependency's tests can't share); its install helper resolves this parent import.
-use wordcraft_proof::cs::install_dictionary;
+// A copy of waraq-proof's hand-written Czech fixture (`crates/proof/src/cs/test_dict.rs` in
+// waraq-libs, which a dependency's tests can't share); its install helper resolves this parent import.
+use writewaraq_proof::cs::install_dictionary;
 mod czech_test_dict;
 
 use serde_json::json;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use wordcraft_doc::props::BorderStyle;
-use wordcraft_doc::{Pos, StoryRef};
+use writewaraq_doc::props::BorderStyle;
+use writewaraq_doc::{Pos, StoryRef};
 
 use crate::{Session, cmd};
 
@@ -27,23 +27,23 @@ mod typing;
 mod wordart;
 
 /// True, after saying so on stderr, when this build lacks the Language data the proofing tests
-/// need (craft-proof built without `CRAFT_I18N_DIR`). The probes are craft-proof's public
+/// need (waraq-proof built without `WARAQ_I18N_DIR`). The probes are waraq-proof's public
 /// `english_source` (the embedded English dictionary) and its American/British variant table
-/// (`colour` → `color`): a craft-i18n checkout without some of the files embeds only the rest,
-/// so both are asked. Without them English still spells from craft-proof's built-in word list,
+/// (`colour` → `color`): a waraq-i18n checkout without some of the files embeds only the rest,
+/// so both are asked. Without them English still spells from waraq-proof's built-in word list,
 /// but there are no hyphenation patterns and no variant table, so the tests that check those
-/// return early, as craft-proof's own do; with the data (CI, releases) they all run.
+/// return early, as waraq-proof's own do; with the data (CI, releases) they all run.
 pub(crate) fn no_language_data(test: &str) -> bool {
-    let missing = wordcraft_proof::english_source(wordcraft_proof::ProofLang::En) != Some(wordcraft_proof::EnglishSource::Embedded)
-        || wordcraft_proof::en_variants::preferred("colour", wordcraft_proof::ProofLang::En).as_deref() != Some("color");
+    let missing = writewaraq_proof::english_source(writewaraq_proof::ProofLang::En) != Some(writewaraq_proof::EnglishSource::Embedded)
+        || writewaraq_proof::en_variants::preferred("colour", writewaraq_proof::ProofLang::En).as_deref() != Some("color");
     if missing {
-        eprintln!("{test}: skipped, needs the Language data (set CRAFT_I18N_DIR to a craft-i18n checkout)");
+        eprintln!("{test}: skipped, needs the Language data (set WARAQ_I18N_DIR to a waraq-i18n checkout)");
     }
     missing
 }
 
 fn s() -> Session {
-    Session::new(wordcraft_doc::Document::new())
+    Session::new(writewaraq_doc::Document::new())
 }
 
 fn run(s: &mut Session, id: &str, v: serde_json::Value) -> serde_json::Value {
@@ -94,11 +94,11 @@ fn encrypted_doc_asks_for_a_password_and_rejects_a_wrong_one() {
 /// one the same way.
 #[test]
 fn aes_encrypted_packages_open_under_any_word_extension() {
-    let mut doc = wordcraft_doc::Document::from_text("Old secret minutes");
+    let mut doc = writewaraq_doc::Document::from_text("Old secret minutes");
     doc.core.title = "Minutes".into();
-    let pkg = wordcraft_docx::write(&doc).unwrap();
-    let standard = wordcraft_docx::encrypt_standard_for_tests(&pkg, "letmein", 128).unwrap();
-    let agile = wordcraft_docx::encrypt_with_spin_count(&pkg, "letmein", 8).unwrap();
+    let pkg = writewaraq_docx::write(&doc).unwrap();
+    let standard = writewaraq_docx::encrypt_standard_for_tests(&pkg, "letmein", 128).unwrap();
+    let agile = writewaraq_docx::encrypt_with_spin_count(&pkg, "letmein", 8).unwrap();
     for (kind, bytes) in [("standard", &standard), ("agile", &agile)] {
         for name in ["old.doc", "old.docx", "old.dot", "noext"] {
             let (d, encrypted) = crate::io::open_bytes_with(name, bytes, Some("letmein")).unwrap_or_else(|e| panic!("{kind} {name}: {e}"));
@@ -284,10 +284,10 @@ fn custom_dictionary_words_persist_through_their_file() {
     assert!(!saved.lines().any(|l| l == "zxqengpersist"), "removal reaches the file too: {saved:?}");
 
     // Ignore All is for this session only, as in Word: the word is accepted, never saved.
-    assert!(!wordcraft_proof::is_correct("zxqengignored"));
+    assert!(!writewaraq_proof::is_correct("zxqengignored"));
     run(&mut s, "review.ignoreAll", json!({"word": "zxqengignored"}));
-    assert!(wordcraft_proof::is_correct("zxqengignored"));
-    assert!(!wordcraft_proof::user_dictionary().contains(&"zxqengignored".to_string()));
+    assert!(writewaraq_proof::is_correct("zxqengignored"));
+    assert!(!writewaraq_proof::user_dictionary().contains(&"zxqengignored".to_string()));
     let saved = std::fs::read_to_string(&path).unwrap_or_default();
     assert!(!saved.contains("zxqengignored"), "Ignore All doesn't reach the file: {saved:?}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -309,8 +309,8 @@ fn confined_sessions_neither_save_the_dictionary_nor_choose_folders_outside_thei
     s.user_dict_path = Some(outside.clone());
     let confined = |s: &mut Session, cmd: &str, v: serde_json::Value| crate::file_access::confine(roots.as_ref(), || s.run(cmd, &v));
     assert!(confined(&mut s, "review.addToDictionary", json!({"word": "zxqengconfined"})).is_ok());
-    assert!(wordcraft_proof::user_dictionary().contains(&"zxqengconfined".to_string()), "kept in memory");
-    wordcraft_proof::remove_word("zxqengconfined");
+    assert!(writewaraq_proof::user_dictionary().contains(&"zxqengconfined".to_string()), "kept in memory");
+    writewaraq_proof::remove_word("zxqengconfined");
     assert!(!outside.exists(), "nothing written outside the write root");
     std::fs::write(&outside, "outsideword\n").unwrap();
     assert!(confined(&mut s, "file.options", json!({"customDictionary": outside})).is_err());
@@ -333,14 +333,14 @@ fn add_to_dictionary_takes_only_words_the_file_keeps() {
     let mut s = s();
     for bad in ["two words", "tab\tword", "bell\u{7}", &"x".repeat(65)] {
         assert!(s.run("review.addToDictionary", &json!({"word": bad})).is_err(), "{bad:?}");
-        assert!(!wordcraft_proof::user_dictionary().iter().any(|w| w == &bad.to_lowercase()));
+        assert!(!writewaraq_proof::user_dictionary().iter().any(|w| w == &bad.to_lowercase()));
     }
     run(&mut s, "review.addToDictionary", json!({"word": " zxqengtrimmed "}));
-    assert!(wordcraft_proof::user_dictionary().contains(&"zxqengtrimmed".to_string()));
-    wordcraft_proof::remove_word("zxqengtrimmed");
+    assert!(writewaraq_proof::user_dictionary().contains(&"zxqengtrimmed".to_string()));
+    writewaraq_proof::remove_word("zxqengtrimmed");
 }
 
-/// #5840: WordCraft supports choosing a freestanding custom.dic dictionary file (including
+/// #5840: WriteWaraq supports choosing a freestanding custom.dic dictionary file (including
 /// UTF-16LE with BOM as written by Microsoft Word), using it in conjunction with the main
 /// dictionary, and persisting additions back to it in the same encoding.
 #[test]
@@ -364,19 +364,19 @@ fn custom_dictionary_freestanding_file_option() {
     // Seed default dictionary with a default word.
     std::fs::write(&default_path, "defaultword\n").unwrap();
     crate::custom_dict::load_custom_dictionary(&default_path).unwrap();
-    assert!(wordcraft_proof::is_correct("defaultword"));
+    assert!(writewaraq_proof::is_correct("defaultword"));
 
     // Before binding, the word is unknown.
-    assert!(!wordcraft_proof::is_correct("freestandingword"));
+    assert!(!writewaraq_proof::is_correct("freestandingword"));
 
     // Set customDictionary in file.options: removes previous words and loads custom.dic.
     let res = s.run("file.options", &json!({"customDictionary": dic_path.to_string_lossy()})).unwrap();
     assert_eq!(res["customDictionary"], json!(dic_path.to_string_lossy()));
     assert_eq!(s.prefs.custom_dictionary.as_deref(), Some(dic_path.to_string_lossy().as_ref()));
     assert_eq!(s.user_dict_path.as_ref(), Some(&dic_path));
-    assert!(!wordcraft_proof::is_correct("defaultword"), "previous words removed on switch");
-    assert!(wordcraft_proof::is_correct("freestandingword"));
-    assert!(wordcraft_proof::is_correct("mameui"));
+    assert!(!writewaraq_proof::is_correct("defaultword"), "previous words removed on switch");
+    assert!(writewaraq_proof::is_correct("freestandingword"));
+    assert!(writewaraq_proof::is_correct("mameui"));
 
     // Add a new word via review.addToDictionary: it persists back to custom.dic in UTF-16LE.
     run(&mut s, "review.addToDictionary", json!({"word": "zxqaddedword"}));
@@ -390,9 +390,9 @@ fn custom_dictionary_freestanding_file_option() {
     s.run("file.options", &json!({"customDictionary": "auto"})).unwrap();
     assert_eq!(s.prefs.custom_dictionary, None);
     assert_eq!(s.user_dict_path.as_ref(), Some(&default_path));
-    assert!(!wordcraft_proof::is_correct("freestandingword"), "freestanding words removed on revert");
-    assert!(!wordcraft_proof::is_correct("zxqaddedword"));
-    assert!(wordcraft_proof::is_correct("defaultword"), "default words restored");
+    assert!(!writewaraq_proof::is_correct("freestandingword"), "freestanding words removed on revert");
+    assert!(!writewaraq_proof::is_correct("zxqaddedword"));
+    assert!(writewaraq_proof::is_correct("defaultword"), "default words restored");
 
     // Setting customDictionary to "auto" when user_dict_path is already default_path
     // updates s.prefs.custom_dictionary even if it previously held a stale path.
@@ -401,7 +401,7 @@ fn custom_dictionary_freestanding_file_option() {
     assert_eq!(s.prefs.custom_dictionary, None);
 
     // Clean up test words from proofing dictionary
-    wordcraft_proof::remove_word("defaultword");
+    writewaraq_proof::remove_word("defaultword");
 
     // Reject nonexistent files, folders, relative paths, or oversized files.
     assert!(s.run("file.options", &json!({"customDictionary": dir.path().join("missing.dic").to_string_lossy()})).is_err());
@@ -414,7 +414,7 @@ fn custom_dictionary_freestanding_file_option() {
     std::fs::write(&huge_dic, vec![b'a'; (crate::custom_dict::MAX_CUSTOM_FILE_BYTES + 1024) as usize]).unwrap();
     assert!(s.run("file.options", &json!({"customDictionary": huge_dic.to_string_lossy()})).is_err());
     assert_eq!(s.prefs.custom_dictionary, None, "oversized dictionary rejects without changing prefs");
-    wordcraft_proof::remove_word("defaultword");
+    writewaraq_proof::remove_word("defaultword");
 }
 
 /// #5840 review: a dictionary that passes the metadata and access checks but can't be decoded
@@ -447,7 +447,7 @@ fn refused_custom_dictionary_leaves_every_other_option_unchanged() {
             "checkSpelling": true,
         }),
     );
-    assert!(wordcraft_proof::is_correct("boundword"));
+    assert!(writewaraq_proof::is_correct("boundword"));
     let before = cmd::options::current(&s);
 
     let err = s
@@ -469,7 +469,7 @@ fn refused_custom_dictionary_leaves_every_other_option_unchanged() {
     assert!(format!("{err:?}").contains("malformed"), "reports the decode failure: {err:?}");
     assert_eq!(cmd::options::current(&s), before, "a refused dictionary changes no setting");
     assert_eq!(s.user_dict_path.as_ref(), Some(&bound), "the bound dictionary stays");
-    assert!(!wordcraft_proof::is_correct("zxqrefusedword"), "the refused call adds no words");
+    assert!(!writewaraq_proof::is_correct("zxqrefusedword"), "the refused call adds no words");
 
     // `auto` decodes the default file before applying too, so a malformed default file is refused
     // the same way and its companion settings stay as they were.
@@ -481,7 +481,7 @@ fn refused_custom_dictionary_leaves_every_other_option_unchanged() {
     assert_eq!(cmd::options::current(&s), before, "a malformed default dictionary changes no setting");
     assert_eq!(s.prefs.custom_dictionary.as_deref(), Some(bound.to_string_lossy().as_ref()));
 
-    wordcraft_proof::remove_word("boundword");
+    writewaraq_proof::remove_word("boundword");
 }
 
 #[cfg(unix)]
@@ -523,7 +523,7 @@ fn non_english_runs_are_not_proofed() {
     assert_eq!(after, json!([]), "Lithuanian runs are skipped: {after}");
 
     // English typos are still caught.
-    let mut e = Session::new(wordcraft_doc::Document::new());
+    let mut e = Session::new(writewaraq_doc::Document::new());
     run(&mut e, "text.insert", json!({"text": "Hello helo world"}));
     let en = run(&mut e, "review.issues", json!({}));
     assert_eq!(en.as_array().map(|a| a.len()).unwrap_or(0), 1, "English typo still flagged: {en}");
@@ -576,7 +576,7 @@ fn a_command_that_changes_nothing_is_not_an_edit() {
     // A command that changes nothing leaves the unsaved-changes flag and the layout revision as
     // they were, even when it calls `touch` itself: a saved document is not marked edited for
     // nothing, and its layout is not laid out again.
-    let mut clean = Session::new(wordcraft_doc::Document::new());
+    let mut clean = Session::new(writewaraq_doc::Document::new());
     run(&mut clean, "para.align", json!({"value": "left"}));
     clean.dirty = false;
     let rev = clean.rev();
@@ -906,7 +906,7 @@ fn failed_command_restores_history_changed_by_nested_commands() {
     // checkpoints), then `review.acceptAll` (refused). The refusal must leave the undo and
     // redo stacks exactly as they were, including at and next to the history limit, where the
     // outer and nested checkpoints each evict the oldest step.
-    fn timeline(s: &mut Session) -> Vec<(Vec<String>, wordcraft_doc::Document)> {
+    fn timeline(s: &mut Session) -> Vec<(Vec<String>, writewaraq_doc::Document)> {
         let mut out = Vec::new();
         // Straight through the history (the commands won't undo past Restrict Editing).
         while s.can_redo() {
@@ -1040,7 +1040,7 @@ fn toggles_on_mixed_selection_follow_first_character() {
                 let c = p.props_of_char(i);
                 match cmd {
                     "format.italic" => c.italic == Some(true),
-                    "format.underline" => c.underline.is_some_and(|u| u != wordcraft_doc::props::Underline::None),
+                    "format.underline" => c.underline.is_some_and(|u| u != writewaraq_doc::props::Underline::None),
                     _ => c.bold == Some(true),
                 }
             })
@@ -1094,12 +1094,12 @@ fn toggle_on_a_selected_text_box_follows_first_character() {
         let id = run(&mut s, "insert.textBox", json!({}))["story"].as_u64().unwrap() as u32;
         let boxed = StoryRef::Part(id);
         if let Some(mark_bold) = leading_empty_bold {
-            s.doc.para_mut(boxed, &wordcraft_doc::Path::top(0)).unwrap().mark.bold = Some(mark_bold);
+            s.doc.para_mut(boxed, &writewaraq_doc::Path::top(0)).unwrap().mark.bold = Some(mark_bold);
             run(&mut s, "text.newParagraph", json!({}));
         }
         let text_block = usize::from(leading_empty_bold.is_some());
         run(&mut s, "text.insert", json!({"text": "ab"}));
-        let box_pos = |off| Pos { story: boxed, path: wordcraft_doc::Path::top(text_block), off };
+        let box_pos = |off| Pos { story: boxed, path: writewaraq_doc::Path::top(text_block), off };
         run(&mut s, "select.range", json!({"anchor": box_pos(0), "focus": box_pos(1)}));
         run(&mut s, "format.bold", json!({"value": first_bold}));
         run(&mut s, "select.range", json!({"anchor": box_pos(1), "focus": box_pos(2)}));
@@ -1107,7 +1107,7 @@ fn toggle_on_a_selected_text_box_follows_first_character() {
         let anchor = s.doc.text_box_anchor(id).unwrap();
         run(&mut s, "select.range", json!({"anchor": Pos { off: anchor.off - "\u{FFFC}".len(), ..anchor.clone() }, "focus": anchor}));
         run(&mut s, "format.bold", json!({}));
-        let p = s.doc.para(boxed, &wordcraft_doc::Path::top(text_block)).unwrap();
+        let p = s.doc.para(boxed, &writewaraq_doc::Path::top(text_block)).unwrap();
         (0..2).map(|i| if p.props_of_char(i).bold == Some(true) { 'B' } else { '.' }).collect()
     };
     // First character bold, second plain: Bold turns off across the box.
@@ -1217,11 +1217,11 @@ fn a_synonym_replaces_the_word_and_keeps_its_quotes() {
 
 #[test]
 fn border_toggles_and_saves() {
-    use wordcraft_doc::props::Border;
+    use writewaraq_doc::props::Border;
     let border = |s: &Session| s.doc.para_at(&Pos::body(0, 0)).unwrap().props_of_char(5).border;
     // Saved .docx carries the border iff it is on (read back: the reader maps only `w:bdr` to `border`).
     let docx_has_bdr = |s: &Session| {
-        let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+        let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
         back.para_at(&Pos::body(0, 0)).unwrap().props_of_char(5).border.is_some()
     };
     let mut s = s();
@@ -1379,7 +1379,7 @@ fn a_paragraph_style_resets_direct_formatting_on_half_the_paragraph_or_more() {
         run(&mut s, "document.setText", json!({"text": text}));
         formatted_words(&mut s, 0, upto);
         if mark {
-            s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().mark.size = Some(20.0);
+            s.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().mark.size = Some(20.0);
         }
         run(&mut s, "caret.set", json!({"pos": {"story": "body", "path": [0], "off": 18}}));
         run(&mut s, "para.heading1", json!({}));
@@ -1757,7 +1757,7 @@ fn any_bold(s: &Session) -> bool {
 #[test]
 fn paste_from_another_program_does_not_bring_back_our_fragment() {
     // Review on #6225: when another program owns the clipboard, matching text must not make
-    // Paste put WordCraft's own formatted fragment back.
+    // Paste put WriteWaraq's own formatted fragment back.
     let mut s = s();
     run(&mut s, "document.setText", json!({"text": "Bold"}));
     run(&mut s, "select.all", json!({}));
@@ -1799,9 +1799,9 @@ fn paste_special_does_not_offer_our_fragment_for_another_programs_copy() {
 fn equations(s: &Session) -> Vec<String> {
     let mut out = Vec::new();
     for b in &s.doc.body {
-        if let wordcraft_doc::Block::Para(p) = &**b {
+        if let writewaraq_doc::Block::Para(p) = &**b {
             for o in &p.objects {
-                if let wordcraft_doc::para::InlineObject::Equation { linear, .. } = o {
+                if let writewaraq_doc::para::InlineObject::Equation { linear, .. } = o {
                     out.push(linear.clone());
                 }
             }
@@ -1828,7 +1828,7 @@ fn copying_an_equation_puts_mathml_on_the_clipboard() {
     let clip = r["text"].as_str().unwrap_or_default().to_string();
 
     // Pasting it into another document reads the equation back from the HTML.
-    let mut t = Session::new(wordcraft_doc::Document::new());
+    let mut t = Session::new(writewaraq_doc::Document::new());
     run(&mut t, "edit.paste", json!({"text": clip, "html": html}));
     assert_eq!(equations(&t), vec!["y=2x_s".to_string()]);
     assert!(text(&t).starts_with("Speed"), "{}", text(&t));
@@ -1951,9 +1951,9 @@ fn copying_bold_text_puts_html_on_the_clipboard() {
 }
 
 /// Bold and italic of a paragraph's character, in a document.
-fn emphasis_at(d: &wordcraft_doc::Document, block: usize, off: usize) -> (bool, bool) {
+fn emphasis_at(d: &writewaraq_doc::Document, block: usize, off: usize) -> (bool, bool) {
     match d.body.get(block).map(|b| &**b) {
-        Some(wordcraft_doc::Block::Para(p)) => {
+        Some(writewaraq_doc::Block::Para(p)) => {
             let c = p.props_of_char(off);
             (c.bold.unwrap_or(false), c.italic.unwrap_or(false))
         }
@@ -1973,16 +1973,16 @@ fn copying_puts_rtf_on_the_clipboard() {
     let rtf = r["rtf"].as_str().unwrap_or_default().to_string();
     assert!(rtf.starts_with("{\\rtf1"), "{r}");
     assert_eq!(s.clipboard_rtf, rtf);
-    let d = wordcraft_formats::rtf::import(rtf.as_bytes()).unwrap();
+    let d = writewaraq_formats::rtf::import(rtf.as_bytes()).unwrap();
     let paras: Vec<String> =
-        d.body.iter().filter_map(|b| if let wordcraft_doc::Block::Para(p) = &**b { Some(p.text.clone()) } else { None }).collect();
+        d.body.iter().filter_map(|b| if let writewaraq_doc::Block::Para(p) = &**b { Some(p.text.clone()) } else { None }).collect();
     assert_eq!(paras.get(..2), Some(&["plain bold".to_string(), "some italic".to_string()][..]), "{paras:?}");
     assert_eq!(emphasis_at(&d, 0, 0), (false, false));
     assert_eq!(emphasis_at(&d, 0, 7), (true, false));
     assert_eq!(emphasis_at(&d, 1, 7), (false, true));
 
     // Pasting it elsewhere keeps the formatting.
-    let mut t = Session::new(wordcraft_doc::Document::new());
+    let mut t = Session::new(writewaraq_doc::Document::new());
     run(&mut t, "edit.paste", json!({"rtf": rtf}));
     assert!(text(&t).starts_with("plain bold\nsome italic"), "{}", text(&t));
     assert_eq!(emphasis_at(&t.doc, 0, 7), (true, false));
@@ -2005,7 +2005,7 @@ fn pasting_hostile_rtf_never_panics() {
     let junk = ["{\\rtf1", "{\\rtf1 {\\b bo", "{\\rtf1\\ansi\\u-99999999999? \\bin999999999 x}", "{\\rtf1 \\'zz\\fonttbl{", "{\\rtf\u{0}\u{FFFF}}"];
     for rtf in junk.iter().map(|j| j.to_string()).chain([deep]) {
         for id in ["edit.paste", "edit.pasteMerge", "edit.pasteSpecial"] {
-            let mut t = Session::new(wordcraft_doc::Document::new());
+            let mut t = Session::new(writewaraq_doc::Document::new());
             // `Session::run` turns a panic into an error: look for it.
             for v in [json!({"rtf": rtf, "as": "rtf"}), json!({"rtf": rtf, "text": "fallback"})] {
                 if let Err(e) = t.run(id, &v) {
@@ -2036,8 +2036,8 @@ fn copying_symbol_font_text_puts_the_unicode_symbols_on_the_clipboard() {
 /// The text drawn on the first page.
 fn drawn_text(s: &mut Session) -> String {
     let layout = s.layout();
-    let draws = wordcraft_layout::display::page_display(&s.doc, &layout.pages[0], &Default::default());
-    draws.iter().filter_map(|d| if let wordcraft_layout::display::Draw::Glyphs { text, .. } = d { Some(text.as_str()) } else { None }).collect()
+    let draws = writewaraq_layout::display::page_display(&s.doc, &layout.pages[0], &Default::default());
+    draws.iter().filter_map(|d| if let writewaraq_layout::display::Draw::Glyphs { text, .. } = d { Some(text.as_str()) } else { None }).collect()
 }
 
 #[test]
@@ -2119,7 +2119,7 @@ fn replacing_a_symbol_with_text_gives_the_text_no_symbol_font() {
 }
 
 fn bold_at(s: &Session, block: usize, off: usize) -> bool {
-    let pos = Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(block), off };
+    let pos = Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(block), off };
     s.doc.para_at(&pos).and_then(|p| p.props_of_char(off).bold).unwrap_or(false)
 }
 
@@ -2157,19 +2157,19 @@ fn pasted_rtf_tracked_changes_point_at_their_own_revisions() {
     // already has revisions, they must not point at the document's (index 0 here is "Zed").
     let mut s = s();
     run(&mut s, "document.setText", json!({"text": "x"}));
-    s.doc.revisions.push(wordcraft_doc::Revision::new(wordcraft_doc::RevisionKind::Delete, "Zed", ""));
+    s.doc.revisions.push(writewaraq_doc::Revision::new(writewaraq_doc::RevisionKind::Delete, "Zed", ""));
     run(&mut s, "caret.docEnd", json!({}));
     let rtf = r"{\rtf1{\*\revtbl {Unknown;}{Alice;}}{\revised\revauth1 added}\par}";
     run(&mut s, "edit.pasteSpecial", json!({"as": "rtf", "rtf": rtf}));
-    let pos = Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 2 };
+    let pos = Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(0), off: 2 };
     let ins = s.doc.para_at(&pos).and_then(|p| p.props_of_char(2).ins);
     let rev = ins.and_then(|i| s.doc.revisions.get(i as usize));
-    assert_eq!(rev.map(|r| (r.kind, r.author.as_str())), Some((wordcraft_doc::RevisionKind::Insert, "Alice")), "{:?}", s.doc.revisions);
+    assert_eq!(rev.map(|r| (r.kind, r.author.as_str())), Some((writewaraq_doc::RevisionKind::Insert, "Alice")), "{:?}", s.doc.revisions);
 }
 
 /// Insertion and deletion revision kinds at body paragraph 0, offset `off`.
-fn rev_kinds_at(s: &Session, off: usize) -> (Option<wordcraft_doc::RevisionKind>, Option<wordcraft_doc::RevisionKind>) {
-    let pos = Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off };
+fn rev_kinds_at(s: &Session, off: usize) -> (Option<writewaraq_doc::RevisionKind>, Option<writewaraq_doc::RevisionKind>) {
+    let pos = Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(0), off };
     let cp = s.doc.para_at(&pos).map(|p| p.props_of_char(off).clone()).unwrap_or_default();
     let kind = |i: Option<u32>| i.and_then(|i| s.doc.revisions.get(i as usize)).map(|r| r.kind);
     (kind(cp.ins), kind(cp.del))
@@ -2181,7 +2181,7 @@ const RTF_WITH_DELETION: &str = r"{\rtf1{\*\revtbl {Unknown;}{Bob;}}kept{\delete
 fn pasted_rtf_deletions_stay_deleted_under_track_changes() {
     // Gap 19: with Track Changes on the paste is an insertion, and text deleted in the source is
     // inserted-then-deleted (struck), never live text.
-    use wordcraft_doc::RevisionKind::{Delete, Insert};
+    use writewaraq_doc::RevisionKind::{Delete, Insert};
     let mut s = s();
     run(&mut s, "document.setText", json!({"text": "x"}));
     run(&mut s, "caret.docEnd", json!({}));
@@ -2195,7 +2195,7 @@ fn pasted_rtf_deletions_stay_deleted_under_track_changes() {
 
 #[test]
 fn paste_merge_formatting_keeps_rtf_deletions() {
-    use wordcraft_doc::RevisionKind::Delete;
+    use writewaraq_doc::RevisionKind::Delete;
     let mut s = s();
     run(&mut s, "document.setText", json!({"text": "x"}));
     run(&mut s, "caret.docEnd", json!({}));
@@ -2216,7 +2216,7 @@ fn paste_merge_formatting_keeps_bold_and_italic_in_a_complex_script_run() {
     run(&mut s, "format.set", json!({"props": {"cs": true}}));
     run(&mut s, "caret.docEnd", json!({}));
     run(&mut s, "edit.pasteMerge", json!({"rtf": r"{\rtf1{\b bold}{\i slant}\par}"}));
-    let p = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let p = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     let at = |word: &str| p.props_of_char(p.text.find(word).unwrap() + 1).clone();
     let (b, i) = (at("bold"), at("slant"));
     assert_eq!((b.cs, b.bold, b.bold_cs), (Some(true), Some(true), Some(true)), "{b:?}");
@@ -2233,8 +2233,8 @@ fn paste_merge_formatting_leaves_plain_what_the_source_draws_plain() {
     let mut s = s();
     run(&mut s, "document.setText", json!({"text": "x"}));
     run(&mut s, "caret.docEnd", json!({}));
-    let pasted = |s: &Session, props: wordcraft_doc::CharProps| {
-        let mut frag = wordcraft_doc::edit::Fragment::from_text("ไทย");
+    let pasted = |s: &Session, props: writewaraq_doc::CharProps| {
+        let mut frag = writewaraq_doc::edit::Fragment::from_text("ไทย");
         for b in &mut frag.blocks {
             crate::cmd::paste::each_para(b, 0, &mut |p| p.runs.iter_mut().for_each(|r| r.props = props.clone()));
         }
@@ -2245,15 +2245,15 @@ fn paste_merge_formatting_leaves_plain_what_the_source_draws_plain() {
         }
         out
     };
-    let cs = wordcraft_doc::CharProps { cs: Some(true), bold: Some(true), italic: Some(true), ..Default::default() };
+    let cs = writewaraq_doc::CharProps { cs: Some(true), bold: Some(true), italic: Some(true), ..Default::default() };
     for r in pasted(&s, cs.clone()) {
         assert!(!r.bold && !r.bold_cs && !r.italic && !r.italic_cs, "{r:?}");
     }
-    for r in pasted(&s, wordcraft_doc::CharProps { bold_cs: Some(true), ..cs }) {
+    for r in pasted(&s, writewaraq_doc::CharProps { bold_cs: Some(true), ..cs }) {
         assert!(r.bold && r.bold_cs && !r.italic_cs, "{r:?}");
     }
     // An unmarked run shows `w:b` in both scripts.
-    for r in pasted(&s, wordcraft_doc::CharProps { bold: Some(true), ..Default::default() }) {
+    for r in pasted(&s, writewaraq_doc::CharProps { bold: Some(true), ..Default::default() }) {
         assert!(r.bold && r.bold_cs, "{r:?}");
     }
 }
@@ -2263,12 +2263,12 @@ fn paste_merge_formatting_keeps_a_character_styles_emphasis_not_a_paragraph_styl
     // #7177 review, measured in Word for Windows: Merge Formatting keeps the bold, italic,
     // underline and strikethrough a character style gives the source, as direct formatting, but
     // drops a paragraph style's.
-    use wordcraft_doc::props::Underline;
-    use wordcraft_doc::styles::{Style, StyleKind};
+    use writewaraq_doc::props::Underline;
+    use writewaraq_doc::styles::{Style, StyleKind};
     let mut s = s();
     run(&mut s, "document.setText", json!({"text": "x"}));
     run(&mut s, "caret.docEnd", json!({}));
-    let on = wordcraft_doc::CharProps {
+    let on = writewaraq_doc::CharProps {
         bold: Some(true),
         bold_cs: Some(true),
         italic: Some(true),
@@ -2280,8 +2280,8 @@ fn paste_merge_formatting_keeps_a_character_styles_emphasis_not_a_paragraph_styl
     let sheet = Arc::make_mut(&mut s.doc.styles);
     sheet.upsert(Style { id: "ChEmph".into(), name: "ChEmph".into(), kind: StyleKind::Character, chr: on.clone(), ..Default::default() });
     sheet.upsert(Style { id: "PEmph".into(), name: "PEmph".into(), kind: StyleKind::Paragraph, chr: on, ..Default::default() });
-    let pasted = |s: &Session, para_style: Option<&str>, props: wordcraft_doc::CharProps| {
-        let mut frag = wordcraft_doc::edit::Fragment::from_text("ไทย Thai");
+    let pasted = |s: &Session, para_style: Option<&str>, props: writewaraq_doc::CharProps| {
+        let mut frag = writewaraq_doc::edit::Fragment::from_text("ไทย Thai");
         for b in &mut frag.blocks {
             crate::cmd::paste::each_para(b, 0, &mut |p| {
                 p.props.style = para_style.map(str::to_string);
@@ -2298,11 +2298,11 @@ fn paste_merge_formatting_keeps_a_character_styles_emphasis_not_a_paragraph_styl
         out
     };
     for cs in [None, Some(true)] {
-        for r in pasted(&s, None, wordcraft_doc::CharProps { style: Some("ChEmph".into()), cs, ..Default::default() }) {
+        for r in pasted(&s, None, writewaraq_doc::CharProps { style: Some("ChEmph".into()), cs, ..Default::default() }) {
             assert!(r.bold && r.bold_cs && r.italic && r.italic_cs && r.strike, "character style, cs {cs:?}: {r:?}");
             assert_eq!(r.underline, Underline::Single, "character style, cs {cs:?}");
         }
-        for r in pasted(&s, Some("PEmph"), wordcraft_doc::CharProps { cs, ..Default::default() }) {
+        for r in pasted(&s, Some("PEmph"), writewaraq_doc::CharProps { cs, ..Default::default() }) {
             assert!(!r.bold && !r.bold_cs && !r.italic && !r.italic_cs && !r.strike, "paragraph style, cs {cs:?}: {r:?}");
             assert_eq!(r.underline, Underline::None, "paragraph style, cs {cs:?}");
         }
@@ -2310,8 +2310,8 @@ fn paste_merge_formatting_keeps_a_character_styles_emphasis_not_a_paragraph_styl
 }
 #[test]
 fn paste_merge_keeps_emphasis_only_in_scripts_the_source_shows() {
-    use wordcraft_doc::styles::{Style, StyleKind};
-    use wordcraft_doc::{CharProps, Document, Path};
+    use writewaraq_doc::styles::{Style, StyleKind};
+    use writewaraq_doc::{CharProps, Document, Path};
 
     let latin = CharProps { bold: Some(true), italic: Some(true), ..Default::default() };
     let split = CharProps { bold_cs: Some(false), italic_cs: Some(false), ..latin.clone() };
@@ -2358,7 +2358,7 @@ fn paste_merge_keeps_emphasis_only_in_scripts_the_source_shows() {
 
 #[test]
 fn paste_merge_keeps_emphasis_on_stored_field_results() {
-    use wordcraft_doc::{InlineObject, Path, para::OBJ};
+    use writewaraq_doc::{InlineObject, Path, para::OBJ};
 
     for (label, field, source_text, props, expected) in [
         ("DATE", true, "", json!({"bold": true, "italic": true}), (true, true)),
@@ -2366,7 +2366,7 @@ fn paste_merge_keeps_emphasis_on_stored_field_results() {
         ("ordinary text", false, "Visible word", json!({"bold": true, "italic": true}), (true, true)),
         ("whitespace", false, "  ", json!({"bold": true, "italic": true}), (false, false)),
     ] {
-        let mut s = Session::new(wordcraft_doc::Document::from_text(&format!("Source {source_text}\nTarget Z")));
+        let mut s = Session::new(writewaraq_doc::Document::from_text(&format!("Source {source_text}\nTarget Z")));
         let start = "Source ".len();
         if field {
             s.set_selection(crate::Selection::caret(Pos::body(0, start)));
@@ -2381,7 +2381,7 @@ fn paste_merge_keeps_emphasis_on_stored_field_results() {
         let source_field = source.objects.first().cloned();
         if field {
             let Some(InlineObject::Field { result, .. }) = &source_field else { panic!("the native DATE field must exist") };
-            assert!(result.chars().any(wordcraft_layout::para::draws_something), "DATE must have visible text");
+            assert!(result.chars().any(writewaraq_layout::para::draws_something), "DATE must have visible text");
         }
         let before = s.doc.body.clone();
         run(&mut s, "edit.copy", json!({}));
@@ -2403,8 +2403,8 @@ fn paste_merge_keeps_emphasis_on_stored_field_results() {
 
 #[test]
 fn paste_merge_uses_the_copied_documents_paragraph_style() {
-    use wordcraft_doc::styles::{Style, StyleKind};
-    use wordcraft_doc::{CharProps, Document, Path};
+    use writewaraq_doc::styles::{Style, StyleKind};
+    use writewaraq_doc::{CharProps, Document, Path};
 
     let mut source = Document::from_text("Copied");
     let mut target = Document::from_text("Target ");
@@ -2433,8 +2433,8 @@ fn pasted_rtf_sections_link_their_headers_to_the_previous() {
     // break keeps its page but links its headers and footers to the previous section.
     let mut s = s();
     run(&mut s, "document.setText", json!({"text": "x"}));
-    let note = s.doc.add_part(wordcraft_doc::PartKind::Footnote, Vec::new());
-    let _comment = s.doc.add_part(wordcraft_doc::PartKind::Comment, Vec::new());
+    let note = s.doc.add_part(writewaraq_doc::PartKind::Footnote, Vec::new());
+    let _comment = s.doc.add_part(writewaraq_doc::PartKind::Comment, Vec::new());
     run(&mut s, "caret.docEnd", json!({}));
     let rtf = r"{\rtf1\ansi\sectd\lndscpsxn\titlepg{\header Head\par}{\footer Foot\par}{\headerf First\par} a\par\sect\sectd{\header Two\par} b\par}";
     run(&mut s, "edit.pasteSpecial", json!({"as": "rtf", "rtf": rtf}));
@@ -2442,7 +2442,7 @@ fn pasted_rtf_sections_link_their_headers_to_the_previous() {
     assert_eq!(secs.len(), 2, "the pasted section break is kept");
     assert!(secs[0].1.landscape, "with its page settings");
     for (_, sp) in &secs {
-        for (set, kind) in [(sp.headers, wordcraft_doc::PartKind::Header), (sp.footers, wordcraft_doc::PartKind::Footer)] {
+        for (set, kind) in [(sp.headers, writewaraq_doc::PartKind::Header), (sp.footers, writewaraq_doc::PartKind::Footer)] {
             for id in [set.default, set.first, set.even].into_iter().flatten() {
                 assert_eq!(s.doc.parts.get(&id).map(|p| p.kind), Some(kind), "section refers to part {id} (footnote is {note})");
             }
@@ -2462,7 +2462,7 @@ fn assert_unlinked(s: &Session) {
 fn text_from_file_unlinks_inserted_sections_headers() {
     // #1378: Insert › Text from File brings the file's section breaks with their pages, but
     // the file's header and footer ids are its own: they link to the previous section's.
-    let dir = std::env::temp_dir().join(format!("wordcraft-text-from-file-sections-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-text-from-file-sections-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let rtf = r"{\rtf1\ansi\sectd\lndscpsxn\titlepg{\header Head\par}{\footer Foot\par}{\headerf First\par} a\par\sect\sectd{\header Two\par} b\par}";
     let rtf_path = dir.join("sections.rtf");
@@ -2474,7 +2474,7 @@ fn text_from_file_unlinks_inserted_sections_headers() {
     for path in [&rtf_path, &docx_path] {
         let mut s = s();
         run(&mut s, "document.setText", json!({"text": "x"}));
-        s.doc.add_part(wordcraft_doc::PartKind::Footnote, Vec::new());
+        s.doc.add_part(writewaraq_doc::PartKind::Footnote, Vec::new());
         run(&mut s, "caret.docEnd", json!({}));
         run(&mut s, "insert.textFromFile", json!({"path": path.to_str().unwrap()}));
         let secs = s.doc.sections();
@@ -2531,8 +2531,8 @@ fn paste_special_respects_track_changes_and_brings_lists() {
 }
 
 /// Character formatting at a body offset of the first paragraph.
-fn props_at(s: &Session, off: usize) -> wordcraft_doc::CharProps {
-    let pos = Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off };
+fn props_at(s: &Session, off: usize) -> writewaraq_doc::CharProps {
+    let pos = Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(0), off };
     s.doc.para_at(&pos).map(|p| p.props_of_char(off).clone()).unwrap_or_default()
 }
 
@@ -2617,8 +2617,8 @@ fn pasted_code_from_vscode_has_syntax_colors_and_no_character_shading() {
     for r in &p.runs {
         assert_eq!(r.props.shading, None, "character should have no shading from container div");
     }
-    assert_eq!(p.props.shading, Some(wordcraft_doc::Rgb(0x1e, 0x1e, 0x1e)), "container background is kept as paragraph shading");
-    assert!(p.runs.iter().any(|r| r.props.color == Some(wordcraft_doc::TextColor::Rgb(wordcraft_doc::Rgb(0x56, 0x9c, 0xd6)))));
+    assert_eq!(p.props.shading, Some(writewaraq_doc::Rgb(0x1e, 0x1e, 0x1e)), "container background is kept as paragraph shading");
+    assert!(p.runs.iter().any(|r| r.props.color == Some(writewaraq_doc::TextColor::Rgb(writewaraq_doc::Rgb(0x56, 0x9c, 0xd6)))));
 }
 
 /// A multi-block paste keeps the first pasted paragraph's shading when the destination has its own properties (#6157).
@@ -2630,19 +2630,19 @@ fn multi_block_paste_keeps_first_paragraph_shading() {
     run(&mut s, "edit.paste", json!({"text": "one\ntwo", "html": html}));
     assert_eq!(text(&s), "one\ntwo");
     let p = s.doc.body.first().and_then(|b| b.as_para()).unwrap();
-    assert_eq!(p.props.shading, Some(wordcraft_doc::Rgb(0x1e, 0x1e, 0x1e)), "first pasted paragraph keeps its shading");
+    assert_eq!(p.props.shading, Some(writewaraq_doc::Rgb(0x1e, 0x1e, 0x1e)), "first pasted paragraph keeps its shading");
 }
 
 /// A destination paragraph whose style shades keeps that shading when a shaded paragraph is pasted (#6157).
 #[test]
 fn paste_keeps_destination_style_shading() {
     let mut s = s();
-    Arc::make_mut(&mut s.doc.styles).upsert(wordcraft_doc::Style {
+    Arc::make_mut(&mut s.doc.styles).upsert(writewaraq_doc::Style {
         id: "Shaded".into(),
         name: "Shaded".into(),
-        kind: wordcraft_doc::StyleKind::Paragraph,
+        kind: writewaraq_doc::StyleKind::Paragraph,
         based_on: Some("Normal".into()),
-        para: wordcraft_doc::props::ParaProps { shading: Some(wordcraft_doc::Rgb(0x22, 0x22, 0x22)), ..Default::default() },
+        para: writewaraq_doc::props::ParaProps { shading: Some(writewaraq_doc::Rgb(0x22, 0x22, 0x22)), ..Default::default() },
         ..Default::default()
     });
     run(&mut s, "para.style", json!({"style": "Shaded"}));
@@ -2652,7 +2652,7 @@ fn paste_keeps_destination_style_shading() {
     assert_eq!(p.props.shading, None, "source shading must not override the destination style");
     assert_eq!(
         s.doc.styles.resolve_para(&p.props).shading,
-        Some(wordcraft_doc::Rgb(0x22, 0x22, 0x22)),
+        Some(writewaraq_doc::Rgb(0x22, 0x22, 0x22)),
         "destination style shading remains effective"
     );
 }
@@ -2675,7 +2675,7 @@ fn pasted_code_from_vscode_shading_is_removable() {
     assert_eq!(s.doc.body.len(), 2);
     for b in &s.doc.body {
         let p = b.as_para().unwrap();
-        assert_eq!(p.props.shading, Some(wordcraft_doc::Rgb(0x1e, 0x1e, 0x1e)));
+        assert_eq!(p.props.shading, Some(writewaraq_doc::Rgb(0x1e, 0x1e, 0x1e)));
         assert!(p.runs.iter().all(|r| r.props.shading.is_none()));
     }
     run(&mut s, "select.all", json!({}));
@@ -2711,12 +2711,12 @@ fn pasted_code_from_vscode_shading_is_removable() {
 #[test]
 fn copy_exports_style_inherited_paragraph_shading_to_clipboard_html() {
     let mut s = s();
-    Arc::make_mut(&mut s.doc.styles).upsert(wordcraft_doc::Style {
+    Arc::make_mut(&mut s.doc.styles).upsert(writewaraq_doc::Style {
         id: "CodeBlock".into(),
         name: "Code Block".into(),
-        kind: wordcraft_doc::StyleKind::Paragraph,
+        kind: writewaraq_doc::StyleKind::Paragraph,
         based_on: Some("Normal".into()),
-        para: wordcraft_doc::props::ParaProps { shading: Some(wordcraft_doc::Rgb(0x1e, 0x1e, 0x1e)), ..Default::default() },
+        para: writewaraq_doc::props::ParaProps { shading: Some(writewaraq_doc::Rgb(0x1e, 0x1e, 0x1e)), ..Default::default() },
         ..Default::default()
     });
     run(&mut s, "document.setText", json!({"text": "const x = 1;"}));
@@ -2729,7 +2729,7 @@ fn copy_exports_style_inherited_paragraph_shading_to_clipboard_html() {
     let mut dst = self::s();
     run(&mut dst, "edit.paste", json!({"text": "const x = 1;", "html": html, "privateClipboard": false}));
     let p = dst.doc.body.first().and_then(|b| b.as_para()).unwrap();
-    assert_eq!(p.props.shading, Some(wordcraft_doc::Rgb(0x1e, 0x1e, 0x1e)));
+    assert_eq!(p.props.shading, Some(writewaraq_doc::Rgb(0x1e, 0x1e, 0x1e)));
 }
 
 /// Pasting a single inline-highlighted word into the middle of an unshaded paragraph keeps run
@@ -2737,9 +2737,9 @@ fn copy_exports_style_inherited_paragraph_shading_to_clipboard_html() {
 #[test]
 fn pasting_inline_highlighted_word_mid_paragraph_keeps_run_shading_only() {
     for (html, want) in [
-        (r#"<span style="background-color:yellow">word</span>"#, wordcraft_doc::Rgb(0xff, 0xff, 0x00)),
-        (r"<mark>word</mark>", wordcraft_doc::Rgb(0xff, 0xff, 0x00)),
-        (r#"<code style="background-color:#eeeeee">word</code>"#, wordcraft_doc::Rgb(0xee, 0xee, 0xee)),
+        (r#"<span style="background-color:yellow">word</span>"#, writewaraq_doc::Rgb(0xff, 0xff, 0x00)),
+        (r"<mark>word</mark>", writewaraq_doc::Rgb(0xff, 0xff, 0x00)),
+        (r#"<code style="background-color:#eeeeee">word</code>"#, writewaraq_doc::Rgb(0xee, 0xee, 0xee)),
     ] {
         let mut s = self::s();
         run(&mut s, "document.setText", json!({"text": "before  after"}));
@@ -2794,7 +2794,7 @@ fn tracked_paste_reject_restores_destination_paragraph_shading() {
     run(&mut s2, "edit.paste", json!({"text": "foo", "html": vscode_html}));
     assert_eq!(text(&s2), "foo");
     let p2 = s2.doc.body.first().and_then(|b| b.as_para()).unwrap();
-    assert_eq!(p2.props.shading, Some(wordcraft_doc::Rgb(0x1e, 0x1e, 0x1e)));
+    assert_eq!(p2.props.shading, Some(writewaraq_doc::Rgb(0x1e, 0x1e, 0x1e)));
     run(&mut s2, "review.rejectAll", json!({}));
     assert_eq!(text(&s2), "");
     let p2_after = s2.doc.body.first().and_then(|b| b.as_para()).unwrap();
@@ -2828,7 +2828,7 @@ fn pasted_blockquote_is_an_indented_paragraph_not_a_quote() {
         let q = s.doc.body.get(1).and_then(|b| b.as_para()).unwrap();
         assert_ne!(q.props.style.as_deref(), Some("Quote"), "not the Quote style");
         let rp = s.doc.styles.resolve_para(&q.props);
-        assert_ne!(rp.align, wordcraft_doc::props::Align::Center, "not centred");
+        assert_ne!(rp.align, writewaraq_doc::props::Align::Center, "not centred");
         assert!((rp.indent_left - left).abs() < 0.1, "left {}", rp.indent_left);
         assert!((rp.indent_right - right).abs() < 0.1, "right {}", rp.indent_right);
         let rc = s.doc.styles.resolve_char(q.props.style.as_deref(), q.props_of_char(0));
@@ -2912,7 +2912,7 @@ fn spiked(s: &Session) -> Option<String> {
 
 #[test]
 fn spike_collects_cuts_and_insert_spike_pastes_them_and_empties_it() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Alpha beta gamma.\n"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Alpha beta gamma.\n"));
     run(&mut s, "select.text", json!({"text": "beta"}));
     run(&mut s, "edit.copy", json!({}));
     run(&mut s, "select.text", json!({"text": "Alpha"}));
@@ -2932,7 +2932,7 @@ fn spike_collects_cuts_and_insert_spike_pastes_them_and_empties_it() {
 
 #[test]
 fn spike_keeps_character_formatting() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Bold plain\n"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Bold plain\n"));
     run(&mut s, "select.text", json!({"text": "Bold"}));
     run(&mut s, "format.bold", json!({}));
     run(&mut s, "edit.spike", json!({}));
@@ -2945,7 +2945,7 @@ fn spike_keeps_character_formatting() {
 
 #[test]
 fn spike_and_insert_spike_are_one_undo_step_each() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("one two\n"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("one two\n"));
     run(&mut s, "select.text", json!({"text": "one"}));
     run(&mut s, "edit.spike", json!({}));
     run(&mut s, "edit.undo", json!({}));
@@ -2961,7 +2961,7 @@ fn spike_and_insert_spike_are_one_undo_step_each() {
 
 #[test]
 fn spike_needs_a_selection() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("one two"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("one two"));
     let r = s.run("edit.spike", &json!({}));
     assert!(matches!(r, Err(crate::CmdError::Disabled(_))), "{r:?}");
     assert_eq!(spiked(&s), None);
@@ -2970,7 +2970,7 @@ fn spike_needs_a_selection() {
 
 #[test]
 fn autotext_inserts_the_spike_without_emptying_it() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Alpha beta\n"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Alpha beta\n"));
     run(&mut s, "select.text", json!({"text": "Alpha"}));
     run(&mut s, "edit.spike", json!({}));
     run(&mut s, "caret.docEnd", json!({}));
@@ -2982,7 +2982,7 @@ fn autotext_inserts_the_spike_without_emptying_it() {
 
 #[test]
 fn spike_outside_the_editable_regions_changes_nothing() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Locked intro.\nFill in here.\n"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Locked intro.\nFill in here.\n"));
     run(&mut s, "select.text", json!({"text": "Fill in here."}));
     run(&mut s, "review.restrict", json!({"exception": "add"}));
     run(&mut s, "review.restrict", json!({"mode": "readOnly"}));
@@ -3128,7 +3128,7 @@ fn table_spots_and_borders_are_the_areas_the_pointer_queries_answer_for() {
     let spots = table_mouse::spots(&l, &sess.doc, story, 0, reach);
     let borders = table_resize::borders(&l, &sess.doc, 0, reach);
     assert!(!spots.is_empty() && !borders.is_empty());
-    let inside = |r: &wordcraft_geom::Rect, x: f32, y: f32| x >= r.x && x <= r.right() && y >= r.y && y <= r.bottom();
+    let inside = |r: &writewaraq_geom::Rect, x: f32, y: f32| x >= r.x && x <= r.right() && y >= r.y && y <= r.bottom();
     let (w, bottom) = l.pages.first().map_or((0.0, 0.0), |p| (p.w, p.body.bottom()));
     let (mut spot_hits, mut border_hits) = (0, 0);
     let mut y = 0.3f32;
@@ -3175,7 +3175,7 @@ fn copy_whole_table_pastes_a_table() {
     run(&mut s, "table.selectTable", json!({}));
     let r = run(&mut s, "edit.copy", json!({}));
     assert!(r["text"].as_str().unwrap().contains("A1\tB1"), "clipboard text is tab separated: {r}");
-    assert!(matches!(s.clipboard.as_ref().unwrap().blocks.as_slice(), [wordcraft_doc::Block::Table(_)]), "the copy is the table");
+    assert!(matches!(s.clipboard.as_ref().unwrap().blocks.as_slice(), [writewaraq_doc::Block::Table(_)]), "the copy is the table");
     run(&mut s, "caret.docStart", json!({}));
     run(&mut s, "edit.paste", json!({}));
     let want = vec!["A1".to_string(), "B1".into(), "A2".into(), "B2".into()];
@@ -3192,7 +3192,7 @@ fn select_all_in_document_starting_with_table_preserves_table() {
     run(&mut s, "edit.copy", json!({}));
     let clip = s.clipboard.as_ref().unwrap();
     assert!(
-        clip.blocks.iter().any(|b| matches!(b, wordcraft_doc::Block::Table(_))),
+        clip.blocks.iter().any(|b| matches!(b, writewaraq_doc::Block::Table(_))),
         "copying select-all in a document starting with a table must preserve table structure, got {:?}",
         clip.blocks
     );
@@ -3200,14 +3200,14 @@ fn select_all_in_document_starting_with_table_preserves_table() {
         .blocks
         .iter()
         .find_map(|b| match b {
-            wordcraft_doc::Block::Table(t) => Some(t),
+            writewaraq_doc::Block::Table(t) => Some(t),
             _ => None,
         })
         .expect("table block in clipboard");
     assert_eq!(table.rows.len(), 2, "copied table row count");
     assert_eq!(table.cols(), 2, "copied table col count");
     let c00 = table.rows[0].cells[0].blocks.first().and_then(|b| match &**b {
-        wordcraft_doc::Block::Para(p) => Some(p.text.as_str()),
+        writewaraq_doc::Block::Para(p) => Some(p.text.as_str()),
         _ => None,
     });
     assert_eq!(c00, Some("A1"), "cell (0, 0) text");
@@ -3230,8 +3230,8 @@ fn cut_and_spike_across_table_cells_preserves_every_removed_character() {
         // Set linear text range across non-corner cells: (0, 1) off 1 ("0C1") through (1, 1) off 3 ("R1C").
         // Traversed in linear document order: (0, 1) "0C1", (0, 2) "R0C2", (1, 0) "R1C0", (1, 1) "R1C".
         s.sel = crate::Selection {
-            anchor: wordcraft_doc::Pos { story: wordcraft_doc::StoryRef::Body, path: wordcraft_doc::Path(vec![0, 0, 1, 0]), off: 1 },
-            focus: wordcraft_doc::Pos { story: wordcraft_doc::StoryRef::Body, path: wordcraft_doc::Path(vec![0, 1, 1, 0]), off: 3 },
+            anchor: writewaraq_doc::Pos { story: writewaraq_doc::StoryRef::Body, path: writewaraq_doc::Path(vec![0, 0, 1, 0]), off: 1 },
+            focus: writewaraq_doc::Pos { story: writewaraq_doc::StoryRef::Body, path: writewaraq_doc::Path(vec![0, 1, 1, 0]), off: 3 },
         };
         s.column = None;
 
@@ -3271,8 +3271,8 @@ fn cut_and_spike_across_table_cells_preserves_every_removed_character() {
         }
 
         s.sel = crate::Selection {
-            anchor: wordcraft_doc::Pos { story: wordcraft_doc::StoryRef::Body, path: wordcraft_doc::Path(vec![0, 0, 1, 0]), off: 1 },
-            focus: wordcraft_doc::Pos { story: wordcraft_doc::StoryRef::Body, path: wordcraft_doc::Path(vec![0, 1, 1, 0]), off: 3 },
+            anchor: writewaraq_doc::Pos { story: writewaraq_doc::StoryRef::Body, path: writewaraq_doc::Path(vec![0, 0, 1, 0]), off: 1 },
+            focus: writewaraq_doc::Pos { story: writewaraq_doc::StoryRef::Body, path: writewaraq_doc::Path(vec![0, 1, 1, 0]), off: 3 },
         };
         s.column = None;
 
@@ -3332,7 +3332,7 @@ fn table3_doc() -> Session {
 
 /// Select whole cells of the body's table: rows and grid columns, both inclusive.
 fn select_table_cells(s: &mut Session, rows: (usize, usize), cols: (usize, usize)) {
-    let tp = wordcraft_doc::Path(vec![1]);
+    let tp = writewaraq_doc::Path(vec![1]);
     crate::cmd::table::select_range(s, StoryRef::Body, &tp, rows, cols).unwrap();
     assert_eq!(s.cell_range().map(|r| (r.rows, r.cols)), Some((rows, cols)));
 }
@@ -3354,7 +3354,7 @@ fn copy_rows_and_cells_pastes_a_table_of_them() {
         let mut s = table3_doc();
         select_table_cells(&mut s, rows, cols);
         run(&mut s, "edit.copy", json!({}));
-        let Some([wordcraft_doc::Block::Table(t)]) = s.clipboard.as_ref().map(|f| f.blocks.as_slice()) else {
+        let Some([writewaraq_doc::Block::Table(t)]) = s.clipboard.as_ref().map(|f| f.blocks.as_slice()) else {
             panic!("{rows:?} {cols:?}: the copy is a table, not {:?}", s.clipboard_text);
         };
         assert_eq!(t.rows.len(), rows.1 - rows.0 + 1, "{rows:?} {cols:?}");
@@ -3420,7 +3420,7 @@ fn spike_stays_disabled_on_an_empty_cell_selection() {
 }
 
 fn clip_is_table(s: &Session) -> bool {
-    matches!(s.clipboard.as_ref().map(|f| f.blocks.as_slice()), Some([wordcraft_doc::Block::Table(_)]))
+    matches!(s.clipboard.as_ref().map(|f| f.blocks.as_slice()), Some([writewaraq_doc::Block::Table(_)]))
 }
 
 /// The body table's cells as they read with every change accepted.
@@ -3445,7 +3445,7 @@ fn copy_and_cut_of_an_empty_table_or_cell() {
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(body_table_cells(&s), vec![vec![String::new()]]);
 
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "document.setText", json!({"text": "Intro"}));
     run(&mut s, "caret.docEnd", json!({}));
     run(&mut s, "insert.table", json!({"rows": 2, "cols": 2}));
@@ -3488,7 +3488,7 @@ fn text_selection_of_a_whole_table_copies_the_table() {
     run(&mut s, "select.range", json!({"anchor": at(first, 0), "focus": at(last, 2)}));
     assert!(s.cell_range().is_none(), "a text selection");
     run(&mut s, "edit.copy", json!({}));
-    let Some([wordcraft_doc::Block::Table(t)]) = s.clipboard.as_ref().map(|f| f.blocks.as_slice()) else { panic!("{:?}", s.clipboard_text) };
+    let Some([writewaraq_doc::Block::Table(t)]) = s.clipboard.as_ref().map(|f| f.blocks.as_slice()) else { panic!("{:?}", s.clipboard_text) };
     assert_eq!(t.rows.len(), 2, "the nested table, not the outer one");
 }
 
@@ -3519,7 +3519,7 @@ fn tracked_cut_of_a_table_or_row_marks_text_deleted() {
 /// Cut and Copy are off with nothing selected (the ribbon buttons read this) and on with text selected.
 #[test]
 fn cut_and_copy_are_disabled_without_a_selection() {
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "text.insert", json!({"text": "Hello"}));
     for id in ["edit.cut", "edit.copy"] {
         assert!(s.why_disabled(id).is_some(), "{id} with a caret only");
@@ -3582,7 +3582,7 @@ fn cell_widths_follow_the_grid_after_skipped_columns() {
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 2, "cols": 3}));
     let i = s.doc.body.iter().position(|b| b.as_table().is_some()).unwrap();
-    let wordcraft_doc::Block::Table(t) = std::sync::Arc::make_mut(&mut s.doc.body[i]) else { panic!("no table") };
+    let writewaraq_doc::Block::Table(t) = std::sync::Arc::make_mut(&mut s.doc.body[i]) else { panic!("no table") };
     t.grid = vec![100.0, 200.0, 300.0];
     t.rows[1].props.grid_before = 1;
     t.rows[1].cells.pop();
@@ -3593,7 +3593,7 @@ fn cell_widths_follow_the_grid_after_skipped_columns() {
 
 #[test]
 fn a_rejected_version_restore_saves_nothing() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Original text."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Original text."));
     s.run("review.restrict", &json!({"mode": "readOnly", "password": "pw"})).unwrap();
     s.run("file.versions", &json!({"save": "before"})).unwrap();
     // One command asking for both a save and a restore the protection refuses: the save must
@@ -3622,10 +3622,10 @@ fn a_rejected_version_restore_saves_nothing() {
 /// history and Repeat stay as they were.
 #[test]
 fn preview_layout_shows_a_command_without_running_it() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Lanterns"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Lanterns"));
     run(&mut s, "caret.docEnd", json!({}));
     let (doc, sel, rev) = (s.doc.clone(), s.sel.clone(), s.rev());
-    let cells = |l: &wordcraft_layout::DocLayout| l.index.keys().filter(|(st, p)| *st == StoryRef::Body && p.0.len() == 4).count();
+    let cells = |l: &writewaraq_layout::DocLayout| l.index.keys().filter(|(st, p)| *st == StoryRef::Body && p.0.len() == 4).count();
     let (_, _, preview) = s.preview_layout("insert.table", &json!({"rows": 4, "cols": 3})).expect("a table can be inserted here");
     assert_eq!(cells(&preview), 12, "four rows of three cells");
     // At the caret: after "Lanterns", the second block.
@@ -3644,7 +3644,7 @@ fn preview_layout_shows_a_command_without_running_it() {
 /// paragraphs from the wrong blocks, or from none.
 #[test]
 fn preview_layout_comes_with_the_document_it_lays_out() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Lanterns\nKites"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Lanterns\nKites"));
     run(&mut s, "caret.docStart", json!({}));
     run(&mut s, "caret.end", json!({}));
     let (doc, _, preview) = s.preview_layout("insert.table", &json!({"rows": 2, "cols": 2})).expect("a table can be inserted here");
@@ -3660,17 +3660,17 @@ fn preview_layout_comes_with_the_document_it_lays_out() {
 /// the table moves the copy's caret off it and splits its paragraph.
 #[test]
 fn preview_layout_keeps_the_word_being_typed_unmarked() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("helo"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("helo"));
     s.view.proofing = true;
     run(&mut s, "caret.docEnd", json!({}));
     run(&mut s, "text.insert", json!({"text": " wrld"}));
-    let marks = |l: &wordcraft_layout::DocLayout, doc: &wordcraft_doc::Document| -> Vec<String> {
-        let text = &doc.para(StoryRef::Body, &wordcraft_doc::Path(vec![0])).unwrap().text;
+    let marks = |l: &writewaraq_layout::DocLayout, doc: &writewaraq_doc::Document| -> Vec<String> {
+        let text = &doc.para(StoryRef::Body, &writewaraq_doc::Path(vec![0])).unwrap().text;
         l.pages[0]
             .items
             .iter()
             .filter_map(|i| match i {
-                wordcraft_layout::Placed::Lines { para, path, .. } if path.0 == [0] => {
+                writewaraq_layout::Placed::Lines { para, path, .. } if path.0 == [0] => {
                     Some(para.issues.iter().filter(|i| !i.2).map(|i| text[i.0..i.1].to_string()).collect::<Vec<_>>())
                 }
                 _ => None,
@@ -3686,7 +3686,7 @@ fn preview_layout_keeps_the_word_being_typed_unmarked() {
 
 #[test]
 fn delete_row_on_a_merge_start_promotes_the_cell_below() {
-    use wordcraft_doc::props::VMerge;
+    use writewaraq_doc::props::VMerge;
     let vm = |s: &Session, r: usize| {
         let t = s.doc.body.iter().find_map(|b| b.as_table()).unwrap();
         t.rows[r].cells[0].props.vmerge
@@ -3701,7 +3701,7 @@ fn delete_row_on_a_merge_start_promotes_the_cell_below() {
     run(&mut s, "table.deleteRow", json!({}));
     assert_eq!(vm(&s, 0), VMerge::None, "first row's cell continues a merge that no longer exists");
     // Merge of three rows: the cell below restarts the merge.
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "insert.table", json!({"rows": 4, "cols": 2}));
     run(&mut s, "caret.down", json!({}));
     run(&mut s, "caret.down", json!({}));
@@ -3719,10 +3719,10 @@ fn delete_row_on_a_merge_start_promotes_the_cell_below() {
 /// again in the second.
 #[test]
 fn split_table_ends_and_restarts_a_merge_it_cuts() {
-    use wordcraft_doc::props::VMerge::{self, Continue, None as No, Restart};
+    use writewaraq_doc::props::VMerge::{self, Continue, None as No, Restart};
     let cell = |r: u32, c: u32| json!({"story": "body", "path": [0, r, c, 0], "off": 0});
     let tables = |s: &Session| -> Vec<Vec<Vec<VMerge>>> {
-        let rows = |t: &wordcraft_doc::Table| t.rows.iter().map(|r| r.cells.iter().map(|c| c.props.vmerge).collect()).collect();
+        let rows = |t: &writewaraq_doc::Table| t.rows.iter().map(|r| r.cells.iter().map(|c| c.props.vmerge).collect()).collect();
         s.doc.body.iter().filter_map(|b| b.as_table()).map(rows).collect()
     };
     let merged = |last: u32| {
@@ -3751,10 +3751,10 @@ fn split_table_ends_and_restarts_a_merge_it_cuts() {
 #[test]
 fn split_table_keeps_a_row_control_on_both_parts() {
     let cell = |r: u32, c: u32| json!({"story": "body", "path": [0, r, c, 0], "off": 0});
-    let control = |tag: &str| wordcraft_doc::ContentControl { id: Some(7), tag: tag.into(), ..Default::default() };
+    let control = |tag: &str| writewaraq_doc::ContentControl { id: Some(7), tag: tag.into(), ..Default::default() };
     let mut s = table_from("A\tB\nC\tD\nE\tF\nG\tH");
     if let Some(b) = s.doc.body.iter_mut().find(|b| b.as_table().is_some())
-        && let wordcraft_doc::Block::Table(t) = std::sync::Arc::make_mut(b)
+        && let writewaraq_doc::Block::Table(t) = std::sync::Arc::make_mut(b)
     {
         // "outer" goes around every row, and "inner" goes around row 1 alone.
         t.rows[0].controls.open = vec![control("outer")];
@@ -3764,10 +3764,10 @@ fn split_table_keeps_a_row_control_on_both_parts() {
     }
     run(&mut s, "caret.set", json!({"pos": cell(2, 0)}));
     run(&mut s, "table.splitTable", json!({}));
-    let wraps = |t: &wordcraft_doc::Table| -> Vec<(Vec<String>, u32)> {
+    let wraps = |t: &writewaraq_doc::Table| -> Vec<(Vec<String>, u32)> {
         t.rows.iter().map(|r| (r.controls.open.iter().map(|c| c.tag.clone()).collect(), r.controls.close)).collect()
     };
-    let parts: Vec<&wordcraft_doc::Table> = s.doc.body.iter().filter_map(|b| b.as_table()).collect();
+    let parts: Vec<&writewaraq_doc::Table> = s.doc.body.iter().filter_map(|b| b.as_table()).collect();
     assert_eq!(parts.len(), 2);
     assert_eq!(wraps(parts[0]), [(vec!["outer".to_string()], 0), (vec!["inner".to_string()], 2)], "the first table closes the control");
     assert_eq!(wraps(parts[1]), [(vec!["outer".to_string()], 0), (vec![], 1)], "the second table opens it again");
@@ -3900,7 +3900,7 @@ fn select_extend_from_a_table_paragraph_selects_the_document() {
 /// as paragraphs.
 #[test]
 fn tables_nest_only_as_deep_as_a_json_save_reads() {
-    use wordcraft_doc::table::MAX_TABLE_DEPTH;
+    use writewaraq_doc::table::MAX_TABLE_DEPTH;
     let mut s = s();
     for _ in 0..MAX_TABLE_DEPTH {
         run(&mut s, "insert.table", json!({"rows": 1, "cols": 1}));
@@ -3932,7 +3932,7 @@ fn tables_nest_only_as_deep_as_a_json_save_reads() {
 /// gradient text effects changed with Track Changes on (the change keeps the old effects too).
 #[test]
 fn the_deepest_cell_of_a_text_box_reads_back_with_rich_content() {
-    use wordcraft_doc::table::MAX_TABLE_DEPTH;
+    use writewaraq_doc::table::MAX_TABLE_DEPTH;
     let mut s = s();
     run(&mut s, "insert.shape", json!({"kind": "rectangle"}));
     run(&mut s, "shape.fill", json!({"gradient": {"stops": [{"pos": 0, "color": "FF0000"}, {"pos": 100, "color": "0000FF"}]}}));
@@ -3955,8 +3955,8 @@ fn the_deepest_cell_of_a_text_box_reads_back_with_rich_content() {
     run(&mut s, "edit.paste", json!({}));
     // Commands don't reach this deep (the paragraph walk stops at 16), so check the paste did.
     let para = s.doc.block(s.sel.focus.story, &s.sel.focus.path).and_then(|b| b.as_para()).unwrap();
-    let gradient = |f: &Option<wordcraft_doc::fill::Fill>| matches!(f, Some(wordcraft_doc::fill::Fill::Gradient(_)));
-    assert!(para.objects.iter().any(|o| matches!(o, wordcraft_doc::InlineObject::Shape { fill, .. } if gradient(fill))), "{para:?}");
+    let gradient = |f: &Option<writewaraq_doc::fill::Fill>| matches!(f, Some(writewaraq_doc::fill::Fill::Gradient(_)));
+    assert!(para.objects.iter().any(|o| matches!(o, writewaraq_doc::InlineObject::Shape { fill, .. } if gradient(fill))), "{para:?}");
     assert!(
         para.runs.iter().any(|r| r.props.text_effects.is_some() && r.props.fmt_change.as_ref().is_some_and(|c| c.old.text_effects.is_some())),
         "{para:?}"
@@ -3994,7 +3994,7 @@ fn autofit_contents_sizes_columns_to_their_text() {
     assert!(t.props.width_pct.is_none() && !t.props.fixed);
     assert_eq!(t.rows[0].cells[1].props.width, Some(after[1]), "cell widths follow the grid");
     // Short text only: every column gets just what its text needs.
-    s.doc = wordcraft_doc::Document::new();
+    s.doc = writewaraq_doc::Document::new();
     s.sel = crate::Selection::caret(Pos::body(0, 0));
     run(&mut s, "insert.table", json!({"rows": 1, "cols": 2}));
     run(&mut s, "text.insert", json!({"text": "Name"}));
@@ -4005,7 +4005,7 @@ fn autofit_contents_sizes_columns_to_their_text() {
     assert!(g[0] < g[1] && g[1] < 100.0, "{g:?}");
     // The layout uses the new widths.
     let w = s.layout().pages[0].items.iter().find_map(|it| match it {
-        wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.w),
+        writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.w),
         _ => None,
     });
     assert!(w.is_some_and(|w| (w - g[0]).abs() < 0.5), "{w:?} vs {g:?}");
@@ -4015,7 +4015,7 @@ fn autofit_contents_sizes_columns_to_their_text() {
 /// `table.columnWidth`; each edit is one Undo.
 #[test]
 fn cell_size_boxes_set_row_height_and_column_width() {
-    use wordcraft_doc::props::HeightRule;
+    use writewaraq_doc::props::HeightRule;
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 2, "cols": 2}));
     run(&mut s, "table.autofit", json!({"mode": "window"}));
@@ -4028,7 +4028,7 @@ fn cell_size_boxes_set_row_height_and_column_width() {
     assert!(t.props.width_pct.is_none(), "the column isn't scaled back to the window");
     assert_eq!((t.rows[0].props.height, t.rows[0].props.height_rule), (Some(30.0), HeightRule::Exact));
     let rect = s.layout().pages[0].items.iter().find_map(|it| match it {
-        wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(*rect),
+        writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(*rect),
         _ => None,
     });
     assert!(rect.is_some_and(|r| (r.w - 100.0).abs() < 0.5 && (r.h - 30.0).abs() < 0.5), "{rect:?}");
@@ -4076,7 +4076,7 @@ fn cell_size_boxes_apply_to_the_whole_selection() {
 /// without settings the command reports the current ones (the dialog's source).
 #[test]
 fn table_properties_apply_in_one_step() {
-    use wordcraft_doc::props::{Align, HeightRule, VAlign};
+    use writewaraq_doc::props::{Align, HeightRule, VAlign};
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 2, "cols": 2}));
     let t0 = s.doc.body.iter().find_map(|b| b.as_table()).unwrap().clone();
@@ -4174,11 +4174,11 @@ fn table_properties_text_wrapping() {
 
     // Non-body tables (e.g. in headers/footers) also cannot wrap text around.
     let hid = s.doc.add_part(
-        wordcraft_doc::PartKind::Header,
-        vec![std::sync::Arc::new(wordcraft_doc::Block::Para(wordcraft_doc::Paragraph::with_text("header", Default::default())))],
+        writewaraq_doc::PartKind::Header,
+        vec![std::sync::Arc::new(writewaraq_doc::Block::Para(writewaraq_doc::Paragraph::with_text("header", Default::default())))],
     );
     s.doc.last_section.headers.default = Some(hid);
-    s.sel = crate::Selection::caret(s.doc.start_of(wordcraft_doc::StoryRef::Part(hid)));
+    s.sel = crate::Selection::caret(s.doc.start_of(writewaraq_doc::StoryRef::Part(hid)));
     run(&mut s, "insert.table", json!({"rows": 1, "cols": 1}));
     let err_header = s.run("table.properties", &json!({"wrapping": "around"}));
     assert!(matches!(err_header, Err(crate::CmdError::Disabled(_))), "header table text wrapping around rejected");
@@ -4193,9 +4193,9 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
 
     // A pre-existing custom float is preserved when "around" is re-applied,
     // and is restored intact after "none" via undo.
-    let custom_float = wordcraft_doc::props::TableFloat {
-        h_rel: wordcraft_doc::para::Anchor::Margin,
-        v_rel: wordcraft_doc::para::Anchor::Page,
+    let custom_float = writewaraq_doc::props::TableFloat {
+        h_rel: writewaraq_doc::para::Anchor::Margin,
+        v_rel: writewaraq_doc::para::Anchor::Page,
         x: 42.0,
         y: 108.0,
         dist: [12.0, 15.0, 12.0, 15.0],
@@ -4220,11 +4220,11 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
     // Changing alignment on a wrapped table updates the float's h_align and position.
     run(&mut s, "table.properties", json!({"align": "center"}));
     let t = s.doc.body.iter().find_map(|b| b.as_table()).unwrap();
-    assert_eq!(t.props.float.unwrap().h_align, Some(wordcraft_doc::para::FloatAlign::Center));
+    assert_eq!(t.props.float.unwrap().h_align, Some(writewaraq_doc::para::FloatAlign::Center));
 
     run(&mut s, "table.properties", json!({"align": "right"}));
     let t = s.doc.body.iter().find_map(|b| b.as_table()).unwrap();
-    assert_eq!(t.props.float.unwrap().h_align, Some(wordcraft_doc::para::FloatAlign::End));
+    assert_eq!(t.props.float.unwrap().h_align, Some(writewaraq_doc::para::FloatAlign::End));
 
     run(&mut s, "table.properties", json!({"align": "left", "indent": 18.0}));
     let t = s.doc.body.iter().find_map(|b| b.as_table()).unwrap();
@@ -4244,23 +4244,23 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
     // When enabling around wrapping, float position is initialized from table alignment for LTR tables.
     run(&mut s, "table.properties", json!({"align": "center", "wrapping": "around"}));
     let t = s.doc.body.iter().find_map(|b| b.as_table()).unwrap();
-    assert_eq!(t.props.float.unwrap().h_align, Some(wordcraft_doc::para::FloatAlign::Center));
+    assert_eq!(t.props.float.unwrap().h_align, Some(writewaraq_doc::para::FloatAlign::Center));
     run(&mut s, "table.properties", json!({"wrapping": "none"}));
 
     run(&mut s, "table.properties", json!({"align": "right", "wrapping": "around"}));
     let t = s.doc.body.iter().find_map(|b| b.as_table()).unwrap();
-    assert_eq!(t.props.float.unwrap().h_align, Some(wordcraft_doc::para::FloatAlign::End));
+    assert_eq!(t.props.float.unwrap().h_align, Some(writewaraq_doc::para::FloatAlign::End));
     run(&mut s, "table.properties", json!({"wrapping": "none"}));
 
     // RTL table float h_align: start (default / left) -> End (right margin), center -> Center, right -> None (visual left).
     run(&mut s, "table.properties", json!({"align": "left", "rtl": true, "wrapping": "around"}));
     let t = s.doc.body.iter().find_map(|b| b.as_table()).unwrap();
-    assert_eq!(t.props.float.unwrap().h_align, Some(wordcraft_doc::para::FloatAlign::End));
+    assert_eq!(t.props.float.unwrap().h_align, Some(writewaraq_doc::para::FloatAlign::End));
     run(&mut s, "table.properties", json!({"wrapping": "none"}));
 
     run(&mut s, "table.properties", json!({"align": "center", "rtl": true, "wrapping": "around"}));
     let t = s.doc.body.iter().find_map(|b| b.as_table()).unwrap();
-    assert_eq!(t.props.float.unwrap().h_align, Some(wordcraft_doc::para::FloatAlign::Center));
+    assert_eq!(t.props.float.unwrap().h_align, Some(writewaraq_doc::para::FloatAlign::Center));
     run(&mut s, "table.properties", json!({"wrapping": "none"}));
 
     run(&mut s, "table.properties", json!({"align": "right", "rtl": true, "wrapping": "around"}));
@@ -4270,9 +4270,9 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
 
     // Turning rtl on for an already wrapped, centred table keeps FloatAlign::Center.
     run(&mut s, "table.properties", json!({"align": "center", "rtl": false, "wrapping": "around"}));
-    assert_eq!(s.doc.body.iter().find_map(|b| b.as_table()).unwrap().props.float.unwrap().h_align, Some(wordcraft_doc::para::FloatAlign::Center));
+    assert_eq!(s.doc.body.iter().find_map(|b| b.as_table()).unwrap().props.float.unwrap().h_align, Some(writewaraq_doc::para::FloatAlign::Center));
     run(&mut s, "table.properties", json!({"rtl": true}));
-    assert_eq!(s.doc.body.iter().find_map(|b| b.as_table()).unwrap().props.float.unwrap().h_align, Some(wordcraft_doc::para::FloatAlign::Center));
+    assert_eq!(s.doc.body.iter().find_map(|b| b.as_table()).unwrap().props.float.unwrap().h_align, Some(writewaraq_doc::para::FloatAlign::Center));
     run(&mut s, "table.properties", json!({"wrapping": "none", "rtl": false, "align": "left"}));
 
     // Left-aligned indented table retains position when wrapped around.
@@ -4282,7 +4282,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4291,7 +4291,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4303,7 +4303,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4312,7 +4312,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4323,7 +4323,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4332,7 +4332,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4344,7 +4344,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4353,7 +4353,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4364,7 +4364,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4373,7 +4373,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4384,7 +4384,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4393,7 +4393,7 @@ fn table_properties_text_wrapping_float_alignment_and_preservation() {
         .items
         .iter()
         .find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, row: 0, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
         .unwrap();
@@ -4406,25 +4406,25 @@ fn table_properties_text_wrapping_docx_round_trip() {
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 2, "cols": 2}));
     run(&mut s, "table.properties", json!({"wrapping": "around"}));
-    let bytes = wordcraft_docx::write(&s.doc).unwrap();
-    let back = wordcraft_docx::read(&bytes).unwrap();
+    let bytes = writewaraq_docx::write(&s.doc).unwrap();
+    let back = writewaraq_docx::read(&bytes).unwrap();
     let t_back = back.body.iter().find_map(|b| b.as_table()).unwrap();
     assert!(t_back.props.float.is_some(), "table float persists across DOCX round-trip");
     let f_back = t_back.props.float.unwrap();
-    assert_eq!(f_back.h_rel, wordcraft_doc::para::Anchor::Column);
-    assert_eq!(f_back.v_rel, wordcraft_doc::para::Anchor::Paragraph);
+    assert_eq!(f_back.h_rel, writewaraq_doc::para::Anchor::Column);
+    assert_eq!(f_back.v_rel, writewaraq_doc::para::Anchor::Paragraph);
     assert!(f_back.overlap);
 
     let mut s_back = Session::new(back);
     // Put caret into table
     let tp = s_back.doc.body.iter().position(|b| b.as_table().is_some()).unwrap();
-    s_back.sel.focus = Pos::new(wordcraft_doc::StoryRef::Body, wordcraft_doc::Path(vec![tp as u32, 0, 0, 0]), 0);
+    s_back.sel.focus = Pos::new(writewaraq_doc::StoryRef::Body, writewaraq_doc::Path(vec![tp as u32, 0, 0, 0]), 0);
     s_back.sel.anchor = s_back.sel.focus.clone();
     assert_eq!(run(&mut s_back, "table.properties", json!({}))["wrapping"], "around");
 
     run(&mut s_back, "table.properties", json!({"wrapping": "none"}));
-    let bytes2 = wordcraft_docx::write(&s_back.doc).unwrap();
-    let back2 = wordcraft_docx::read(&bytes2).unwrap();
+    let bytes2 = writewaraq_docx::write(&s_back.doc).unwrap();
+    let back2 = writewaraq_docx::read(&bytes2).unwrap();
     let t_back2 = back2.body.iter().find_map(|b| b.as_table()).unwrap();
     assert!(t_back2.props.float.is_none(), "table float cleared across DOCX round-trip");
 }
@@ -4434,7 +4434,7 @@ fn table_properties_text_wrapping_docx_round_trip() {
 /// Word, in one undo step; with nothing selected, to the caret's alone.
 #[test]
 fn table_properties_apply_to_the_selected_rows_columns_and_cells() {
-    use wordcraft_doc::props::VAlign;
+    use writewaraq_doc::props::VAlign;
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 3, "cols": 2}));
     let table = |s: &Session| s.doc.body.iter().find_map(|b| b.as_table()).unwrap().clone();
@@ -4496,8 +4496,8 @@ fn a_selected_table_kept_from_breaking_moves_its_row_whole() {
 /// The pages the second row of the table at body block `table` has lines on.
 fn row_pages(s: &mut Session, table: u32) -> Vec<usize> {
     let row = [table, 1];
-    let on_page = |p: &wordcraft_layout::Page| {
-        p.items.iter().any(|it| matches!(it, wordcraft_layout::Placed::Lines { path, .. } if path.0.get(..2) == Some(&row[..])))
+    let on_page = |p: &writewaraq_layout::Page| {
+        p.items.iter().any(|it| matches!(it, writewaraq_layout::Placed::Lines { path, .. } if path.0.get(..2) == Some(&row[..])))
     };
     s.layout().pages.iter().enumerate().filter(|(_, p)| on_page(p)).map(|(i, _)| i).collect()
 }
@@ -4506,7 +4506,7 @@ fn row_pages(s: &mut Session, table: u32) -> Vec<usize> {
 /// top-to-bottom and bottom-to-top, and the layout turns the text.
 #[test]
 fn table_text_direction_cycles_and_turns_the_text() {
-    use wordcraft_doc::props::TextDirection;
+    use writewaraq_doc::props::TextDirection;
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 1, "cols": 3}));
     run(&mut s, "text.insert", json!({"text": "Turned"}));
@@ -4515,7 +4515,7 @@ fn table_text_direction_cycles_and_turns_the_text() {
     };
     let turned = |s: &mut Session| {
         s.layout().pages[0].items.iter().find_map(|it| match it {
-            wordcraft_layout::Placed::Lines { para, turn, .. } if para.lines.first().is_some_and(|l| l.stop > 0) => Some(*turn),
+            writewaraq_layout::Placed::Lines { para, turn, .. } if para.lines.first().is_some_and(|l| l.stop > 0) => Some(*turn),
             _ => None,
         })
     };
@@ -4564,7 +4564,7 @@ fn the_caret_table_has_its_handles() {
     assert!(m.right() <= x && m.bottom() <= y, "past the top-left corner");
     assert!(z.x > m.right() && z.y > m.bottom(), "past the bottom-right one");
     // Exactly where the pointer handles are, so a click on them grabs them.
-    let mid = |r: wordcraft_geom::Rect| (r.x + r.w / 2.0, r.y + r.h / 2.0);
+    let mid = |r: writewaraq_geom::Rect| (r.x + r.w / 2.0, r.y + r.h / 2.0);
     let (hx, hy) = mid(m);
     let g = crate::cmd::table_mouse::handle_table(&l, &s.doc, s.sel.focus.story, 0, hx, hy, 4.0).expect("the move handle grabs");
     assert_eq!(crate::cmd::table_mouse::handle(&g), m);
@@ -4600,7 +4600,7 @@ fn the_caret_table_shows_its_handles_where_it_starts_and_ends() {
             l.pages[p]
                 .items
                 .iter()
-                .any(|it| matches!(it, wordcraft_layout::Placed::Cell { table, row, .. } if *table == tp && r.is_none_or(|r| *row == r)))
+                .any(|it| matches!(it, writewaraq_layout::Placed::Cell { table, row, .. } if *table == tp && r.is_none_or(|r| *row == r)))
         };
         assert!(l.pages.len() >= 2 && holds(1, Some(0)), "row 0 is drawn on page 2 too (header {header})");
         let end = (0..l.pages.len()).rev().find(|p| holds(*p, None)).unwrap();
@@ -4620,7 +4620,7 @@ fn table_and_section_direction_commands() {
     let rtl = |s: &Session| s.doc.body.iter().find_map(|b| b.as_table()).unwrap().props.bidi_visual;
     let first_cell_x = |s: &mut Session| {
         s.layout().pages[0].items.iter().find_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, cell: 0, .. } => Some(rect.x),
+            writewaraq_layout::Placed::Cell { rect, cell: 0, .. } => Some(rect.x),
             _ => None,
         })
     };
@@ -4785,13 +4785,13 @@ fn layout_size_when_focus_is_in_header_updates_correct_section() {
     assert_eq!(s.doc.sections().len(), 2);
 
     let hid = s.doc.add_part(
-        wordcraft_doc::PartKind::Header,
-        vec![std::sync::Arc::new(wordcraft_doc::Block::Para(wordcraft_doc::Paragraph::with_text("header text", Default::default())))],
+        writewaraq_doc::PartKind::Header,
+        vec![std::sync::Arc::new(writewaraq_doc::Block::Para(writewaraq_doc::Paragraph::with_text("header text", Default::default())))],
     );
     s.doc.last_section.headers.default = Some(hid);
 
     // Focus inside section 2's header
-    s.sel = crate::Selection::caret(s.doc.start_of(wordcraft_doc::StoryRef::Part(hid)));
+    s.sel = crate::Selection::caret(s.doc.start_of(writewaraq_doc::StoryRef::Part(hid)));
     assert_eq!(crate::cmd::page::sect(&s).page_w, s.doc.last_section.page_w);
 
     // Change size to A4
@@ -4808,7 +4808,7 @@ fn layout_size_when_focus_is_in_header_updates_correct_section() {
 /// The caret's block index counts the header's paragraphs, and block 0 of the body is in section 1.
 #[test]
 fn header_and_footer_commands_change_the_section_of_the_header_the_caret_is_in() {
-    use wordcraft_doc::{Block, Paragraph, PartKind, StoryRef};
+    use writewaraq_doc::{Block, Paragraph, PartKind, StoryRef};
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "section 1"}));
     run(&mut s, "layout.break", json!({"kind": "nextPage"}));
@@ -4913,7 +4913,7 @@ fn track_changes_and_accept() {
 /// accepting keeps the current definition, rejecting restores the old one.
 #[test]
 fn tracked_style_definition_changes_are_recorded_and_resolved() {
-    use wordcraft_doc::props::Align;
+    use writewaraq_doc::props::Align;
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Heading text"}));
     run(&mut s, "review.trackChanges", json!({"value": true}));
@@ -5104,7 +5104,7 @@ fn a_navigated_target_change_is_resolved_alone() {
 /// paragraph/run formatting revision.
 #[test]
 fn non_property_style_changes_are_not_recorded_as_formatting() {
-    use wordcraft_doc::styles::TableStyleParts;
+    use writewaraq_doc::styles::TableStyleParts;
     let mut s = s();
     run(&mut s, "review.trackChanges", json!({"value": true}));
     let before = s.doc.clone();
@@ -5124,7 +5124,7 @@ fn non_property_style_changes_are_not_recorded_as_formatting() {
 /// paragraph/run properties and the revision author.
 #[test]
 fn tracked_style_change_round_trips_through_docx() {
-    use wordcraft_doc::RevisionKind;
+    use writewaraq_doc::RevisionKind;
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Heading text"}));
     run(&mut s, "review.trackChanges", json!({"value": true}));
@@ -5150,7 +5150,7 @@ fn tracked_style_change_round_trips_through_docx() {
 /// style keeps its unrelated table formatting.
 #[test]
 fn rejecting_a_reopened_style_change_keeps_style_metadata() {
-    use wordcraft_doc::styles::{Style, StyleKind, TableStyleParts};
+    use writewaraq_doc::styles::{Style, StyleKind, TableStyleParts};
     let mut s = s();
     std::sync::Arc::make_mut(&mut s.doc.styles).upsert(Style {
         id: "GridX".into(),
@@ -5159,7 +5159,7 @@ fn rejecting_a_reopened_style_change_keeps_style_metadata() {
         builtin: true,
         quick: true,
         priority: Some(7),
-        table: Some(TableStyleParts { header_chr: wordcraft_doc::props::CharProps { bold: Some(true), ..Default::default() }, ..Default::default() }),
+        table: Some(TableStyleParts { header_chr: writewaraq_doc::props::CharProps { bold: Some(true), ..Default::default() }, ..Default::default() }),
         ..Default::default()
     });
     run(&mut s, "text.insert", json!({"text": "Heading text"}));
@@ -5236,8 +5236,8 @@ fn tracked_split_gives_the_new_paragraph_mark_to_its_author() {
             run(&mut s, "caret.set", json!({"pos": {"story": "body", "path": [0], "off": off}}));
         }
         run(&mut s, "text.newParagraph", json!({}));
-        let head = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
-        let tail = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap();
+        let head = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
+        let tail = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(1)).unwrap();
         assert_eq!(author_of(&s, head.mark.ins).as_deref(), Some("Ben"), "split at {off:?}: the new paragraph mark is Ben's");
         // The second paragraph ends with the original mark, which nobody inserted (not Ana).
         assert_eq!(tail.mark.ins, None, "split at {off:?}");
@@ -5494,12 +5494,12 @@ fn privacy_options_strip_names_and_dates_from_the_saved_docx_only() {
     run(&mut s, "review.newComment", json!({"text": "Tightened."}));
     let off = run(&mut s, "file.privacy", json!({}));
     assert_eq!(off, json!({"removePersonalInfo": false, "removeDateTime": false}));
-    let plain = wordcraft_docx::write(&s.doc).unwrap();
-    let back = wordcraft_docx::read(&plain).unwrap();
+    let plain = writewaraq_docx::write(&s.doc).unwrap();
+    let back = writewaraq_docx::read(&plain).unwrap();
     assert!(back.comments.values().all(|c| c.author == "Mira Calloway" && !c.date.is_empty()));
     let on = run(&mut s, "file.privacyOptions", json!({"removePersonalInfo": true, "removeDateTime": true}));
     assert_eq!(on, json!({"removePersonalInfo": true, "removeDateTime": true}));
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert!(back.settings.remove_personal_info && back.settings.remove_date_time);
     assert!(back.comments.values().all(|c| c.author == "Author" && c.date.is_empty()), "{:?}", back.comments);
     assert!(!back.revisions.is_empty());
@@ -5565,7 +5565,7 @@ fn line_and_page_break_toggles_take_an_explicit_value() {
     // #967: a script sets keep with next on a heading and clears it on the paragraph after,
     // which inherits it through Enter, without tracking the toggle state.
     let reg = cmd::registry();
-    type Field = fn(&wordcraft_doc::ParaProps) -> Option<bool>;
+    type Field = fn(&writewaraq_doc::ParaProps) -> Option<bool>;
     let cases: [(&str, Field); 4] = [
         ("para.keepNext", |p| p.keep_next),
         ("para.keepLines", |p| p.keep_lines),
@@ -5826,7 +5826,7 @@ fn comments() {
 fn empty_comments_delete() {
     for body in ["", "Some text here"] {
         for by_id in [false, true] {
-            let mut s = Session::new(wordcraft_doc::Document::new());
+            let mut s = Session::new(writewaraq_doc::Document::new());
             if !body.is_empty() {
                 run(&mut s, "text.insert", json!({"text": body}));
                 run(&mut s, "caret.set", json!({"pos": {"story": "body", "path": [0], "off": 6}}));
@@ -5950,12 +5950,12 @@ fn toc_refresh_after_save_and_reopen() {
 /// refreshed in place, not duplicated, and the refresh is one undo step.
 #[test]
 fn imported_range_toc_is_refreshed_in_place() {
-    use wordcraft_doc::para::InlineObject;
-    use wordcraft_doc::props::CharProps;
+    use writewaraq_doc::para::InlineObject;
+    use writewaraq_doc::props::CharProps;
     for locked in [false, true] {
-        let mut d = wordcraft_doc::Document::from_text("Before.\nOld entry\t9\nAlpha\nBeta");
+        let mut d = writewaraq_doc::Document::from_text("Before.\nOld entry\t9\nAlpha\nBeta");
         {
-            let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap();
+            let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(1)).unwrap();
             let n = p.len();
             p.insert_object(n, InlineObject::FieldEnd, &CharProps::default()).unwrap();
             p.insert_object(0, InlineObject::FieldStart { instr: r#"TOC \o "1-2" \h"#.into(), locked, dirty: false }, &CharProps::default()).unwrap();
@@ -5966,8 +5966,8 @@ fn imported_range_toc_is_refreshed_in_place() {
             run(&mut s, "styles.apply", json!({"style": style}));
         }
         // Through DOCX, as an imported file is.
-        let bytes = wordcraft_docx::write(&s.doc).unwrap();
-        s = Session::new(wordcraft_docx::read(&bytes).unwrap());
+        let bytes = writewaraq_docx::write(&s.doc).unwrap();
+        s = Session::new(writewaraq_docx::read(&bytes).unwrap());
         assert_eq!(s.doc.field_ranges(StoryRef::Body).len(), 1, "read back as a range field");
         let before = text(&s);
         run(&mut s, "references.updateToc", json!({}));
@@ -5998,13 +5998,13 @@ fn imported_range_toc_is_refreshed_in_place() {
 /// entry) and the end of the last entry; and repeated update, save and reopen adds no blank line.
 #[test]
 fn toc_menu_offers_update_field_after_save_and_reopen() {
-    use wordcraft_doc::para::InlineObject;
-    use wordcraft_doc::props::CharProps;
+    use writewaraq_doc::para::InlineObject;
+    use writewaraq_doc::props::CharProps;
     // What the canvas context menu checks before offering Update Field.
     let offered = |s: &Session| !crate::cmd::fields::selected(s).is_empty() || crate::cmd::references::caret_in_toc(s);
-    let mut d = wordcraft_doc::Document::from_text("Before.\nOld entry\t9\nAlpha\nBeta");
+    let mut d = writewaraq_doc::Document::from_text("Before.\nOld entry\t9\nAlpha\nBeta");
     {
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(1)).unwrap();
         let n = p.len();
         p.insert_object(n, InlineObject::FieldEnd, &CharProps::default()).unwrap();
         p.insert_object(0, InlineObject::FieldStart { instr: r#"TOC \o "1-2" \h"#.into(), locked: false, dirty: false }, &CharProps::default())
@@ -6034,8 +6034,8 @@ fn toc_menu_offers_update_field_after_save_and_reopen() {
             }
         }
     };
-    let bytes = wordcraft_docx::write(&s.doc).unwrap();
-    s = Session::new(wordcraft_docx::read(&bytes).unwrap());
+    let bytes = writewaraq_docx::write(&s.doc).unwrap();
+    s = Session::new(writewaraq_docx::read(&bytes).unwrap());
     let mut blocks = None;
     for round in 0..3 {
         run(&mut s, "references.updateToc", json!({}));
@@ -6043,8 +6043,8 @@ fn toc_menu_offers_update_field_after_save_and_reopen() {
         // No extra blank line per cycle.
         assert!(blocks.is_none_or(|n| n == s.doc.body.len()), "after update {round}: the document grew: {}", text(&s));
         blocks = Some(s.doc.body.len());
-        let bytes = wordcraft_docx::write(&s.doc).unwrap();
-        s = Session::new(wordcraft_docx::read(&bytes).unwrap());
+        let bytes = writewaraq_docx::write(&s.doc).unwrap();
+        s = Session::new(writewaraq_docx::read(&bytes).unwrap());
         check(&mut s, &format!("after reopen {round}"));
     }
 }
@@ -6072,7 +6072,7 @@ fn word_toc_control_with_the_field_end_after_the_entries_survives_update_and_sav
         style("Heading1", &t("Chapter One")),
         style("Heading2", &t("Section"))
     );
-    let mut zip = craft_zip::Writer::new();
+    let mut zip = waraq_zip::Writer::new();
     for (name, value) in [
         ("word/document.xml", xml.as_str()),
         (
@@ -6080,15 +6080,15 @@ fn word_toc_control_with_the_field_end_after_the_entries_survives_update_and_sav
             r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="main" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#,
         ),
     ] {
-        zip.add(name, value.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        zip.add(name, value.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
-    let mut s = Session::new(wordcraft_docx::read(&zip.finish().unwrap()).unwrap());
+    let mut s = Session::new(writewaraq_docx::read(&zip.finish().unwrap()).unwrap());
     let mut blocks = None;
     for round in 0..3 {
         run(&mut s, "references.updateToc", json!({}));
-        let bytes = wordcraft_docx::write(&s.doc).unwrap();
+        let bytes = writewaraq_docx::write(&s.doc).unwrap();
         let xml = String::from_utf8(
-            craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 })
+            waraq_zip::Archive::open(&bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 })
                 .unwrap()
                 .read("word/document.xml", 16 << 20)
                 .unwrap()
@@ -6101,7 +6101,7 @@ fn word_toc_control_with_the_field_end_after_the_entries_survives_update_and_sav
         let entries = xml.find(r#"<w:pStyle w:val="TOC1"/>"#).unwrap();
         assert!(open < entries && xml.rfind(r#"<w:pStyle w:val="TOC2"/>"#).unwrap() < close, "round {round}: {xml}");
         assert!(close < xml.rfind(">Chapter One<").unwrap(), "round {round}: {xml}");
-        s = Session::new(wordcraft_docx::read(&bytes).unwrap());
+        s = Session::new(writewaraq_docx::read(&bytes).unwrap());
         assert!(blocks.is_none_or(|n| n == s.doc.body.len()), "round {round}: the document grew: {}", text(&s));
         blocks = Some(s.doc.body.len());
     }
@@ -6119,7 +6119,7 @@ fn docx_with_styles(body: &str, styles: &str) -> Vec<u8> {
     const W: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main""#;
     const RELS: &str = r#"xmlns="http://schemas.openxmlformats.org/package/2006/relationships""#;
     const TYPE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-    let mut zip = craft_zip::Writer::new();
+    let mut zip = waraq_zip::Writer::new();
     for (name, value) in [
         ("word/document.xml", format!(r#"<w:document {W}><w:body>{body}</w:body></w:document>"#)),
         (
@@ -6137,7 +6137,7 @@ fn docx_with_styles(body: &str, styles: &str) -> Vec<u8> {
             format!(r#"<Relationships {RELS}><Relationship Id="main" Type="{TYPE}/officeDocument" Target="word/document.xml"/></Relationships>"#),
         ),
     ] {
-        zip.add(name, value.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        zip.add(name, value.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
     zip.finish().unwrap()
 }
@@ -6167,7 +6167,7 @@ fn update_table_keeps_the_formatting_of_localized_toc_styles() {
         style_xml("Sumrio3", "toc 3", r#"<w:ind w:left="220"/>"#, "<w:i/>"),
     ]
     .concat();
-    let mut s = Session::new(wordcraft_docx::read(&docx_with_styles(&body, &styles)).unwrap());
+    let mut s = Session::new(writewaraq_docx::read(&docx_with_styles(&body, &styles)).unwrap());
     run(&mut s, "references.updateToc", json!({}));
     let entries: Vec<(String, bool, bool, f32)> = s
         .doc
@@ -6229,11 +6229,11 @@ fn toc_in_columns_with_localized_styles_keeps_its_layout_through_update_table() 
         style_xml("Sumrio2", "toc 2", r#"<w:spacing w:after="100"/><w:ind w:left="220"/>"#, ""),
     ]
     .concat();
-    let mut s = Session::new(wordcraft_docx::read(&docx_with_styles(&body, &styles)).unwrap());
+    let mut s = Session::new(writewaraq_docx::read(&docx_with_styles(&body, &styles)).unwrap());
     let mut blocks = None;
     for round in 0..3 {
         run(&mut s, "references.updateToc", json!({}));
-        let entries: Vec<(usize, &wordcraft_doc::Paragraph)> = s
+        let entries: Vec<(usize, &writewaraq_doc::Paragraph)> = s
             .doc
             .body
             .iter()
@@ -6246,15 +6246,15 @@ fn toc_in_columns_with_localized_styles_keeps_its_layout_through_update_table() 
         assert_eq!(found, [(Some("TOC1"), "Chapter One\t2".to_string()), (Some("TOC2"), "Section\t2".to_string())], "round {round}: {}", text(&s));
         assert_eq!(s.doc.styles.get("TOC2").and_then(|st| st.para.indent_left), Some(11.0), "round {round}: the document's own TOC 2");
         for (_, e) in &entries {
-            let right = e.props.tabs.as_ref().and_then(|t| t.iter().find(|t| t.align == wordcraft_doc::props::TabAlign::Right)).unwrap();
+            let right = e.props.tabs.as_ref().and_then(|t| t.iter().find(|t| t.align == writewaraq_doc::props::TabAlign::Right)).unwrap();
             assert!((right.pos - 194.4).abs() < 0.1, "round {round}: page numbers at the first column's edge, not the page's: {}", right.pos);
         }
         // The paragraph above the first entry ends the one-column section: no blank line tops the
         // first column.
         let above = entries[0].0 - 1;
         assert!(s.doc.body[above].as_para().unwrap().section.is_some(), "round {round}: a blank line above the entries: {}", text(&s));
-        let bytes = wordcraft_docx::write(&s.doc).unwrap();
-        s = Session::new(wordcraft_docx::read(&bytes).unwrap());
+        let bytes = writewaraq_docx::write(&s.doc).unwrap();
+        s = Session::new(writewaraq_docx::read(&bytes).unwrap());
         assert!(blocks.is_none_or(|n| n == s.doc.body.len()), "round {round}: the document grew: {}", text(&s));
         blocks = Some(s.doc.body.len());
     }
@@ -6306,7 +6306,7 @@ fn word_toc_above_a_section_break(title_style: &str) -> Session {
         style_xml("TOC2", "toc 2", r#"<w:ind w:left="220"/>"#, ""),
     ]
     .concat();
-    let mut s = Session::new(wordcraft_docx::read(&docx_with_styles(&body, &styles)).unwrap());
+    let mut s = Session::new(writewaraq_docx::read(&docx_with_styles(&body, &styles)).unwrap());
     run(&mut s, "references.updateToc", json!({}));
     s
 }
@@ -6351,7 +6351,7 @@ fn replacing_a_toc_keeps_its_title_above_the_section_break() {
     // The field took the new settings.
     let instr = s.doc.body.get(1).and_then(|b| b.as_para()).and_then(|p| {
         p.objects.iter().find_map(|o| match o {
-            wordcraft_doc::para::InlineObject::Field { instr, .. } => Some(instr.clone()),
+            writewaraq_doc::para::InlineObject::Field { instr, .. } => Some(instr.clone()),
             _ => None,
         })
     });
@@ -6368,7 +6368,7 @@ fn replacing_a_toc_keeps_its_title_above_the_section_break() {
 #[test]
 fn replacing_a_toc_above_a_section_break_leaves_the_caret_after_it() {
     let mut s = word_toc_above_a_section_break("TOCHeading");
-    s.sel = crate::Selection::caret(Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 2 });
+    s.sel = crate::Selection::caret(Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(0), off: 2 });
     run(&mut s, "references.toc", json!({"levels": 1}));
     // Past the last entry, not in the title or the entries.
     let last_entry = s.doc.body.iter().rposition(|b| b.as_para().is_some_and(|p| p.props.style.as_deref().is_some_and(|st| st.starts_with("TOC"))));
@@ -6412,11 +6412,11 @@ fn removing_a_toc_takes_its_title_and_the_section_break_under_it() {
 /// range TOC doesn't claim the menu, so it never refreshes a different table.
 #[test]
 fn toc_menu_targets_the_toc_update_table_refreshes() {
-    use wordcraft_doc::para::InlineObject;
-    use wordcraft_doc::props::CharProps;
-    let mut d = wordcraft_doc::Document::from_text("One\nTwo\nHead\nFirst\nSecond\nTail");
+    use writewaraq_doc::para::InlineObject;
+    use writewaraq_doc::props::CharProps;
+    let mut d = writewaraq_doc::Document::from_text("One\nTwo\nHead\nFirst\nSecond\nTail");
     for (para, instr) in [(0, r#"TOC \o "1-2""#), (3, r#"TOC \o "1-3""#)] {
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(para)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(para)).unwrap();
         let n = p.len();
         p.insert_object(n, InlineObject::FieldEnd, &CharProps::default()).unwrap();
         p.insert_object(0, InlineObject::FieldStart { instr: instr.into(), locked: false, dirty: false }, &CharProps::default()).unwrap();
@@ -6435,11 +6435,11 @@ fn toc_menu_targets_the_toc_update_table_refreshes() {
 /// them after the field's end marker.
 #[test]
 fn update_toc_clears_stale_field_result_for_docx_span() {
-    use wordcraft_doc::para::InlineObject;
-    use wordcraft_doc::props::CharProps;
-    let mut d = wordcraft_doc::Document::from_text("\nAlpha\nBeta");
+    use writewaraq_doc::para::InlineObject;
+    use writewaraq_doc::props::CharProps;
+    let mut d = writewaraq_doc::Document::from_text("\nAlpha\nBeta");
     {
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
         p.insert_object(
             0,
             InlineObject::Field {
@@ -6471,9 +6471,9 @@ fn update_toc_clears_stale_field_result_for_docx_span() {
     assert!(refreshed.contains("Beta\t"), "{refreshed}");
 
     // DOCX round-trip: entries must be enclosed within the TOC field rather than outside it.
-    let bytes = wordcraft_docx::write(&s.doc).unwrap();
+    let bytes = writewaraq_docx::write(&s.doc).unwrap();
     let xml = {
-        let mut archive = craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+        let mut archive = waraq_zip::Archive::open(&bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
         String::from_utf8(archive.read("word/document.xml", 16 << 20).unwrap().unwrap()).unwrap()
     };
     let b = xml.find(r#"w:fldCharType="begin""#).expect("TOC begin marker present");
@@ -6489,17 +6489,17 @@ fn update_toc_clears_stale_field_result_for_docx_span() {
 }
 
 /// #877: computing a field's result clears `w:dirty` — the result is no longer stale, like
-/// Word's F9. A field WordCraft can't compute keeps the flag so Word refreshes it on open.
+/// Word's F9. A field WriteWaraq can't compute keeps the flag so Word refreshes it on open.
 #[test]
 fn update_fields_clears_dirty() {
     let mut s = s();
     s.doc.core.title = "Report".into();
-    let mut p = wordcraft_doc::Paragraph::new();
+    let mut p = writewaraq_doc::Paragraph::new();
     for instr in ["TITLE", "NUMWORDS", "NOTAFIELD \\x"] {
         let end = p.len();
         p.insert_object(
             end,
-            wordcraft_doc::InlineObject::Field {
+            writewaraq_doc::InlineObject::Field {
                 instr: instr.into(),
                 result: String::new(),
                 locked: false,
@@ -6507,33 +6507,33 @@ fn update_fields_clears_dirty() {
                 code: false,
                 form: String::new(),
             },
-            &wordcraft_doc::props::CharProps::default(),
+            &writewaraq_doc::props::CharProps::default(),
         )
         .unwrap();
     }
-    s.doc.body = vec![wordcraft_doc::para_block(p)];
+    s.doc.body = vec![writewaraq_doc::para_block(p)];
     run(&mut s, "references.updateFields", json!({}));
     let objs = &s.doc.body[0].as_para().unwrap().objects;
-    let dirty: Vec<bool> = objs.iter().map(|o| matches!(o, wordcraft_doc::InlineObject::Field { dirty: true, .. })).collect();
+    let dirty: Vec<bool> = objs.iter().map(|o| matches!(o, writewaraq_doc::InlineObject::Field { dirty: true, .. })).collect();
     assert_eq!(dirty, vec![false, false, true], "computed fields clear the flag, unknown ones keep it: {:?}", objs);
-    assert!(matches!(objs.first(), Some(wordcraft_doc::InlineObject::Field { result, .. }) if result == "Report"), "{objs:?}");
+    assert!(matches!(objs.first(), Some(writewaraq_doc::InlineObject::Field { result, .. }) if result == "Report"), "{objs:?}");
 }
 
 /// #877/#878: an imported TOC field whose begin marker carries `w:dirty` (a generator wrote a
 /// placeholder result and asked Word to refresh it on open) keeps the flag through saves until
-/// WordCraft computes the entries: Update Table replaces the placeholder in place (#878) and
+/// WriteWaraq computes the entries: Update Table replaces the placeholder in place (#878) and
 /// clears the flag, like Word's F9. Undo brings the dirty imported field back.
 #[test]
 fn imported_dirty_toc_updates_in_place_and_clears() {
-    let mut d = wordcraft_doc::Document::from_text("Placeholder: update fields (F9).\nAlpha\nBody text.\nBeta\nGamma");
+    let mut d = writewaraq_doc::Document::from_text("Placeholder: update fields (F9).\nAlpha\nBody text.\nBeta\nGamma");
     {
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
         let n = p.len();
-        p.insert_object(n, wordcraft_doc::InlineObject::FieldEnd, &wordcraft_doc::props::CharProps::default()).unwrap();
+        p.insert_object(n, writewaraq_doc::InlineObject::FieldEnd, &writewaraq_doc::props::CharProps::default()).unwrap();
         p.insert_object(
             0,
-            wordcraft_doc::InlineObject::FieldStart { instr: r#"TOC \o "1-3" \h \z \u"#.into(), locked: false, dirty: true },
-            &wordcraft_doc::props::CharProps::default(),
+            writewaraq_doc::InlineObject::FieldStart { instr: r#"TOC \o "1-3" \h \z \u"#.into(), locked: false, dirty: true },
+            &writewaraq_doc::props::CharProps::default(),
         )
         .unwrap();
     }
@@ -6543,17 +6543,17 @@ fn imported_dirty_toc_updates_in_place_and_clears() {
         run(&mut s, "styles.apply", json!({"style": style}));
     }
     // As an imported file: the flag survives the round trip, and a plain save keeps it.
-    s = Session::new(wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap());
-    let toc_dirty = |d: &wordcraft_doc::Document| {
+    s = Session::new(writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap());
+    let toc_dirty = |d: &writewaraq_doc::Document| {
         d.body.iter().find_map(|b| {
             b.as_para()?.objects.iter().find_map(|o| match o {
-                wordcraft_doc::InlineObject::FieldStart { dirty, .. } => Some(*dirty),
+                writewaraq_doc::InlineObject::FieldStart { dirty, .. } => Some(*dirty),
                 _ => None,
             })
         })
     };
     assert_eq!(toc_dirty(&s.doc), Some(true), "the imported TOC reads back dirty");
-    let saved = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let saved = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(toc_dirty(&saved), Some(true), "a plain save keeps the flag for Word to refresh");
     // Update Table replaces the placeholder in place and clears the flag.
     run(&mut s, "references.updateToc", json!({}));
@@ -6563,7 +6563,7 @@ fn imported_dirty_toc_updates_in_place_and_clears() {
         assert_eq!(t.matches(entry).count(), 1, "{t}");
     }
     assert!(s.doc.field_ranges(StoryRef::Body).is_empty(), "now the engine's TOC");
-    let updated = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let updated = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(toc_dirty(&updated), Some(false), "the computed TOC no longer asks Word to refresh it");
     // Undo brings the dirty imported field back.
     while s.undo() {}
@@ -6578,10 +6578,10 @@ fn imported_dirty_toc_updates_in_place_and_clears() {
 /// entries that wrap, and level-one entries whose style has no stops of its own.
 #[test]
 fn toc_page_numbers_reach_the_right_margin() {
-    use wordcraft_doc::para::InlineObject;
-    use wordcraft_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
+    use writewaraq_doc::para::InlineObject;
+    use writewaraq_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
     let long = "A deliberately long section title that does not fit on one line of the table of contents and wraps onto a second line";
-    let mut d = wordcraft_doc::Document::from_text(&format!("Contents\n\nNo entries.\n\nShort\n{long}\nTop\nAppendix"));
+    let mut d = writewaraq_doc::Document::from_text(&format!("Contents\n\nNo entries.\n\nShort\n{long}\nTop\nAppendix"));
     {
         let toc2 = Arc::make_mut(&mut d.styles).get_mut("TOC2").unwrap();
         toc2.para.tabs = Some(vec![
@@ -6590,10 +6590,10 @@ fn toc_page_numbers_reach_the_right_margin() {
         ]);
         toc2.para.indent_left = Some(36.9);
         toc2.para.indent_first = Some(-22.7);
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(1)).unwrap();
         p.insert_object(0, InlineObject::FieldStart { instr: r#"TOC \o "1-3" \h \z \u"#.into(), locked: false, dirty: false }, &CharProps::default())
             .unwrap();
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(3)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(3)).unwrap();
         p.insert_object(0, InlineObject::FieldEnd, &CharProps::default()).unwrap();
     }
     let mut s = Session::new(d);
@@ -6610,8 +6610,8 @@ fn toc_page_numbers_reach_the_right_margin() {
     run(&mut s, "caret.docEnd", json!({}));
     run(&mut s, "layout.orientation", json!({"value": "landscape"}));
     // Through DOCX, as an imported file is.
-    let bytes = wordcraft_docx::write(&s.doc).unwrap();
-    s = Session::new(wordcraft_docx::read(&bytes).unwrap());
+    let bytes = writewaraq_docx::write(&s.doc).unwrap();
+    s = Session::new(writewaraq_docx::read(&bytes).unwrap());
     run(&mut s, "select.all", json!({}));
     run(&mut s, "references.updateFields", json!({}));
 
@@ -6685,7 +6685,7 @@ fn toc_page_numbers_are_pageref_fields() {
         .filter(|p| p.props.style.as_deref() == Some("TOC1"))
         .flat_map(|p| p.objects.iter())
         .filter_map(|o| match o {
-            wordcraft_doc::para::InlineObject::Field { instr, result, .. } => Some((instr.clone(), result.clone())),
+            writewaraq_doc::para::InlineObject::Field { instr, result, .. } => Some((instr.clone(), result.clone())),
             _ => None,
         })
         .collect();
@@ -6698,7 +6698,7 @@ fn toc_page_numbers_are_pageref_fields() {
     let expected = text(&s);
     assert!(expected.contains("Alpha\t2") && expected.contains("Bravo\t3"), "{expected}");
     let bytes = crate::io::save_bytes("toc.docx", &s.doc).unwrap();
-    let mut z = craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut z = waraq_zip::Archive::open(&bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let xml = String::from_utf8(z.read("word/document.xml", 16 << 20).unwrap().unwrap()).unwrap();
     assert_eq!(xml.matches("PAGEREF _Toc").count(), 2, "{xml}");
     let mut s = Session::new(crate::io::open_bytes("toc.docx", &bytes).unwrap());
@@ -6730,12 +6730,12 @@ fn output_shows_toc_page_numbers_where_the_headings_are() {
         .unwrap();
     s.sel = crate::Selection::caret(Pos::body(alpha, 0));
     run(&mut s, "text.pageBreak", json!({}));
-    let toc_numbers = |l: &wordcraft_layout::DocLayout| -> Vec<String> {
+    let toc_numbers = |l: &writewaraq_layout::DocLayout| -> Vec<String> {
         l.pages[0]
             .items
             .iter()
             .flat_map(|it| match it {
-                wordcraft_layout::Placed::Lines { para, .. } => para.shown.iter().map(|s| s.1.clone()).collect(),
+                writewaraq_layout::Placed::Lines { para, .. } => para.shown.iter().map(|s| s.1.clone()).collect(),
                 _ => vec![],
             })
             .collect()
@@ -6746,7 +6746,7 @@ fn output_shows_toc_page_numbers_where_the_headings_are() {
     assert!(text(&s).contains("Alpha\t2"), "the document keeps the stored numbers");
     // A page image is laid out as the print job is: it shows the same numbers.
     let png = crate::io_ext::render_png(&s.doc, 0, 1.0, &Default::default()).unwrap();
-    let printed = wordcraft_render::render_page(&s.doc, &s.export_layout().pages[0], 1.0, &Default::default()).to_png();
+    let printed = writewaraq_render::render_page(&s.doc, &s.export_layout().pages[0], 1.0, &Default::default()).to_png();
     assert!(png == printed, "the page image and the printed page differ");
 }
 
@@ -6763,12 +6763,12 @@ fn toc_entries_carry_heading_numbers() {
         run(&mut s, "para.heading1", json!({}));
         run(&mut s, "text.newParagraph", json!({}));
     }
-    let num = Arc::make_mut(&mut s.doc.numbering).add_list(wordcraft_doc::ListKind::Numbered);
+    let num = Arc::make_mut(&mut s.doc.numbering).add_list(writewaraq_doc::ListKind::Numbered);
     for b in s.doc.body.iter_mut() {
-        if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(b)
+        if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(b)
             && p.props.style.as_deref() == Some("Heading1")
         {
-            p.props.numbering = Some(wordcraft_doc::props::NumRef { num, level: 0 });
+            p.props.numbering = Some(writewaraq_doc::props::NumRef { num, level: 0 });
         }
     }
     run(&mut s, "references.updateToc", json!({}));
@@ -7162,7 +7162,7 @@ fn text_box_insert_puts_the_caret_inside() {
     assert_eq!(anchor, Pos::body(0, "Before \u{FFFC}".len()));
     run(&mut s, "caret.set", json!({"pos": anchor}));
     run(&mut s, "text.insert", json!({"text": " after"}));
-    assert_eq!(s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).map(|p| p.text.as_str()), Some("Before \u{FFFC} after"));
+    assert_eq!(s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).map(|p| p.text.as_str()), Some("Before \u{FFFC} after"));
     // Undo goes back through the typing to before the box, in the body.
     run(&mut s, "edit.undo", json!({}));
     run(&mut s, "edit.undo", json!({}));
@@ -7171,7 +7171,7 @@ fn text_box_insert_puts_the_caret_inside() {
     assert_eq!(text(&s), "Before ");
     // Given text: the caret ends after it.
     let id = run(&mut s, "insert.textBox", json!({"text": "Note"}))["story"].as_u64().unwrap() as u32;
-    assert_eq!(s.sel.focus, Pos { story: StoryRef::Part(id), path: wordcraft_doc::Path::top(0), off: 4 });
+    assert_eq!(s.sel.focus, Pos { story: StoryRef::Part(id), path: writewaraq_doc::Path::top(0), off: 4 });
 }
 
 #[test]
@@ -7201,7 +7201,7 @@ fn font_commands_on_a_selected_text_box_format_all_its_text() {
         }
     }
     // The body text around the box is left as it was, and the box stays selected.
-    let body = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let body = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     assert!(body.run_ranges().all(|(_, c)| c.font.is_none() && c.bold.is_none()));
     assert!(crate::cmd::objects::object_selection(&s).is_some());
     // Bold reads the box's text, so pressing it again takes it off.
@@ -7227,20 +7227,20 @@ fn case_and_clearing_commands_on_a_selected_text_box_work_on_its_text() {
         run(s, "select.range", json!({"anchor": Pos::body(0, "Before ".len()), "focus": Pos::body(0, "Before \u{FFFC}".len())}));
         StoryRef::Part(id)
     };
-    let body_bold = |s: &Session| s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().run_ranges().any(|(_, c)| c.bold == Some(true));
+    let body_bold = |s: &Session| s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().run_ranges().any(|(_, c)| c.bold == Some(true));
 
     let mut cased = s();
     let id = boxed(&mut cased);
     run(&mut cased, "format.changeCase", json!({"mode": "upper"}));
     assert_eq!(cased.doc.plain_text(id), "BOX TEXT");
-    assert_eq!(cased.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).map(|p| p.text.as_str()), Some("Before \u{FFFC}body"));
+    assert_eq!(cased.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).map(|p| p.text.as_str()), Some("Before \u{FFFC}body"));
     assert!(crate::cmd::objects::object_selection(&cased).is_some(), "the box stays selected");
 
     for cmd in ["format.clear", "format.resetChar"] {
         let mut cleared = s();
         let id = boxed(&mut cleared);
         run(&mut cleared, cmd, json!({}));
-        let p = cleared.doc.para(id, &wordcraft_doc::Path::top(0)).unwrap();
+        let p = cleared.doc.para(id, &writewaraq_doc::Path::top(0)).unwrap();
         assert!(p.run_ranges().all(|(_, c)| c.italic.is_none()), "{cmd} clears the box's text");
         assert!(body_bold(&cleared), "{cmd} leaves the body text's formatting");
         assert!(crate::cmd::objects::object_selection(&cleared).is_some(), "the box stays selected");
@@ -7254,7 +7254,7 @@ fn case_and_clearing_commands_on_a_selected_text_box_work_on_its_text() {
     let anchor = empty.doc.text_box_anchor(id).unwrap();
     run(&mut empty, "select.range", json!({"anchor": Pos { off: anchor.off - "\u{FFFC}".len(), ..anchor.clone() }, "focus": anchor}));
     run(&mut empty, "format.bold", json!({}));
-    let mark = &empty.doc.para(StoryRef::Part(id), &wordcraft_doc::Path::top(0)).unwrap().mark;
+    let mark = &empty.doc.para(StoryRef::Part(id), &writewaraq_doc::Path::top(0)).unwrap().mark;
     assert_eq!(mark.bold, Some(true), "the empty box wasn't bold, so Bold turns it on");
 }
 
@@ -7281,11 +7281,11 @@ fn commands_after_the_largest_ids_take_free_ones() {
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Some words here"}));
     for id in [0, u32::MAX] {
-        let blocks = vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::new())];
-        s.doc.parts.insert(id, wordcraft_doc::Part { kind: wordcraft_doc::PartKind::Comment, blocks, ..Default::default() });
-        s.doc.comments.insert(id, wordcraft_doc::Comment { part: id, ..Default::default() });
+        let blocks = vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::new())];
+        s.doc.parts.insert(id, writewaraq_doc::Part { kind: writewaraq_doc::PartKind::Comment, blocks, ..Default::default() });
+        s.doc.comments.insert(id, writewaraq_doc::Comment { part: id, ..Default::default() });
     }
-    Arc::make_mut(&mut s.doc.numbering).add_list(wordcraft_doc::ListKind::Bullet);
+    Arc::make_mut(&mut s.doc.numbering).add_list(writewaraq_doc::ListKind::Bullet);
     Arc::make_mut(&mut s.doc.numbering).abstracts[0].id = u32::MAX;
     Arc::make_mut(&mut s.doc.numbering).nums[0].id = u32::MAX;
     Arc::make_mut(&mut s.doc.numbering).nums[0].abstract_id = u32::MAX;
@@ -7320,7 +7320,7 @@ fn text_box_in_a_table_cell_shows_its_text() {
     run(&mut s, "text.insert", json!({"text": "In a cell"}));
     let caret = s.layout().caret(&s.sel.focus).expect("laid out");
     let cell = s.layout().find_object(0, |o| o.text_box == Some(id)).unwrap();
-    assert!(cell.rect.contains(wordcraft_geom::Point::new(caret.x, caret.top)), "{caret:?} in {:?}", cell.rect);
+    assert!(cell.rect.contains(writewaraq_geom::Point::new(caret.x, caret.top)), "{caret:?} in {:?}", cell.rect);
     // No text box inside a text box.
     assert!(s.run("insert.textBox", &json!({})).is_err());
 }
@@ -7339,18 +7339,18 @@ fn copy_paste_text_box_makes_an_independent_copy() {
     assert_eq!(s.doc.parts.len(), parts + 1);
     let stories: Vec<u32> = s
         .doc
-        .para(StoryRef::Body, &wordcraft_doc::Path::top(0))
+        .para(StoryRef::Body, &writewaraq_doc::Path::top(0))
         .unwrap()
         .objects
         .iter()
-        .filter_map(|o| if let wordcraft_doc::InlineObject::Shape { story, .. } = o { *story } else { None })
+        .filter_map(|o| if let writewaraq_doc::InlineObject::Shape { story, .. } = o { *story } else { None })
         .collect();
     assert_eq!(stories.len(), 2);
     assert_eq!(stories[0], id);
     let copy = stories[1];
     assert_ne!(copy, id);
     // Typing in the copy leaves the original alone.
-    run(&mut s, "caret.set", json!({"pos": Pos { story: StoryRef::Part(copy), path: wordcraft_doc::Path::top(0), off: 0 }}));
+    run(&mut s, "caret.set", json!({"pos": Pos { story: StoryRef::Part(copy), path: writewaraq_doc::Path::top(0), off: 0 }}));
     run(&mut s, "text.insert", json!({"text": "Copy of "}));
     assert_eq!(s.doc.plain_text(StoryRef::Part(copy)), "Copy of Original");
     assert_eq!(s.doc.plain_text(StoryRef::Part(id)), "Original");
@@ -7382,9 +7382,9 @@ fn copy_and_paste_selected_custom_text_box_duplicates_dimensions_styling_and_tex
     run(&mut s, "shape.fill", json!({"color": "FFEEDD"}));
     run(&mut s, "shape.outline", json!({"color": "112233", "width": 2.5}));
 
-    let para = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let para = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     let orig_obj = para.objects[0].clone();
-    let wordcraft_doc::InlineObject::Shape { w, h, stroke_width, fill, stroke, .. } = &orig_obj else { panic!("not a shape") };
+    let writewaraq_doc::InlineObject::Shape { w, h, stroke_width, fill, stroke, .. } = &orig_obj else { panic!("not a shape") };
     assert_eq!((*w, *h), (180.0, 90.0));
     assert_eq!(*stroke_width, 2.5);
     assert!(fill.is_some());
@@ -7402,11 +7402,11 @@ fn copy_and_paste_selected_custom_text_box_duplicates_dimensions_styling_and_tex
     run(&mut s, "caret.set", json!({"pos": Pos::body(0, 3)}));
     run(&mut s, "edit.paste", json!({}));
 
-    let para = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let para = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     assert_eq!(para.objects.len(), 2);
     let pasted = &para.objects[1];
 
-    let wordcraft_doc::InlineObject::Shape { w: pw, h: ph, stroke_width: psw, fill: pfill, stroke: pstroke, story: pstory, .. } = pasted else {
+    let writewaraq_doc::InlineObject::Shape { w: pw, h: ph, stroke_width: psw, fill: pfill, stroke: pstroke, story: pstory, .. } = pasted else {
         panic!("pasted not a shape");
     };
 
@@ -7424,13 +7424,13 @@ fn copy_and_paste_selected_custom_text_box_duplicates_dimensions_styling_and_tex
     let cut_res = run(&mut s, "edit.cut", json!({}));
     assert_eq!(cut_res["text"], "Custom content");
 
-    let para = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let para = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     assert_eq!(para.objects.len(), 1);
     assert_eq!(para.objects[0].text_box(), Some(id));
 
     // Paste it back.
     run(&mut s, "edit.paste", json!({}));
-    let para = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let para = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     assert_eq!(para.objects.len(), 2);
 
     // Copy and paste a shape without text.
@@ -7445,11 +7445,11 @@ fn copy_and_paste_selected_custom_text_box_duplicates_dimensions_styling_and_tex
     run(&mut s, "caret.set", json!({"pos": Pos::body(0, 9)}));
     run(&mut s, "edit.paste", json!({}));
 
-    let para = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let para = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     assert_eq!(para.objects.len(), 4);
     let star_copy = &para.objects[3];
-    let wordcraft_doc::InlineObject::Shape { kind, w, h, fill, .. } = star_copy else { panic!("not a shape") };
-    assert_eq!(*kind, wordcraft_doc::para::ShapeKind::Star);
+    let writewaraq_doc::InlineObject::Shape { kind, w, h, fill, .. } = star_copy else { panic!("not a shape") };
+    assert_eq!(*kind, writewaraq_doc::para::ShapeKind::Star);
     assert_eq!((*w, *h), (64.0, 48.0));
     assert!(fill.is_some());
 }
@@ -7472,7 +7472,7 @@ fn cut_and_copy_with_bare_caret_beside_object_change_nothing() {
     let cut_res = s.run("edit.cut", &json!({}));
     assert!(matches!(cut_res, Err(crate::CmdError::Disabled(_))), "cut on bare caret is disabled");
 
-    let para = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let para = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     assert_eq!(para.objects.len(), 1, "object was not deleted");
     assert_eq!(para.objects[0].text_box(), Some(id));
 
@@ -7488,7 +7488,7 @@ fn cut_and_copy_with_bare_caret_beside_object_change_nothing() {
     let cut_res = s.run("edit.cut", &json!({}));
     assert!(matches!(cut_res, Err(crate::CmdError::Disabled(_))), "cut on bare caret is disabled");
 
-    let para = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let para = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     assert_eq!(para.objects.len(), 1, "object was not deleted");
     assert_eq!(para.objects[0].text_box(), Some(id));
 }
@@ -7496,17 +7496,17 @@ fn cut_and_copy_with_bare_caret_beside_object_change_nothing() {
 /// Fallback plain text / clipboard text when paragraphs contain text boxes (#5785).
 #[test]
 fn fallback_plain_text_extracts_text_box_story_when_body_contains_paragraph_marks() {
-    let mut f = wordcraft_doc::edit::Fragment::default();
-    let mut p = wordcraft_doc::Paragraph::new();
-    p.text = format!("{}\n", wordcraft_doc::para::OBJ);
-    let mut part_p = wordcraft_doc::Paragraph::new();
+    let mut f = writewaraq_doc::edit::Fragment::default();
+    let mut p = writewaraq_doc::Paragraph::new();
+    p.text = format!("{}\n", writewaraq_doc::para::OBJ);
+    let mut part_p = writewaraq_doc::Paragraph::new();
     part_p.text = "Box text".to_string();
-    let part = wordcraft_doc::Part {
-        kind: wordcraft_doc::PartKind::TextBox,
-        blocks: vec![std::sync::Arc::new(wordcraft_doc::Block::Para(part_p))],
+    let part = writewaraq_doc::Part {
+        kind: writewaraq_doc::PartKind::TextBox,
+        blocks: vec![std::sync::Arc::new(writewaraq_doc::Block::Para(part_p))],
         body: Default::default(),
     };
-    f.blocks = vec![wordcraft_doc::Block::Para(p)];
+    f.blocks = vec![writewaraq_doc::Block::Para(p)];
     f.parts.insert(100, part);
     assert_eq!(f.plain_text(), "Box text");
     assert_eq!(f.clipboard_text(), "Box text");
@@ -7528,7 +7528,7 @@ fn paste_content_prefers_external_html_when_rtf_matches_session_clipboard() {
     }
 }
 
-/// Pasting with no text payload or empty text but matching HTML and RTF uses WordCraft's session clipboard
+/// Pasting with no text payload or empty text but matching HTML and RTF uses WriteWaraq's session clipboard
 /// fragment, preserving custom text box parts (#5785, #5859).
 #[test]
 fn paste_content_uses_session_clipboard_when_html_and_rtf_match_without_text() {
@@ -7563,7 +7563,7 @@ fn paste_content_uses_session_clipboard_when_html_and_rtf_match_without_text() {
 }
 
 /// On macOS, arboard wraps HTML in `<html><head>…</head><body>…</body></html>`, so the
-/// round-tripped HTML never equals what WordCraft stored. The session clipboard must still be
+/// round-tripped HTML never equals what WriteWaraq stored. The session clipboard must still be
 /// recognised when RTF matches or HTML matches after unwrapping (#5859).
 #[test]
 fn paste_content_uses_session_clipboard_when_macos_wraps_html() {
@@ -7601,7 +7601,7 @@ fn paste_content_uses_session_clipboard_when_macos_wraps_html() {
     assert!(avail.contains(&"formatted"), "formatted format is available for pasteSpecial when HTML is wrapped on macOS");
 }
 
-/// Pasting external RTF when HTML matches WordCraft's session clipboard does not return the old
+/// Pasting external RTF when HTML matches WriteWaraq's session clipboard does not return the old
 /// session fragment with its custom parts (#5785, #5859).
 #[test]
 fn paste_content_does_not_use_session_clipboard_when_html_matches_but_rtf_differs() {
@@ -7618,7 +7618,7 @@ fn paste_content_does_not_use_session_clipboard_when_html_matches_but_rtf_differ
     }
 }
 
-/// Pasting external RTF when plain text matches WordCraft's session clipboard does not return the
+/// Pasting external RTF when plain text matches WriteWaraq's session clipboard does not return the
 /// old session fragment with its custom parts, even when privateClipboard is omitted (#5785, #5859).
 #[test]
 fn paste_content_does_not_use_session_clipboard_when_text_matches_but_rtf_differs() {
@@ -7639,7 +7639,7 @@ fn paste_content_does_not_use_session_clipboard_when_text_matches_but_rtf_differ
 }
 
 /// When another app copies different RTF (`privateClipboard: false`), plain text matching
-/// WordCraft's session clipboard does not return the old session fragment (#5785, #5859).
+/// WriteWaraq's session clipboard does not return the old session fragment (#5785, #5859).
 #[test]
 fn paste_content_does_not_use_session_clipboard_when_another_app_copied_rtf() {
     let mut s = s();
@@ -7696,11 +7696,11 @@ fn word_count_includes_text_boxes_by_default() {
 
 #[test]
 fn word_count_includes_numbered_list_labels_in_words_but_not_characters() {
-    let mut d = wordcraft_doc::Document::new();
-    let num_id = Arc::make_mut(&mut d.numbering).add_list(wordcraft_doc::ListKind::Numbered);
-    let mut p = wordcraft_doc::Paragraph::with_text("Apple", wordcraft_doc::CharProps::default());
-    p.props.numbering = Some(wordcraft_doc::props::NumRef { num: num_id, level: 0 });
-    d.body = vec![std::sync::Arc::new(wordcraft_doc::Block::Para(p))];
+    let mut d = writewaraq_doc::Document::new();
+    let num_id = Arc::make_mut(&mut d.numbering).add_list(writewaraq_doc::ListKind::Numbered);
+    let mut p = writewaraq_doc::Paragraph::with_text("Apple", writewaraq_doc::CharProps::default());
+    p.props.numbering = Some(writewaraq_doc::props::NumRef { num: num_id, level: 0 });
+    d.body = vec![std::sync::Arc::new(writewaraq_doc::Block::Para(p))];
     let mut s = Session::new(d);
 
     let v = run(&mut s, "review.wordCount", json!({}));
@@ -7725,7 +7725,7 @@ fn word_count_excludes_carriage_returns_from_character_counts() {
 }
 
 /// The laid-out area of the only text box.
-fn box_area(s: &mut Session) -> wordcraft_layout::hit::ObjectHit {
+fn box_area(s: &mut Session) -> writewaraq_layout::hit::ObjectHit {
     let l = s.layout();
     l.find_object(0, |o| o.text_box.is_some()).unwrap()
 }
@@ -7738,7 +7738,7 @@ fn select_box(s: &mut Session) {
 
 #[test]
 fn dragging_above_a_pushed_first_line_keeps_the_drop_position() {
-    use wordcraft_doc::para::{Anchor, Float, InlineObject, OBJ, ShapeKind, Wrap};
+    use writewaraq_doc::para::{Anchor, Float, InlineObject, OBJ, ShapeKind, Wrap};
     let shape = |w, h, float| InlineObject::Shape {
         kind: ShapeKind::Rectangle,
         w,
@@ -7754,7 +7754,7 @@ fn dragging_above_a_pushed_first_line_keeps_the_drop_position() {
     };
     for frame_wrap in [Wrap::TopAndBottom, Wrap::BehindText] {
         // Original synthetic version of #6587's first-line push. Only the frame wraps text.
-        let mut doc = wordcraft_doc::Document::from_text("A line under a frame.");
+        let mut doc = writewaraq_doc::Document::from_text("A line under a frame.");
         let old_top = doc.last_section.margin_top;
         let (x, y) = (120.0, old_top - 22.0);
         let object = Float { wrap: Wrap::InFrontOfText, h_rel: Anchor::Page, v_rel: Anchor::Page, x, y: old_top + 12.0, ..Default::default() };
@@ -7788,7 +7788,7 @@ fn dragging_above_a_pushed_first_line_keeps_the_drop_position() {
 
 #[test]
 fn arrange_bounds_resizes_and_moves_objects() {
-    use wordcraft_doc::para::{Anchor, Wrap};
+    use writewaraq_doc::para::{Anchor, Wrap};
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Some text "}));
     run(&mut s, "insert.textBox", json!({"text": "Box"}));
@@ -7812,7 +7812,7 @@ fn arrange_bounds_resizes_and_moves_objects() {
     let o = box_area(&mut s);
     assert!((o.rect.x - before.x - 30.0).abs() < 0.01 && (o.rect.y - before.y + 5.0).abs() < 0.01, "{:?} → {:?}", before, o.rect);
     let p = s.doc.para(StoryRef::Body, &o.path).unwrap();
-    let Some(wordcraft_doc::InlineObject::Shape { float, .. }) = p.object_at(o.off) else { panic!() };
+    let Some(writewaraq_doc::InlineObject::Shape { float, .. }) = p.object_at(o.off) else { panic!() };
     assert_eq!((float.h_rel, float.v_rel), (Anchor::Column, Anchor::Paragraph));
     assert!((float.x - (o.rect.x - o.origin.x)).abs() < 0.01 && (float.y - (o.rect.y - o.origin.y)).abs() < 0.01);
     // Nudge.
@@ -7828,7 +7828,7 @@ fn arrange_bounds_resizes_and_moves_objects() {
     assert_eq!(box_area(&mut s).rect, n);
 }
 
-/// A frame anchored to a page and moved in WordCraft is placed by its paragraph from then on: the
+/// A frame anchored to a page and moved in WriteWaraq is placed by its paragraph from then on: the
 /// file's page number goes, or the save would put it back. Only resized, it stays on that page.
 #[test]
 fn an_odt_frame_moved_from_its_page_loses_the_page_number() {
@@ -7836,14 +7836,14 @@ fn an_odt_frame_moved_from_its_page_loses_the_page_number() {
     let content = format!(
         r#"<office:document-content {ns}><office:body><office:text><draw:frame text:anchor-type="page" text:anchor-page-number="3" svg:x="5cm" svg:y="5cm" svg:width="4cm" svg:height="2cm"><draw:text-box><text:p>On it</text:p></draw:text-box></draw:frame><text:p>One</text:p><text:p>Two</text:p></office:text></office:body></office:document-content>"#
     );
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [("mimetype", "application/vnd.oasis.opendocument.text"), ("content.xml", content.as_str())] {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     let odt = z.finish().unwrap();
     let frame_tag = |s: &Session| {
-        let _a_bytes = wordcraft_formats::odt::export(&s.doc).unwrap();
-        let mut a = craft_zip::Archive::open(&_a_bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+        let _a_bytes = writewaraq_formats::odt::export(&s.doc).unwrap();
+        let mut a = waraq_zip::Archive::open(&_a_bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
         let c = String::from_utf8(a.read("content.xml", 16 << 20).unwrap().unwrap()).unwrap();
         c.split("<draw:frame").nth(1).and_then(|t| t.split('>').next()).unwrap_or_default().to_string()
     };
@@ -7867,7 +7867,7 @@ fn an_odt_frame_moved_from_its_page_loses_the_page_number() {
 #[test]
 fn an_object_dropped_near_the_bottom_of_a_page_lands_there() {
     let para = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
-    let mut s = Session::new(wordcraft_doc::Document::from_text(&vec![para; 20].join("\n")));
+    let mut s = Session::new(writewaraq_doc::Document::from_text(&vec![para; 20].join("\n")));
     run(&mut s, "insert.textBox", json!({"text": "Box"}));
     select_box(&mut s);
     run(&mut s, "arrange.bounds", json!({"width": 450, "height": 300}));
@@ -7882,7 +7882,7 @@ fn an_object_dropped_near_the_bottom_of_a_page_lands_there() {
 
 #[test]
 fn nudging_an_aligned_object_moves_it_from_where_it_is() {
-    use wordcraft_doc::para::{Anchor, FloatAlign};
+    use writewaraq_doc::para::{Anchor, FloatAlign};
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Some text "}));
     run(&mut s, "insert.textBox", json!({"text": "Box"}));
@@ -7891,7 +7891,7 @@ fn nudging_an_aligned_object_moves_it_from_where_it_is() {
     // As a .docx can place it: centred on the page, at the bottom margin.
     let o = box_area(&mut s);
     let p = s.doc.para_mut(StoryRef::Body, &o.path).unwrap();
-    if let Some(wordcraft_doc::InlineObject::Shape { float, .. }) = p.object_at_mut(o.off) {
+    if let Some(writewaraq_doc::InlineObject::Shape { float, .. }) = p.object_at_mut(o.off) {
         (float.h_rel, float.h_align, float.v_rel, float.v_align) =
             (Anchor::Page, Some(FloatAlign::Center), Anchor::BottomMargin, Some(FloatAlign::Start));
     }
@@ -7903,7 +7903,7 @@ fn nudging_an_aligned_object_moves_it_from_where_it_is() {
     let o = box_area(&mut s);
     assert!((o.rect.x - before.x - 6.0).abs() < 0.01 && (o.rect.y - before.y + 2.0).abs() < 0.01, "{before:?} → {:?}", o.rect);
     let p = s.doc.para(StoryRef::Body, &o.path).unwrap();
-    let Some(wordcraft_doc::InlineObject::Shape { float, .. }) = p.object_at(o.off) else { panic!() };
+    let Some(writewaraq_doc::InlineObject::Shape { float, .. }) = p.object_at(o.off) else { panic!() };
     assert_eq!((float.h_align, float.v_align), (None, None));
     // Dragging it clears alignment too, and it lands where dropped.
     select_box(&mut s);
@@ -7949,20 +7949,20 @@ fn moved_text_box_makes_the_text_it_lands_on_wrap() {
     select_box(&mut s);
     // Drop it over paragraph 1, right half of the page: well above its own paragraph (4).
     let l = s.layout();
-    let p1_top = wordcraft_layout::hit::page_lines(&l.pages[0], StoryRef::Body).iter().find(|ln| ln.path.0 == [1] && ln.li == 0).unwrap().top;
+    let p1_top = writewaraq_layout::hit::page_lines(&l.pages[0], StoryRef::Body).iter().find(|ln| ln.path.0 == [1] && ln.li == 0).unwrap().top;
     run(&mut s, "arrange.bounds", json!({"x": 300, "y": p1_top + 2.0}));
     let o = box_area(&mut s);
     assert_eq!(o.path.0, vec![1], "anchored to the paragraph it was dropped on");
     assert_eq!((o.rect.x, o.rect.y), (300.0, p1_top + 2.0));
     // Lines beside the box stop short of it; lines below it use the full width again.
     let l = s.layout();
-    let lines = wordcraft_layout::hit::page_lines(&l.pages[0], StoryRef::Body);
+    let lines = writewaraq_layout::hit::page_lines(&l.pages[0], StoryRef::Body);
     let beside: Vec<_> = lines.iter().filter(|ln| ln.bottom > o.rect.y && ln.top < o.rect.bottom()).collect();
     assert!(!beside.is_empty());
     assert!(beside.iter().all(|ln| ln.right <= o.rect.x + 0.5 || ln.left >= o.rect.right() - 0.5), "text overlaps the box");
     assert!(lines.iter().any(|ln| ln.top > o.rect.bottom() + 10.0 && ln.right > o.rect.right()));
     // Its old paragraph no longer holds it.
-    assert!(s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(4)).unwrap().objects.is_empty());
+    assert!(s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(4)).unwrap().objects.is_empty());
 }
 
 #[test]
@@ -7983,7 +7983,7 @@ fn deleted_text_box_takes_its_text_with_it_until_undo() {
     run(&mut s, "edit.paste", json!({}));
     assert_eq!(s.doc.parts.len(), 1);
     let (_, part) = s.doc.parts.iter().next().unwrap();
-    assert_eq!(part.kind, wordcraft_doc::PartKind::TextBox);
+    assert_eq!(part.kind, writewaraq_doc::PartKind::TextBox);
     assert_eq!(s.doc.word_count_including_notes(), 2);
 }
 
@@ -7991,11 +7991,11 @@ fn deleted_text_box_takes_its_text_with_it_until_undo() {
 fn text_box_in_a_table_nested_seventeen_deep_survives_an_edit_and_a_save() {
     // #1339: opened from a .docx, a box shown only from a table nested deeper than 16 was taken
     // for unshown, so the next unrelated edit pruned its story and saving dropped its text.
-    use wordcraft_doc::{Block, Document, InlineObject, Paragraph, PartKind, Path, Table, para_block};
+    use writewaraq_doc::{Block, Document, InlineObject, Paragraph, PartKind, Path, Table, para_block};
     let mut d = Document::from_text("Intro");
     let id = d.add_part(PartKind::TextBox, vec![para_block(Paragraph::with_text("Deep box", Default::default()))]);
     let shape = InlineObject::Shape {
-        kind: wordcraft_doc::para::ShapeKind::TextBox,
+        kind: writewaraq_doc::para::ShapeKind::TextBox,
         w: 72.0,
         h: 36.0,
         fill: None,
@@ -8020,13 +8020,13 @@ fn text_box_in_a_table_nested_seventeen_deep_survives_an_edit_and_a_save() {
         let id = doc.para(StoryRef::Body, &path)?.objects.iter().find_map(InlineObject::text_box)?;
         doc.parts.get(&id).filter(|p| p.kind == PartKind::TextBox).map(|_| doc.plain_text(StoryRef::Part(id)))
     };
-    let mut s = Session::new(wordcraft_docx::read(&wordcraft_docx::write(&d).unwrap()).unwrap());
+    let mut s = Session::new(writewaraq_docx::read(&writewaraq_docx::write(&d).unwrap()).unwrap());
     assert_eq!(deep_box(&s.doc).as_deref(), Some("Deep box"), "opened");
     let unshown = s.doc.add_part(PartKind::TextBox, vec![para_block(Paragraph::with_text("Shown nowhere", Default::default()))]);
     run(&mut s, "text.insert", json!({"text": "Edited. "}));
     assert_eq!(deep_box(&s.doc).as_deref(), Some("Deep box"), "kept through the edit");
     assert!(!s.doc.parts.contains_key(&unshown), "a box shown nowhere still goes");
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(deep_box(&back).as_deref(), Some("Deep box"), "saved");
     assert!(back.plain_text(StoryRef::Body).starts_with("Edited. Intro"));
 }
@@ -8050,7 +8050,7 @@ fn word_count_with_an_object_selected_counts_the_document() {
 fn custom_properties_delete_legacy_names_but_new_names_keep_the_limit() {
     let mut s = s();
     let long = "x".repeat(crate::cmd::file::MAX_CUSTOM_NAME + 1);
-    s.doc.custom_props.push(wordcraft_doc::CustomProp { name: long.clone(), kind: "raw".into(), value: "<data/>".into(), ..Default::default() });
+    s.doc.custom_props.push(writewaraq_doc::CustomProp { name: long.clone(), kind: "raw".into(), value: "<data/>".into(), ..Default::default() });
     let mut custom = serde_json::Map::new();
     custom.insert(long.clone(), serde_json::Value::Null);
     run(&mut s, "file.properties", json!({"custom": custom}));
@@ -8123,13 +8123,13 @@ fn custom_properties_linked_values_are_typed_bounded_and_atomic() {
 fn custom_properties_round_trip_through_docx() {
     let mut s = s();
     run(&mut s, "file.properties", json!({"custom": {"Status": "draft", "Reviewer": "Ada L."}}));
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(back.custom_prop("Status"), Some("draft"));
     assert_eq!(back.custom_prop("Reviewer"), Some("Ada L."));
     assert_eq!(back.custom_props.len(), 2);
     // One call removes one and adds another; the saved file follows the document.
     run(&mut s, "file.properties", json!({"custom": {"Status": null, "Owner": "Ada L."}}));
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(back.custom_prop("Status"), None);
     assert_eq!(back.custom_prop("Reviewer"), Some("Ada L."));
     assert_eq!(back.custom_prop("Owner"), Some("Ada L."));
@@ -8158,7 +8158,7 @@ fn document_id_changes_only_when_the_document_is_replaced() {
 /// so it isn't offered. The main document stays open as it was, with no undo step for the command.
 #[test]
 fn mailings_results_are_new_untitled_documents() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-engine-mailings-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-engine-mailings-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let original = dir.join("letter.docx");
@@ -8205,7 +8205,7 @@ fn mailings_results_are_new_untitled_documents() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn saving_a_text_file_over_itself_saves_the_document() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-engine-own-txt-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-engine-own-txt-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     for name in ["note.txt", "note.md"] {
@@ -8245,13 +8245,13 @@ fn saving_a_text_file_over_itself_saves_the_document() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn exporting_a_copy_keeps_the_documents_file() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-engine-export-copy-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-engine-export-copy-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let body = |p: &std::path::Path| crate::io::open_path(p).unwrap().plain_text(wordcraft_doc::StoryRef::Body);
+    let body = |p: &std::path::Path| crate::io::open_path(p).unwrap().plain_text(writewaraq_doc::StoryRef::Body);
     for ext in ["docx", "odt", "rtf"] {
         let original = dir.join(format!("a-{ext}.docx"));
-        let mut s = Session::new(wordcraft_doc::Document::new());
+        let mut s = Session::new(writewaraq_doc::Document::new());
         run(&mut s, "text.insert", json!({"text": "first"}));
         run(&mut s, "file.save", json!({"path": original.to_string_lossy()}));
         run(&mut s, "text.insert", json!({"text": " edited"}));
@@ -8276,13 +8276,13 @@ fn exporting_a_copy_keeps_the_documents_file() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_copy_without_a_path_is_refused() {
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "text.insert", json!({"text": "first"}));
     let e = s.run("file.save", &json!({"copy": true})).unwrap_err();
     assert!(e.to_string().contains("copy"), "{e}");
     assert!(s.ui_requests.is_empty(), "no picker opens");
 
-    let dir = std::env::temp_dir().join(format!("wordcraft-engine-copy-no-path-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-engine-copy-no-path-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let original = dir.join("doc.docx");
@@ -8291,7 +8291,7 @@ fn a_copy_without_a_path_is_refused() {
     let e = s.run("file.save", &json!({"copy": true})).unwrap_err();
     assert!(e.to_string().contains("copy"), "{e}");
     assert!(s.dirty, "the document keeps its unsaved changes");
-    let on_disk = crate::io::open_path(&original).unwrap().plain_text(wordcraft_doc::StoryRef::Body);
+    let on_disk = crate::io::open_path(&original).unwrap().plain_text(writewaraq_doc::StoryRef::Body);
     assert_eq!(on_disk, "first", "the original file on disk was not overwritten");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -8301,7 +8301,7 @@ fn a_copy_without_a_path_is_refused() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn markdown_saved_as_markdown_moves_to_the_new_file() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-engine-md-save-as-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-engine-md-save-as-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let first = dir.join("a.md");
@@ -8353,7 +8353,7 @@ fn a_failed_save_leaves_the_save_stamps_untouched() {
     // nothing to pre-clean and nothing of anyone else's this test could delete by mistake. `dir`
     // itself is deliberately never created: that's what makes the write below fail.
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-    let dir = std::env::temp_dir().join(format!("wordcraft-engine-save-stamps-{}-{nanos}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-engine-save-stamps-{}-{nanos}", std::process::id()));
     assert!(!dir.exists(), "a fresh name");
     let bogus = dir.join("does-not-exist").join("out.docx");
     let mut s = s();
@@ -8374,9 +8374,9 @@ fn a_failed_save_leaves_the_save_stamps_untouched() {
 #[test]
 fn html_pictures_load_relative_to_the_file() {
     // Issue #98: `<img src="logo.png">` beside an HTML file is embedded when it is opened.
-    let dir = std::env::temp_dir().join(format!("wordcraft-html-img-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-html-img-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("img")).unwrap();
-    let png = wordcraft_geom::picture::encode_format(
+    let png = writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbaImage::from_pixel(4, 2, image::Rgba([10, 20, 30, 255])).clone()),
         image::ImageFormat::Png,
     )
@@ -8396,14 +8396,14 @@ fn html_pictures_load_relative_to_the_file() {
 /// A fresh, empty scratch folder for one test.
 #[cfg(not(target_arch = "wasm32"))]
 fn scratch_dir(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("wordcraft-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
 
 pub(crate) fn tiny_png() -> Vec<u8> {
-    wordcraft_geom::picture::encode_format(
+    writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbaImage::from_pixel(2, 2, image::Rgba([200, 30, 30, 255])).clone()),
         image::ImageFormat::Png,
     )
@@ -8485,7 +8485,7 @@ fn opening_a_named_pipe_or_device_is_refused_without_blocking() {
     let (tx, rx) = std::sync::mpsc::channel();
     let (pipe, device) = (fifo.clone(), zero.clone());
     std::thread::spawn(move || {
-        let mut s = Session::new(wordcraft_doc::Document::new());
+        let mut s = Session::new(writewaraq_doc::Document::new());
         let by_command = s.run("file.open", &json!({"path": pipe.to_string_lossy()})).map(|_| ());
         let _ = tx.send([by_command.map_err(|e| e.to_string()), crate::io::read_document(&device).map(|_| ())]);
     });
@@ -8930,7 +8930,7 @@ fn styles_modify_rejects_unknown_para_and_chr_fields() {
 
 #[test]
 fn styles_modify_checks_tagged_text_fill_fields_before_changing_the_style() {
-    use wordcraft_doc::wordart::TextFill;
+    use writewaraq_doc::wordart::TextFill;
 
     let mut s = s();
     let before = s.doc.styles.get("Heading1").unwrap().clone();
@@ -8953,7 +8953,7 @@ fn styles_modify_checks_tagged_text_fill_fields_before_changing_the_style() {
 
     let fill = |s: &Session| s.doc.styles.get("Heading1").unwrap().chr.text_effects.as_ref().unwrap().fill.clone().unwrap();
     s.run("styles.modify", &json!({"style": "Heading1", "chr": {"textEffects": {"fill": {"type": "solid", "color": "FF0000"}}}})).unwrap();
-    assert_eq!(fill(&s), TextFill::Solid { color: wordcraft_doc::Rgb(255, 0, 0), transparency: 0.0 });
+    assert_eq!(fill(&s), TextFill::Solid { color: writewaraq_doc::Rgb(255, 0, 0), transparency: 0.0 });
     s.run(
         "styles.modify",
         &json!({"style": "Heading1", "chr": {"textEffects": {"fill": {"type": "gradient", "angle": 45, "stops": gradient_stops}}}}),
@@ -8967,7 +8967,7 @@ fn styles_modify_checks_tagged_text_fill_fields_before_changing_the_style() {
 #[test]
 fn styles_modify_checks_text_fills_in_positional_arguments() {
     use serde_json::Value;
-    use wordcraft_doc::wordart::TextFill;
+    use writewaraq_doc::wordart::TextFill;
 
     let chr_with = |text_effects: Value, positional: bool| {
         if positional {
@@ -9050,7 +9050,7 @@ fn styles_modify_checks_numeric_text_fill_tags() {
 /// still reads the serialized forms, and rejects a bad colour without touching the style.
 #[test]
 fn modify_style_takes_hex_colours_like_format_color() {
-    use wordcraft_doc::{CharProps, Rgb, TextColor};
+    use writewaraq_doc::{CharProps, Rgb, TextColor};
     let mut s = s();
     let color = |s: &Session| s.doc.styles.get("Heading1").and_then(|st| st.chr.color);
     let modify = |s: &mut Session, c: serde_json::Value| s.run("styles.modify", &json!({"style": "Heading1", "chr": {"color": c}}));
@@ -9081,7 +9081,7 @@ fn modify_style_takes_hex_colours_like_format_color() {
 fn undo_steps_share_the_style_sheet_and_lists_until_a_command_changes_them() {
     // Every undo step copied the whole style sheet and list definitions: kilobytes a style, so
     // typing into a document with hundreds of styles cost megabytes a step.
-    let mut s = Session::new(wordcraft_doc::Document::from_text("One two three."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("One two three."));
     for _ in 0..5 {
         run(&mut s, "text.insert", json!({"text": "word "}));
         run(&mut s, "caret.left", json!({}));
@@ -9116,12 +9116,12 @@ fn a_thousand_edits_of_a_large_document_keep_the_newest_steps_and_share_its_styl
     use std::sync::Weak;
 
     let body: Vec<String> = (0..200).map(|i| format!("Paragraph {i} of the body, with a few words in it.")).collect();
-    let mut doc = wordcraft_doc::Document::from_text(&body.join("\n"));
+    let mut doc = writewaraq_doc::Document::from_text(&body.join("\n"));
     let sheet = Arc::make_mut(&mut doc.styles);
     let normal = sheet.get("Normal").cloned().unwrap();
     for i in 0..600 {
         let (id, name) = (format!("Custom{i}"), format!("Custom {i}"));
-        sheet.upsert(wordcraft_doc::Style {
+        sheet.upsert(writewaraq_doc::Style {
             id,
             name,
             based_on: Some("Normal".into()),
@@ -9132,7 +9132,7 @@ fn a_thousand_edits_of_a_large_document_keep_the_newest_steps_and_share_its_styl
         });
     }
     for _ in 0..60 {
-        Arc::make_mut(&mut doc.numbering).add_list(wordcraft_doc::ListKind::Legal);
+        Arc::make_mut(&mut doc.numbering).add_list(writewaraq_doc::ListKind::Legal);
     }
     let mut s = Session::new(doc);
 
@@ -9186,7 +9186,7 @@ fn a_thousand_edits_of_a_large_document_keep_the_newest_steps_and_share_its_styl
 /// `color`) take `RRGGBB` / `#RRGGBB` like `para.borders` and `table.shading`, and still `[r, g, b]`.
 #[test]
 fn props_colours_take_hex_strings() {
-    use wordcraft_doc::{Pos, Rgb};
+    use writewaraq_doc::{Pos, Rgb};
     let ink = Rgb(0x1B, 0x16, 0x11);
     let mut s = s();
     run(
@@ -9219,7 +9219,7 @@ fn props_colours_take_hex_strings() {
 /// cancelled; a paragraph without any is left without, and characters given with it stay.
 #[test]
 fn para_set_indents_in_points_win_over_indents_in_characters() {
-    use wordcraft_doc::{Path, Pos};
+    use writewaraq_doc::{Path, Pos};
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "One"}));
     run(&mut s, "text.newParagraph", json!({}));
@@ -9255,10 +9255,10 @@ fn para_set_indents_in_points_win_over_indents_in_characters() {
 
 #[test]
 fn para_set_frame_geometry_keeps_anchor_lock_unless_replaced() {
-    use wordcraft_doc::props::TextFrame;
+    use writewaraq_doc::props::TextFrame;
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Framed text"}));
-    let paragraph = s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let paragraph = s.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     paragraph.props.frame = Some(TextFrame { anchor_lock: Some(true), ..TextFrame::default() });
 
     run(&mut s, "para.set", json!({"props": {"frame": {"x": 36.0, "y": 72.0, "w": 108.0}}}));
@@ -9274,7 +9274,7 @@ fn para_set_frame_geometry_keeps_anchor_lock_unless_replaced() {
 /// paragraph changes; the selected paragraph takes Heading 2, and it is one undo step.
 #[test]
 fn update_heading_to_match_selection_takes_the_selections_formatting() {
-    use wordcraft_doc::{Align, CharProps, ParaProps, Rgb, TextColor};
+    use writewaraq_doc::{Align, CharProps, ParaProps, Rgb, TextColor};
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Heading text"}));
     run(&mut s, "styles.apply", json!({"style": "Heading 2"}));
@@ -9545,7 +9545,7 @@ fn advanced_find_lists_and_highlights_matches() {
 /// text, banded rows), can be modified, and saves as a table style the table refers to.
 #[test]
 fn custom_table_style_applies_modifies_and_saves() {
-    use wordcraft_doc::{Rgb, StyleKind, TextColor};
+    use writewaraq_doc::{Rgb, StyleKind, TextColor};
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 3, "cols": 2}));
     run(&mut s, "text.insert", json!({"text": "Head"}));
@@ -9593,7 +9593,7 @@ fn custom_table_style_applies_modifies_and_saves() {
     assert_eq!(fills(&mut s, Rgb(0xEE, 0xEE, 0xEE)), 4, "two rows per band");
     assert!(!head(&mut s).bold);
 
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     let st = back.styles.get(&id).unwrap();
     assert_eq!((st.kind, st.name.as_str(), st.based_on.as_deref()), (StyleKind::Table, "Thesis Table", Some("TableGrid")));
     let parts = st.table.as_ref().unwrap();
@@ -9611,7 +9611,7 @@ fn custom_table_style_applies_modifies_and_saves() {
 /// survives a .docx round trip (`w:vAlign w:val="top"`).
 #[test]
 fn explicit_cell_top_beats_a_centred_table_style() {
-    use wordcraft_doc::props::VAlign;
+    use writewaraq_doc::props::VAlign;
     fn text_y(s: &mut Session) -> f32 {
         s.layout().pages[0]
             .items
@@ -9635,7 +9635,7 @@ fn explicit_cell_top_beats_a_centred_table_style() {
     assert_eq!(t.rows[0].cells[0].props.valign, Some(VAlign::Top));
     assert!((text_y(&mut s) - top).abs() < 0.5, "the cell's Top wins over the style");
     // It saves and comes back as an explicit Top.
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     let t = back.body.iter().find_map(|b| b.as_table()).unwrap();
     assert_eq!((t.rows[0].cells[0].props.valign, t.rows[0].cells[1].props.valign), (Some(VAlign::Top), None));
     let mut back = Session::new(back);
@@ -9644,9 +9644,9 @@ fn explicit_cell_top_beats_a_centred_table_style() {
 
 #[test]
 fn table_style_parts_format_every_table_using_the_style() {
-    use wordcraft_doc::props::{Align, BorderStyle, VAlign};
-    use wordcraft_doc::styles::TablePart;
-    use wordcraft_doc::{Rgb, TextColor};
+    use writewaraq_doc::props::{Align, BorderStyle, VAlign};
+    use writewaraq_doc::styles::TablePart;
+    use writewaraq_doc::{Rgb, TextColor};
     let mut s = s();
     let look = json!({"headerRow": true, "bandedRows": true, "firstColumn": true, "totalRow": false});
     run(&mut s, "insert.table", json!({"rows": 4, "cols": 3}));
@@ -9709,11 +9709,11 @@ fn table_style_parts_format_every_table_using_the_style() {
     assert_eq!(heads.len(), 2, "{heads:?}");
     for (align, rc) in heads {
         assert_eq!(align, Align::Center);
-        assert!(rc.bold && rc.underline != wordcraft_doc::props::Underline::None, "{rc:?}");
+        assert!(rc.bold && rc.underline != writewaraq_doc::props::Underline::None, "{rc:?}");
         assert_eq!(rc.color, TextColor::Rgb(Rgb::WHITE));
     }
     // It saves: the parts come back.
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     let got = back.styles.get("Parts").unwrap();
     for part in TablePart::ALL {
         assert_eq!(got.table_part(part), st.table_part(part), "{}", part.ooxml());
@@ -9845,7 +9845,7 @@ fn zoom_after_one_page_keeps_single_column() {
 /// reopened; changing the zoom alone doesn't make the document unsaved.
 #[test]
 fn one_page_is_restored_when_the_document_is_reopened() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-engine-zoom-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-engine-zoom-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("one-page.docx");
@@ -9857,7 +9857,7 @@ fn one_page_is_restored_when_the_document_is_reopened() {
     assert!(!s.dirty, "a zoom isn't an edit");
     run(&mut s, "file.save", json!({}));
 
-    let mut other = Session::new(wordcraft_doc::Document::new());
+    let mut other = Session::new(writewaraq_doc::Document::new());
     run(&mut other, "file.open", json!({"path": path}));
     assert_eq!(other.view.fit, "onePage");
     assert!(other.view.single_column && !other.view.multi_page);
@@ -10008,14 +10008,14 @@ fn reading_page_color_follows_saved_prefs_and_new_documents() {
     run(&mut s, "file.open", json!({"path": "reading-color.docx", "data": ""}));
     assert_eq!(s.view.read_page_color, ReadPageColor::Inverse);
     s.view.read_page_color = ReadPageColor::None;
-    s.set_document(wordcraft_doc::Document::new());
+    s.set_document(writewaraq_doc::Document::new());
     assert_eq!(s.view.read_page_color, ReadPageColor::Inverse);
 }
 
 /// File › Options › Advanced › Numeral: the display mode for digits (display only).
 #[test]
 fn numeral_mode_sets_gets_and_rejects_junk() {
-    use wordcraft_layout::NumeralMode;
+    use writewaraq_layout::NumeralMode;
     let mut s = s();
     assert_eq!(s.view.numeral, NumeralMode::Arabic, "Western digits by default");
     let r = run(&mut s, "view.numeral", json!({"value": "hindi"}));
@@ -10030,7 +10030,7 @@ fn numeral_mode_sets_gets_and_rejects_junk() {
     assert!(s.run("view.numeral", &json!({"value": ["hindi"]})).is_err());
     assert_eq!(s.view.numeral, NumeralMode::Context, "rejected values keep the mode");
     // Switching modes relayouts without disturbing the text.
-    s.doc = wordcraft_doc::Document::from_text("Year 2024");
+    s.doc = writewaraq_doc::Document::from_text("Year 2024");
     run(&mut s, "view.numeral", json!({"value": "hindi"}));
     let _l = s.layout();
     assert_eq!(text(&s), "Year 2024");
@@ -10039,7 +10039,7 @@ fn numeral_mode_sets_gets_and_rejects_junk() {
 /// The Numeral setting also applies to print and PDF output, not just the screen layout.
 #[test]
 fn export_layout_follows_the_numeral_setting() {
-    use wordcraft_layout::Placed;
+    use writewaraq_layout::Placed;
     fn glyph_ids(s: &Session) -> Vec<u32> {
         let mut out = Vec::new();
         for page in &s.export_layout().pages {
@@ -10052,7 +10052,7 @@ fn export_layout_follows_the_numeral_setting() {
         out
     }
     let mut s = s();
-    s.doc = wordcraft_doc::Document::from_text("Year 2024");
+    s.doc = writewaraq_doc::Document::from_text("Year 2024");
     let western = glyph_ids(&s);
     assert!(!western.is_empty());
     run(&mut s, "view.numeral", json!({"value": "hindi"}));
@@ -10063,14 +10063,14 @@ fn export_layout_follows_the_numeral_setting() {
 #[test]
 fn pdf_and_png_copies_follow_the_numeral_setting() {
     let mut s = s();
-    s.doc = wordcraft_doc::Document::from_text("Year 2024");
+    s.doc = writewaraq_doc::Document::from_text("Year 2024");
     // A fixed creation date, so the PDF bytes depend only on the layout.
     s.doc.core.created = "2024-01-01T00:00:00Z".into();
     let copy = |s: &Session, name: &str| crate::io::save_bytes_opts(name, &s.doc, &cmd::file::export_options(s, &json!({}))).unwrap();
     let (pdf, png) = (copy(&s, "x.pdf"), copy(&s, "x.png"));
     assert_eq!(copy(&s, "x.pdf"), pdf);
     run(&mut s, "view.numeral", json!({"value": "hindi"}));
-    assert_eq!(cmd::file::export_options(&s, &json!({})).numeral, wordcraft_layout::NumeralMode::Hindi);
+    assert_eq!(cmd::file::export_options(&s, &json!({})).numeral, writewaraq_layout::NumeralMode::Hindi);
     assert_ne!(copy(&s, "x.pdf"), pdf, "Hindi digits reach the PDF");
     assert_ne!(copy(&s, "x.png"), png, "Hindi digits reach the page image");
 }
@@ -10133,12 +10133,12 @@ fn timestamps_come_from_the_clock() {
 #[test]
 fn charts_and_diagrams_can_be_selected_and_deleted_but_not_moved() {
     use std::sync::Arc;
-    use wordcraft_doc::para::InlineObject;
+    use writewaraq_doc::para::InlineObject;
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Before "}));
     let chart = InlineObject::Graphic { w: 200.0, h: 100.0, alt: String::new(), float: Default::default(), graphic: Arc::new(Default::default()) };
     s.doc.insert_object(&Pos::body(0, 7), chart, &Default::default()).unwrap();
-    let end = 7 + wordcraft_doc::para::OBJ.len_utf8();
+    let end = 7 + writewaraq_doc::para::OBJ.len_utf8();
     run(&mut s, "select.range", json!({"anchor": Pos::body(0, 7), "focus": Pos::body(0, end)}));
     assert!(crate::cmd::objects::object_selection(&s).is_some(), "the chart is selected");
     for (id, v) in [
@@ -10157,8 +10157,8 @@ fn charts_and_diagrams_can_be_selected_and_deleted_but_not_moved() {
 }
 
 /// The chart model of the first object in the body's first paragraph.
-fn first_chart(doc: &wordcraft_doc::Document) -> Option<wordcraft_doc::chart::ChartSpec> {
-    use wordcraft_doc::para::InlineObject;
+fn first_chart(doc: &writewaraq_doc::Document) -> Option<writewaraq_doc::chart::ChartSpec> {
+    use writewaraq_doc::para::InlineObject;
     let p = doc.para_at(&Pos::body(0, 0))?;
     p.object_offsets().into_iter().find_map(|off| match p.object_at(off) {
         Some(InlineObject::Graphic { graphic, .. }) => graphic.chart.as_deref().cloned(),
@@ -10176,14 +10176,14 @@ fn inserted_chart_is_saved_and_reopened_with_its_data() {
     let spec = first_chart(&s.doc).expect("a chart with a model");
     assert_eq!(spec.series[0].values, vec![Some(12.5), None, Some(3.0)]);
     assert!(crate::cmd::chart::selected_chart(&s).is_some(), "the new chart is selected");
-    let bytes = wordcraft_docx::write(&s.doc).unwrap();
+    let bytes = writewaraq_docx::write(&s.doc).unwrap();
     assert!(bytes.windows(22).any(|w| w == b"word/charts/chart1.xml"), "a chart part is written");
-    let back = wordcraft_docx::read(&bytes).unwrap();
+    let back = writewaraq_docx::read(&bytes).unwrap();
     assert_eq!(first_chart(&back), Some(spec), "the chart reads back as the same editable chart");
     // Sample data when none is given.
     let mut s2 = self::s();
     run(&mut s2, "insert.chart", json!({"type": "pie"}));
-    assert!(first_chart(&s2.doc).is_some_and(|c| c.kind == wordcraft_doc::chart::ChartType::Pie && !c.series.is_empty()));
+    assert!(first_chart(&s2.doc).is_some_and(|c| c.kind == writewaraq_doc::chart::ChartType::Pie && !c.series.is_empty()));
     // No params: the picker, nothing inserted.
     let mut s3 = self::s();
     run(&mut s3, "insert.chart", json!({}));
@@ -10193,7 +10193,7 @@ fn inserted_chart_is_saved_and_reopened_with_its_data() {
 
 #[test]
 fn html_and_rtf_exports_keep_a_docx_charts_appearance_in_place() {
-    use wordcraft_doc::para::InlineObject;
+    use writewaraq_doc::para::InlineObject;
 
     let mut chart = s();
     run(
@@ -10204,11 +10204,11 @@ fn html_and_rtf_exports_keep_a_docx_charts_appearance_in_place() {
             "data": {"categories": ["A", "B", "C"], "series": [{"name": "Units", "values": [2, 7, 4]}]}
         }),
     );
-    let mut source = wordcraft_doc::Document::from_text("Before chart\n\nAfter chart\nPicture control");
+    let mut source = writewaraq_doc::Document::from_text("Before chart\n\nAfter chart\nPicture control");
     let mut object = chart.doc.para_at(&Pos::body(0, 0)).unwrap().objects[0].clone();
     let InlineObject::Graphic { alt, .. } = &mut object else { panic!("expected a chart") };
     *alt = "Quarterly units chart".into();
-    source.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap().insert_object(0, object, &Default::default()).unwrap();
+    source.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(1)).unwrap().insert_object(0, object, &Default::default()).unwrap();
 
     let media = source.add_media(tiny_png(), "png");
     let picture = InlineObject::Image {
@@ -10221,10 +10221,10 @@ fn html_and_rtf_exports_keep_a_docx_charts_appearance_in_place() {
         fx: Default::default(),
         ole: None,
     };
-    let last = source.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(3)).unwrap();
+    let last = source.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(3)).unwrap();
     last.insert_object(last.len(), picture, &Default::default()).unwrap();
 
-    let bytes = wordcraft_docx::write(&source).unwrap();
+    let bytes = writewaraq_docx::write(&source).unwrap();
     let opened = crate::io::open_bytes("chart.docx", &bytes).unwrap();
     for name in ["chart.html", "chart.xhtml", "chart.rtf"] {
         let copy = crate::io::save_bytes(name, &opened).unwrap();
@@ -10257,7 +10257,7 @@ fn html_and_rtf_exports_keep_a_docx_charts_appearance_in_place() {
     }
 
     let saved = crate::io::save_bytes("chart.docx", &opened).unwrap();
-    let back = wordcraft_docx::read(&saved).unwrap();
+    let back = writewaraq_docx::read(&saved).unwrap();
     assert!(matches!(&back.body[1].as_para().unwrap().objects[0], InlineObject::Graphic { graphic, .. } if graphic.chart.is_some()));
 }
 
@@ -10266,9 +10266,9 @@ fn redrawing_a_chart_keeps_the_chart_as_read() {
     // A chart read from a file keeps its original (`source`) through drawing it again (when it
     // opens or is resized): saving writes that back while the chart is unchanged.
     use std::sync::Arc;
-    use wordcraft_doc::graphic::{Embedded, Graphic, GraphicKind};
-    use wordcraft_doc::para::InlineObject;
-    let spec = wordcraft_doc::chart::ChartSpec::sample(wordcraft_doc::chart::ChartType::Column);
+    use writewaraq_doc::graphic::{Embedded, Graphic, GraphicKind};
+    use writewaraq_doc::para::InlineObject;
+    let spec = writewaraq_doc::chart::ChartSpec::sample(writewaraq_doc::chart::ChartType::Column);
     let source = Arc::new(Embedded { xml: format!("{} mime=\"x\" ole=\"false\"/>", Embedded::ODF_OBJECT), refs: Vec::new() });
     let graphic = Graphic { kind: GraphicKind::Chart, chart: Some(Arc::new(spec)), source: Some(source.clone()), ..Default::default() };
     let mut o = InlineObject::Graphic { w: 300.0, h: 200.0, alt: String::new(), float: Default::default(), graphic: Arc::new(graphic) };
@@ -10280,7 +10280,7 @@ fn redrawing_a_chart_keeps_the_chart_as_read() {
 
 #[test]
 fn chart_edits_are_one_undo_step_each() {
-    use wordcraft_doc::chart::{ChartType, LegendPos};
+    use writewaraq_doc::chart::{ChartType, LegendPos};
     let mut s = s();
     run(&mut s, "insert.chart", json!({"type": "column"}));
     let before = first_chart(&s.doc).unwrap();
@@ -10292,7 +10292,7 @@ fn chart_edits_are_one_undo_step_each() {
     let c = first_chart(&s.doc).unwrap();
     assert_eq!((c.kind, c.title.as_deref(), c.legend, c.data_labels), (ChartType::BarStacked, Some("Totals"), None, true));
     assert_eq!((c.categories.len(), c.series.len()), (2, 1));
-    let steps: [&dyn Fn(&wordcraft_doc::chart::ChartSpec) -> bool; 5] = [
+    let steps: [&dyn Fn(&writewaraq_doc::chart::ChartSpec) -> bool; 5] = [
         &|c| !c.data_labels,
         &|c| c.legend == Some(LegendPos::Bottom),
         &|c| c.title.is_none(),
@@ -10307,7 +10307,7 @@ fn chart_edits_are_one_undo_step_each() {
     run(&mut s, "edit.redo", json!({}));
     run(&mut s, "picture.size", json!({"width": 300, "height": 150, "lockAspect": false}));
     let p = s.doc.para_at(&Pos::body(0, 0)).unwrap();
-    let Some(wordcraft_doc::para::InlineObject::Graphic { graphic, w, .. }) = p.object_offsets().into_iter().find_map(|o| p.object_at(o)) else {
+    let Some(writewaraq_doc::para::InlineObject::Graphic { graphic, w, .. }) = p.object_offsets().into_iter().find_map(|o| p.object_at(o)) else {
         panic!()
     };
     assert_eq!((*w, graphic.w, graphic.h), (300.0, 300.0, 150.0));
@@ -10327,22 +10327,22 @@ fn scatter_chart_series_have_no_line_and_edit_data_keeps_formatting() {
     assert_eq!(no_lines(&s), [true]);
 
     // Formatting read from a file, set on the chart's model.
-    let set = |s: &mut Session, f: &dyn Fn(&mut wordcraft_doc::chart::ChartSpec)| {
+    let set = |s: &mut Session, f: &dyn Fn(&mut writewaraq_doc::chart::ChartSpec)| {
         let mut spec = first_chart(&s.doc).unwrap();
         f(&mut spec);
         let pos = Pos::body(0, 0);
         let p = s.doc.para_mut(pos.story, &pos.path).unwrap();
         let off = p.object_offsets()[0];
-        if let Some(wordcraft_doc::para::InlineObject::Graphic { graphic, .. }) = p.object_at_mut(off) {
+        if let Some(writewaraq_doc::para::InlineObject::Graphic { graphic, .. }) = p.object_at_mut(off) {
             std::sync::Arc::make_mut(graphic).chart = Some(std::sync::Arc::new(spec));
         }
     };
 
     // A series' formatting stays through Edit Data; a new series gets the type's default.
-    set(&mut s, &|c| c.series[0].fill = Some(wordcraft_doc::props::Rgb(0x12, 0x34, 0x56)));
+    set(&mut s, &|c| c.series[0].fill = Some(writewaraq_doc::props::Rgb(0x12, 0x34, 0x56)));
     run(&mut s, "chart.editData", json!({"data": {"series": [{"name": "B", "values": [3, 4]}, {"name": "C", "values": [5, 6]}]}}));
     let c = first_chart(&s.doc).unwrap();
-    assert_eq!(c.series[0].fill, Some(wordcraft_doc::props::Rgb(0x12, 0x34, 0x56)));
+    assert_eq!(c.series[0].fill, Some(writewaraq_doc::props::Rgb(0x12, 0x34, 0x56)));
     assert_eq!((c.series[0].name.as_str(), c.series[1].name.as_str()), ("B", "C"));
     assert_eq!(no_lines(&s), [true, true]);
 
@@ -10363,7 +10363,7 @@ fn scatter_chart_series_have_no_line_and_edit_data_keeps_formatting() {
 /// axis that was changed stays as it is.
 #[test]
 fn chart_type_between_round_and_axis_charts_sets_the_value_axis() {
-    use wordcraft_doc::chart::{ChartAxis, value_axis};
+    use writewaraq_doc::chart::{ChartAxis, value_axis};
     let mut s = s();
     run(&mut s, "insert.chart", json!({"type": "pie"}));
     assert_eq!(first_chart(&s.doc).unwrap().val_axis, ChartAxis::default());
@@ -10377,7 +10377,7 @@ fn chart_type_between_round_and_axis_charts_sets_the_value_axis() {
     let pos = Pos::body(0, 0);
     let p = s.doc.para_mut(pos.story, &pos.path).unwrap();
     let off = p.object_offsets()[0];
-    if let Some(wordcraft_doc::para::InlineObject::Graphic { graphic, .. }) = p.object_at_mut(off) {
+    if let Some(writewaraq_doc::para::InlineObject::Graphic { graphic, .. }) = p.object_at_mut(off) {
         let g = std::sync::Arc::make_mut(graphic);
         let mut spec = (**g.chart.as_ref().unwrap()).clone();
         spec.val_axis.max = Some(50.0);
@@ -10390,7 +10390,7 @@ fn chart_type_between_round_and_axis_charts_sets_the_value_axis() {
 
 #[test]
 fn hostile_chart_data_is_capped() {
-    use wordcraft_doc::chart::{MAX_CELLS, MAX_POINTS, MAX_SERIES, MAX_TEXT};
+    use writewaraq_doc::chart::{MAX_CELLS, MAX_POINTS, MAX_SERIES, MAX_TEXT};
     let mut s = s();
     let values: Vec<serde_json::Value> = (0..5000).map(|i| if i % 2 == 0 { json!("NaN") } else { json!(1e308) }).collect();
     let series: Vec<serde_json::Value> = (0..300).map(|i| json!({"name": "n".repeat(10_000), "values": values, "x": i})).collect();
@@ -10405,7 +10405,7 @@ fn hostile_chart_data_is_capped() {
     assert!(c.series.iter().all(|x| x.name.chars().count() <= MAX_TEXT && x.values.len() == c.points()));
     assert!(c.series[0].values.iter().all(|v| v.is_none_or(f64::is_finite)));
     let _ = s.layout();
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(first_chart(&back), Some(c));
     for bad in [json!({"type": "radar"}), json!({"data": {"series": 5}}), json!({"data": {"series": []}})] {
         assert!(s.run("insert.chart", &bad).is_err(), "{bad}");
@@ -10413,9 +10413,9 @@ fn hostile_chart_data_is_capped() {
     // A chart without a model (from another program) is shown, not edited.
     let mut s = self::s();
     let foreign =
-        wordcraft_doc::para::InlineObject::Graphic { w: 200.0, h: 100.0, alt: String::new(), float: Default::default(), graphic: Default::default() };
+        writewaraq_doc::para::InlineObject::Graphic { w: 200.0, h: 100.0, alt: String::new(), float: Default::default(), graphic: Default::default() };
     s.doc.insert_object(&Pos::body(0, 0), foreign, &Default::default()).unwrap();
-    run(&mut s, "select.range", json!({"anchor": Pos::body(0, 0), "focus": Pos::body(0, wordcraft_doc::para::OBJ.len_utf8())}));
+    run(&mut s, "select.range", json!({"anchor": Pos::body(0, 0), "focus": Pos::body(0, writewaraq_doc::para::OBJ.len_utf8())}));
     assert!(s.run("chart.type", &json!({"type": "pie"})).is_err());
 }
 
@@ -10424,7 +10424,7 @@ fn hostile_chart_data_is_capped() {
 #[test]
 fn accessibility_findings_follow_the_document() {
     let alt = |s: &mut Session| s.accessibility_findings().iter().any(|i| i["rule"] == "altText");
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Title"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Title"));
     run(&mut s, "insert.shape", json!({"kind": "ellipse"}));
     assert!(alt(&mut s), "a shape without alternative text is reported");
     assert!(alt(&mut s), "and still is at the next read");
@@ -10451,7 +10451,7 @@ fn accessibility_findings_follow_the_document() {
 #[test]
 fn accessibility_reports_a_chart_without_alt_text() {
     use std::sync::Arc;
-    use wordcraft_doc::para::InlineObject;
+    use writewaraq_doc::para::InlineObject;
     let mut s = s();
     let chart = InlineObject::Graphic { w: 200.0, h: 100.0, alt: " ".into(), float: Default::default(), graphic: Arc::new(Default::default()) };
     s.doc.insert_object(&Pos::body(0, 0), chart, &Default::default()).unwrap();
@@ -10464,7 +10464,7 @@ fn accessibility_reports_a_chart_without_alt_text() {
 /// default interval, and is one undo step.
 #[test]
 fn para_tabs_set_clear_and_undo() {
-    use wordcraft_doc::props::{TabAlign, TabLeader};
+    use writewaraq_doc::props::{TabAlign, TabLeader};
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Name\tPrice"}));
     run(&mut s, "para.style", json!({"style": "Header"}));
@@ -10524,7 +10524,7 @@ fn border_sides_apply_exactly() {
     let b = s.doc.para_at(&s.sel.focus).and_then(|p| p.props.borders).unwrap();
     for x in [b.top, b.bottom, b.left, b.right] {
         let x = x.unwrap();
-        assert_eq!((x.style, x.width, x.color), (BorderStyle::Double, 1.5, Some(wordcraft_doc::props::Rgb(0xC0, 0, 0))));
+        assert_eq!((x.style, x.width, x.color), (BorderStyle::Double, 1.5, Some(writewaraq_doc::props::Rgb(0xC0, 0, 0))));
     }
     assert!(b.between.is_none());
     run(&mut s, "para.borders", json!({"sides": {}}));
@@ -10551,7 +10551,7 @@ fn password_protected_documents_round_trip() {
     run(&mut a, "document.setText", json!({"text": "Quarterly numbers"}));
     let r = run(&mut a, "file.save", json!({"path": path_str, "password": "hunter2"}));
     assert_eq!(r["encrypted"], true);
-    assert!(wordcraft_docx::is_encrypted(&std::fs::read(&path).unwrap()));
+    assert!(writewaraq_docx::is_encrypted(&std::fs::read(&path).unwrap()));
     assert!(a.run("file.save", &json!({"path": dir.join("x.txt").to_string_lossy(), "password": "pw"})).is_err(), "only Word packages encrypt");
 
     // No password, then a wrong one: clear errors, and the open document stays.
@@ -10663,12 +10663,12 @@ fn changing_a_shape_drops_the_geometry_kept_from_a_file() {
     let mut s = s();
     run(&mut s, "insert.shape", json!({"kind": "rectangle"}));
     let geometry = |s: &Session| match cmd::objects::selected(s) {
-        Some((_, wordcraft_doc::InlineObject::Shape { extra, .. })) => extra.odf_geometry.clone(),
+        Some((_, writewaraq_doc::InlineObject::Shape { extra, .. })) => extra.odf_geometry.clone(),
         o => panic!("{o:?}"),
     };
     let Some((pos, _)) = cmd::objects::selected(&s) else { panic!() };
     let para = s.doc.para_mut(pos.story, &pos.path).unwrap();
-    if let Some(wordcraft_doc::InlineObject::Shape { extra, .. }) = para.object_at_mut(pos.off) {
+    if let Some(writewaraq_doc::InlineObject::Shape { extra, .. }) = para.object_at_mut(pos.off) {
         extra.odf_geometry = Some(std::sync::Arc::new(r#"<draw:enhanced-geometry draw:type="cloud"></draw:enhanced-geometry>"#.to_string()));
     }
     assert!(geometry(&s).is_some());
@@ -10680,18 +10680,18 @@ fn changing_a_shape_drops_the_geometry_kept_from_a_file() {
 /// an omitted key is kept, hostile numbers are clamped and each change is one undo step.
 #[test]
 fn shape_effects_apply_and_undo() {
-    use wordcraft_doc::effects::{MAX_BLUR, MAX_DISTANCE, Shadow};
+    use writewaraq_doc::effects::{MAX_BLUR, MAX_DISTANCE, Shadow};
     let mut s = s();
     run(&mut s, "insert.shape", json!({"kind": "ellipse"}));
     let effects = |s: &Session| match cmd::objects::selected(s) {
-        Some((_, wordcraft_doc::InlineObject::Shape { effects, float, .. })) => (effects, float.effect),
+        Some((_, writewaraq_doc::InlineObject::Shape { effects, float, .. })) => (effects, float.effect),
         o => panic!("{o:?}"),
     };
     assert!(effects(&s).0.is_empty());
     run(&mut s, "shape.effects", json!({"shadow": "offsetBottomRight", "glow": {"color": "FF0000", "size": 8}, "softEdge": 5}));
     let (e, extent) = effects(&s);
     assert_eq!(e.shadow, Shadow::preset("offsetBottomRight"));
-    assert_eq!(e.glow.map(|g| (g.color, g.size)), Some((wordcraft_doc::props::Rgb(255, 0, 0), 8.0)));
+    assert_eq!(e.glow.map(|g| (g.color, g.size)), Some((writewaraq_doc::props::Rgb(255, 0, 0), 8.0)));
     assert_eq!(e.soft_edge, Some(5.0));
     assert!(extent.iter().all(|v| *v >= 8.0), "room for the glow: {extent:?}");
     // Clearing the glow leaves the shadow and soft edges.
@@ -10787,7 +10787,7 @@ fn deleting_a_style_falls_back_to_its_base_and_undoes() {
 /// Table Grid, styles based on it keep their look, and Word's built-in table styles are refused.
 #[test]
 fn deleting_a_table_style_from_manage_styles_uses_table_style_deletion() {
-    use wordcraft_doc::Rgb;
+    use writewaraq_doc::Rgb;
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 2, "cols": 2}));
     let (tp, _, _) = s.sel.focus.path.cell().unwrap();
@@ -10832,7 +10832,7 @@ fn word_xml_saves_and_opens_through_io() {
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Kept in one XML file"}));
     let bytes = crate::io::save_bytes("notes.xml", &s.doc).unwrap();
-    assert_eq!(wordcraft_docx::sniff_xml(&bytes), wordcraft_docx::XmlKind::FlatOpc);
+    assert_eq!(writewaraq_docx::sniff_xml(&bytes), writewaraq_docx::XmlKind::FlatOpc);
     let doc = crate::io::open_bytes("notes.XML", &bytes).unwrap();
     assert_eq!(doc.body, crate::io::open_bytes("n.docx", &crate::io::save_bytes("n.docx", &s.doc).unwrap()).unwrap().body);
     let err = crate::io::open_bytes("feed.xml", b"<rss><channel/></rss>").unwrap_err();
@@ -10845,17 +10845,17 @@ fn word_xml_saves_and_opens_through_io() {
 fn word_2003_xml_saves_through_the_save_commands() {
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Kept for old readers"}));
-    let dir = std::env::temp_dir().join(format!("wordcraft-2003-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-2003-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("old.xml").to_string_lossy().to_string();
-    let kind = |p: &str| wordcraft_docx::sniff_xml(&std::fs::read(p).unwrap());
+    let kind = |p: &str| writewaraq_docx::sniff_xml(&std::fs::read(p).unwrap());
     run(&mut s, "file.saveAs", json!({"path": path, "format": "wordml2003"}));
-    assert_eq!(kind(&path), wordcraft_docx::XmlKind::WordMl2003);
-    assert!(crate::io::open_path(std::path::Path::new(&path)).unwrap().plain_text(wordcraft_doc::StoryRef::Body).contains("Kept for old readers"));
+    assert_eq!(kind(&path), writewaraq_docx::XmlKind::WordMl2003);
+    assert!(crate::io::open_path(std::path::Path::new(&path)).unwrap().plain_text(writewaraq_doc::StoryRef::Body).contains("Kept for old readers"));
     run(&mut s, "file.save", json!({}));
-    assert_eq!(kind(&path), wordcraft_docx::XmlKind::WordMl2003);
+    assert_eq!(kind(&path), writewaraq_docx::XmlKind::WordMl2003);
     run(&mut s, "file.save", json!({"path": path, "format": "flatopc"}));
-    assert_eq!(kind(&path), wordcraft_docx::XmlKind::FlatOpc);
+    assert_eq!(kind(&path), writewaraq_docx::XmlKind::FlatOpc);
     for bad in [
         json!({"path": dir.join("a.docx").to_string_lossy(), "format": "wordml2003"}),
         json!({"path": path, "format": "bogus"}),
@@ -10870,7 +10870,7 @@ fn word_2003_xml_saves_through_the_save_commands() {
 /// regions win: the total row's fill beats the first column's) and round-trip through .docx.
 #[test]
 fn custom_table_style_column_and_total_regions() {
-    use wordcraft_doc::Rgb;
+    use writewaraq_doc::Rgb;
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 3, "cols": 4}));
     run(
@@ -10898,7 +10898,7 @@ fn custom_table_style_column_and_total_regions() {
     assert_eq!(fills(&mut s, Rgb(0x44, 0x55, 0x66)), 2, "last column");
     assert_eq!(fills(&mut s, Rgb(0xAB, 0xCD, 0xEF)), 2, "first column band");
 
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     let p = back.styles.get(&id).unwrap().table.clone().unwrap();
     assert_eq!(
         (p.first_col_fill, p.first_col_chr.bold, p.last_col_fill, p.total_fill, p.col_band_fill),
@@ -10911,7 +10911,7 @@ fn custom_table_style_column_and_total_regions() {
 /// puts its tables on Table Grid, refuses built-in styles, and undoes.
 #[test]
 fn delete_table_style_falls_back_and_undoes() {
-    use wordcraft_doc::Rgb;
+    use writewaraq_doc::Rgb;
     let mut s = s();
     run(&mut s, "insert.table", json!({"rows": 2, "cols": 2}));
     let (tp, _, _) = s.sel.focus.path.cell().unwrap();
@@ -10974,7 +10974,7 @@ fn deleting_the_last_cell_column_never_leaves_a_table_without_rows() {
 #[test]
 fn center_after_select_paragraph_leaves_the_next_paragraph_alone() {
     // #418: Select Paragraph ends at the next paragraph's start; that paragraph isn't selected.
-    use wordcraft_doc::Align;
+    use writewaraq_doc::Align;
     let align = |s: &Session, i: usize| s.doc.para_at(&Pos::body(i, 0)).and_then(|p| p.props.align);
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Alpha\rBeta", "raw": true}));
@@ -10985,14 +10985,14 @@ fn center_after_select_paragraph_leaves_the_next_paragraph_alone() {
     assert_eq!((align(&s, 0), align(&s, 1)), (Some(Align::Center), None));
     // Reversed, too; a range into Beta centres both; a caret at Beta's start centres Beta.
     for (a, b, want) in [((1, 0), (0, 0), (Some(Align::Center), None)), ((0, 0), (1, 1), (Some(Align::Center), Some(Align::Center)))] {
-        let mut s = crate::Session::new(wordcraft_doc::Document::new());
+        let mut s = crate::Session::new(writewaraq_doc::Document::new());
         run(&mut s, "text.insert", json!({"text": "Alpha\rBeta", "raw": true}));
         run(&mut s, "caret.set", json!({"pos": {"block": a.0, "off": a.1}}));
         run(&mut s, "caret.set", json!({"pos": {"block": b.0, "off": b.1}, "extend": true}));
         run(&mut s, "para.align", json!({"value": "center"}));
         assert_eq!((align(&s, 0), align(&s, 1)), want, "{a:?}..{b:?}");
     }
-    let mut s = crate::Session::new(wordcraft_doc::Document::new());
+    let mut s = crate::Session::new(writewaraq_doc::Document::new());
     run(&mut s, "text.insert", json!({"text": "Alpha\rBeta", "raw": true}));
     run(&mut s, "caret.set", json!({"pos": {"block": 1, "off": 0}}));
     run(&mut s, "para.alignCenter", json!({}));
@@ -11009,7 +11009,7 @@ fn change_case_keeps_the_selection_when_lengths_change() {
     assert_eq!(text(&s), "ai\u{307}xZ");
     assert_eq!(s.selected_text(), "i\u{307}x");
     // ı uppers to I (one byte less); the trailing Z stays out of the selection.
-    let mut s = crate::Session::new(wordcraft_doc::Document::new());
+    let mut s = crate::Session::new(writewaraq_doc::Document::new());
     run(&mut s, "text.insert", json!({"text": "ıxZ", "raw": true}));
     run(&mut s, "select.text", json!({"text": "ıx"}));
     run(&mut s, "format.changeCase", json!({"mode": "upper"}));
@@ -11071,7 +11071,7 @@ fn document_grid_sets_lines_and_characters_in_one_undo_step() {
 
 #[test]
 fn insert_icon_places_a_picture_of_the_requested_size_that_saves_and_recolours() {
-    use wordcraft_doc::para::InlineObject;
+    use writewaraq_doc::para::InlineObject;
     let mut s = s();
     // Without an id: the library is listed and a front end is asked for its picker.
     let r = run(&mut s, "insert.icon", json!({"query": "envelope"}));
@@ -11086,19 +11086,19 @@ fn insert_icon_places_a_picture_of_the_requested_size_that_saves_and_recolours()
     assert_eq!((r["width"].as_f64(), r["height"].as_f64(), r["icon"].as_str()), (Some(48.0), Some(48.0), Some("heart")));
     let Some((_, InlineObject::Image { media, w, h, alt, .. })) = crate::cmd::objects::selected(&s) else { panic!("no picture") };
     assert_eq!((w, h, alt.as_str()), (48.0, 48.0, "Heart"));
-    let png = wordcraft_geom::picture::decode_memory(&s.doc.media[&media]).unwrap().to_rgba8();
+    let png = writewaraq_geom::picture::decode_memory(&s.doc.media[&media]).unwrap().to_rgba8();
     assert_eq!(png.dimensions(), (200, 200), "about 300 pixels per inch");
     let inked: Vec<_> = png.pixels().filter(|p| p.0[3] == 255).collect();
     assert!(!inked.is_empty() && inked.iter().all(|p| p.0[..3] == [0xC0, 0, 0]));
     assert!(png.get_pixel(0, 0).0[3] == 0, "transparent background");
     // It is an ordinary picture: it saves to .docx.
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(back.media.len(), 1);
 
     // Icon Color repaints it, keeping the transparency.
     run(&mut s, "picture.iconColor", json!({"color": "1F4E79"}));
     let Some((_, InlineObject::Image { media: m2, .. })) = crate::cmd::objects::selected(&s) else { panic!("no picture") };
-    let png2 = wordcraft_geom::picture::decode_memory(&s.doc.media[&m2]).unwrap().to_rgba8();
+    let png2 = writewaraq_geom::picture::decode_memory(&s.doc.media[&m2]).unwrap().to_rgba8();
     assert!(png2.pixels().zip(png.pixels()).all(|(a, b)| a.0[3] == b.0[3] && (a.0[3] == 0 || a.0[..3] == [0x1F, 0x4E, 0x79])));
     assert!(s.run("picture.iconColor", &json!({})).is_err());
 }
@@ -11107,7 +11107,7 @@ fn insert_icon_places_a_picture_of_the_requested_size_that_saves_and_recolours()
 /// Changes Options colours, not always by author.
 #[test]
 fn markup_pdf_takes_the_track_changes_option_colours() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Governed by Kansas law."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Governed by Kansas law."));
     // A fixed creation date: without one each PDF is stamped with the current time, and the
     // exports compared below differ when a clock second ticks over between them.
     s.doc.core.created = "2026-01-01T00:00:00Z".into();
@@ -11134,8 +11134,8 @@ fn markup_pdf_takes_the_track_changes_option_colours() {
 
     s.run("review.trackingOptions", &json!({"insertColor": "0000FF", "deleteColor": "FF0000"})).unwrap();
     let opts = cmd::file::export_options(&s, &markup);
-    assert_eq!(opts.revisions.insert_color, Some(wordcraft_doc::props::Rgb(0, 0, 255)));
-    assert_eq!(opts.revisions.delete_color, Some(wordcraft_doc::props::Rgb(255, 0, 0)));
+    assert_eq!(opts.revisions.insert_color, Some(writewaraq_doc::props::Rgb(0, 0, 255)));
+    assert_eq!(opts.revisions.delete_color, Some(writewaraq_doc::props::Rgb(255, 0, 0)));
 
     let coloured_pdf = pdf(&s);
     let coloured_print = print(&s);
@@ -11154,7 +11154,7 @@ fn markup_pdf_takes_the_track_changes_option_colours() {
 #[test]
 fn print_jobs_without_markup_lay_out_the_final_text() {
     let text: Vec<String> = (0..200).map(|i| format!("Line {i} of the original agreement")).collect();
-    let mut s = Session::new(wordcraft_doc::Document::from_text(&text.join("\n")));
+    let mut s = Session::new(writewaraq_doc::Document::from_text(&text.join("\n")));
     s.run("review.trackChanges", &json!({"value": true})).unwrap();
     s.run("select.all", &json!({})).unwrap();
     s.run("text.insert", &json!({"text": "Replaced"})).unwrap();
@@ -11172,7 +11172,7 @@ fn print_jobs_without_markup_lay_out_the_final_text() {
 /// colours and hidden deletions.
 #[test]
 fn markup_png_takes_the_track_changes_option_colours() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Governed by Kansas law."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Governed by Kansas law."));
     s.run("review.trackChanges", &json!({"value": true})).unwrap();
     s.run("select.text", &json!({"text": "Kansas"})).unwrap();
     s.run("text.insert", &json!({"text": "Missouri"})).unwrap();
@@ -11194,7 +11194,7 @@ fn markup_png_takes_the_track_changes_option_colours() {
             let _ = std::fs::remove_dir_all(&self.0);
         }
     }
-    let dir = TempDir(std::env::temp_dir().join(format!("wordcraft-tracking-png-{}", std::process::id())));
+    let dir = TempDir(std::env::temp_dir().join(format!("writewaraq-tracking-png-{}", std::process::id())));
     std::fs::create_dir_all(&dir.0).unwrap();
     let p1 = dir.0.join("by_author.png");
     let p2 = dir.0.join("coloured.png");
@@ -11217,7 +11217,7 @@ fn markup_png_takes_the_track_changes_option_colours() {
 /// (balloons beside the scaled page) and at the end of HTML, Markdown and text copies.
 #[test]
 fn print_markup_exports_comments() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("The quarterly figures look strong."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("The quarterly figures look strong."));
     s.author = "Ada Reviewer".into();
     s.run("select.text", &json!({"text": "figures"})).unwrap();
     let id = s.run("review.newComment", &json!({"text": "Check the totals"})).unwrap()["id"].as_u64().unwrap();
@@ -11251,7 +11251,7 @@ fn print_markup_exports_comments() {
     assert_eq!(s.run("file.printMarkup", &json!({"value": false})).unwrap()["value"], false);
     assert!(html(&s, json!({"markup": true})).contains("Check the totals"));
     // file.exportPdf and file.exportPng take it too.
-    let dir = std::env::temp_dir().join(format!("wordcraft-print-markup-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-print-markup-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("m.pdf");
     let r = s.run("file.exportPdf", &json!({"path": path.to_string_lossy(), "markup": true})).unwrap();
@@ -11302,9 +11302,9 @@ fn colour_commands_take_any_custom_hex() {
     // Shading and page colour take custom colours the same way.
     run(&mut s, "para.shading", json!({"color": "#C0FFEE"}));
     let shading = s.doc.para_at(&s.sel.focus).and_then(|p| p.props.shading);
-    assert_eq!(shading, wordcraft_doc::Rgb::parse("C0FFEE"));
+    assert_eq!(shading, writewaraq_doc::Rgb::parse("C0FFEE"));
     run(&mut s, "design.pageColor", json!({"color": "123ABC"}));
-    assert_eq!(s.doc.settings.page_color, wordcraft_doc::Rgb::parse("123ABC"));
+    assert_eq!(s.doc.settings.page_color, writewaraq_doc::Rgb::parse("123ABC"));
 }
 
 /// #2786: Define New Bullet puts the selection in a list of its own: the character, its font and
@@ -11313,8 +11313,8 @@ fn colour_commands_take_any_custom_hex() {
 /// it survives a DOCX round trip, and bad params are errors that change nothing.
 #[test]
 fn define_bullet_gives_the_selection_a_bullet_of_its_own() {
-    use wordcraft_doc::props::Align;
-    let mut s = Session::new(wordcraft_doc::Document::from_text("One\nTwo\nThree"));
+    use writewaraq_doc::props::Align;
+    let mut s = Session::new(writewaraq_doc::Document::from_text("One\nTwo\nThree"));
     let num_at = |s: &Session, i: usize| s.doc.para_at(&Pos::body(i, 0)).unwrap().props.numbering.unwrap();
     // "Three" already has a ♦ list, defined the ordinary way.
     s.sel = crate::Selection::caret(Pos::body(2, 0));
@@ -11341,18 +11341,18 @@ fn define_bullet_gives_the_selection_a_bullet_of_its_own() {
     assert_eq!(s.doc.numbering.level(num_at(&s, 0).num, 0).unwrap().text, "♦");
     // DOCX keeps the character, its font and the alignment.
     run(&mut s, "para.defineBullet", json!({"char": "✓", "font": "Segoe UI Symbol", "align": "right", "size": 14, "bold": true, "color": "C00000"}));
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     let n = back.para_at(&Pos::body(0, 0)).unwrap().props.numbering.unwrap();
     let l = back.numbering.level(n.num, 0).unwrap();
     assert_eq!((l.text.as_str(), l.chr.font.as_deref(), l.align), ("✓", Some("Segoe UI Symbol"), Align::Right));
     // The Font dialog's size, bold and colour reach the bullet too.
     assert_eq!((l.chr.size, l.chr.bold), (Some(14.0), Some(true)));
-    assert_eq!(l.chr.color, wordcraft_doc::props::TextColor::parse("C00000"));
+    assert_eq!(l.chr.color, writewaraq_doc::props::TextColor::parse("C00000"));
     // A paragraph numbered only by its style keeps the style's level (review of #2860).
-    let mut s2 = Session::new(wordcraft_doc::Document::from_text("Styled"));
-    let styled = Arc::make_mut(&mut s2.doc.numbering).try_add_list(wordcraft_doc::ListKind::Bullet).unwrap();
-    Arc::make_mut(&mut s2.doc.styles).get_mut("ListParagraph").unwrap().para.numbering = Some(wordcraft_doc::props::NumRef { num: styled, level: 1 });
-    s2.doc.para_mut(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props.style = Some("ListParagraph".into());
+    let mut s2 = Session::new(writewaraq_doc::Document::from_text("Styled"));
+    let styled = Arc::make_mut(&mut s2.doc.numbering).try_add_list(writewaraq_doc::ListKind::Bullet).unwrap();
+    Arc::make_mut(&mut s2.doc.styles).get_mut("ListParagraph").unwrap().para.numbering = Some(writewaraq_doc::props::NumRef { num: styled, level: 1 });
+    s2.doc.para_mut(writewaraq_doc::StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().props.style = Some("ListParagraph".into());
     assert!(s2.doc.para_at(&Pos::body(0, 0)).unwrap().props.numbering.is_none(), "no numbering of its own");
     s2.sel = crate::Selection::caret(Pos::body(0, 0));
     run(&mut s2, "para.defineBullet", json!({"char": "♦"}));
@@ -11390,7 +11390,7 @@ fn define_bullet_gives_the_selection_a_bullet_of_its_own() {
 /// paragraph still shades the paragraph.
 #[test]
 fn shading_selected_text_shades_the_text_and_no_color_clears_it() {
-    let orange = wordcraft_doc::Rgb::parse("FFA500");
+    let orange = writewaraq_doc::Rgb::parse("FFA500");
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Orange text here"}));
     run(&mut s, "select.text", json!({"text": "Orange"}));
@@ -11428,9 +11428,9 @@ More"}),
     let mut s = self::s();
     run(&mut s, "text.insert", json!({"text": "Anchor"}));
     run(&mut s, "insert.textBox", json!({"text": "Inside"}));
-    let id = s.doc.parts.iter().find(|(_, p)| p.kind == wordcraft_doc::PartKind::TextBox).map(|(id, _)| *id).unwrap();
+    let id = s.doc.parts.iter().find(|(_, p)| p.kind == writewaraq_doc::PartKind::TextBox).map(|(id, _)| *id).unwrap();
     let end = s.doc.text_box_anchor(id).unwrap();
-    let start = wordcraft_doc::Pos { off: end.off - wordcraft_doc::para::OBJ.len_utf8(), ..end.clone() };
+    let start = writewaraq_doc::Pos { off: end.off - writewaraq_doc::para::OBJ.len_utf8(), ..end.clone() };
     run(&mut s, "select.range", json!({"anchor": start, "focus": end}));
     run(&mut s, "para.shading", json!({"color": "FFA500"}));
     let boxed = s.doc.parts.get(&id).and_then(|p| p.blocks.first()).and_then(|b| b.as_para()).unwrap();
@@ -11441,7 +11441,7 @@ More"}),
     run(&mut s, "text.insert", json!({"text": "Page "}));
     run(&mut s, "insert.pageNumber", json!({"position": "current"}));
     let end = s.sel.focus.clone();
-    let start = wordcraft_doc::Pos { off: end.off - wordcraft_doc::para::OBJ.len_utf8(), ..end.clone() };
+    let start = writewaraq_doc::Pos { off: end.off - writewaraq_doc::para::OBJ.len_utf8(), ..end.clone() };
     run(&mut s, "select.range", json!({"anchor": start, "focus": end}));
     run(&mut s, "para.shading", json!({"color": "FFA500"}));
     let p = s.doc.para_at(&end).unwrap();
@@ -11460,7 +11460,7 @@ More"}),
 /// paragraph; part of the text is text.
 #[test]
 fn shading_all_of_a_cells_last_paragraph_shades_the_paragraph() {
-    let orange = wordcraft_doc::Rgb::parse("FFA500");
+    let orange = writewaraq_doc::Rgb::parse("FFA500");
     for (from, to, paragraph) in [(0, 9, true), (0, 4, false)] {
         let mut s = s();
         run(&mut s, "insert.table", json!({"rows": 1, "cols": 1}));
@@ -11485,16 +11485,16 @@ fn underline_color_sets_and_clears_the_underlines_own_colour() {
     run(&mut s, "select.all", json!({}));
     run(&mut s, "format.underline", json!({"style": "wave"}));
     assert_eq!(run(&mut s, "format.state", json!({})).get("underlineColor"), Some(&json!("auto")));
-    let style = |s: &Session| s.doc.para_at(&wordcraft_doc::Pos::body(0, 0)).unwrap().runs[0].props.underline;
+    let style = |s: &Session| s.doc.para_at(&writewaraq_doc::Pos::body(0, 0)).unwrap().runs[0].props.underline;
     let wave = style(&s);
     for (given, want) in [("C00000", "C00000"), ("#1b5e20", "1B5E20")] {
         run(&mut s, "format.underlineColor", json!({"color": given}));
         assert_eq!(run(&mut s, "format.state", json!({})).get("underlineColor"), Some(&json!(want)));
         assert_eq!(style(&s), wave, "the style is kept");
     }
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
-    let para = back.para_at(&wordcraft_doc::Pos::body(0, 0)).unwrap();
-    assert_eq!(para.runs[0].props.underline_color, wordcraft_doc::Rgb::parse("1B5E20"));
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
+    let para = back.para_at(&writewaraq_doc::Pos::body(0, 0)).unwrap();
+    assert_eq!(para.runs[0].props.underline_color, writewaraq_doc::Rgb::parse("1B5E20"));
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(run(&mut s, "format.state", json!({})).get("underlineColor"), Some(&json!("C00000")));
     run(&mut s, "format.underlineColor", json!({"color": "auto"}));
@@ -11512,7 +11512,7 @@ fn underline_color_sets_and_clears_the_underlines_own_colour() {
 /// that way), a `.docx` package renamed `.doc`, and RTF renamed `.docx`.
 #[test]
 fn documents_open_by_content_when_the_extension_is_wrong() {
-    let text = |doc: &wordcraft_doc::Document| doc.plain_text(StoryRef::Body);
+    let text = |doc: &writewaraq_doc::Document| doc.plain_text(StoryRef::Body);
     let rtf = b"{\\rtf1\\ansi\\ansicpg1251\\deff0{\\fonttbl{\\f0 Times New Roman;}}\\f0 \\'d1\\'f7\\'e5\\'f2 \\'b9 12\\par Invoice line\\par}";
     for name in ["Счет 12.doc", "report.DOC", "letter.dot", "renamed.docx"] {
         let doc = crate::io::open_bytes(name, rtf).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -11520,7 +11520,7 @@ fn documents_open_by_content_when_the_extension_is_wrong() {
         assert!(t.contains("Счет № 12") && t.contains("Invoice line"), "{name}: {t:?}");
     }
     // A Word package renamed `.doc` or `.rtf`.
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "text.insert", json!({"text": "Packaged text"}));
     let docx = crate::io::save_bytes("a.docx", &s.doc).unwrap();
     for name in ["package.doc", "package.rtf"] {
@@ -11537,8 +11537,8 @@ fn documents_open_by_content_when_the_extension_is_wrong() {
 /// and the window showed a blank page.
 #[test]
 fn word_xml_and_web_pages_saved_as_doc_open_by_content() {
-    let text = |doc: &wordcraft_doc::Document| doc.plain_text(StoryRef::Body);
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let text = |doc: &writewaraq_doc::Document| doc.plain_text(StoryRef::Body);
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "text.insert", json!({"text": "Truyện ngắn, chương một"}));
     run(&mut s, "format.bold", json!({}));
     let word2003 = crate::io::ExportOptions { word2003: true, ..Default::default() };
@@ -11577,12 +11577,12 @@ fn word_xml_and_web_pages_saved_as_doc_open_by_content() {
     }
 }
 
-/// #569: a playlist (.m3u / .m3u8) — or any file with an extension WordCraft doesn't know —
+/// #569: a playlist (.m3u / .m3u8) — or any file with an extension WriteWaraq doesn't know —
 /// opens as plain text with its encoding detected, like Word's text import; a binary file is a
 /// clean error, never garbage or a panic.
 #[test]
 fn unknown_text_extensions_open_as_text() {
-    let lines = |doc: &wordcraft_doc::Document| doc.plain_text(StoryRef::Body);
+    let lines = |doc: &writewaraq_doc::Document| doc.plain_text(StoryRef::Body);
     let m3u8 = "#EXTM3U\r\n#EXTINF:215,Björk — Jóga\r\nmusic/Jóga.mp3\r\n#EXTINF:-1,Радио\r\nhttp://example.org/live\r\n";
     let doc = crate::io::open_bytes("Mix.M3U8", m3u8.as_bytes()).unwrap();
     assert!(
@@ -11615,7 +11615,7 @@ fn unknown_text_extensions_open_as_text() {
     let rtf = crate::io::open_bytes("note.tmp", br"{\rtf1\ansi Hello {\b bold}\par}").unwrap();
     assert!(lines(&rtf).starts_with("Hello bold"), "{:?}", lines(&rtf));
     // Through file.open, both from disk and with the bytes (the web's picker and drops).
-    let dir = std::env::temp_dir().join(format!("wordcraft-569-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-569-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("road trip.m3u");
     std::fs::write(&path, cp1252).unwrap();
@@ -11637,7 +11637,7 @@ fn unknown_text_extensions_open_as_text() {
 /// of asking for a name.
 #[test]
 fn an_empty_file_opens_as_a_blank_document_saved_back_to_it() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-1384-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-1384-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("New Microsoft Word Document.docx");
     std::fs::write(&path, b"").unwrap();
@@ -11734,7 +11734,7 @@ fn selection_bar_selects_and_drags_by_lines() {
     run(&mut s, "select.line", json!({"pos": line2.clone()}));
     let (a, b) = s.sel.ordered();
     assert_eq!(a, line2);
-    assert_eq!(b.path, wordcraft_doc::Path::top(0));
+    assert_eq!(b.path, writewaraq_doc::Path::top(0));
     assert!(b.off > a.off && b.off < long.trim_end().len());
     assert_eq!(s.doc.para_at(&b).unwrap().text.as_bytes()[b.off - 1], b' ', "the trailing space is in");
     // The last line of a paragraph takes its mark.
@@ -11758,7 +11758,7 @@ fn selection_bar_selects_and_drags_by_lines() {
 /// again, and each step undoes.
 #[test]
 fn enclose_characters_make_an_eq_field_and_come_back_out() {
-    use wordcraft_doc::InlineObject;
+    use writewaraq_doc::InlineObject;
     let field = |s: &Session| {
         let p = s.doc.para_at(&Pos::body(0, 0)).unwrap();
         p.objects.iter().find_map(|o| match o {
@@ -11784,8 +11784,8 @@ fn enclose_characters_make_an_eq_field_and_come_back_out() {
 
     // Word's structure in the .docx: no result, the symbol and the text in runs of their own
     // sizes; reading it back gives the same fields, styles included.
-    let bytes = wordcraft_docx::write(&s.doc).unwrap();
-    let back = wordcraft_docx::read(&bytes).unwrap();
+    let bytes = writewaraq_docx::write(&s.doc).unwrap();
+    let back = writewaraq_docx::read(&bytes).unwrap();
     let bp = back.para_at(&Pos::body(0, 0)).unwrap();
     let back_codes: Vec<(String, String)> = bp
         .objects
@@ -11831,7 +11831,7 @@ fn list_buttons_follow_the_paragraphs_own_level() {
     assert_eq!(state(&s), ListButtons { bullets: true, numbering: false, multilevel: false });
     // A bulleted list whose second level is numbered: at level 2 the paragraph is numbered.
     let num = s.doc.para_at(&s.sel.focus).unwrap().props.numbering.unwrap().num;
-    let numbered = wordcraft_doc::numbering::Level { text: "%2.".into(), ..Default::default() };
+    let numbered = writewaraq_doc::numbering::Level { text: "%2.".into(), ..Default::default() };
     Arc::make_mut(&mut s.doc.numbering).nums.iter_mut().find(|n| n.id == num).unwrap().level_overrides.push((1, numbered));
     run(&mut s, "para.listLevel", json!({"level": 1}));
     assert_eq!(state(&s), ListButtons { bullets: false, numbering: true, multilevel: false });
@@ -11914,11 +11914,11 @@ fn convert_text_to_table_refuses_to_drop_content() {
 fn convert_text_to_table_keeps_inline_content() {
     // Issue #3751: the cells were rebuilt from plain text, losing formatting, pictures, links
     // and tracked deletions.
-    use wordcraft_doc::para::InlineObject;
+    use writewaraq_doc::para::InlineObject;
     let mut s = s();
     run(&mut s, "document.setText", json!({"text": "Name\t\tLink\tOld"}));
     {
-        let p = s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let p = s.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
         p.format(0, 4, &|c| c.bold = Some(true)).unwrap();
         p.format(6, 10, &|c| c.link = Some("https://example.com".into())).unwrap();
         p.format(11, 14, &|c| c.del = Some(1)).unwrap();
@@ -11991,7 +11991,7 @@ fn convert_to_text_takes_each_separator() {
         assert!(s.doc.body.iter().all(|b| b.as_table().is_none()), "{params}");
     }
     // U+FFFC marks an object in a paragraph's text, so it cannot be the separator.
-    let obj = wordcraft_doc::para::OBJ.to_string();
+    let obj = writewaraq_doc::para::OBJ.to_string();
     for bad in [
         json!({"separator": "other"}),
         json!({"separator": "other", "char": ""}),
@@ -12031,7 +12031,7 @@ fn convert_to_text_converts_the_selected_rows() {
     let head = s.doc.body[at].as_table().unwrap();
     let tail = s.doc.body[at + 4].as_table().unwrap();
     assert_eq!((head.rows.len(), tail.rows.len()), (1, 2));
-    use wordcraft_doc::props::VMerge;
+    use writewaraq_doc::props::VMerge;
     let merges: Vec<VMerge> = tail.rows.iter().map(|r| r.cells.last().unwrap().props.vmerge).collect();
     assert_eq!(merges, [VMerge::Restart, VMerge::Continue], "the merge starts again in the first row left");
     assert_eq!(s.sel.focus.path.0, [t + 1], "the caret goes to the converted text");
@@ -12050,8 +12050,8 @@ fn convert_to_text_converts_the_selected_rows() {
     // A floating table keeps its place in the part above; the part below goes in the text flow.
     let mut s = typed_table(2, &["a", "b", "c", "d", "e", "f"]);
     let t = s.doc.body.iter().position(|b| b.as_table().is_some()).unwrap() as u32;
-    let float = wordcraft_doc::props::TableFloat { x: 100.0, y: 200.0, overlap: true, ..Default::default() };
-    s.doc.table_mut(StoryRef::Body, &wordcraft_doc::Path(vec![t])).unwrap().props.float = Some(float);
+    let float = writewaraq_doc::props::TableFloat { x: 100.0, y: 200.0, overlap: true, ..Default::default() };
+    s.doc.table_mut(StoryRef::Body, &writewaraq_doc::Path(vec![t])).unwrap().props.float = Some(float);
     run(&mut s, "select.range", json!({"anchor": cell_at(t, 1, 0), "focus": cell_at(t, 1, 1)}));
     run(&mut s, "table.toText", json!({}));
     let at = t as usize;
@@ -12068,14 +12068,14 @@ fn convert_to_text_converts_the_selected_rows() {
 /// or every row become text.
 #[test]
 fn convert_to_text_keeps_a_content_control_around_the_table() {
-    use wordcraft_doc::{ContentControl, ControlWrap, InlineObject};
-    let has = |p: &wordcraft_doc::Paragraph, start: bool| {
+    use writewaraq_doc::{ContentControl, ControlWrap, InlineObject};
+    let has = |p: &writewaraq_doc::Paragraph, start: bool| {
         p.objects.iter().any(|o| if start { matches!(o, InlineObject::ControlStart { .. }) } else { matches!(o, InlineObject::ControlEnd) })
     };
     for rows in [Some((0, 0)), Some((2, 2)), None] {
         let mut s = typed_table(2, &["a", "b", "c", "d", "e", "f"]);
         let t = s.doc.body.iter().position(|b| b.as_table().is_some()).unwrap() as u32;
-        s.doc.table_mut(StoryRef::Body, &wordcraft_doc::Path(vec![t])).unwrap().controls =
+        s.doc.table_mut(StoryRef::Body, &writewaraq_doc::Path(vec![t])).unwrap().controls =
             ControlWrap { open: vec![ContentControl { tag: "wrap".into(), ..Default::default() }], close: 1 };
         assert!(!s.doc.has_unbalanced_controls());
         match rows {
@@ -12099,7 +12099,7 @@ fn convert_to_text_keeps_a_content_control_around_the_table() {
     let mut s = typed_table(2, &["a", "b", "c", "d", "e", "f", "g", "h"]);
     let t = s.doc.body.iter().position(|b| b.as_table().is_some()).unwrap() as u32;
     {
-        let table = s.doc.table_mut(StoryRef::Body, &wordcraft_doc::Path(vec![t])).unwrap();
+        let table = s.doc.table_mut(StoryRef::Body, &writewaraq_doc::Path(vec![t])).unwrap();
         table.rows[0].controls.open = vec![ContentControl { id: Some(7), tag: "rows".into(), ..Default::default() }];
         table.rows[3].controls.close = 1;
     }
@@ -12125,11 +12125,11 @@ fn convert_to_text_keeps_formatting_and_nested_tables() {
     run(&mut s, "select.range", json!({"anchor": first, "focus": end}));
     run(&mut s, "format.bold", json!({}));
     // A table nested in the second cell, after its text.
-    s.sel = crate::Selection::caret(wordcraft_doc::Pos { story: StoryRef::Body, path: wordcraft_doc::Path(vec![t, 0, 1, 0]), off: 1 });
+    s.sel = crate::Selection::caret(writewaraq_doc::Pos { story: StoryRef::Body, path: writewaraq_doc::Path(vec![t, 0, 1, 0]), off: 1 });
     run(&mut s, "text.newParagraph", json!({}));
     run(&mut s, "insert.table", json!({"rows": 1, "cols": 1}));
     run(&mut s, "text.insert", json!({"text": "Inner"}));
-    s.sel = crate::Selection::caret(wordcraft_doc::Pos { story: StoryRef::Body, path: wordcraft_doc::Path(vec![t, 0, 0, 0]), off: 0 });
+    s.sel = crate::Selection::caret(writewaraq_doc::Pos { story: StoryRef::Body, path: writewaraq_doc::Path(vec![t, 0, 0, 0]), off: 0 });
     run(&mut s, "table.toText", json!({}));
     let at = t as usize;
     let line = s.doc.body[at].as_para().unwrap();
@@ -12143,19 +12143,19 @@ fn convert_to_text_keeps_formatting_and_nested_tables() {
     // text, not back into the table above.
     let mut s = typed_table(2, &["A", "B", "", "D"]);
     let t = s.doc.body.iter().position(|b| b.as_table().is_some()).unwrap() as u32;
-    s.sel = crate::Selection::caret(wordcraft_doc::Pos { story: StoryRef::Body, path: wordcraft_doc::Path(vec![t, 1, 0, 0]), off: 0 });
+    s.sel = crate::Selection::caret(writewaraq_doc::Pos { story: StoryRef::Body, path: writewaraq_doc::Path(vec![t, 1, 0, 0]), off: 0 });
     run(&mut s, "insert.table", json!({"rows": 1, "cols": 1}));
     let row = &s.doc.body[t as usize].as_table().unwrap().rows[1];
     assert!(row.cells[0].blocks.first().is_some_and(|b| b.as_table().is_some()), "the cell starts with the nested table");
     run(&mut s, "select.range", json!({"anchor": cell_at(t, 1, 1), "focus": cell_at(t, 1, 1)}));
-    s.sel.anchor = wordcraft_doc::Pos { story: StoryRef::Body, path: wordcraft_doc::Path(vec![t, 1, 0, 1]), off: 0 };
+    s.sel.anchor = writewaraq_doc::Pos { story: StoryRef::Body, path: writewaraq_doc::Path(vec![t, 1, 0, 1]), off: 0 };
     run(&mut s, "table.toText", json!({}));
     let at = t as usize;
     assert_eq!(body_outline(&s).get(at..at + 3), Some(&["T", "T", "\tD"].map(String::from)[..]), "{:?}", body_outline(&s));
     assert_eq!(s.sel.focus.path.0, [t + 2], "the caret is on the row's text");
 }
 
-fn table_cell_text(t: &wordcraft_doc::Table) -> String {
+fn table_cell_text(t: &writewaraq_doc::Table) -> String {
     t.rows.iter().flat_map(|r| &r.cells).flat_map(|c| &c.blocks).filter_map(|b| b.as_para()).map(|p| p.text.clone()).collect()
 }
 
@@ -12183,7 +12183,7 @@ fn split_cells_leaves_the_other_rows_alone() {
     // Issue #432: splitting a cell inserted a grid column with a new cell in every row.
     let spans = |s: &Session| -> Vec<Vec<usize>> {
         let t = s.doc.body.iter().find_map(|b| b.as_table()).expect("a table");
-        t.rows.iter().map(|r| r.cells.iter().map(wordcraft_doc::Cell::span).collect()).collect()
+        t.rows.iter().map(|r| r.cells.iter().map(writewaraq_doc::Cell::span).collect()).collect()
     };
     let mut s = table_from("Left\nA");
     let width: f32 = s.doc.body.iter().find_map(|b| b.as_table()).unwrap().total_width();
@@ -12201,10 +12201,10 @@ fn split_cells_leaves_the_other_rows_alone() {
 
 fn table_spans(s: &Session) -> Vec<Vec<usize>> {
     let t = s.doc.body.iter().find_map(|b| b.as_table()).expect("a table");
-    t.rows.iter().map(|r| r.cells.iter().map(wordcraft_doc::Cell::span).collect()).collect()
+    t.rows.iter().map(|r| r.cells.iter().map(writewaraq_doc::Cell::span).collect()).collect()
 }
 
-fn table_vmerge(s: &Session) -> Vec<Vec<wordcraft_doc::props::VMerge>> {
+fn table_vmerge(s: &Session) -> Vec<Vec<writewaraq_doc::props::VMerge>> {
     let t = s.doc.body.iter().find_map(|b| b.as_table()).expect("a table");
     t.rows.iter().map(|r| r.cells.iter().map(|c| c.props.vmerge).collect()).collect()
 }
@@ -12213,7 +12213,7 @@ fn table_vmerge(s: &Session) -> Vec<Vec<wordcraft_doc::props::VMerge>> {
 /// other cells merging down over them; one undo puts the table back.
 #[test]
 fn split_cells_into_columns_and_rows() {
-    use wordcraft_doc::props::VMerge::{Continue, None as No, Restart};
+    use writewaraq_doc::props::VMerge::{Continue, None as No, Restart};
     let mut s = table_from("A\tB\nC\tD");
     let depth = s.undo_depth();
     run(&mut s, "table.split", json!({"columns": 2, "rows": 2}));
@@ -12235,7 +12235,7 @@ fn split_cells_into_columns_and_rows() {
 /// it every selected cell is split on its own.
 #[test]
 fn split_cells_merge_before_split() {
-    use wordcraft_doc::props::VMerge::None as No;
+    use writewaraq_doc::props::VMerge::None as No;
     let cell = |r: u32, c: u32| json!({"story": "body", "path": [0, r, c, 0], "off": 0});
     let mut s = table_from("A\tB\nC\tD");
     run(&mut s, "select.range", json!({"anchor": cell(0, 0), "focus": cell(1, 1)}));
@@ -12271,7 +12271,7 @@ fn split_cells_merge_before_split() {
 /// refused without changing anything.
 #[test]
 fn split_cells_of_a_vertically_merged_cell() {
-    use wordcraft_doc::props::VMerge::{Continue, None as No, Restart};
+    use writewaraq_doc::props::VMerge::{Continue, None as No, Restart};
     let cell = |r: u32, c: u32| json!({"story": "body", "path": [0, r, c, 0], "off": 0});
     let merged = || {
         let mut s = table_from("A\tB\nC\tD\nE\tF\nG\tH");
@@ -12306,7 +12306,7 @@ fn split_cells_of_a_vertically_merged_cell() {
 /// covers, and every other selected cell in two.
 #[test]
 fn split_cells_one_by_one_with_a_merged_cell() {
-    use wordcraft_doc::props::VMerge::{Continue, None as No, Restart};
+    use writewaraq_doc::props::VMerge::{Continue, None as No, Restart};
     let cell = |r: u32, c: u32| json!({"story": "body", "path": [0, r, c, 0], "off": 0});
     let merged = || {
         let mut s = table_from("A\tB\nC\tD");
@@ -12419,7 +12419,7 @@ fn convert_text_to_table_initial_column_width() {
         .items
         .iter()
         .filter_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, row: 0, .. } => Some(rect.w),
+            writewaraq_layout::Placed::Cell { rect, row: 0, .. } => Some(rect.w),
             _ => None,
         })
         .sum();
@@ -12446,7 +12446,7 @@ fn convert_text_to_table_initial_column_width() {
 /// nothing changes, also when neighbours are merged with it first.
 #[test]
 fn split_cells_of_a_merged_cell_follow_word() {
-    use wordcraft_doc::props::VMerge::{Continue, None as No, Restart};
+    use writewaraq_doc::props::VMerge::{Continue, None as No, Restart};
     let cell = |r: u32, c: u32| json!({"story": "body", "path": [0, r, c, 0], "off": 0});
     let merged = || {
         let mut s = table_from("A\tB\nC\tD\nE\tF\nG\tH");
@@ -12501,7 +12501,7 @@ fn split_cells_of_a_merged_cell_follow_word() {
     run(&mut s, "select.range", json!({"anchor": cell(0, 0), "focus": cell(1, 1)}));
     run(&mut s, "table.split", json!({"columns": 1, "rows": 1}));
     assert_eq!(table_spans(&s), [[2], [2]]);
-    assert_eq!(table_vmerge(&s), [[wordcraft_doc::props::VMerge::Restart], [wordcraft_doc::props::VMerge::Continue]]);
+    assert_eq!(table_vmerge(&s), [[writewaraq_doc::props::VMerge::Restart], [writewaraq_doc::props::VMerge::Continue]]);
     // The merged cell and its neighbours, merged first: the limit is the selection's height.
     let mut s = merged();
     run(&mut s, "select.range", json!({"anchor": cell(0, 0), "focus": cell(1, 1)}));
@@ -12526,7 +12526,7 @@ fn split_cells_across_columns_into_equal_parts() {
     for (across, parts) in [(2, 3), (3, 2), (2, 2)] {
         let mut s = table_from("A\tB\tC\nD\tE\tF");
         // Unequal columns, as in a real document.
-        s.doc.table_mut(StoryRef::Body, &wordcraft_doc::Path(vec![0])).unwrap().grid = vec![100.0, 50.0, 150.0];
+        s.doc.table_mut(StoryRef::Body, &writewaraq_doc::Path(vec![0])).unwrap().grid = vec![100.0, 50.0, 150.0];
         run(&mut s, "select.range", json!({"anchor": cell(1, 0), "focus": cell(1, across - 1)}));
         run(&mut s, "table.merge", json!({}));
         let (top, old) = (widths(&s)[0].clone(), widths(&s)[1][0]);
@@ -12555,8 +12555,8 @@ fn split_cells_across_columns_into_equal_parts() {
 /// in one step.
 #[test]
 fn note_options_per_section_and_convert_notes() {
-    use wordcraft_doc::PartKind;
-    use wordcraft_doc::para::{InlineObject, NoteKind};
+    use writewaraq_doc::PartKind;
+    use writewaraq_doc::para::{InlineObject, NoteKind};
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "One"}));
     let a = run(&mut s, "references.footnote", json!({"text": "First", "mark": "*"}))["id"].as_u64().unwrap() as u32;
@@ -12593,7 +12593,7 @@ fn note_options_per_section_and_convert_notes() {
     assert_eq!(run(&mut s, "references.convertNotes", json!({"to": "endnote"}))["converted"], 2);
     assert_eq!(kinds(&s), vec![NoteKind::Endnote, NoteKind::Endnote]);
     assert!([a, b].iter().all(|id| s.doc.parts[id].kind == PartKind::Endnote));
-    let note = s.doc.para(StoryRef::Part(a), &wordcraft_doc::Path::top(0)).unwrap();
+    let note = s.doc.para(StoryRef::Part(a), &writewaraq_doc::Path::top(0)).unwrap();
     assert_eq!(note.props.style.as_deref(), Some("EndnoteText"));
     assert!(matches!(&note.objects[0], InlineObject::NoteRef { kind: NoteKind::Endnote, custom, .. } if custom == "*"));
     run(&mut s, "edit.undo", json!({}));
@@ -12631,7 +12631,7 @@ fn dictionaries_turn() -> std::sync::MutexGuard<'static, ()> {
 /// installed on the system, never bundled; every Polish test installs this same one.
 fn polish_test_dictionary() -> std::sync::MutexGuard<'static, ()> {
     let turn = dictionaries_turn();
-    wordcraft_proof::pl::install_dictionary(POLISH_TEST_AFF, POLISH_TEST_DIC).unwrap();
+    writewaraq_proof::pl::install_dictionary(POLISH_TEST_AFF, POLISH_TEST_DIC).unwrap();
     turn
 }
 
@@ -12642,7 +12642,7 @@ const POLISH_TEST_DIC: &str = "12\npłynie\nrzeka\na\nto\nwiem\nże\ntak\nw\nog�
 /// are installed on the system, never bundled; every Portuguese test installs this same one.
 fn portuguese_test_dictionary() -> std::sync::MutexGuard<'static, ()> {
     let turn = dictionaries_turn();
-    wordcraft_proof::pt::install_dictionary(PORTUGUESE_TEST_AFF, PORTUGUESE_TEST_DIC).unwrap();
+    writewaraq_proof::pt::install_dictionary(PORTUGUESE_TEST_AFF, PORTUGUESE_TEST_DIC).unwrap();
     turn
 }
 
@@ -12691,7 +12691,7 @@ fn dictionaries_folder_option_is_saved_searched_and_reported() {
     let reported = |got: Option<&serde_json::Value>, name: &str| {
         let want = dir.join(format!("{name}.dic"));
         assert_eq!(got, Some(&json!(want.to_string_lossy())), "{name}: {dicts:?}");
-        assert_eq!(wordcraft_proof::hunspell::find(&[name]).map(|(_, dic)| dic), Some(want));
+        assert_eq!(writewaraq_proof::hunspell::find(&[name]).map(|(_, dic)| dic), Some(want));
     };
     reported(file("pl").as_ref(), "pl_PL");
     reported(file("pt").as_ref(), "pt_BR");
@@ -12751,7 +12751,7 @@ fn portuguese_proofing_through_the_review_commands() {
 
 fn indonesian_test_dictionary() -> std::sync::MutexGuard<'static, ()> {
     let turn = dictionaries_turn();
-    wordcraft_proof::id::install_dictionary(INDONESIAN_TEST_AFF, INDONESIAN_TEST_DIC).unwrap();
+    writewaraq_proof::id::install_dictionary(INDONESIAN_TEST_AFF, INDONESIAN_TEST_DIC).unwrap();
     turn
 }
 
@@ -12845,7 +12845,7 @@ fn english_dialects_through_the_review_commands() {
     // Add to Dictionary overrules the dialect.
     run(&mut s, "review.addToDictionary", json!({"word": "analyze"}));
     assert!(spelling_with_first_suggestion(&mut s).is_empty());
-    wordcraft_proof::remove_word("analyze");
+    writewaraq_proof::remove_word("analyze");
 }
 
 /// A British document keeps its languages through .docx (`w:lang` in the defaults and on a run)
@@ -12864,7 +12864,7 @@ fn english_dialects_survive_a_docx_round_trip() {
     let before = spelling_with_first_suggestion(&mut s);
     assert_eq!(before, pairs(&[("color", "colour"), ("Centre", "Center")]));
     let bytes = crate::io::save_bytes("british.docx", &s.doc).unwrap();
-    let mut zip = craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut zip = waraq_zip::Archive::open(&bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let mut part = |name: &str| String::from_utf8(zip.read(name, 16 << 20).unwrap().unwrap()).unwrap();
     assert!(part("word/styles.xml").contains(r#"w:val="en-GB""#), "the default language is written");
     assert!(part("word/document.xml").contains(r#"w:val="en-US""#), "the run's language is written");
@@ -12882,7 +12882,7 @@ fn new_documents_follow_the_regions_english() {
         return;
     }
     let mut s = s();
-    s.system_region = wordcraft_geom::Region::from_tag("en_GB.UTF-8");
+    s.system_region = writewaraq_geom::Region::from_tag("en_GB.UTF-8");
     assert_eq!(s.region_english().as_deref(), Some("en-GB"));
     let tag = s.region_english();
     s.set_editing_language(tag.as_deref());
@@ -12896,7 +12896,7 @@ fn new_documents_follow_the_regions_english() {
         run(&mut s, "file.options", json!({"region": tag}));
         assert_eq!(s.region_english().as_deref(), english, "{tag}");
     }
-    s.system_region = wordcraft_geom::Region::from_tag("fr-FR");
+    s.system_region = writewaraq_geom::Region::from_tag("fr-FR");
     assert_eq!(s.region_english(), None);
 }
 
@@ -12905,12 +12905,12 @@ fn new_documents_follow_the_regions_english() {
 #[test]
 fn new_documents_follow_the_regions_spanish() {
     let mut s = s();
-    s.system_region = wordcraft_geom::Region::from_tag("es_UY.UTF-8");
+    s.system_region = writewaraq_geom::Region::from_tag("es_UY.UTF-8");
     assert_eq!(s.region_spanish(), "es-UY");
     // The ISO 639-2 code is Spanish too (CodeRabbit review on #3562).
-    s.system_region = wordcraft_geom::Region::from_tag("spa_MX.UTF-8");
+    s.system_region = writewaraq_geom::Region::from_tag("spa_MX.UTF-8");
     assert_eq!(s.region_spanish(), "es-MX");
-    s.system_region = wordcraft_geom::Region::from_tag("es_UY.UTF-8");
+    s.system_region = writewaraq_geom::Region::from_tag("es_UY.UTF-8");
     s.set_editing_language(Some(&s.region_spanish()));
     assert_eq!(s.doc.styles.default_chr.lang.as_deref(), Some("es-UY"), "the untouched document follows");
     for (tag, spanish) in [("es-MX", "es-MX"), ("es-419", "es-419"), ("es-ES", "es-ES"), ("en-US", "es-ES"), ("fr-FR", "es-ES"), ("auto", "es-UY")] {
@@ -12927,10 +12927,10 @@ const SPANISH_TEST_DIC: &str = "10\nesto\nes\nuna\nprueba/S\ndel\ncorrector\ntam
 const URUGUAYAN_TEST_DIC: &str = "10\nesto\nes\nuna\nprueba/S\ndel\ncorrector\ntambién\ntener\nvenir\ndecir\n";
 
 fn spanish_test_dictionaries() -> std::sync::MutexGuard<'static, ()> {
-    use wordcraft_proof::ProofLang;
+    use writewaraq_proof::ProofLang;
     let turn = dictionaries_turn();
     for (lang, dic) in [(ProofLang::Es, SPANISH_TEST_DIC), (ProofLang::EsUy, URUGUAYAN_TEST_DIC)] {
-        wordcraft_proof::es::install_dictionary(lang, SPANISH_TEST_AFF, dic).unwrap();
+        writewaraq_proof::es::install_dictionary(lang, SPANISH_TEST_AFF, dic).unwrap();
     }
     turn
 }
@@ -12993,7 +12993,7 @@ fn add_and_ignore_all_accept_both_normalization_forms() {
     run(&mut s, "select.all", json!({}));
     run(&mut s, "review.language", json!({"lang": "es-ES"}));
     assert!(run(&mut s, "review.issues", json!({})).as_array().unwrap().is_empty());
-    wordcraft_proof::remove_word("zqanadédo");
+    writewaraq_proof::remove_word("zqanadédo");
 }
 
 /// Uruguayan Spanish accepts the `vos` forms, imperatives included, that Spain's flags.
@@ -13059,7 +13059,7 @@ const ITALIAN_TEST_DIC: &str = "6\ncasa\ncaffè\nroma\ndisse\ne\nper\n";
 
 fn italian_test_dictionary() -> std::sync::MutexGuard<'static, ()> {
     let turn = dictionaries_turn();
-    wordcraft_proof::it::install_dictionary(ITALIAN_TEST_AFF, ITALIAN_TEST_DIC).unwrap();
+    writewaraq_proof::it::install_dictionary(ITALIAN_TEST_AFF, ITALIAN_TEST_DIC).unwrap();
     turn
 }
 
@@ -13223,7 +13223,7 @@ fn a_new_table_is_in_the_language_at_the_caret() {
     }
 
     // At the end of a Polish paragraph: Polish words typed in the cell aren't misspelt.
-    let mut pl = Session::new(wordcraft_doc::Document::from_text("Płynie rzeka."));
+    let mut pl = Session::new(writewaraq_doc::Document::from_text("Płynie rzeka."));
     run(&mut pl, "select.all", json!({}));
     run(&mut pl, "review.language", json!({"lang": "pl-PL"}));
     run(&mut pl, "caret.docEnd", json!({}));
@@ -13288,7 +13288,7 @@ fn default_proofing_language_survives_a_restart() {
     run(&mut second, "file.open", json!({"path": "note.txt", "data": data}));
     assert_eq!(second.doc.styles.default_chr.lang.as_deref(), Some("fr-FR"));
 
-    let mut english = wordcraft_doc::Document::from_text("English document");
+    let mut english = writewaraq_doc::Document::from_text("English document");
     Arc::make_mut(&mut english.styles).default_chr.lang = Some("en-GB".into());
     let bytes = crate::io::save_bytes("english.docx", &english).unwrap();
     let data = crate::cmd::insert::base64_encode(&bytes);
@@ -13319,7 +13319,7 @@ fn default_proofing_language_ignores_damaged_preferences() {
 #[test]
 fn rejected_default_proofing_language_does_not_survive_a_restart() {
     for saved in [None, Some("pl-PL")] {
-        let mut session = Session::new(wordcraft_doc::Document::from_text("Locked intro.\nEditable text.\nLocked end."));
+        let mut session = Session::new(writewaraq_doc::Document::from_text("Locked intro.\nEditable text.\nLocked end."));
         session.prefs.default_language = saved.map(str::to_string);
         session.set_editing_language(Some("en-US"));
         run(&mut session, "select.text", json!({"text": "Editable text."}));
@@ -13380,13 +13380,13 @@ fn hide_white_space_toggles_view_state_only() {
 fn select_graphic(s: &mut Session) {
     let (path, off) = (0..s.doc.body.len() as u32)
         .find_map(|b| {
-            let p = s.doc.para(StoryRef::Body, &wordcraft_doc::Path(vec![b]))?;
-            let off = p.object_offsets().into_iter().find(|o| matches!(p.object_at(*o), Some(wordcraft_doc::InlineObject::Graphic { .. })))?;
-            Some((wordcraft_doc::Path(vec![b]), off))
+            let p = s.doc.para(StoryRef::Body, &writewaraq_doc::Path(vec![b]))?;
+            let off = p.object_offsets().into_iter().find(|o| matches!(p.object_at(*o), Some(writewaraq_doc::InlineObject::Graphic { .. })))?;
+            Some((writewaraq_doc::Path(vec![b]), off))
         })
         .expect("a graphic");
     let at = Pos { story: StoryRef::Body, path, off };
-    let end = Pos { off: off + wordcraft_doc::para::OBJ.len_utf8(), ..at.clone() };
+    let end = Pos { off: off + writewaraq_doc::para::OBJ.len_utf8(), ..at.clone() };
     s.sel = crate::Selection { anchor: at, focus: end };
 }
 
@@ -13403,7 +13403,7 @@ fn smart_art_round_trips_through_docx() {
     assert_eq!(r["smartArt"]["layout"], "hierarchy");
     let spec = cmd::smart_art::selected_smart_art(&s).expect("selected after insert");
     let bytes = crate::io::save_bytes("sa.docx", &s.doc).unwrap();
-    let mut zip = craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut zip = waraq_zip::Archive::open(&bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     for part in ["data1", "layout1", "quickStyle1", "colors1", "drawing1"] {
         assert!(zip.contains(&format!("word/diagrams/{part}.xml")), "{part} written");
     }
@@ -13417,17 +13417,17 @@ fn smart_art_round_trips_through_docx() {
     let again = crate::io::save_bytes("sa.docx", &s2.doc).unwrap();
     let mut s3 = Session::new(crate::io::open_bytes("sa.docx", &again).unwrap());
     select_graphic(&mut s3);
-    assert_eq!(cmd::smart_art::selected_smart_art(&s3).map(|g| g.layout), Some(wordcraft_doc::smart_art::SmartArtLayout::Venn));
+    assert_eq!(cmd::smart_art::selected_smart_art(&s3).map(|g| g.layout), Some(writewaraq_doc::smart_art::SmartArtLayout::Venn));
     // A data part another program rewrote: shown, not editable.
-    let mut zip = craft_zip::Archive::open(&again, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut zip = waraq_zip::Archive::open(&again, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let names: Vec<String> = zip.names().map(|n| n.into_owned()).collect();
-    let mut out = craft_zip::Writer::new();
+    let mut out = waraq_zip::Writer::new();
     for name in names {
         let mut buf = zip.read(&name, 16 << 20).unwrap().unwrap();
         if name.ends_with("data1.xml") {
             buf = String::from_utf8(buf).unwrap().replace("<dgm:bg/>", "<dgm:bg><a:noFill/></dgm:bg>").into_bytes();
         }
-        out.add(&name, &buf, craft_zip::Compression::Deflated).unwrap();
+        out.add(&name, &buf, waraq_zip::Compression::Deflated).unwrap();
     }
     let foreign = out.finish().unwrap();
     let mut s4 = Session::new(crate::io::open_bytes("sa.docx", &foreign).unwrap());
@@ -13454,7 +13454,7 @@ fn smart_art_edits_undo_one_step_each() {
     run(&mut s, "smartArt.colors", json!({"variant": "accent4"}));
     run(&mut s, "smartArt.layout", json!({"layout": "pyramid"}));
     run(&mut s, "edit.undo", json!({}));
-    assert_eq!(cmd::smart_art::selected_smart_art(&s).unwrap().layout, wordcraft_doc::smart_art::SmartArtLayout::Process);
+    assert_eq!(cmd::smart_art::selected_smart_art(&s).unwrap().layout, writewaraq_doc::smart_art::SmartArtLayout::Process);
     for _ in 0..5 {
         run(&mut s, "edit.undo", json!({}));
     }
@@ -13507,7 +13507,7 @@ fn smart_art_item_colors_reject_invalid_values_without_changing_the_graphic() {
 /// #497: hostile SmartArt params are capped or refused, never a panic.
 #[test]
 fn smart_art_hostile_params_are_capped() {
-    use wordcraft_doc::smart_art::{MAX_ITEMS, MAX_LEVEL, MAX_TEXT};
+    use writewaraq_doc::smart_art::{MAX_ITEMS, MAX_LEVEL, MAX_TEXT};
     let mut s = s();
     let many: Vec<serde_json::Value> = (0..MAX_ITEMS * 3).map(|i| json!({"text": "x".repeat(10_000), "level": i * 1000})).collect();
     run(&mut s, "insert.smartArt", json!({"layout": "hierarchy", "items": many, "width": 1e30, "height": -5}));
@@ -13564,7 +13564,7 @@ fn laid_out_blocks(s: &mut Session) -> Vec<u32> {
         .items
         .iter()
         .filter_map(|it| match it {
-            wordcraft_layout::Placed::Lines { story: StoryRef::Body, path, .. } => path.0.first().copied(),
+            writewaraq_layout::Placed::Lines { story: StoryRef::Body, path, .. } => path.0.first().copied(),
             _ => None,
         })
         .collect();
@@ -13666,9 +13666,9 @@ fn outline_collapse_hides_descendants_and_expand_restores() {
 fn outline_many_collapsed_headings_stay_fast_after_edits() {
     const N: usize = 8000;
     let text: Vec<String> = (0..N).flat_map(|i| [format!("Heading {i}"), format!("body {i}")]).collect();
-    let mut d = wordcraft_doc::Document::from_text(&text.join("\n"));
+    let mut d = writewaraq_doc::Document::from_text(&text.join("\n"));
     for i in 0..N {
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(2 * i)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(2 * i)).unwrap();
         p.props.style = Some("Heading1".into());
     }
     let mut s = Session::new(d);
@@ -13697,20 +13697,20 @@ fn outline_many_collapsed_headings_stay_fast_after_edits() {
 #[test]
 fn imported_pictures_fit_the_text_width() {
     let png = |w: u32, h: u32| {
-        let b = wordcraft_geom::picture::encode_format(
+        let b = writewaraq_geom::picture::encode_format(
             &image::DynamicImage::from(image::RgbaImage::from_pixel(w, h, image::Rgba([200, 30, 30, 255])).clone()),
             image::ImageFormat::Png,
         )
         .unwrap();
         cmd::insert::base64_encode(&b)
     };
-    let sizes = |doc: &wordcraft_doc::Document| -> Vec<(f32, f32)> {
+    let sizes = |doc: &writewaraq_doc::Document| -> Vec<(f32, f32)> {
         doc.body
             .iter()
             .filter_map(|b| b.as_para())
             .flat_map(|p| p.objects.iter())
             .filter_map(|o| match o {
-                wordcraft_doc::InlineObject::Image { w, h, .. } => Some((*w, *h)),
+                writewaraq_doc::InlineObject::Image { w, h, .. } => Some((*w, *h)),
                 _ => None,
             })
             .collect()
@@ -13725,7 +13725,7 @@ fn imported_pictures_fit_the_text_width() {
     assert!((got[1].0 - 30.0).abs() < 0.01 && (got[1].1 - 15.0).abs() < 0.01, "small picture keeps its size: {got:?}");
 
     // Pasting HTML fits our text width too.
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     let html = format!("<p><img src=\"data:image/png;base64,{}\"></p>", png(1200, 300));
     s.run("edit.pasteSpecial", &json!({"as": "html", "html": html})).unwrap();
     let max_w = crate::io::text_width(&s.doc);
@@ -13740,7 +13740,7 @@ fn format_font_sets_the_asian_and_latin_fonts_separately() {
     run(&mut s, "document.setText", json!({"text": "Hello 你好"}));
     run(&mut s, "select.all", json!({}));
     let fonts = |s: &Session| {
-        let c = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props_of_char(0).clone();
+        let c = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().props_of_char(0).clone();
         (c.font, c.font_ea)
     };
     let before = fonts(&s);
@@ -13762,7 +13762,7 @@ fn format_font_sets_the_asian_and_latin_fonts_separately() {
 fn formula_result(s: &Session, r: usize, c: usize) -> Option<String> {
     let t = s.doc.body.iter().find_map(|b| b.as_table())?;
     t.rows.get(r)?.cells.get(c)?.blocks.iter().filter_map(|b| b.as_para()).flat_map(|p| p.objects.iter()).find_map(|o| match o {
-        wordcraft_doc::InlineObject::Field { instr, result, .. } if instr.starts_with('=') => Some(result.clone()),
+        writewaraq_doc::InlineObject::Field { instr, result, .. } if instr.starts_with('=') => Some(result.clone()),
         _ => None,
     })
 }
@@ -13945,14 +13945,14 @@ fn table_sort_keeps_default_and_valid_columns() {
     assert_eq!(column_texts(&s), ["Alpha", "Bravo", "Charlie"]);
     // A column may be missing in some rows. Its present cells still sort normally.
     let at = s.doc.body.iter().position(|b| b.as_table().is_some()).unwrap() as u32;
-    let table = s.doc.table_mut(StoryRef::Body, &wordcraft_doc::Path(vec![at])).unwrap();
+    let table = s.doc.table_mut(StoryRef::Body, &writewaraq_doc::Path(vec![at])).unwrap();
     table.rows[0].cells.remove(1);
     run(&mut s, "table.sort", json!({"column": 1, "header": false}));
     assert_eq!(column_texts(&s), ["Charlie", "Bravo", "Alpha"]);
 
     let mut s = column_table("en-US", &["Title", "3", "1", "2"]);
     let at = s.doc.body.iter().position(|b| b.as_table().is_some()).unwrap() as u32;
-    s.doc.table_mut(StoryRef::Body, &wordcraft_doc::Path(vec![at])).unwrap().rows[0].props.header = true;
+    s.doc.table_mut(StoryRef::Body, &writewaraq_doc::Path(vec![at])).unwrap().rows[0].props.header = true;
     run(&mut s, "table.sort", json!({"column": 0}));
     assert_eq!(column_texts(&s), ["Title", "1", "2", "3"]);
 }
@@ -14015,7 +14015,7 @@ fn table_and_paragraph_sort_use_polish_alphabet() {
     let mut s = column_table("pl-PL", &["Zakopane", "Łódź", "Kraków"]);
     run(&mut s, "table.sort", json!({"column": 0, "header": false}));
     assert_eq!(column_texts(&s), ["Kraków", "Łódź", "Zakopane"]);
-    let mut s = Session::new(wordcraft_doc::Document::from_text("zebra\nćma\ndom"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("zebra\nćma\ndom"));
     run(&mut s, "review.language", json!({"lang": "pl-PL", "default": true}));
     run(&mut s, "select.all", json!({}));
     run(&mut s, "para.sort", json!({}));
@@ -14033,7 +14033,7 @@ fn table_and_paragraph_sort_use_polish_alphabet() {
 /// `Ł` heading between `K` and `Z` in Polish.
 #[test]
 fn index_sorts_polish_entries_and_headings() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Zakopane.\nŁódź.\nKraków."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Zakopane.\nŁódź.\nKraków."));
     run(&mut s, "review.language", json!({"lang": "pl-PL", "default": true}));
     for w in ["Zakopane", "Łódź", "Kraków"] {
         run(&mut s, "select.text", json!({"text": w}));
@@ -14099,9 +14099,9 @@ fn new_documents_follow_the_region() {
     run(&mut s, "file.options", json!({"region": "pl-PL"}));
     run(&mut s, "file.new", json!({}));
     let sp = &s.doc.last_section;
-    assert_eq!(wordcraft_geom::paper_name(sp.page_w, sp.page_h), Some("A4"));
+    assert_eq!(writewaraq_geom::paper_name(sp.page_w, sp.page_h), Some("A4"));
     assert_eq!(sp.margin_left, 72.0);
-    assert_eq!(s.units(), wordcraft_geom::Unit::Centimeters);
+    assert_eq!(s.units(), writewaraq_geom::Unit::Centimeters);
     assert_eq!(s.format_length(sp.margin_left), "2,54 cm");
     let o = run(&mut s, "file.options", json!({"pane": "advanced", "units": "auto"}));
     assert_eq!((o["units"].as_str(), o["unitsFromRegion"].as_bool()), (Some("centimeters"), Some(true)));
@@ -14109,16 +14109,16 @@ fn new_documents_follow_the_region() {
 
     // The user's own choice wins over the region, and `auto` gives the region's back.
     run(&mut s, "file.options", json!({"units": "inches"}));
-    assert_eq!(s.units(), wordcraft_geom::Unit::Inches);
+    assert_eq!(s.units(), writewaraq_geom::Unit::Inches);
     assert_eq!(s.format_length(108.0), "1,5\"");
     run(&mut s, "file.options", json!({"units": "auto"}));
-    assert_eq!(s.units(), wordcraft_geom::Unit::Centimeters);
+    assert_eq!(s.units(), writewaraq_geom::Unit::Centimeters);
 
     // A chosen region is a saved preference over the system's; `auto` returns to the system's.
     assert_eq!(s.prefs.region.as_deref(), Some("pl-PL"));
     let saved: serde_json::Value = serde_json::to_value(&s.prefs).unwrap();
     assert_eq!(saved["region"], "pl-PL");
-    s.system_region = wordcraft_geom::Region::from_tag("ja-JP");
+    s.system_region = writewaraq_geom::Region::from_tag("ja-JP");
     assert_eq!(s.region().territory, "PL", "the choice wins over the system");
     let o = run(&mut s, "file.options", json!({"region": "auto"}));
     assert_eq!((o["regionFromSystem"].as_bool(), o["region"]["territory"].as_str()), (Some(true), Some("JP")));
@@ -14129,26 +14129,26 @@ fn new_documents_follow_the_region() {
     assert_eq!(s.prefs.region, None);
 
     // The United States: Letter and inches.
-    let mut us = Session::new(wordcraft_doc::Document::new());
+    let mut us = Session::new(writewaraq_doc::Document::new());
     run(&mut us, "file.options", json!({"region": "en-US"}));
     run(&mut us, "file.new", json!({"template": "blank"}));
     let sp = &us.doc.last_section;
     assert_eq!((sp.page_w, sp.page_h), (612.0, 792.0));
-    assert_eq!(us.units(), wordcraft_geom::Unit::Inches);
+    assert_eq!(us.units(), writewaraq_geom::Unit::Inches);
     assert_eq!(us.format_length(72.0), "1\"");
     run(&mut us, "file.options", json!({"units": "centimeters"}));
     assert_eq!(us.format_length(72.0), "2.54 cm");
 
     // Templates keep their own size; a headless session is en-US; junk is refused or read as en-US.
-    let mut t = Session::new(wordcraft_doc::Document::new());
+    let mut t = Session::new(writewaraq_doc::Document::new());
     run(&mut t, "file.options", json!({"region": "de-DE"}));
     run(&mut t, "file.new", json!({"template": "letter"}));
     assert_eq!(t.doc.last_section.page_w, crate::sample::letter().last_section.page_w);
-    assert_eq!(Session::new(wordcraft_doc::Document::new()).blank_document().last_section.page_w, 612.0);
+    assert_eq!(Session::new(writewaraq_doc::Document::new()).blank_document().last_section.page_w, 612.0);
     assert!(t.run("file.options", &json!({"region": 7})).is_err());
     assert!(t.run("file.options", &json!({"units": "furlongs"})).is_err());
     run(&mut t, "file.options", json!({"region": "\u{0}\u{FFFF}-zz-ZZZZZZZZ"}));
-    assert_eq!(t.region(), wordcraft_geom::Region::default());
+    assert_eq!(t.region(), writewaraq_geom::Region::default());
     assert_eq!(t.prefs.region.as_deref(), Some("en-US"), "junk is saved as en-US");
 }
 
@@ -14231,7 +14231,7 @@ fn find_replace_and_go_to_open_like_word() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn insert_picture_takes_a_windows_metafile() {
-    use wordcraft_doc::para::InlineObject;
+    use writewaraq_doc::para::InlineObject;
     // One WMF record: size in words, function, parameters.
     let rec = |func: u16, params: &[i16]| {
         let mut v = ((3 + params.len()) as u32).to_le_bytes().to_vec();
@@ -14260,7 +14260,7 @@ fn insert_picture_takes_a_windows_metafile() {
     let path = dir.join("logo.wmf");
     std::fs::write(&path, &wmf).unwrap();
 
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     let r = run(&mut s, "insert.picture", json!({"path": path.to_string_lossy()}));
     assert_eq!((r["width"].as_f64(), r["height"].as_f64()), (Some(72.0), Some(36.0)), "{r}");
     let key = r["media"].as_str().unwrap().to_string();
@@ -14324,7 +14324,7 @@ fn picture_change_keeps_the_replacement_format() {
     let dir = scratch_dir("picture-change-format");
     let first = dir.join("first.png");
     std::fs::write(&first, tiny_png()).unwrap();
-    let jpeg = wordcraft_geom::picture::encode_format(
+    let jpeg = writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbImage::from_pixel(2, 2, image::Rgb([30, 30, 200])).clone()),
         image::ImageFormat::Jpeg,
     )
@@ -14332,17 +14332,17 @@ fn picture_change_keeps_the_replacement_format() {
     let second = dir.join("second.jpg");
     std::fs::write(&second, &jpeg).unwrap();
 
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "insert.picture", json!({"path": first.to_string_lossy()}));
     run(&mut s, "picture.change", json!({"path": second.to_string_lossy()}));
     let mut media = String::new();
     s.doc.objects_in_reading_order(&mut |o| {
-        if let wordcraft_doc::para::InlineObject::Image { media: m, .. } = o {
+        if let writewaraq_doc::para::InlineObject::Image { media: m, .. } = o {
             media = m.clone();
         }
     });
     assert!(media.ends_with(".jpeg") || media.ends_with(".jpg"), "the JPEG keeps its format: {media}");
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(back.media.get(&media).map(|b| b.as_slice()), Some(jpeg.as_slice()), "the saved part is the JPEG");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -14353,12 +14353,12 @@ fn picture_change_keeps_the_replacement_format() {
 #[test]
 fn picture_change_keeps_width_and_takes_new_aspect() {
     let dir = scratch_dir("picture-change-aspect");
-    let wide = wordcraft_geom::picture::encode_format(
+    let wide = writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbImage::from_pixel(40, 20, image::Rgb([200, 30, 30])).clone()),
         image::ImageFormat::Png,
     )
     .unwrap();
-    let tall = wordcraft_geom::picture::encode_format(
+    let tall = writewaraq_geom::picture::encode_format(
         &image::DynamicImage::from(image::RgbImage::from_pixel(30, 60, image::Rgb([30, 30, 200])).clone()),
         image::ImageFormat::Png,
     )
@@ -14367,12 +14367,12 @@ fn picture_change_keeps_width_and_takes_new_aspect() {
     std::fs::write(&first, &wide).unwrap();
     std::fs::write(&second, &tall).unwrap();
 
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "insert.picture", json!({"path": first.to_string_lossy()}));
     let size = |s: &Session| {
         let mut out = (0.0f32, 0.0f32, [1.0f32; 4]);
         s.doc.objects_in_reading_order(&mut |o| {
-            if let wordcraft_doc::para::InlineObject::Image { w, h, crop, .. } = o {
+            if let writewaraq_doc::para::InlineObject::Image { w, h, crop, .. } = o {
                 out = (*w, *h, *crop);
             }
         });
@@ -14393,12 +14393,12 @@ fn picture_change_keeps_width_and_takes_new_aspect() {
 
 #[test]
 fn json_open_repairs_hostile_run_lengths() {
-    use wordcraft_doc::{Block, Document};
+    use writewaraq_doc::{Block, Document};
     // "héllo": é is two bytes (1..3); a run ending at 2 splits it, usize::MAX overflows a sum.
     for lens in [vec![2, 4], vec![usize::MAX, usize::MAX], vec![1], vec![], vec![0, 99]] {
         let mut d = Document::from_text("héllo");
         if let Some(Block::Para(p)) = d.body.first_mut().map(std::sync::Arc::make_mut) {
-            p.runs = lens.iter().map(|&len| wordcraft_doc::para::Run { len, props: Default::default() }).collect();
+            p.runs = lens.iter().map(|&len| writewaraq_doc::para::Run { len, props: Default::default() }).collect();
         }
         let bytes = serde_json::to_vec(&d).unwrap();
         let (doc, _) = crate::io::open_bytes_with("x.json", &bytes, None).unwrap();
@@ -14508,7 +14508,7 @@ fn tracked_field_result_docx() -> Vec<u8> {
     let xml = format!(
         r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>{p1}</w:p><w:p>{p2}</w:p></w:body></w:document>"#
     );
-    let mut zip = craft_zip::Writer::new();
+    let mut zip = waraq_zip::Writer::new();
     for (name, value) in [
         ("word/document.xml", xml.as_str()),
         (
@@ -14516,23 +14516,23 @@ fn tracked_field_result_docx() -> Vec<u8> {
             r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="main" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#,
         ),
     ] {
-        zip.add(name, value.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        zip.add(name, value.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
     zip.finish().unwrap()
 }
 
 #[test]
 fn tracked_deletion_inside_a_field_result_is_a_revision_and_is_saved() {
-    let doc = wordcraft_docx::read(&tracked_field_result_docx()).unwrap();
+    let doc = writewaraq_docx::read(&tracked_field_result_docx()).unwrap();
     // Revisions with one author and date are shared: one deletion, one insertion.
     let kinds: Vec<_> = doc.revisions.iter().map(|r| r.kind).collect();
-    assert_eq!(kinds, [wordcraft_doc::RevisionKind::Delete, wordcraft_doc::RevisionKind::Insert]);
+    assert_eq!(kinds, [writewaraq_doc::RevisionKind::Delete, writewaraq_doc::RevisionKind::Insert]);
     // The deleted `$` is still in the text, marked deleted (not ordinary result text).
     let p = doc.body[0].as_para().unwrap();
-    assert_eq!(p.text.replace(wordcraft_doc::para::OBJ, ""), "$150.00$140.00");
+    assert_eq!(p.text.replace(writewaraq_doc::para::OBJ, ""), "$150.00$140.00");
     // Saving keeps the deletion inside the result, with its text as delText.
-    let bytes = wordcraft_docx::write(&doc).unwrap();
-    let mut z = craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let bytes = writewaraq_docx::write(&doc).unwrap();
+    let mut z = waraq_zip::Archive::open(&bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let xml = String::from_utf8(z.read("word/document.xml", 16 << 20).unwrap().unwrap()).unwrap();
     let sep = xml.find(r#"w:fldCharType="separate""#).unwrap();
     let end = xml.find(r#"w:fldCharType="end""#).unwrap();
@@ -14542,12 +14542,12 @@ fn tracked_deletion_inside_a_field_result_is_a_revision_and_is_saved() {
 
 /// Paragraph texts without the field markers' placeholder characters.
 fn visible_texts(s: &Session) -> Vec<String> {
-    body_texts(s).iter().map(|t| t.replace(wordcraft_doc::para::OBJ, "")).collect()
+    body_texts(s).iter().map(|t| t.replace(writewaraq_doc::para::OBJ, "")).collect()
 }
 
 #[test]
 fn accept_and_reject_all_handle_a_tracked_deletion_inside_a_field_result() {
-    let open = || Session::new(wordcraft_docx::read(&tracked_field_result_docx()).unwrap());
+    let open = || Session::new(writewaraq_docx::read(&tracked_field_result_docx()).unwrap());
     let mut s = open();
     run(&mut s, "review.acceptAll", json!({}));
     assert_eq!(visible_texts(&s), ["$140.00", "five"]);
@@ -14559,14 +14559,14 @@ fn accept_and_reject_all_handle_a_tracked_deletion_inside_a_field_result() {
 
 #[test]
 fn rename_document_preserves_saved_contents_and_rejects_collisions() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-rename-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-rename-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let original = dir.join("original.docm");
     let renamed = dir.join("Notes.docm");
     let existing = dir.join("existing.docm");
     std::fs::write(&original, b"original bytes").unwrap();
     std::fs::write(&existing, b"keep these bytes").unwrap();
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     s.path = Some(original.clone());
     s.dirty = true;
     assert!(s.run("file.rename", &json!({"name": "existing"})).is_err());
@@ -14618,7 +14618,7 @@ fn rename_document_preserves_saved_contents_and_rejects_collisions() {
 
 #[test]
 fn rename_unsaved_document_names_the_file_not_the_document() {
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     s.doc.core.title = "Quarterly report".into();
     for name in ["", "  ", "../report", "a/b", "a\\b", "a\nb", "name."] {
         assert!(s.run("file.rename", &json!({"name": name})).is_err(), "{name:?}");
@@ -14646,7 +14646,7 @@ fn rename_unsaved_document_names_the_file_not_the_document() {
 /// document's content into the open one (#1327 follow-up).
 #[test]
 fn a_version_snapshot_does_not_survive_a_document_switch() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("First document."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("First document."));
     s.run("file.versions", &json!({"save": "snapshot"})).unwrap();
     assert_eq!(s.versions.len(), 1);
 
@@ -14675,13 +14675,13 @@ fn a_version_snapshot_does_not_survive_a_document_switch() {
 /// over the comparison result (#1327 follow-up).
 #[test]
 fn a_version_snapshot_does_not_survive_a_comparison() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-compare-versions-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-compare-versions-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let original = dir.join("original.docx");
-    let mut other = Session::new(wordcraft_doc::Document::from_text("Original document."));
+    let mut other = Session::new(writewaraq_doc::Document::from_text("Original document."));
     other.run("file.save", &json!({"path": original.to_string_lossy()})).unwrap();
 
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Current document."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Current document."));
     s.run("file.versions", &json!({"save": "snapshot"})).unwrap();
     assert_eq!(s.versions.len(), 1);
     s.run("review.compare", &json!({"original": original.to_string_lossy(), "text": "Revised document."})).unwrap();
@@ -14694,7 +14694,7 @@ fn a_version_snapshot_does_not_survive_a_comparison() {
 #[test]
 fn a_version_snapshot_does_not_survive_an_untitled_comparison() {
     for show_in in ["new", "revised"] {
-        let mut s = Session::new(wordcraft_doc::Document::from_text("Current document."));
+        let mut s = Session::new(writewaraq_doc::Document::from_text("Current document."));
         s.run("file.versions", &json!({"save": "snapshot"})).unwrap();
         s.run("review.compare", &json!({"text": "Revised document.", "showIn": show_in})).unwrap();
         assert!(s.versions.is_empty(), "old snapshots survived a {show_in} comparison");
@@ -14709,13 +14709,13 @@ fn a_version_snapshot_does_not_survive_an_untitled_comparison() {
 /// the same: the `replaces_document` guard keeps its undo step (#4004 review).
 #[test]
 fn a_repeated_comparison_is_still_an_edit() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-compare-twice-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-compare-twice-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let original = dir.join("original.docx");
-    let mut other = Session::new(wordcraft_doc::Document::from_text("Original document."));
+    let mut other = Session::new(writewaraq_doc::Document::from_text("Original document."));
     other.run("file.save", &json!({"path": original.to_string_lossy()})).unwrap();
 
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Current document."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Current document."));
     let compare = json!({"original": original.to_string_lossy(), "text": "Revised document."});
     s.run("review.compare", &compare).unwrap();
     let depth = s.undo_depth();
@@ -14729,9 +14729,9 @@ fn a_repeated_comparison_is_still_an_edit() {
 /// A rejected comparison leaves the current document and its snapshots together.
 #[test]
 fn a_rejected_comparison_keeps_the_current_versions() {
-    use wordcraft_doc::{CharProps, InlineObject};
+    use writewaraq_doc::{CharProps, InlineObject};
 
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Editable. Locked."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Editable. Locked."));
     s.path = Some(std::path::PathBuf::from("original.docx"));
     s.file_name = Some("original.docx".into());
     s.run("file.versions", &json!({"save": "snapshot"})).unwrap();
@@ -14753,9 +14753,9 @@ fn a_rejected_comparison_keeps_the_current_versions() {
 /// versions, password and text.
 #[test]
 fn a_mailing_result_beside_a_protected_document_keeps_its_file_identity() {
-    use wordcraft_doc::{CharProps, InlineObject};
+    use writewaraq_doc::{CharProps, InlineObject};
 
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Protected source."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Protected source."));
     s.path = Some(std::path::PathBuf::from("source.docx"));
     s.file_name = Some("source.docx".into());
     s.run("file.versions", &json!({"save": "snapshot"})).unwrap();
@@ -14788,9 +14788,9 @@ fn a_mailing_result_beside_a_protected_document_keeps_its_file_identity() {
 /// text box — and Remove All deletes exactly that text, in one undo step, through a DOCX save.
 #[test]
 fn inspect_document_hidden_text_in_every_story_and_from_styles() {
-    use wordcraft_doc::props::{CharProps, ParaProps};
-    use wordcraft_doc::styles::{Style, StyleKind};
-    use wordcraft_doc::{Paragraph, PartKind, para_block};
+    use writewaraq_doc::props::{CharProps, ParaProps};
+    use writewaraq_doc::styles::{Style, StyleKind};
+    use writewaraq_doc::{Paragraph, PartKind, para_block};
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Body words"}));
     run(&mut s, "review.newComment", json!({"text": "c"}));
@@ -14850,9 +14850,9 @@ fn inspect_document_hidden_text_in_every_story_and_from_styles() {
     };
     s.doc.body.extend(blocks("body"));
     // A table cell in the body, with the same pieces.
-    let mut table = wordcraft_doc::table::Table::new(1, 2, 200.0);
+    let mut table = writewaraq_doc::table::Table::new(1, 2, 200.0);
     table.rows[0].cells[0].blocks = blocks("cell");
-    s.doc.body.push(std::sync::Arc::new(wordcraft_doc::Block::Table(table)));
+    s.doc.body.push(std::sync::Arc::new(writewaraq_doc::Block::Table(table)));
     s.doc.body.push(para_block(Paragraph::new()));
     let mut tags = vec![("body", "body"), ("cell", "body")];
     for part in s.doc.parts.values_mut() {
@@ -14861,10 +14861,10 @@ fn inspect_document_hidden_text_in_every_story_and_from_styles() {
     }
     tags.sort();
     assert_eq!(tags.iter().map(|t| t.0).collect::<Vec<_>>(), ["body", "cell", "comment", "endnote", "footer", "footnote", "header", "textBox"]);
-    let stories = |d: &wordcraft_doc::Document| std::iter::once(StoryRef::Body).chain(d.parts.keys().map(|k| StoryRef::Part(*k))).collect::<Vec<_>>();
-    let para_counts = |d: &wordcraft_doc::Document| stories(d).into_iter().map(|st| (st, d.para_paths(st).len())).collect::<Vec<_>>();
+    let stories = |d: &writewaraq_doc::Document| std::iter::once(StoryRef::Body).chain(d.parts.keys().map(|k| StoryRef::Part(*k))).collect::<Vec<_>>();
+    let para_counts = |d: &writewaraq_doc::Document| stories(d).into_iter().map(|st| (st, d.para_paths(st).len())).collect::<Vec<_>>();
     let counts_before = para_counts(&s.doc);
-    let all_text = |d: &wordcraft_doc::Document| -> String {
+    let all_text = |d: &writewaraq_doc::Document| -> String {
         std::iter::once(StoryRef::Body).chain(d.parts.keys().map(|k| StoryRef::Part(*k))).map(|st| d.plain_text(st)).collect::<Vec<_>>().join("\n")
     };
 
@@ -14907,22 +14907,22 @@ fn inspect_document_hidden_text_in_every_story_and_from_styles() {
     assert_eq!(run(&mut s, "file.inspect", json!({}))["found"]["hiddenText"], false);
 
     // Save and reopen: none of the hidden strings is in the file.
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     let reopened = all_text(&back);
     assert!(!reopened.contains("hide-"), "hidden text in the saved file:\n{reopened}");
     assert!(reopened.contains("keep-header-4") && reopened.contains("keep-comment-3"), "{reopened}");
     assert!(reopened.contains("keep-endnote-2") && reopened.contains("keep-cell-4"), "{reopened}");
 }
 
-fn hidden_props() -> wordcraft_doc::props::CharProps {
-    wordcraft_doc::props::CharProps { hidden: Some(true), ..Default::default() }
+fn hidden_props() -> writewaraq_doc::props::CharProps {
+    writewaraq_doc::props::CharProps { hidden: Some(true), ..Default::default() }
 }
 
 /// #1344: document defaults that hide text hide it everywhere they aren't overridden.
 #[test]
 fn inspect_document_removes_text_hidden_by_document_defaults() {
-    use wordcraft_doc::props::CharProps;
-    use wordcraft_doc::{Paragraph, para_block};
+    use writewaraq_doc::props::CharProps;
+    use writewaraq_doc::{Paragraph, para_block};
     let mut s = s();
     Arc::make_mut(&mut s.doc.styles).default_chr.hidden = Some(true);
     s.doc.body = vec![
@@ -14940,9 +14940,9 @@ fn inspect_document_removes_text_hidden_by_document_defaults() {
 /// #1344: a hidden piece holding a content control's end keeps the marker (its start is outside).
 #[test]
 fn inspect_document_keeps_content_control_markers() {
-    use wordcraft_doc::para::InlineObject;
-    use wordcraft_doc::props::CharProps;
-    use wordcraft_doc::{Paragraph, para_block};
+    use writewaraq_doc::para::InlineObject;
+    use writewaraq_doc::props::CharProps;
+    use writewaraq_doc::{Paragraph, para_block};
     let mut s = s();
     let mut p = Paragraph::with_text("keep-a ", CharProps::default());
     let plain = CharProps::default();
@@ -14955,7 +14955,7 @@ fn inspect_document_keeps_content_control_markers() {
     s.doc.body = vec![para_block(p)];
     let out = run(&mut s, "file.inspect", json!({"remove": ["hidden"]}));
     assert_eq!(out["residual"], json!([]), "{out}");
-    let p = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+    let p = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
     assert_eq!(p.text.replace('\u{FFFC}', ""), "keep-a keep-cc  keep-b");
     let objs: Vec<_> = p.object_offsets().into_iter().filter_map(|o| p.object_at(o)).collect();
     assert!(matches!(objs.as_slice(), [InlineObject::ControlStart { .. }, InlineObject::ControlEnd]), "{objs:?}");
@@ -14965,7 +14965,7 @@ fn inspect_document_keeps_content_control_markers() {
 /// is listed as unsupported and the removal's residual isn't empty.
 #[test]
 fn inspect_document_lists_tables_whose_style_hides_text() {
-    use wordcraft_doc::styles::{Style, StyleKind, TableStyleParts};
+    use writewaraq_doc::styles::{Style, StyleKind, TableStyleParts};
     let mut s = s();
     Arc::make_mut(&mut s.doc.styles).upsert(Style {
         id: "HideHeader".into(),
@@ -14974,9 +14974,9 @@ fn inspect_document_lists_tables_whose_style_hides_text() {
         table: Some(TableStyleParts { header_chr: hidden_props(), ..Default::default() }),
         ..Default::default()
     });
-    let mut table = wordcraft_doc::table::Table::new(2, 2, 200.0);
+    let mut table = writewaraq_doc::table::Table::new(2, 2, 200.0);
     table.props.style = Some("HideHeader".into());
-    s.doc.body.insert(0, std::sync::Arc::new(wordcraft_doc::Block::Table(table)));
+    s.doc.body.insert(0, std::sync::Arc::new(writewaraq_doc::Block::Table(table)));
     let found = run(&mut s, "file.inspect", json!({}))["found"].clone();
     let unsupported = found["unsupported"].as_array().cloned().unwrap_or_default();
     assert!(unsupported.iter().any(|u| u["object"] == "table" && u["story"] == "body" && u["style"] == "HideHeader"), "{found}");
@@ -14988,11 +14988,11 @@ fn inspect_document_lists_tables_whose_style_hides_text() {
 /// and reports the note's text.
 #[test]
 fn inspect_document_removes_the_note_of_a_hidden_reference() {
-    use wordcraft_doc::PartKind;
+    use writewaraq_doc::PartKind;
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Body"}));
     let id = run(&mut s, "references.footnote", json!({"text": "note-visible"}))["id"].as_u64().unwrap() as u32;
-    let path = wordcraft_doc::Path::top(0);
+    let path = writewaraq_doc::Path::top(0);
     let p = s.doc.para_mut(StoryRef::Body, &path).unwrap();
     let off = p.object_offsets()[0];
     p.format(off, off + '\u{FFFC}'.len_utf8(), &|c| c.hidden = Some(true)).unwrap();
@@ -15002,7 +15002,7 @@ fn inspect_document_removes_the_note_of_a_hidden_reference() {
     let notes = out["removedNotes"].as_array().cloned().unwrap_or_default();
     assert!(notes.iter().any(|n| n["kind"] == "footnote" && n["text"].as_str().is_some_and(|t| t.contains("note-visible"))), "{out}");
     assert_eq!(text(&s), "Body");
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert!(!back.parts.values().any(|p| p.kind == PartKind::Footnote), "note in the saved file");
     assert_eq!(back.plain_text(StoryRef::Body), "Body");
 }
@@ -15012,8 +15012,8 @@ fn inspect_document_removes_the_note_of_a_hidden_reference() {
 #[test]
 #[cfg_attr(coverage, ignore = "coverage instrumentation skews the measured time")]
 fn inspect_document_removes_thousands_of_hidden_pieces() {
-    use wordcraft_doc::props::CharProps;
-    use wordcraft_doc::{Paragraph, para_block};
+    use writewaraq_doc::props::CharProps;
+    use writewaraq_doc::{Paragraph, para_block};
     let mut s = s();
     s.doc.body = (0..2000)
         .map(|i| {
@@ -15039,21 +15039,21 @@ fn inspect_document_removes_thousands_of_hidden_pieces() {
 /// tables would join into one when the file is reopened.
 #[test]
 fn inspect_document_keeps_a_hidden_paragraph_between_tables() {
-    use wordcraft_doc::{Block, Paragraph, para_block};
+    use writewaraq_doc::{Block, Paragraph, para_block};
     let mut s = s();
-    let table = || std::sync::Arc::new(Block::Table(wordcraft_doc::table::Table::new(1, 1, 100.0)));
+    let table = || std::sync::Arc::new(Block::Table(writewaraq_doc::table::Table::new(1, 1, 100.0)));
     let mut p = Paragraph::with_text("hide-between", hidden_props());
     p.mark.hidden = Some(true);
     s.doc.body = vec![table(), para_block(p), table(), para_block(Paragraph::with_text("keep-end", Default::default()))];
     let out = run(&mut s, "file.inspect", json!({"remove": ["hidden"]}));
     assert_eq!(out["residual"], json!([]), "{out}");
-    let kinds = |d: &wordcraft_doc::Document| d.body.iter().map(|b| matches!(**b, Block::Table(_))).collect::<Vec<_>>();
+    let kinds = |d: &writewaraq_doc::Document| d.body.iter().map(|b| matches!(**b, Block::Table(_))).collect::<Vec<_>>();
     assert_eq!(kinds(&s.doc), [true, false, true, false]);
-    let kept = s.doc.para(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap();
+    let kept = s.doc.para(StoryRef::Body, &writewaraq_doc::Path::top(1)).unwrap();
     assert!(kept.is_empty() && kept.mark.hidden == Some(true), "emptied, mark still hidden: {kept:?}");
     assert!(!s.doc.plain_text(StoryRef::Body).contains("hide-"));
     assert_eq!(run(&mut s, "file.inspect", json!({}))["found"]["hiddenText"], false);
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert_eq!(kinds(&back).iter().filter(|t| **t).count(), 2, "the tables stay apart");
 }
 
@@ -15087,21 +15087,21 @@ di revisione annuale da parte del comitato per la valutazione dei sinistri.</p>
 </body></html>"##;
 
 /// The first table's grid width in points.
-fn first_table_width(doc: &wordcraft_doc::Document) -> f32 {
-    doc.body.iter().find_map(|b| if let wordcraft_doc::Block::Table(t) = &**b { Some(t.grid.iter().sum::<f32>()) } else { None }).unwrap()
+fn first_table_width(doc: &writewaraq_doc::Document) -> f32 {
+    doc.body.iter().find_map(|b| if let writewaraq_doc::Block::Table(t) = &**b { Some(t.grid.iter().sum::<f32>()) } else { None }).unwrap()
 }
 
 #[test]
 fn opened_html_text_and_markdown_get_the_region_paper() {
     // #1381: a file that gives no page size opens on the region's paper, as a new blank document
     // does (#838): A4 in Italy, Letter in the US. Tables fit that page.
-    let dir = std::env::temp_dir().join(format!("wordcraft-region-paper-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-region-paper-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let html = dir.join("S05.html");
     std::fs::write(&html, SAMPLE_1381).unwrap();
     for (tag, size) in [("it-IT", (595.28, 841.89)), ("en-US", (612.0, 792.0))] {
         let mut s = s();
-        s.system_region = wordcraft_geom::Region::from_tag(tag);
+        s.system_region = writewaraq_geom::Region::from_tag(tag);
         // By path (pictures load from beside the file) and by bytes (the web, MCP).
         run(&mut s, "file.open", json!({"path": html.to_string_lossy()}));
         let sp = s.doc.last_section.clone();
@@ -15121,13 +15121,13 @@ fn opened_html_text_and_markdown_get_the_region_paper() {
 fn opened_documents_with_their_own_page_size_keep_it() {
     // #1381: only files without a page size take the region's paper.
     for (w, h) in [(500.0, 700.0), (612.0, 792.0)] {
-        let mut doc = wordcraft_doc::Document::from_text("Own size");
+        let mut doc = writewaraq_doc::Document::from_text("Own size");
         doc.last_section.page_w = w;
         doc.last_section.page_h = h;
         for name in ["own.docx", "own.rtf", "own.odt"] {
             let bytes = crate::io::save_bytes(name, &doc).unwrap();
             let mut s = s();
-            s.system_region = wordcraft_geom::Region::from_tag("it-IT");
+            s.system_region = writewaraq_geom::Region::from_tag("it-IT");
             run(&mut s, "file.open", json!({"path": name, "data": crate::cmd::insert::base64_encode(&bytes)}));
             let sp = &s.doc.last_section;
             assert_eq!((sp.page_w.round(), sp.page_h.round()), (w, h), "{name}");
@@ -15137,12 +15137,12 @@ fn opened_documents_with_their_own_page_size_keep_it() {
 
 #[test]
 fn html_converted_to_docx_keeps_bold_headers_and_right_aligned_cells() {
-    // #1381: `wordcraft-cli convert S05.html out.docx`: the <th> runs are bold and the
+    // #1381: `writewaraq-cli convert S05.html out.docx`: the <th> runs are bold and the
     // `text-align:right` cells' paragraphs carry `w:jc w:val="right"`.
     let mut s = s();
     run(&mut s, "file.open", json!({"path": "S05.html", "data": crate::cmd::insert::base64_encode(SAMPLE_1381.as_bytes())}));
     let bytes = crate::io::save_bytes("out.docx", &s.doc).unwrap();
-    let mut zip = craft_zip::Archive::open(&bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut zip = waraq_zip::Archive::open(&bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let xml = String::from_utf8(zip.read("word/document.xml", 16 << 20).unwrap().unwrap()).unwrap();
     let cell = |text: &str| {
         let at = xml.find(&format!(">{text}<")).unwrap_or_else(|| panic!("{text} in {xml}"));
@@ -15162,15 +15162,15 @@ fn html_converted_to_docx_keeps_bold_headers_and_right_aligned_cells() {
 
 #[test]
 fn exported_page_images_draw_headers_at_full_strength() {
-    // file.exportPng (and `wordcraft-cli render`) drew headers and footers dimmed, as the screen
-    // does while the body is edited; Word's exported pages and WordCraft's PDF don't.
+    // file.exportPng (and `writewaraq-cli render`) drew headers and footers dimmed, as the screen
+    // does while the body is edited; Word's exported pages and WriteWaraq's PDF don't.
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Body"}));
-    let mut hp = wordcraft_doc::Paragraph::with_text("HEADER", wordcraft_doc::props::CharProps { size: Some(28.0), ..Default::default() });
-    hp.props.align = Some(wordcraft_doc::props::Align::Left);
-    let id = s.doc.add_part(wordcraft_doc::PartKind::Header, vec![wordcraft_doc::para_block(hp)]);
+    let mut hp = writewaraq_doc::Paragraph::with_text("HEADER", writewaraq_doc::props::CharProps { size: Some(28.0), ..Default::default() });
+    hp.props.align = Some(writewaraq_doc::props::Align::Left);
+    let id = s.doc.add_part(writewaraq_doc::PartKind::Header, vec![writewaraq_doc::para_block(hp)]);
     s.doc.last_section.headers.default = Some(id);
-    let dir = std::env::temp_dir().join(format!("wordcraft-png-header-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-png-header-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("p.png");
     s.run("file.exportPng", &json!({"path": path.to_string_lossy(), "scale": 1.0})).unwrap();
@@ -15187,8 +15187,8 @@ fn exported_page_images_draw_headers_at_full_strength() {
 /// are clamped; the old `{"color"}` form still works.
 #[test]
 fn shape_fill_transparency_and_gradients() {
-    use wordcraft_doc::fill::{Fill, GradientKind, PathShape};
-    use wordcraft_doc::props::Rgb;
+    use writewaraq_doc::fill::{Fill, GradientKind, PathShape};
+    use writewaraq_doc::props::Rgb;
     let mut s = s();
     run(&mut s, "insert.shape", json!({"kind": "rectangle"}));
     run(&mut s, "select.collapse", json!({"end": true}));
@@ -15199,7 +15199,7 @@ fn shape_fill_transparency_and_gradients() {
         cmd::objects::all_objects(s)
             .into_iter()
             .map(|(_, o)| match o {
-                wordcraft_doc::InlineObject::Shape { fill, .. } => fill,
+                writewaraq_doc::InlineObject::Shape { fill, .. } => fill,
                 o => panic!("{o:?}"),
             })
             .collect()
@@ -15252,7 +15252,7 @@ fn steps_since_a_mark_merge_into_one_undo_step() {
     let mut s = s();
     run(&mut s, "insert.shape", json!({"kind": "rectangle"}));
     let fill = |s: &Session| match cmd::objects::selected(s) {
-        Some((_, wordcraft_doc::InlineObject::Shape { fill, .. })) => fill,
+        Some((_, writewaraq_doc::InlineObject::Shape { fill, .. })) => fill,
         o => panic!("{o:?}"),
     };
     let before = fill(&s);
@@ -15295,12 +15295,12 @@ fn odt_inserted_then_deleted_text_round_trips() {
         info("Alice"),
         info("Bob")
     );
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [("mimetype", "application/vnd.oasis.opendocument.text"), ("content.xml", content.as_str())] {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     let doc = crate::io::open_bytes("t.odt", &z.finish().unwrap()).unwrap();
-    let doc = crate::io::open_bytes("t.odt", &wordcraft_formats::odt::export(&doc).unwrap()).unwrap();
+    let doc = crate::io::open_bytes("t.odt", &writewaraq_formats::odt::export(&doc).unwrap()).unwrap();
     for cmd in ["review.rejectAll", "review.acceptAll"] {
         let mut s = Session::new(doc.clone());
         run(&mut s, cmd, json!({}));
@@ -15319,9 +15319,9 @@ fn odt_tracked_changes_accept_and_reject_all() {
         info("Alice"),
         info("Bob")
     );
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [("mimetype", "application/vnd.oasis.opendocument.text"), ("content.xml", content.as_str())] {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     let bytes = z.finish().unwrap();
     let doc = crate::io::open_bytes("t.odt", &bytes).unwrap();
@@ -15348,12 +15348,12 @@ fn odt_deleted_mark_inside_an_insertion_survives_reject_all() {
         info("Alice"),
         info("Bob")
     );
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [("mimetype", "application/vnd.oasis.opendocument.text"), ("content.xml", content.as_str())] {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     let doc = crate::io::open_bytes("t.odt", &z.finish().unwrap()).unwrap();
-    let saved = crate::io::open_bytes("t.odt", &wordcraft_formats::odt::export(&doc).unwrap()).unwrap();
+    let saved = crate::io::open_bytes("t.odt", &writewaraq_formats::odt::export(&doc).unwrap()).unwrap();
     for d in [doc, saved] {
         let mut s = Session::new(d);
         run(&mut s, "review.rejectAll", json!({}));
@@ -15366,7 +15366,7 @@ fn odt_deleted_mark_inside_an_insertion_survives_reject_all() {
 /// for `layout.pageSetup` keeps its names.
 #[test]
 fn vertical_align_command_sets_justified() {
-    use wordcraft_doc::section::PageVAlign;
+    use writewaraq_doc::section::PageVAlign;
     let mut s = s();
     let va = |s: &Session| crate::cmd::page::sect(s).valign;
     for (value, want) in [
@@ -15423,7 +15423,7 @@ fn draft_keeps_its_column_after_web_layout() {
 /// (its glossary, kept in the file); saving with `"in": "document"` is undoable.
 #[test]
 fn quick_parts_use_the_documents_building_blocks() {
-    use wordcraft_doc::{BuildingBlock, CharProps, Paragraph, para_block};
+    use writewaraq_doc::{BuildingBlock, CharProps, Paragraph, para_block};
     let entry = |name: &str, gallery: &str, text: &str| BuildingBlock {
         name: name.into(),
         gallery: gallery.into(),
@@ -15431,9 +15431,9 @@ fn quick_parts_use_the_documents_building_blocks() {
         blocks: vec![para_block(Paragraph::with_text(text, CharProps::default()))],
         ..Default::default()
     };
-    let mut d = wordcraft_doc::Document::new();
+    let mut d = writewaraq_doc::Document::new();
     d.glossary = vec![entry("Signature", "docParts", "Kind regards, Ann"), entry("Disclaimer", "autoTxt", "No warranty.")];
-    let bytes = wordcraft_docx::write(&d).unwrap();
+    let bytes = writewaraq_docx::write(&d).unwrap();
     let mut s = Session::new(crate::io::open_bytes("glossary.docx", &bytes).unwrap());
     let listed = run(&mut s, "insert.quickParts", json!({}));
     assert_eq!(listed["document"], json!(["Signature"]), "{listed}");
@@ -15454,7 +15454,7 @@ fn quick_parts_use_the_documents_building_blocks() {
     run(&mut s, "edit.undo", json!({}));
     assert!(!s.doc.glossary.iter().any(|e| e.name == "Closing"));
     run(&mut s, "edit.redo", json!({}));
-    let back = crate::io::open_bytes("glossary.docx", &wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = crate::io::open_bytes("glossary.docx", &writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     let closing = back.glossary.iter().find(|e| e.name == "Closing").expect("saved entry");
     assert_eq!(closing.gallery, "docParts");
     assert_eq!(closing.blocks.iter().filter_map(|b| b.as_para()).map(|p| p.text.as_str()).collect::<String>(), "Kind regards");
@@ -15474,7 +15474,7 @@ fn quick_parts_use_the_documents_building_blocks() {
 #[test]
 fn toc_collects_cell_headings() {
     use std::sync::Arc;
-    use wordcraft_doc::{Block, CharProps, InlineObject, Paragraph, Path, Table, para_block};
+    use writewaraq_doc::{Block, CharProps, InlineObject, Paragraph, Path, Table, para_block};
     let mut earlier = Table::new(1, 1, 180.0);
     earlier.rows[0].cells[0].blocks = vec![para_block(Paragraph::with_text("Earlier", CharProps::default()).styled("Heading1"))];
     let mut nested = Table::new(1, 1, 180.0);
@@ -15498,14 +15498,14 @@ fn toc_collects_cell_headings() {
         &CharProps::default(),
     )
     .unwrap();
-    let mut d = wordcraft_doc::Document::new();
+    let mut d = writewaraq_doc::Document::new();
     d.body = vec![
         Arc::new(Block::Table(earlier)),
         para_block(toc),
         para_block(Paragraph::with_text("\u{000C}", CharProps::default())),
         Arc::new(Block::Table(table)),
     ];
-    let mut s = Session::new(wordcraft_docx::read(&wordcraft_docx::write(&d).unwrap()).unwrap());
+    let mut s = Session::new(writewaraq_docx::read(&writewaraq_docx::write(&d).unwrap()).unwrap());
     for command in ["references.updateFields", "references.updateToc"] {
         run(&mut s, command, json!({}));
         let entries: Vec<_> = s
@@ -15544,21 +15544,21 @@ fn toc_collects_cell_headings() {
 
 #[test]
 fn toc_keeps_direct_number_tabs() {
-    use wordcraft_doc::props::{CharProps, NumRef, TabAlign, TabLeader, TabStop};
+    use writewaraq_doc::props::{CharProps, NumRef, TabAlign, TabLeader, TabStop};
     let left = TabStop { pos: 24.0, align: TabAlign::Left, leader: TabLeader::None };
     let right = TabStop { pos: 179.5, align: TabAlign::Right, leader: TabLeader::Dot };
-    let mut d = wordcraft_doc::Document::from_text("Contents\n\n1.\tAlpha\t9\nAlpha\nBeta");
+    let mut d = writewaraq_doc::Document::from_text("Contents\n\n1.\tAlpha\t9\nAlpha\nBeta");
     d.last_section.page_w = 220.0;
     d.last_section.margin_left = 20.0;
     d.last_section.margin_right = 20.0;
     Arc::make_mut(&mut d.styles).get_mut("TOC2").unwrap().para.tabs = Some(vec![right]);
-    let num = Arc::make_mut(&mut d.numbering).add_list(wordcraft_doc::ListKind::Numbered);
+    let num = Arc::make_mut(&mut d.numbering).add_list(writewaraq_doc::ListKind::Numbered);
     {
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
         p.props.style = Some("TOCHeading".into());
         p.insert_object(
             p.len(),
-            wordcraft_doc::InlineObject::Field {
+            writewaraq_doc::InlineObject::Field {
                 instr: r#"TOC \o "1-2""#.into(),
                 result: String::new(),
                 locked: false,
@@ -15569,20 +15569,20 @@ fn toc_keeps_direct_number_tabs() {
             &CharProps::default(),
         )
         .unwrap();
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(1)).unwrap();
         p.props.style = Some("TOC2".into());
         p.props.tabs = Some(vec![right]);
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(2)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(2)).unwrap();
         p.props.style = Some("TOC2".into());
         p.props.tabs = Some(vec![left, right]);
     }
     for i in [3, 4] {
-        let p = d.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(i)).unwrap();
+        let p = d.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(i)).unwrap();
         p.props.style = Some("Heading2".into());
         p.props.numbering = Some(NumRef { num, level: 0 });
     }
-    let bytes = wordcraft_docx::write(&d).unwrap();
-    let mut s = Session::new(wordcraft_docx::read(&bytes).unwrap());
+    let bytes = writewaraq_docx::write(&d).unwrap();
+    let mut s = Session::new(writewaraq_docx::read(&bytes).unwrap());
     for command in ["references.updateFields", "references.updateToc", "references.toc"] {
         run(&mut s, command, json!({}));
         let layout = s.layout();
@@ -15627,7 +15627,7 @@ fn drop_cap_options_set_position_lines_distance_and_font() {
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(cap(&s), (Some(3), Some(true), None, None), "one undo step");
     run(&mut s, "insert.dropCap", json!({"lines": 99, "distance": 1e30, "font": "  "}));
-    assert_eq!(cap(&s), (Some(10), None, Some(wordcraft_doc::resolve::MAX_DROP_CAP_DISTANCE), None), "clamped");
+    assert_eq!(cap(&s), (Some(10), None, Some(writewaraq_doc::resolve::MAX_DROP_CAP_DISTANCE), None), "clamped");
     run(&mut s, "insert.dropCap", json!({"lines": -4, "distance": -3, "position": "sideways"}));
     assert_eq!(cap(&s), (Some(1), None, None, None), "junk falls back to the nearest valid value");
     run(&mut s, "insert.dropCap", json!({"font": "Liberation Mono", "distance": 3}));
@@ -15732,7 +15732,7 @@ fn drop_cap_keep_leaves_each_paragraphs_options() {
 #[test]
 fn rtf_list_round_trip_keeps_text() {
     for cmd in ["para.bullets", "para.numbering", "para.multilevel", "para.defineBullet"] {
-        let mut s = Session::new(wordcraft_doc::Document::from_text("first\nsecond"));
+        let mut s = Session::new(writewaraq_doc::Document::from_text("first\nsecond"));
         run(&mut s, "select.all", json!({}));
         run(&mut s, cmd, json!({}));
         let bytes = crate::io::save_bytes("x.rtf", &s.doc).unwrap();
@@ -15923,8 +15923,8 @@ fn text_insert_marks_automatic_rewrites_as_transformed() {
 
 #[test]
 fn style_set_keeps_imported_styles_latent_styles_and_defaults() {
-    use wordcraft_doc::props::{Rgb, TextColor};
-    use wordcraft_doc::styles::{Style, StyleKind};
+    use writewaraq_doc::props::{Rgb, TextColor};
+    use writewaraq_doc::styles::{Style, StyleKind};
     for name in ["basic", "lines", "shaded", "casual", "centered", "minimalist", "title"] {
         let mut s = s();
         let mut body = s.doc.styles.get("Normal").unwrap().clone();
@@ -15956,7 +15956,7 @@ fn style_set_keeps_imported_styles_latent_styles_and_defaults() {
     assert_eq!(s.doc.styles.get("Title").unwrap().chr.size, Some(36.0));
     // #4852 review: the sets that make headings bold or italic do it in both scripts, so a Thai
     // heading in a run marked `w:cs` is drawn bold or italic too.
-    let cs = wordcraft_doc::props::CharProps { cs: Some(true), ..Default::default() };
+    let cs = writewaraq_doc::props::CharProps { cs: Some(true), ..Default::default() };
     run(&mut s, "design.styleSet", json!({ "name": "basic" }));
     assert!(s.doc.styles.resolve_char(Some("Heading1"), &cs).bold_cs, "basic");
     run(&mut s, "design.styleSet", json!({ "name": "casual" }));
@@ -16013,8 +16013,8 @@ fn scale_font_sizes_percent_and_clamp_and_errors() {
 
 #[test]
 fn scale_font_sizes_reaches_char_table_and_cs_sizes_and_unset_default() {
-    use wordcraft_doc::props::CharProps;
-    use wordcraft_doc::{Style, StyleKind, styles::TablePart};
+    use writewaraq_doc::props::CharProps;
+    use writewaraq_doc::{Style, StyleKind, styles::TablePart};
     let mut s = s();
     Arc::make_mut(&mut s.doc.styles).default_chr.size = None;
     Arc::make_mut(&mut s.doc.styles).default_chr.size_cs = Some(10.0);
@@ -16022,7 +16022,7 @@ fn scale_font_sizes_reaches_char_table_and_cs_sizes_and_unset_default() {
     ch.chr.size = Some(20.0);
     ch.chr.size_cs = Some(22.0);
     let mut tb = Style { id: "Grid".into(), name: "Grid".into(), kind: StyleKind::Table, ..Default::default() };
-    let mut parts = wordcraft_doc::styles::TableStyleParts::default();
+    let mut parts = writewaraq_doc::styles::TableStyleParts::default();
     parts.header_chr.size = Some(14.0);
     parts.regions.entry(TablePart::Band2Horz).or_default().chr.size = Some(8.0);
     tb.table = Some(parts);
@@ -16055,7 +16055,7 @@ fn inspect_marks_page_fields_in_headers_and_footers() {
 /// it up on each page), and a part with more fields than `document.inspect` lists says so.
 #[test]
 fn inspect_lists_cell_fields_and_marks_a_cut_list() {
-    use wordcraft_doc::{Block, CharProps, InlineObject, Paragraph, Table, para_block};
+    use writewaraq_doc::{Block, CharProps, InlineObject, Paragraph, Table, para_block};
     let field =
         |instr: &str| InlineObject::Field { instr: instr.into(), result: "x".into(), locked: false, dirty: false, code: false, form: String::new() };
     let mut s = s();
@@ -16089,7 +16089,7 @@ fn inspect_lists_cell_fields_and_marks_a_cut_list() {
 /// the text between the markers.
 #[test]
 fn inspect_lists_range_fields() {
-    use wordcraft_doc::{CharProps, InlineObject, Paragraph, para_block};
+    use writewaraq_doc::{CharProps, InlineObject, Paragraph, para_block};
     let start = |instr: &str| InlineObject::FieldStart { instr: instr.into(), locked: false, dirty: false };
     let mut s = s();
     let id = run(&mut s, "insert.pageNumber", json!({}))["story"].as_u64().unwrap();
@@ -16126,7 +16126,7 @@ fn inspect_lists_range_fields() {
 /// nested deeper than `document.inspect` walks (8 tables) is left out with `fieldsTruncated`.
 #[test]
 fn inspect_reads_field_names_in_any_case_and_bounds_nested_tables() {
-    use wordcraft_doc::{Block, CharProps, InlineObject, Paragraph, Table, para_block};
+    use writewaraq_doc::{Block, CharProps, InlineObject, Paragraph, Table, para_block};
     let field =
         |instr: &str| InlineObject::Field { instr: instr.into(), result: "1".into(), locked: false, dirty: false, code: false, form: String::new() };
     // A field `depth` tables deep.
@@ -16223,7 +16223,7 @@ fn screen_text_smoothing_is_a_persistent_preference_not_document_formatting() {
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Screen text test", "raw": true}));
     let before = serde_json::to_value(&s.doc).unwrap();
-    let docx_before = wordcraft_docx::write(&s.doc).unwrap();
+    let docx_before = writewaraq_docx::write(&s.doc).unwrap();
     s.dirty = false;
     assert_eq!(s.prefs.text_smoothing, TextSmoothing::System, "follows the system until the user chooses");
     for (value, expected) in [("subpixel", TextSmoothing::Subpixel), ("grayscale", TextSmoothing::Grayscale), ("system", TextSmoothing::System)] {
@@ -16232,7 +16232,7 @@ fn screen_text_smoothing_is_a_persistent_preference_not_document_formatting() {
         assert_eq!(s.prefs.text_smoothing, expected);
         assert_eq!(serde_json::to_value(&s.doc).unwrap(), before);
         assert!(!s.dirty);
-        assert_eq!(wordcraft_docx::write(&s.doc).unwrap(), docx_before);
+        assert_eq!(writewaraq_docx::write(&s.doc).unwrap(), docx_before);
         let restored: crate::Prefs = serde_json::from_value(serde_json::to_value(&s.prefs).unwrap()).unwrap();
         assert_eq!(restored.text_smoothing, expected);
     }
@@ -16254,7 +16254,7 @@ fn screen_paper_color_is_a_persistent_preference_not_document_formatting() {
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "Screen paper test", "raw": true}));
     let before = serde_json::to_value(&s.doc).unwrap();
-    let docx_before = wordcraft_docx::write(&s.doc).unwrap();
+    let docx_before = writewaraq_docx::write(&s.doc).unwrap();
     s.dirty = false;
     let dirty = s.dirty;
     s.view.dark_mode = true;
@@ -16265,7 +16265,7 @@ fn screen_paper_color_is_a_persistent_preference_not_document_formatting() {
         assert_eq!(s.prefs.paper_color, expected);
         assert_eq!(serde_json::to_value(&s.doc).unwrap(), before);
         assert_eq!(s.dirty, dirty);
-        assert_eq!(wordcraft_docx::write(&s.doc).unwrap(), docx_before);
+        assert_eq!(writewaraq_docx::write(&s.doc).unwrap(), docx_before);
         assert!(!s.view.dark_mode, "choosing a tint turns off dark paper");
         let saved = serde_json::to_value(&s.prefs).unwrap();
         let restored: crate::Prefs = serde_json::from_value(saved).unwrap();
@@ -16286,18 +16286,18 @@ fn screen_paper_color_is_a_persistent_preference_not_document_formatting() {
 /// draws one per character; Format state reports it, and none takes it off.
 #[test]
 fn emphasis_marks_are_set_and_drawn() {
-    use wordcraft_doc::props::EmphasisMark;
-    let mut s = Session::new(wordcraft_doc::Document::from_text("強調する"));
+    use writewaraq_doc::props::EmphasisMark;
+    let mut s = Session::new(writewaraq_doc::Document::from_text("強調する"));
     run(&mut s, "select.all", json!({}));
     run(&mut s, "format.emphasisMark", json!({"mark": "circle"}));
     let p = s.doc.para_at(&Pos::body(0, 0)).unwrap();
     assert_eq!(p.props_of_char(0).emphasis, Some(EmphasisMark::Circle));
     assert_eq!(run(&mut s, "format.state", json!({}))["emphasisMark"], "circle");
     // One mark per character: hollow circles, drawn as shapes.
-    let draws = s.layout().pages.first().map(|pg| wordcraft_layout::display::page_display(&s.doc, pg, &Default::default())).unwrap_or_default();
+    let draws = s.layout().pages.first().map(|pg| writewaraq_layout::display::page_display(&s.doc, pg, &Default::default())).unwrap_or_default();
     let marks = draws
         .iter()
-        .filter(|d| matches!(d, wordcraft_layout::display::Draw::Shape { kind: wordcraft_doc::para::ShapeKind::Ellipse, fill: None, .. }))
+        .filter(|d| matches!(d, writewaraq_layout::display::Draw::Shape { kind: writewaraq_doc::para::ShapeKind::Ellipse, fill: None, .. }))
         .count();
     assert_eq!(marks, 4);
     run(&mut s, "format.emphasisMark", json!({"mark": "none"}));
@@ -16311,7 +16311,7 @@ fn emphasis_marks_are_set_and_drawn() {
 fn what_the_opendocument_settings_saved_still_reads() {
     let prefs: crate::Prefs = serde_json::from_value(json!({"countNotes": false, "odf": {"preset": "libreoffice", "columnGap": 0.0}})).unwrap();
     assert!(!prefs.count_notes);
-    let layout: wordcraft_doc::OdfLayout = serde_json::from_value(json!({"pictureLinesFitPictures": true, "tabsFromIndent": true})).unwrap();
+    let layout: writewaraq_doc::OdfLayout = serde_json::from_value(json!({"pictureLinesFitPictures": true, "tabsFromIndent": true})).unwrap();
     assert!(layout.tabs_from_indent);
 }
 
@@ -16319,12 +16319,12 @@ fn what_the_opendocument_settings_saved_still_reads() {
 fn an_odt_charts_paragraph_is_written_as_read_after_drawing_it() {
     // Opening an ODT draws its charts (from their data); that changes nothing in the document,
     // so the paragraph showing one is still written as read.
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "insert.chart", json!({"type": "column"}));
-    let first = wordcraft_formats::odt::export(&s.doc).unwrap();
+    let first = writewaraq_formats::odt::export(&s.doc).unwrap();
     let doc = crate::io::open_bytes("t.odt", &first).unwrap();
-    let _z_bytes = wordcraft_formats::odt::export(&doc).unwrap();
-    let mut z = craft_zip::Archive::open(&_z_bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let _z_bytes = writewaraq_formats::odt::export(&doc).unwrap();
+    let mut z = waraq_zip::Archive::open(&_z_bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let content = String::from_utf8(z.read("content.xml", 16 << 20).unwrap().unwrap()).unwrap();
     assert!(content.contains(r#"draw:name="Chart1""#) && !content.contains("wcChart"), "{content}");
 }
@@ -16333,15 +16333,15 @@ fn an_odt_charts_paragraph_is_written_as_read_after_drawing_it() {
 /// lines, and its paragraph is still written as read.
 #[test]
 fn an_odt_scatter_chart_reopens_without_lines() {
-    use wordcraft_doc::para::InlineObject;
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    use writewaraq_doc::para::InlineObject;
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "insert.chart", json!({"type": "scatter"}));
-    let odt = wordcraft_formats::odt::export(&s.doc).unwrap();
-    let fodt = wordcraft_formats::odt::export_flat(&s.doc).unwrap();
+    let odt = writewaraq_formats::odt::export(&s.doc).unwrap();
+    let fodt = writewaraq_formats::odt::export_flat(&s.doc).unwrap();
     for (name, bytes) in [("t.odt", odt), ("t.fodt", fodt)] {
         let doc = crate::io::open_bytes(name, &bytes).unwrap();
         let c = first_chart(&doc).expect("the chart has its model");
-        assert_eq!(c.kind, wordcraft_doc::chart::ChartType::Scatter);
+        assert_eq!(c.kind, writewaraq_doc::chart::ChartType::Scatter);
         assert!(!c.series.is_empty() && c.series.iter().all(|x| x.no_line), "{name}: {:?}", c.series);
         // The drawn items are the markers-only drawing, not the one with lines between points.
         let p = doc.para_at(&Pos::body(0, 0)).unwrap();
@@ -16359,9 +16359,9 @@ fn an_odt_scatter_chart_reopens_without_lines() {
         lines.series.iter_mut().for_each(|x| x.no_line = false);
         assert_ne!(items, crate::cmd::chart::chart_graphic(lines, theme, w, h).items, "{name}");
     }
-    let doc = crate::io::open_bytes("t.odt", &wordcraft_formats::odt::export(&s.doc).unwrap()).unwrap();
-    let again = wordcraft_formats::odt::export(&doc).unwrap();
-    let mut z = craft_zip::Archive::open(&again, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let doc = crate::io::open_bytes("t.odt", &writewaraq_formats::odt::export(&s.doc).unwrap()).unwrap();
+    let again = writewaraq_formats::odt::export(&doc).unwrap();
+    let mut z = waraq_zip::Archive::open(&again, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let content = String::from_utf8(z.read("content.xml", 16 << 20).unwrap().unwrap()).unwrap();
     assert!(content.contains(r#"draw:name="Chart1""#) && !content.contains("wcChart"), "{content}");
 }
@@ -16372,10 +16372,10 @@ fn an_odt_scatter_chart_reopens_without_lines() {
 #[test]
 fn an_opened_odf_scatter_series_keeps_its_markers() {
     use std::sync::Arc;
-    use wordcraft_doc::para::InlineObject;
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    use writewaraq_doc::para::InlineObject;
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "insert.chart", json!({"type": "scatter"}));
-    let undrawn = |doc: &wordcraft_doc::Document| {
+    let undrawn = |doc: &writewaraq_doc::Document| {
         let mut doc = doc.clone();
         doc.fill_objects(&|o| matches!(o, InlineObject::Graphic { graphic, .. } if graphic.chart.is_some()), &mut |o| {
             if let InlineObject::Graphic { graphic, .. } = o {
@@ -16415,14 +16415,14 @@ fn an_odts_picture_wider_than_the_text_keeps_its_size() {
         r#"<office:document-content {ns}><office:body><office:text><text:p><draw:frame draw:name="Rule" text:anchor-type="paragraph" svg:x="-1cm" svg:width="18cm" svg:height="0.2cm"><draw:image xlink:href="Pictures/r.png"/></draw:frame>Text</text:p></office:text></office:body></office:document-content>"#
     );
     let png = [b"\x89PNG\r\n\x1a\n".as_slice(), &[7u8; 64]].concat();
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [
         ("mimetype", b"application/vnd.oasis.opendocument.text".as_slice()),
         ("content.xml", content.as_bytes()),
         ("styles.xml", styles.as_bytes()),
         ("Pictures/r.png", &png),
     ] {
-        z.add(name, data, craft_zip::Compression::Stored).unwrap();
+        z.add(name, data, waraq_zip::Compression::Stored).unwrap();
     }
     let doc = crate::io::open_bytes("t.odt", &z.finish().unwrap()).unwrap();
     let width = doc.body[0]
@@ -16430,11 +16430,11 @@ fn an_odts_picture_wider_than_the_text_keeps_its_size() {
         .unwrap()
         .objects
         .iter()
-        .find_map(|o| if let wordcraft_doc::para::InlineObject::Image { w, .. } = o { Some(*w) } else { None });
+        .find_map(|o| if let writewaraq_doc::para::InlineObject::Image { w, .. } = o { Some(*w) } else { None });
     let want = 18.0 * 72.0 / 2.54;
     assert!(width.is_some_and(|w| (w - want).abs() < 0.1), "{width:?}, not fitted to the text");
-    let _z_bytes = wordcraft_formats::odt::export(&doc).unwrap();
-    let mut z = craft_zip::Archive::open(&_z_bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let _z_bytes = writewaraq_formats::odt::export(&doc).unwrap();
+    let mut z = waraq_zip::Archive::open(&_z_bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
     let saved = String::from_utf8(z.read("content.xml", 16 << 20).unwrap().unwrap()).unwrap();
     assert!(saved.contains(r#"svg:width="510.24pt""#), "written as read: {saved}");
 }
@@ -16450,17 +16450,17 @@ fn an_odts_language_survives_a_save_after_numbering_or_a_new_style() {
     let content = format!(
         r#"<office:document-content {ns}><office:body><office:text><text:p>Hallo</text:p></office:text></office:body></office:document-content>"#
     );
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [("mimetype", "application/vnd.oasis.opendocument.text"), ("content.xml", content.as_str()), ("styles.xml", styles.as_str())]
     {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     let odt = z.finish().unwrap();
     for (command, params) in [("para.numbering", json!({})), ("styles.create", json!({"name": "Notiz"}))] {
         let mut s = Session::new(crate::io::open_bytes("t.odt", &odt).unwrap());
         assert_eq!(cmd::default_lang(&s).as_deref(), Some("de-DE"), "the document's, not English");
         run(&mut s, command, params);
-        let saved = wordcraft_formats::odt::export(&s.doc).unwrap();
+        let saved = writewaraq_formats::odt::export(&s.doc).unwrap();
         let back = crate::io::open_bytes("t.odt", &saved).unwrap();
         assert_eq!(back.styles.default_chr.lang.as_deref(), Some("de-DE"), "after {command}");
     }
@@ -16484,9 +16484,9 @@ fn docx_with_chunk(body: &str, ext: &str, content_type: &str, chunk: &[u8]) -> V
             format!(r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>{body}</w:body></w:document>"#).into_bytes(),
         ),
     ];
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, bytes) in files.iter().map(|(n, b)| (n.as_str(), b.as_slice())).chain([(format!("word/afchunk.{ext}").as_str(), chunk)]) {
-        zw.add(name, bytes, craft_zip::Compression::Deflated).unwrap();
+        zw.add(name, bytes, waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
@@ -16504,7 +16504,7 @@ fn a_single_file_web_page_saved_as_doc_opens_by_content() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn alt_chunks_open_in_place_as_word_brings_them_in() {
-    let png = wordcraft_formats::model::base64_encode(&tiny_png());
+    let png = writewaraq_formats::model::base64_encode(&tiny_png());
     let mht = format!(
         "MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary=\"B\"\r\n\r\n--B\r\nContent-Location: file:///C:/doc.htm\r\n\
          Content-Transfer-Encoding: quoted-printable\r\nContent-Type: text/html; charset=\"utf-8\"\r\n\r\n\
@@ -16517,8 +16517,8 @@ fn alt_chunks_open_in_place_as_word_brings_them_in() {
     let doc = crate::io::open_bytes("chunk.docx", &bytes).unwrap();
     let text = doc.plain_text(StoryRef::Body);
     assert!(text.starts_with("Before\nČlanak 1.\n") && text.ends_with("After"), "{text:?}");
-    let para = doc.para(StoryRef::Body, &wordcraft_doc::Path::top(1)).unwrap();
-    assert_eq!(para.props.align, Some(wordcraft_doc::Align::Center));
+    let para = doc.para(StoryRef::Body, &writewaraq_doc::Path::top(1)).unwrap();
+    assert_eq!(para.props.align, Some(writewaraq_doc::Align::Center));
     // Web page text: Times New Roman unless the page says otherwise.
     assert_eq!(para.props_of_char(0).font.as_deref(), Some("Times New Roman"));
     // The picture came along, its bytes under the key it shows.
@@ -16526,8 +16526,8 @@ fn alt_chunks_open_in_place_as_word_brings_them_in() {
         .body
         .iter()
         .find_map(|b| match &**b {
-            wordcraft_doc::Block::Para(p) => p.objects.iter().find_map(|o| match o {
-                wordcraft_doc::InlineObject::Image { media, .. } => Some(media.clone()),
+            writewaraq_doc::Block::Para(p) => p.objects.iter().find_map(|o| match o {
+                writewaraq_doc::InlineObject::Image { media, .. } => Some(media.clone()),
                 _ => None,
             }),
             _ => None,
@@ -16553,14 +16553,14 @@ fn alt_chunks_open_in_place_as_word_brings_them_in() {
 #[test]
 fn text_from_file_brings_the_files_pictures() {
     let dir = scratch_dir("text-from-file-pictures");
-    let mut src = Session::new(wordcraft_doc::Document::new());
-    let list = Arc::make_mut(&mut src.doc.numbering).add_list(wordcraft_doc::numbering::ListKind::Bullet);
+    let mut src = Session::new(writewaraq_doc::Document::new());
+    let list = Arc::make_mut(&mut src.doc.numbering).add_list(writewaraq_doc::numbering::ListKind::Bullet);
     // A list item, then a paragraph (a single paragraph would take the caret's formatting).
     src.doc.split_paragraph(&Pos::body(0, 0)).unwrap();
-    src.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().props.numbering =
-        Some(wordcraft_doc::props::NumRef { num: list, level: 0 });
+    src.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().props.numbering =
+        Some(writewaraq_doc::props::NumRef { num: list, level: 0 });
     let key = src.doc.add_media(tiny_png(), "png");
-    let image = wordcraft_doc::InlineObject::Image {
+    let image = writewaraq_doc::InlineObject::Image {
         media: key,
         w: 20.0,
         h: 20.0,
@@ -16570,14 +16570,14 @@ fn text_from_file_brings_the_files_pictures() {
         ole: None,
         fx: Default::default(),
     };
-    src.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap().insert_object(0, image, &Default::default()).unwrap();
+    src.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap().insert_object(0, image, &Default::default()).unwrap();
     let path = dir.join("pictures.docx");
-    std::fs::write(&path, wordcraft_docx::write(&src.doc).unwrap()).unwrap();
+    std::fs::write(&path, writewaraq_docx::write(&src.doc).unwrap()).unwrap();
 
     let mut s = s();
     // A picture and a list of our own first, so the file's key and list id would point at ours.
     let ours = s.doc.add_media(vec![9, 9, 9], "png");
-    let our_list = Arc::make_mut(&mut s.doc.numbering).add_list(wordcraft_doc::numbering::ListKind::Numbered);
+    let our_list = Arc::make_mut(&mut s.doc.numbering).add_list(writewaraq_doc::numbering::ListKind::Numbered);
     run(&mut s, "insert.textFromFile", json!({"path": path.to_string_lossy()}));
     let _ = std::fs::remove_dir_all(&dir);
     let shown: Vec<String> = s
@@ -16585,8 +16585,8 @@ fn text_from_file_brings_the_files_pictures() {
         .body
         .iter()
         .filter_map(|b| match &**b {
-            wordcraft_doc::Block::Para(p) => p.objects.iter().find_map(|o| match o {
-                wordcraft_doc::InlineObject::Image { media, .. } => Some(media.clone()),
+            writewaraq_doc::Block::Para(p) => p.objects.iter().find_map(|o| match o {
+                writewaraq_doc::InlineObject::Image { media, .. } => Some(media.clone()),
                 _ => None,
             }),
             _ => None,
@@ -16600,13 +16600,13 @@ fn text_from_file_brings_the_files_pictures() {
         .body
         .iter()
         .filter_map(|b| match &**b {
-            wordcraft_doc::Block::Para(p) => p.props.numbering.map(|n| n.num),
+            writewaraq_doc::Block::Para(p) => p.props.numbering.map(|n| n.num),
             _ => None,
         })
         .collect();
     assert_eq!(listed.len(), 1);
     assert_ne!(listed[0], our_list);
-    assert!(s.doc.numbering.level(listed[0], 0).is_some_and(|l| l.format == wordcraft_doc::section::NumFormat::Bullet));
+    assert!(s.doc.numbering.level(listed[0], 0).is_some_and(|l| l.format == writewaraq_doc::section::NumFormat::Bullet));
 }
 
 #[test]
@@ -16641,7 +16641,7 @@ fn page_down_and_up_move_by_a_page_in_the_continuous_views() {
 
 #[test]
 fn page_down_and_up_never_stay_on_a_line_in_the_continuous_views() {
-    use wordcraft_doc::props::LineSpacing;
+    use writewaraq_doc::props::LineSpacing;
 
     // The text area is less than an inch high, so the views use a 72 pt step. A step can cross
     // different numbers of 30 pt lines in the two directions. Start inside the document so the
@@ -16650,7 +16650,7 @@ fn page_down_and_up_never_stay_on_a_line_in_the_continuous_views() {
     let long = "Lorem ipsum dolor sit amet ".repeat(2);
     let text = format!("{}{long}{}", "a\n".repeat(lead_in), "\na".repeat(60));
     for view in ["view.draft", "view.outline", "view.webLayout"] {
-        let mut s = Session::new(wordcraft_doc::Document::from_text(&text));
+        let mut s = Session::new(writewaraq_doc::Document::from_text(&text));
         run(&mut s, "layout.margins", json!({"top": 370, "bottom": 370}));
         for (i, path) in s.doc.para_paths(StoryRef::Body).iter().enumerate() {
             let p = s.doc.para_mut(StoryRef::Body, path).unwrap();
@@ -16723,9 +16723,9 @@ fn page_down_extends_a_selection_that_ends_in_collapsed_outline_text() {
 /// endnotes and text boxes, wherever the caret is. Comments keep their words.
 #[test]
 fn replace_all_replaces_in_every_story() {
-    use wordcraft_doc::{CharProps, Paragraph, PartKind, StoryRef, para_block};
+    use writewaraq_doc::{CharProps, Paragraph, PartKind, StoryRef, para_block};
     let story_text = |t: &Session, story: StoryRef| {
-        let first = wordcraft_doc::Pos::new(story, wordcraft_doc::Path::top(0), 0);
+        let first = writewaraq_doc::Pos::new(story, writewaraq_doc::Path::top(0), 0);
         if story == StoryRef::Body { t.doc.plain_text(story) } else { t.doc.para_at(&first).map(|p| p.text.clone()).unwrap_or_default() }
     };
     let build = || {
@@ -16748,20 +16748,20 @@ fn replace_all_replaces_in_every_story() {
     let (mut t, ids) = build();
     let r = run(&mut t, "edit.replaceAll", json!({"text": "[NAME]", "with": "Jane"}));
     assert_eq!(r["replaced"], 7, "{r}");
-    assert_eq!(story_text(&t, StoryRef::Body).replace(wordcraft_doc::para::OBJ, ""), "Body: Jane and Jane.");
-    let texts: Vec<String> = ids.iter().map(|id| story_text(&t, StoryRef::Part(*id)).replace(wordcraft_doc::para::OBJ, "")).collect();
+    assert_eq!(story_text(&t, StoryRef::Body).replace(writewaraq_doc::para::OBJ, ""), "Body: Jane and Jane.");
+    let texts: Vec<String> = ids.iter().map(|id| story_text(&t, StoryRef::Part(*id)).replace(writewaraq_doc::para::OBJ, "")).collect();
     assert_eq!(texts, ["Header: Jane", "Footer: Jane", " Footnote: Jane", " Endnote: Jane", "Text box: Jane", "Comment: [NAME]"]);
     // One undo step brings every story back.
     run(&mut t, "edit.undo", json!({}));
-    assert_eq!(story_text(&t, StoryRef::Body).replace(wordcraft_doc::para::OBJ, ""), "Body: [NAME] and [NAME].");
+    assert_eq!(story_text(&t, StoryRef::Body).replace(writewaraq_doc::para::OBJ, ""), "Body: [NAME] and [NAME].");
     assert_eq!(story_text(&t, StoryRef::Part(ids[0])), "Header: [NAME]");
-    assert_eq!(story_text(&t, StoryRef::Part(ids[2])).replace(wordcraft_doc::para::OBJ, ""), " Footnote: [NAME]");
+    assert_eq!(story_text(&t, StoryRef::Part(ids[2])).replace(writewaraq_doc::para::OBJ, ""), " Footnote: [NAME]");
     // From the caret in a footnote the body is replaced too.
     let (mut t, ids) = build();
-    t.sel = crate::session::Selection::caret(wordcraft_doc::Pos::new(StoryRef::Part(ids[2]), wordcraft_doc::Path::top(0), 0));
+    t.sel = crate::session::Selection::caret(writewaraq_doc::Pos::new(StoryRef::Part(ids[2]), writewaraq_doc::Path::top(0), 0));
     let r = run(&mut t, "edit.replaceAll", json!({"text": "[NAME]", "with": "Jane"}));
     assert_eq!(r["replaced"], 7, "{r}");
-    assert_eq!(story_text(&t, StoryRef::Body).replace(wordcraft_doc::para::OBJ, ""), "Body: Jane and Jane.");
+    assert_eq!(story_text(&t, StoryRef::Body).replace(writewaraq_doc::para::OBJ, ""), "Body: Jane and Jane.");
     // Under Track Changes the replacements are revisions in every story, and nothing breaks.
     let (mut t, ids) = build();
     run(&mut t, "review.trackChanges", json!({"enabled": true}));
@@ -16774,7 +16774,7 @@ fn replace_all_replaces_in_every_story() {
 /// header or footnote) when the caret's original story had no match.
 #[test]
 fn replace_all_with_track_changes_keeps_caret_when_original_story_has_no_match() {
-    use wordcraft_doc::StoryRef;
+    use writewaraq_doc::StoryRef;
     let mut t = s();
     run(&mut t, "document.setText", json!({"text": "Main text only."}));
     let header_id = run(&mut t, "insert.header", json!({"text": "Header: [NAME]"}))["story"].as_u64().unwrap() as u32;
@@ -16788,7 +16788,7 @@ fn replace_all_with_track_changes_keeps_caret_when_original_story_has_no_match()
     assert_eq!(t.sel, before);
     assert!(!t.in_header_footer());
     assert!(
-        t.doc.para_at(&wordcraft_doc::Pos::new(StoryRef::Part(header_id), wordcraft_doc::Path::top(0), 0)).is_some_and(|p| p.text.contains("Jane"))
+        t.doc.para_at(&writewaraq_doc::Pos::new(StoryRef::Part(header_id), writewaraq_doc::Path::top(0), 0)).is_some_and(|p| p.text.contains("Jane"))
     );
 }
 
@@ -16796,12 +16796,12 @@ fn replace_all_with_track_changes_keeps_caret_when_original_story_has_no_match()
 /// both that story and the main text have matches.
 #[test]
 fn replace_all_with_track_changes_keeps_caret_in_original_story_when_both_match() {
-    use wordcraft_doc::StoryRef;
+    use writewaraq_doc::StoryRef;
     let mut t = s();
     run(&mut t, "document.setText", json!({"text": "Body: [NAME]."}));
     let header_id = run(&mut t, "insert.header", json!({"text": "Header: [NAME]"}))["story"].as_u64().unwrap() as u32;
     let header_story = StoryRef::Part(header_id);
-    t.sel = crate::session::Selection::caret(Pos::new(header_story, wordcraft_doc::Path::top(0), 0));
+    t.sel = crate::session::Selection::caret(Pos::new(header_story, writewaraq_doc::Path::top(0), 0));
 
     run(&mut t, "review.trackChanges", json!({"enabled": true}));
     let r = run(&mut t, "edit.replaceAll", json!({"text": "[NAME]", "with": "Jane"}));
@@ -16816,7 +16816,7 @@ fn replace_all_with_track_changes_keeps_caret_in_original_story_when_both_match(
 /// reference was deleted without tracking) and does not count them.
 #[test]
 fn replace_all_skips_removed_header_and_deleted_footnote_stories() {
-    use wordcraft_doc::StoryRef;
+    use writewaraq_doc::StoryRef;
     let mut t = s();
     run(&mut t, "document.setText", json!({"text": "Body."}));
     let header = run(&mut t, "insert.header", json!({"text": "Header [NAME]"}))["story"].as_u64().unwrap() as u32;
@@ -16831,7 +16831,7 @@ fn replace_all_skips_removed_header_and_deleted_footnote_stories() {
     assert_eq!(r["replaced"], 0, "{r}");
     assert_eq!(t.status, "All done. We made 0 replacements.");
     for id in [header, footnote] {
-        let first = Pos::new(StoryRef::Part(id), wordcraft_doc::Path::top(0), 0);
+        let first = Pos::new(StoryRef::Part(id), writewaraq_doc::Path::top(0), 0);
         assert!(t.doc.para_at(&first).unwrap().text.contains("[NAME]"));
     }
 
@@ -16841,7 +16841,7 @@ fn replace_all_skips_removed_header_and_deleted_footnote_stories() {
     assert_eq!(r["replaced"], 1, "{r}");
     assert_eq!(t.doc.plain_text(StoryRef::Body), "Body Jane.");
     for id in [header, footnote] {
-        let first = Pos::new(StoryRef::Part(id), wordcraft_doc::Path::top(0), 0);
+        let first = Pos::new(StoryRef::Part(id), writewaraq_doc::Path::top(0), 0);
         assert!(t.doc.para_at(&first).unwrap().text.contains("[NAME]"));
     }
 }
@@ -16863,7 +16863,7 @@ fn page_down_and_up_reach_the_ends_on_first_and_last_page() {
     for _ in 0..pages {
         run(&mut s, "caret.pageDown", json!({}));
     }
-    let end = s.doc.end_of(wordcraft_doc::StoryRef::Body);
+    let end = s.doc.end_of(writewaraq_doc::StoryRef::Body);
     assert_eq!(s.sel.focus, end, "PageDown on the last page reaches the end of the document");
     // Step back page by page until page 0, then one more PageUp must reach the start.
     for _ in 0..pages {
@@ -16890,7 +16890,7 @@ fn an_inserted_or_pasted_picture_fits_where_it_goes() {
             let mut b = (**b).clone();
             cmd::paste::each_para(&mut b, 0, &mut |p| {
                 for o in &p.objects {
-                    if let wordcraft_doc::InlineObject::Image { w, h, .. } = o {
+                    if let writewaraq_doc::InlineObject::Image { w, h, .. } = o {
                         v.push((*w, *h));
                     }
                 }
@@ -16898,9 +16898,9 @@ fn an_inserted_or_pasted_picture_fits_where_it_goes() {
         }
         v
     };
-    let text_w = crate::io::text_width(&Session::new(wordcraft_doc::Document::new()).doc);
+    let text_w = crate::io::text_width(&Session::new(writewaraq_doc::Document::new()).doc);
     let in_cell = |cols: u32| {
-        let mut s = Session::new(wordcraft_doc::Document::new());
+        let mut s = Session::new(writewaraq_doc::Document::new());
         run(&mut s, "insert.table", json!({"rows": 1, "cols": cols}));
         assert!(s.sel.focus.path.depth() > 0, "the caret is in the first cell");
         s
@@ -16931,14 +16931,14 @@ fn an_inserted_or_pasted_picture_fits_where_it_goes() {
     let w = widths(&s)[0].0;
     assert!((w - nested).abs() < 0.5 && w <= text_w / 4.0, "{w} fits the nested cell ({nested})");
     // Two text columns: one column's width.
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "layout.columns", json!({"count": 2}));
     let column = s.doc.sections()[0].1.column_boxes()[0].1;
     run(&mut s, "insert.picture", json!({"data": png(1000, 200)}));
     let w = widths(&s)[0].0;
     assert!((w - column).abs() < 0.5, "{w} fits the column ({column})");
     // Body text keeps the full text width.
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "insert.picture", json!({"data": png(1000, 200)}));
     assert!((widths(&s)[0].0 - text_w).abs() < 0.5);
 }
@@ -16956,7 +16956,7 @@ fn a_picture_after_a_continuous_break_fits_its_own_section() {
         sect("", r#"<w:type w:val="continuous"/>"#),
     ]
     .concat();
-    let mut s = Session::new(wordcraft_docx::read(&docx_with_styles(&body, "")).unwrap());
+    let mut s = Session::new(writewaraq_docx::read(&docx_with_styles(&body, "")).unwrap());
     let last = s.doc.body.len() - 1;
     s.sel = crate::Selection::caret(Pos::body(last, 0));
     let room = s.room_at(&s.sel.focus.clone());
@@ -16978,13 +16978,13 @@ fn a_picture_put_in_in_web_layout_fits_the_page_not_the_window() {
     };
     let width = |s: &Session| {
         s.doc.body.iter().filter_map(|b| b.as_para()).flat_map(|p| p.objects.iter()).find_map(|o| match o {
-            wordcraft_doc::InlineObject::Image { w, .. } => Some(*w),
+            writewaraq_doc::InlineObject::Image { w, .. } => Some(*w),
             _ => None,
         })
     };
-    let text_w = crate::io::text_width(&Session::new(wordcraft_doc::Document::new()).doc);
+    let text_w = crate::io::text_width(&Session::new(writewaraq_doc::Document::new()).doc);
     let web = || {
-        let mut s = Session::new(wordcraft_doc::Document::new());
+        let mut s = Session::new(writewaraq_doc::Document::new());
         run(&mut s, "view.webLayout", json!({}));
         // A narrow window, or a high zoom.
         s.view.web_width = 350.0;
@@ -17001,7 +17001,7 @@ fn a_picture_put_in_in_web_layout_fits_the_page_not_the_window() {
         assert!((w - text_w).abs() < 0.5, "{how}: {w} fits the page's text width ({text_w})");
     }
     // Read Mode's narrow pages don't set it either.
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     run(&mut s, "text.insert", json!({"text": "Read"}));
     run(&mut s, "view.readMode", json!({}));
     s.view.read_width = 240.0;
@@ -17020,7 +17020,7 @@ fn an_odts_picture_is_fitted_only_when_it_states_no_size() {
     let mut png = std::io::Cursor::new(Vec::new());
     std::io::Write::write_all(
         &mut png,
-        &wordcraft_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(1000, 500).clone()), image::ImageFormat::Png)
+        &writewaraq_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(1000, 500).clone()), image::ImageFormat::Png)
             .unwrap(),
     )
     .unwrap();
@@ -17029,14 +17029,14 @@ fn an_odts_picture_is_fitted_only_when_it_states_no_size() {
         let content = format!(
             r#"<office:document-content {ns}><office:body><office:text><text:p><draw:frame text:anchor-type="as-char"{attrs}><draw:image xlink:href="Pictures/a.png"/></draw:frame></text:p></office:text></office:body></office:document-content>"#
         );
-        let mut z = craft_zip::Writer::new();
+        let mut z = waraq_zip::Writer::new();
         for (name, data) in [
             ("mimetype", b"application/vnd.oasis.opendocument.text".as_slice()),
             ("content.xml", content.as_bytes()),
             ("styles.xml", styles.as_bytes()),
             ("Pictures/a.png", &png),
         ] {
-            z.add(name, data, craft_zip::Compression::Stored).unwrap();
+            z.add(name, data, waraq_zip::Compression::Stored).unwrap();
         }
         let doc = crate::io::open_bytes("t.odt", &z.finish().unwrap()).unwrap();
         doc.body[0]
@@ -17044,7 +17044,7 @@ fn an_odts_picture_is_fitted_only_when_it_states_no_size() {
             .unwrap()
             .objects
             .iter()
-            .find_map(|o| if let wordcraft_doc::para::InlineObject::Image { w, h, .. } = o { Some((*w, *h)) } else { None })
+            .find_map(|o| if let writewaraq_doc::para::InlineObject::Image { w, h, .. } = o { Some((*w, *h)) } else { None })
             .unwrap()
     };
     let (w, h) = open("");
@@ -17057,8 +17057,8 @@ fn an_odts_picture_is_fitted_only_when_it_states_no_size() {
 /// section break (Normal, indented), then `Body` in Heading 1. The whole of `Appendix` is
 /// tracked as an insertion by `rev`, or as a deletion when `delete`.
 fn sectioned_revision(delete: bool) -> Session {
-    use wordcraft_doc::{Revision, RevisionKind};
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Intro\nAppendix\nBody"));
+    use writewaraq_doc::{Revision, RevisionKind};
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Intro\nAppendix\nBody"));
     run(&mut s, "caret.set", json!({"pos": {"block": 2, "off": 0}}));
     run(&mut s, "para.style", json!({"style": "Heading1"}));
     let kind = if delete { RevisionKind::Delete } else { RevisionKind::Insert };
@@ -17066,7 +17066,7 @@ fn sectioned_revision(delete: bool) -> Session {
     s.doc.last_section.margin_left = 72.0;
     let mut sect = s.doc.last_section.clone();
     sect.margin_left = 144.0;
-    let p = s.doc.para_mut(StoryRef::Body, &wordcraft_doc::Path(vec![1])).unwrap();
+    let p = s.doc.para_mut(StoryRef::Body, &writewaraq_doc::Path(vec![1])).unwrap();
     let len = p.len();
     p.format(0, len, &|c| if delete { c.del = Some(0) } else { c.ins = Some(0) }).unwrap();
     if delete {
@@ -17089,7 +17089,7 @@ fn resolving_away_an_empty_paragraph_with_a_section_break_keeps_the_next_paragra
         assert_eq!(s.doc.sections().len(), 2);
         run(&mut s, cmd, json!({}));
         assert_eq!(body_texts(&s), ["Intro", "Body"], "{cmd}");
-        let body = s.doc.para(StoryRef::Body, &wordcraft_doc::Path(vec![1])).unwrap();
+        let body = s.doc.para(StoryRef::Body, &writewaraq_doc::Path(vec![1])).unwrap();
         assert_eq!(body.props.style.as_deref(), Some("Heading1"), "{cmd}: Body keeps its style");
         assert_eq!(body.props.indent_left, None, "{cmd}: and not the removed paragraph's indent");
         assert!(s.doc.body.iter().filter_map(|b| b.as_para()).all(|p| p.section.is_none()), "{cmd}: the break went with it");
@@ -17113,7 +17113,7 @@ fn copied_formatting_pastes_again_and_again() {
         run(&mut s, "edit.pasteFormat", json!({}));
         assert_eq!(s.run("format.state", &json!({})).unwrap()["bold"], json!(true), "{word}");
     }
-    assert_eq!(s.doc.plain_text(wordcraft_doc::StoryRef::Body), "Bold one two");
+    assert_eq!(s.doc.plain_text(writewaraq_doc::StoryRef::Body), "Bold one two");
 }
 
 /// #5616: Copy Formatting and the Format Painter share one format buffer: each replaces the other,
@@ -17272,8 +17272,8 @@ fn a_range_paste_formatting_keeps_the_targets_link_and_tracked_marks() {
 /// (which call `prune_text_boxes`) and copy/paste adoption, while an unreachable box is pruned.
 #[test]
 fn nested_group_text_box_survives_mutating_session_commands() {
-    use wordcraft_doc::para::{GroupChild, InlineObject, ShapeKind};
-    use wordcraft_doc::{CharProps, Document, Paragraph, PartKind, Path, para_block};
+    use writewaraq_doc::para::{GroupChild, InlineObject, ShapeKind};
+    use writewaraq_doc::{CharProps, Document, Paragraph, PartKind, Path, para_block};
 
     let mut d = Document::from_text("body");
     let para_of = |t: &str| vec![para_block(Paragraph::with_text(t, CharProps::default()))];
@@ -17330,7 +17330,7 @@ fn nested_group_text_box_survives_mutating_session_commands() {
 
 #[test]
 fn copy_refuses_to_fill_clipboard_by_halves_when_export_fails() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("first second"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("first second"));
     run(&mut s, "select.range", json!({"anchor": Pos::body(0, 0), "focus": Pos::body(0, 5)}));
     run(&mut s, "edit.copy", json!({}));
 
@@ -17344,7 +17344,7 @@ fn copy_refuses_to_fill_clipboard_by_halves_when_export_fails() {
     run(&mut s, "select.range", json!({"anchor": Pos::body(0, 6), "focus": Pos::body(0, 12)}));
 
     // HTML export fails first.
-    let err = wordcraft_formats::with_shared_conversion_error("html failed", || s.run("edit.copy", &json!({}))).unwrap_err();
+    let err = writewaraq_formats::with_shared_conversion_error("html failed", || s.run("edit.copy", &json!({}))).unwrap_err();
     assert!(err.to_string().contains("html failed"), "{err}");
     assert_eq!(s.clipboard_text, prev_text);
     assert_eq!(s.clipboard_html, prev_html);
@@ -17353,7 +17353,7 @@ fn copy_refuses_to_fill_clipboard_by_halves_when_export_fails() {
     assert_eq!(s.clip_history.len(), prev_history_len);
 
     // HTML export succeeds and RTF export fails: clipboard still keeps "first" whole.
-    let err = wordcraft_formats::with_shared_conversion_error_after(1, "rtf failed", || s.run("edit.copy", &json!({}))).unwrap_err();
+    let err = writewaraq_formats::with_shared_conversion_error_after(1, "rtf failed", || s.run("edit.copy", &json!({}))).unwrap_err();
     assert!(err.to_string().contains("rtf failed"), "{err}");
     assert_eq!(s.clipboard_text, prev_text);
     assert_eq!(s.clipboard_html, prev_html);
@@ -17362,7 +17362,7 @@ fn copy_refuses_to_fill_clipboard_by_halves_when_export_fails() {
     assert_eq!(s.clip_history.len(), prev_history_len);
 
     // Cut also refuses to delete the selection when export fails.
-    let err = wordcraft_formats::with_shared_conversion_error_after(1, "rtf failed", || s.run("edit.cut", &json!({}))).unwrap_err();
+    let err = writewaraq_formats::with_shared_conversion_error_after(1, "rtf failed", || s.run("edit.cut", &json!({}))).unwrap_err();
     assert!(err.to_string().contains("rtf failed"), "{err}");
     assert_eq!(text(&s), "first second");
     assert_eq!(s.clipboard_text, prev_text);
@@ -17373,20 +17373,20 @@ fn copy_refuses_to_fill_clipboard_by_halves_when_export_fails() {
 
 #[test]
 fn paste_reports_or_falls_back_when_html_import_fails() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("kept"));
-    let err = wordcraft_formats::with_shared_conversion_error("html import failed", || {
+    let mut s = Session::new(writewaraq_doc::Document::from_text("kept"));
+    let err = writewaraq_formats::with_shared_conversion_error("html import failed", || {
         s.run("edit.pasteSpecial", &json!({"as": "html", "html": "<p>new</p>"}))
     })
     .unwrap_err();
     assert!(err.to_string().contains("html import failed"), "{err}");
     assert_eq!(text(&s), "kept");
 
-    let fallback = wordcraft_formats::with_shared_conversion_error_after(0, "html import failed", || {
+    let fallback = writewaraq_formats::with_shared_conversion_error_after(0, "html import failed", || {
         cmd::paste::rich_fragment(&mut s, &json!({"html": "<p>from html</p>", "rtf": "{\\rtf1 from rtf}"}))
     });
     assert_eq!(fallback.as_ref().map(|f| f.plain_text()), Some("from rtf".to_string()));
 
-    let none = wordcraft_formats::with_shared_conversion_error("html import failed", || {
+    let none = writewaraq_formats::with_shared_conversion_error("html import failed", || {
         cmd::paste::rich_fragment(&mut s, &json!({"html": "<p>from html</p>"}))
     });
     assert!(none.is_none());
@@ -17394,8 +17394,8 @@ fn paste_reports_or_falls_back_when_html_import_fails() {
 
 #[test]
 fn open_and_save_report_format_conversion_errors() {
-    let doc = wordcraft_doc::Document::from_text("hello");
-    wordcraft_formats::with_shared_conversion_error("bridge down", || {
+    let doc = writewaraq_doc::Document::from_text("hello");
+    writewaraq_formats::with_shared_conversion_error("bridge down", || {
         for (name, bytes) in [("a.html", b"<p>hello</p>" as &[u8]), ("a.md", b"# hello"), ("a.tex", b"hello")] {
             let err = crate::io::open_bytes(name, bytes).unwrap_err();
             assert!(err.contains("bridge down"), "{name}: {err}");
@@ -17409,14 +17409,14 @@ fn open_and_save_report_format_conversion_errors() {
 
 #[test]
 fn opening_open_document_files_reports_section_conversion_errors_without_replacing_the_document() {
-    let incoming = wordcraft_doc::Document::from_text("Incoming document");
+    let incoming = writewaraq_doc::Document::from_text("Incoming document");
     let message = "OpenDocument page conversion failed";
     for name in ["incoming.odt", "incoming.ott", "incoming.fodt"] {
         let bytes = crate::io::save_bytes(name, &incoming).unwrap();
         let params = json!({"path": name, "data": crate::cmd::insert::base64_encode(&bytes)});
-        let mut s = Session::new(wordcraft_doc::Document::from_text("Keep this document"));
+        let mut s = Session::new(writewaraq_doc::Document::from_text("Keep this document"));
         let id = s.document_id();
-        let err = wordcraft_formats::with_shared_conversion_error(message, || s.run("file.open", &params)).unwrap_err();
+        let err = writewaraq_formats::with_shared_conversion_error(message, || s.run("file.open", &params)).unwrap_err();
         assert!(err.to_string().contains(message), "{name}: {err}");
         assert_eq!(s.document_id(), id, "{name}");
         assert_eq!(text(&s), "Keep this document", "{name}");
@@ -17431,11 +17431,11 @@ fn opening_open_document_files_reports_section_conversion_errors_without_replaci
 #[test]
 fn an_if_unchanged_save_leaves_a_file_another_program_changed() {
     use serde_json::json;
-    let dir = std::env::temp_dir().join(format!("wordcraft-7069-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-7069-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("shared.docx");
     let p = path.to_string_lossy().to_string();
-    let theirs = crate::io::save_bytes("shared.docx", &wordcraft_doc::Document::from_text("Theirs, newer")).unwrap();
+    let theirs = crate::io::save_bytes("shared.docx", &writewaraq_doc::Document::from_text("Theirs, newer")).unwrap();
     // Another program writes the file, each time later than any stamp before (whatever the clock
     // or file system resolution).
     let ahead = std::cell::Cell::new(10u64);
@@ -17445,7 +17445,7 @@ fn an_if_unchanged_save_leaves_a_file_another_program_changed() {
         let later = std::time::SystemTime::now() + std::time::Duration::from_secs(ahead.get());
         std::fs::File::options().write(true).open(&path).unwrap().set_modified(later).unwrap();
     };
-    let mut s = crate::Session::new(wordcraft_doc::Document::from_text("Mine"));
+    let mut s = crate::Session::new(writewaraq_doc::Document::from_text("Mine"));
     s.run("file.save", &json!({"path": p})).unwrap();
     s.run("text.insert", &json!({"text": "more "})).unwrap();
     s.run("file.save", &json!({"ifUnchanged": true})).expect("the file is as we saved it");
@@ -17482,14 +17482,14 @@ fn an_if_unchanged_save_leaves_a_file_another_program_changed() {
     s.run("file.save", &json!({"ifUnchanged": true})).expect("saved here again");
 
     // A document opened from the file: the stamp is the one it was read with.
-    let mut o = crate::Session::new(wordcraft_doc::Document::new());
+    let mut o = crate::Session::new(writewaraq_doc::Document::new());
     o.run("file.open", &json!({"path": p})).unwrap();
     write_theirs();
     o.run("text.insert", &json!({"text": "edit "})).unwrap();
     assert!(o.run("file.save", &json!({"ifUnchanged": true})).is_err());
     assert_eq!(std::fs::read(&path).unwrap(), theirs);
     // Renamed after another program changed it: still changed (a rename keeps the file as it is).
-    let mut r = crate::Session::new(wordcraft_doc::Document::new());
+    let mut r = crate::Session::new(writewaraq_doc::Document::new());
     r.run("file.open", &json!({"path": p})).unwrap();
     write_theirs();
     r.run("file.rename", &json!({"name": "renamed"})).unwrap();
@@ -17500,14 +17500,14 @@ fn an_if_unchanged_save_leaves_a_file_another_program_changed() {
 }
 
 /// #9865: a template saved over the document's own file is the file now, so AutoSave goes on
-/// from it instead of taking WordCraft's own write for another program's.
+/// from it instead of taking WriteWaraq's own write for another program's.
 #[test]
 fn a_template_saved_over_the_own_file_keeps_autosave_going() {
     use serde_json::json;
-    let dir = std::env::temp_dir().join(format!("wordcraft-9865-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-9865-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let p = dir.join("own.dotx").to_string_lossy().to_string();
-    let mut s = crate::Session::new(wordcraft_doc::Document::from_text("Mine"));
+    let mut s = crate::Session::new(writewaraq_doc::Document::from_text("Mine"));
     s.run("file.save", &json!({"path": p})).unwrap();
     s.run("text.insert", &json!({"text": "more "})).unwrap();
     s.run("file.saveTemplate", &json!({"path": p})).unwrap();
@@ -17521,11 +17521,11 @@ fn a_template_saved_over_the_own_file_keeps_autosave_going() {
 #[test]
 fn a_template_saved_to_another_path_leaves_the_autosave_stamp_alone() {
     use serde_json::json;
-    let dir = std::env::temp_dir().join(format!("wordcraft-9905-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-9905-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let own = dir.join("own.docx");
     let other = dir.join("other.dotx");
-    let mut s = crate::Session::new(wordcraft_doc::Document::from_text("Mine"));
+    let mut s = crate::Session::new(writewaraq_doc::Document::from_text("Mine"));
     s.run("file.save", &json!({"path": own.to_string_lossy()})).unwrap();
     let stamp_before = s.disk_stamp;
     s.run("text.insert", &json!({"text": "more "})).unwrap();
@@ -17544,7 +17544,7 @@ fn a_template_saved_to_another_path_leaves_the_autosave_stamp_alone() {
 /// bytes are ready, just before they replace the file; the stamp it returns is the written file's.
 #[test]
 fn a_checked_save_writes_only_over_the_file_it_expects() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-7069-checked-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-7069-checked-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("shared.docx");
     let theirs = |bytes: &[u8]| {
@@ -17555,7 +17555,7 @@ fn a_checked_save_writes_only_over_the_file_it_expects() {
     std::fs::write(&path, b"first").unwrap();
     let first = crate::io::file_stamp(&path).unwrap();
     theirs(b"theirs, newer");
-    let doc = wordcraft_doc::Document::from_text("Mine");
+    let doc = writewaraq_doc::Document::from_text("Mine");
     let opts = crate::io::ExportOptions::default();
     let err = crate::io::save_path_checked(&path, &doc, None, &opts, Some(first)).unwrap_err();
     assert!(err.contains("shared.docx") && err.contains("another program"), "{err}");

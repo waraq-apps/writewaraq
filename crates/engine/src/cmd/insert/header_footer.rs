@@ -3,19 +3,19 @@ use super::{
     json, p, para_block,
 };
 
-fn slot_of(slot: wordcraft_layout::HfSlot, set: &wordcraft_doc::section::HeaderSet) -> Option<u32> {
+fn slot_of(slot: writewaraq_layout::HfSlot, set: &writewaraq_doc::section::HeaderSet) -> Option<u32> {
     match slot {
-        wordcraft_layout::HfSlot::First => set.first,
-        wordcraft_layout::HfSlot::Even => set.even,
-        wordcraft_layout::HfSlot::Default => set.default,
+        writewaraq_layout::HfSlot::First => set.first,
+        writewaraq_layout::HfSlot::Even => set.even,
+        writewaraq_layout::HfSlot::Default => set.default,
     }
 }
 
-fn slot_of_mut(slot: wordcraft_layout::HfSlot, set: &mut wordcraft_doc::section::HeaderSet) -> &mut Option<u32> {
+fn slot_of_mut(slot: writewaraq_layout::HfSlot, set: &mut writewaraq_doc::section::HeaderSet) -> &mut Option<u32> {
     match slot {
-        wordcraft_layout::HfSlot::First => &mut set.first,
-        wordcraft_layout::HfSlot::Even => &mut set.even,
-        wordcraft_layout::HfSlot::Default => &mut set.default,
+        writewaraq_layout::HfSlot::First => &mut set.first,
+        writewaraq_layout::HfSlot::Even => &mut set.even,
+        writewaraq_layout::HfSlot::Default => &mut set.default,
     }
 }
 
@@ -62,7 +62,7 @@ pub(super) fn hf_part(s: &mut Session, header: bool) -> u32 {
 }
 
 /// Three independently editable cells spanning the section's text width.
-fn three_column_hf(s: &Session, style: &str) -> wordcraft_doc::Blocks {
+fn three_column_hf(s: &Session, style: &str) -> writewaraq_doc::Blocks {
     let block = s.sel.focus.path.0.first().copied().unwrap_or(0) as usize;
     // The section `section_mut` would pick, read without making anything unique.
     let sections = s.doc.sections();
@@ -163,7 +163,7 @@ pub(super) fn remove_first_hf(s: &mut Session, header: bool) -> Result<bool, Cmd
     let layout = s.layout();
     let Some(page) = layout.pages.get(page) else { return Ok(false) };
     let shown = if header { page.header_story } else { page.footer_story };
-    if page.hf_slot != wordcraft_layout::HfSlot::First || shown != Some(story) {
+    if page.hf_slot != writewaraq_layout::HfSlot::First || shown != Some(story) {
         return Ok(false);
     }
     let index = page.section;
@@ -234,9 +234,9 @@ fn page_hf_part(s: &mut Session, page: usize, header: bool) -> Result<u32, CmdEr
     let sect = s.doc.section_mut(block);
     let set = if header { &mut sect.headers } else { &mut sect.footers };
     match slot {
-        wordcraft_layout::HfSlot::First => set.first = Some(id),
-        wordcraft_layout::HfSlot::Even => set.even = Some(id),
-        wordcraft_layout::HfSlot::Default => set.default = Some(id),
+        writewaraq_layout::HfSlot::First => set.first = Some(id),
+        writewaraq_layout::HfSlot::Even => set.even = Some(id),
+        writewaraq_layout::HfSlot::Default => set.default = Some(id),
     }
     s.new_header_parts.push(id);
     Ok(id)
@@ -261,7 +261,7 @@ pub(super) fn new_empty_headers(s: &Session) -> Vec<u32> {
 
 /// The document as saved: without the headers/footers just made and still empty, so an unwritten
 /// one is never saved (`None` when there are none, to save the document as it is).
-pub(crate) fn saved_copy(s: &Session) -> Option<wordcraft_doc::Document> {
+pub(crate) fn saved_copy(s: &Session) -> Option<writewaraq_doc::Document> {
     let ids = new_empty_headers(s);
     if ids.is_empty() {
         return None;
@@ -272,11 +272,11 @@ pub(crate) fn saved_copy(s: &Session) -> Option<wordcraft_doc::Document> {
 
 /// Takes headers/footers `ids` out of the document and every section that refers to them;
 /// whether anything was taken away.
-pub(super) fn strip_headers(doc: &mut wordcraft_doc::Document, ids: &[u32]) -> bool {
+pub(super) fn strip_headers(doc: &mut writewaraq_doc::Document, ids: &[u32]) -> bool {
     if ids.is_empty() {
         return false;
     }
-    let clear = |set: &mut wordcraft_doc::section::HeaderSet| {
+    let clear = |set: &mut writewaraq_doc::section::HeaderSet| {
         for slot in [&mut set.default, &mut set.first, &mut set.even] {
             if slot.is_some_and(|id| ids.contains(&id)) {
                 *slot = None;

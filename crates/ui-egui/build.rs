@@ -1,4 +1,4 @@
-//! Bake the contributor credits into the binary as static Rust tables, and embed the craft-i18n interface
+//! Bake the contributor credits into the binary as static Rust tables, and embed the waraq-i18n interface
 //! catalogs. Nothing is read at run time.
 //!
 //! - contributors/contributors.json: commit stats per GitHub username, with a mark for whose people.toml
@@ -8,11 +8,11 @@
 //!
 //! A missing or malformed file gives empty tables (or no names) and a warning.
 //!
-//! - `CRAFT_I18N_DIR`, a craft-i18n checkout (storytold/craft-i18n, at the SHA in
-//!   `craft-i18n.rev`): `craft_i18n.rs` holds `CRAFT_I18N`, one (locale, shared catalog, WordCraft
-//!   catalog) entry per locale that has a `wordcraft.tsv`. Unset, or not a checkout (a warning),
-//!   it is empty and the interface is English only; with `CRAFT_I18N_REQUIRED=1` (releases) that
-//!   is an error instead. Recipe: craft-i18n's `docs/integration.md`.
+//! - `WARAQ_I18N_DIR`, a waraq-i18n checkout (waraq-apps/waraq-i18n, at the SHA in
+//!   `waraq-i18n.rev`): `waraq_i18n.rs` holds `WARAQ_I18N`, one (locale, shared catalog, WriteWaraq
+//!   catalog) entry per locale that has a `wordwaraq.tsv`. Unset, or not a checkout (a warning),
+//!   it is empty and the interface is English only; with `WARAQ_I18N_REQUIRED=1` (releases) that
+//!   is an error instead. Recipe: waraq-i18n's `docs/integration.md`.
 
 use std::fmt::Write as _;
 
@@ -30,59 +30,59 @@ fn main() {
     if let Err(e) = std::fs::write(&out, generate(&json, &people)) {
         println!("cargo::warning=writing {}: {e}", out.display());
     }
-    let (table, catalogs) = craft_i18n();
-    let out = out.with_file_name("craft_i18n.rs");
+    let (table, catalogs) = waraq_i18n();
+    let out = out.with_file_name("waraq_i18n.rs");
     if let Err(e) = std::fs::write(&out, table) {
         println!("cargo::error=writing {}: {e}", out.display());
     }
     embed_fonts(catalogs);
 }
 
-/// Write `craft_fonts.rs`: the craft-fonts faces (from `CRAFT_FONTS_DIR`) with the CJK interface faces
+/// Write `waraq_fonts.rs`: the waraq-fonts faces (from `WARAQ_FONTS_DIR`) with the CJK interface faces
 /// cut to the characters of the embedded catalogs. A web build has a size budget, so it embeds only
 /// the Japanese interface face.
 fn embed_fonts(catalogs: Vec<std::path::PathBuf>) {
     println!("cargo::rerun-if-changed=build.rs");
-    let wasm = craft_fonts_build::target_is_wasm();
-    // The web build embeds only the cut Japanese interface face, which needs a craft-fonts checkout whose
+    let wasm = waraq_fonts_build::target_is_wasm();
+    // The web build embeds only the cut Japanese interface face, which needs a waraq-fonts checkout whose
     // manifest marks interface faces (`role` `ui`); with an older one it embeds none and falls back to the
-    // Latin faces, so `CRAFT_FONTS_REQUIRED` binds the native build only.
-    let embed = craft_fonts_build::Embed::new().subset_to(catalogs).filter(move |face| !wasm || face.has_script("Jpan"));
+    // Latin faces, so `WARAQ_FONTS_REQUIRED` binds the native build only.
+    let embed = waraq_fonts_build::Embed::new().subset_to(catalogs).filter(move |face| !wasm || face.has_script("Jpan"));
     let embed = if wasm { embed.required(false) } else { embed };
-    let embedded = embed.write("craft_fonts.rs");
+    let embedded = embed.write("waraq_fonts.rs");
     if let Err(e) = embedded {
         println!("cargo::error={e}");
     }
 }
 
-/// The catalog this app reads in each locale: `locales/<locale>/wordcraft.tsv`.
-const APP_CATALOG: &str = "wordcraft.tsv";
+/// The catalog this app reads in each locale: `locales/<locale>/wordwaraq.tsv`.
+const APP_CATALOG: &str = "wordwaraq.tsv";
 
-/// `CRAFT_I18N` from `CRAFT_I18N_DIR`: the `Embedded` list the craft-i18n crate reads, and the
-/// catalog files it names (`wordcraft.tsv` and `common.tsv`).
-fn craft_i18n() -> (String, Vec<std::path::PathBuf>) {
-    println!("cargo::rerun-if-env-changed=CRAFT_I18N_DIR");
-    println!("cargo::rerun-if-env-changed=CRAFT_I18N_REQUIRED");
-    let required = std::env::var("CRAFT_I18N_REQUIRED").is_ok_and(|v| v.trim() == "1");
-    let entries = match std::env::var_os("CRAFT_I18N_DIR").filter(|d| !d.is_empty()) {
+/// `WARAQ_I18N` from `WARAQ_I18N_DIR`: the `Embedded` list the waraq-i18n crate reads, and the
+/// catalog files it names (`wordwaraq.tsv` and `common.tsv`).
+fn waraq_i18n() -> (String, Vec<std::path::PathBuf>) {
+    println!("cargo::rerun-if-env-changed=WARAQ_I18N_DIR");
+    println!("cargo::rerun-if-env-changed=WARAQ_I18N_REQUIRED");
+    let required = std::env::var("WARAQ_I18N_REQUIRED").is_ok_and(|v| v.trim() == "1");
+    let entries = match std::env::var_os("WARAQ_I18N_DIR").filter(|d| !d.is_empty()) {
         // Not canonicalized: on Windows that gives `\\?\C:\…`, which `include_str!` can't read.
         Some(dir) => match locales(&std::path::PathBuf::from(dir).join("locales")) {
             Ok(entries) => entries,
             Err(e) => {
                 let level = if required { "error" } else { "warning" };
-                println!("cargo::{level}=CRAFT_I18N_DIR: {e}; the interface is English only");
+                println!("cargo::{level}=WARAQ_I18N_DIR: {e}; the interface is English only");
                 Vec::new()
             }
         },
         None => {
             if required {
-                println!("cargo::error=CRAFT_I18N_REQUIRED=1 but CRAFT_I18N_DIR is unset: a release must embed the translations");
+                println!("cargo::error=WARAQ_I18N_REQUIRED=1 but WARAQ_I18N_DIR is unset: a release must embed the translations");
             }
             Vec::new()
         }
     };
     let mut o = String::from("/// (locale, shared catalog, WriteWaraq's catalog), one entry per locale; `\"\"` for a missing file.\n");
-    o.push_str("pub static CRAFT_I18N: &craft::i18n::Embedded = &[\n");
+    o.push_str("pub static WARAQ_I18N: &waraq::i18n::Embedded = &[\n");
     let mut catalogs = Vec::new();
     for (code, shared, app) in entries {
         catalogs.extend(shared.iter().cloned());
@@ -99,14 +99,14 @@ fn craft_i18n() -> (String, Vec<std::path::PathBuf>) {
 type Locale = (String, Option<std::path::PathBuf>, std::path::PathBuf);
 
 /// Every locale under `dir` with this app's catalog, by code: (code, its `common.tsv` if any, its
-/// app catalog). An error when `dir` isn't a craft-i18n `locales/` directory.
+/// app catalog). An error when `dir` isn't a waraq-i18n `locales/` directory.
 fn locales(dir: &std::path::Path) -> Result<Vec<Locale>, String> {
     // Build scripts run in the crate's directory and `include_str!` resolves against `OUT_DIR`, so
     // a relative path would mean two different places.
     if !dir.is_absolute() {
         return Err(format!("{} is not an absolute path", dir.display()));
     }
-    let list = std::fs::read_dir(dir).map_err(|e| format!("{} is not a craft-i18n checkout ({e})", dir.display()))?;
+    let list = std::fs::read_dir(dir).map_err(|e| format!("{} is not a waraq-i18n checkout ({e})", dir.display()))?;
     println!("cargo::rerun-if-changed={}", dir.display());
     let mut out = Vec::new();
     for entry in list.flatten() {

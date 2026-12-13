@@ -1,8 +1,8 @@
-//! `cargo xtask assets`: every non-code asset must be attributed in `ATTRIBUTION.md`.
+//! `cargo xtask assets`: every non-code asset must be attributed in `NOTICE-ATTRIBUTION.md`.
 //!
 //! Scans all git-tracked (and untracked, not ignored) files with an asset extension, plus
 //! everything under `assets/`, `docs/images/` and `examples/`, and fails if a path is not listed
-//! as `` `path` `` in ATTRIBUTION.md. See the asset policy in AGENTS.md.
+//! as `` `path` `` in NOTICE-ATTRIBUTION.md. See the asset policy in AGENTS.md.
 
 use std::path::Path;
 use std::process::Command;
@@ -18,7 +18,7 @@ pub fn is_asset(path: &str) -> bool {
     ASSET_DIRS.iter().any(|d| path.starts_with(d)) || ASSET_EXT.contains(&ext.as_str())
 }
 
-/// Paths that need an ATTRIBUTION.md entry but lack one.
+/// Paths that need an NOTICE-ATTRIBUTION.md entry but lack one.
 pub fn missing(files: &[String], assets_md: &str) -> Vec<String> {
     files.iter().filter(|f| is_asset(f) && !assets_md.contains(&format!("`{f}`"))).cloned().collect()
 }
@@ -40,13 +40,13 @@ pub fn run(root: &Path) -> Result<(), String> {
         return Err(format!("git ls-files failed ({}): {}", out.status, String::from_utf8_lossy(&out.stderr).trim()));
     }
     let files: Vec<String> = git_paths(&out.stdout).into_iter().filter(|l| root.join(l).exists()).collect();
-    let md = std::fs::read_to_string(root.join("ATTRIBUTION.md")).map_err(|e| format!("ATTRIBUTION.md: {e}"))?;
+    let md = std::fs::read_to_string(root.join("NOTICE-ATTRIBUTION.md")).map_err(|e| format!("NOTICE-ATTRIBUTION.md: {e}"))?;
     let miss = missing(&files, &md);
     if miss.is_empty() {
-        println!("assets: all {} asset files attributed in ATTRIBUTION.md", files.iter().filter(|f| is_asset(f)).count());
+        println!("assets: all {} asset files attributed in NOTICE-ATTRIBUTION.md", files.iter().filter(|f| is_asset(f)).count());
         Ok(())
     } else {
-        Err(format!("{} asset file(s) lack an ATTRIBUTION.md entry (author, source, licence):\n  {}", miss.len(), miss.join("\n  ")))
+        Err(format!("{} asset file(s) lack an NOTICE-ATTRIBUTION.md entry (author, source, licence):\n  {}", miss.len(), miss.join("\n  ")))
     }
 }
 
@@ -75,9 +75,9 @@ mod tests {
         // files" passed the check.
         // Created exclusively under a name no one can predict: an existing folder or link there would be someone else's.
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
-        let dir = std::env::temp_dir().join(format!("wordcraft-xtask-assets-{}-{nanos}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("writewaraq-xtask-assets-{}-{nanos}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
-        std::fs::write(dir.join("ATTRIBUTION.md"), "").unwrap();
+        std::fs::write(dir.join("NOTICE-ATTRIBUTION.md"), "").unwrap();
         let inside_git = Command::new("git").current_dir(&dir).args(["rev-parse", "--git-dir"]).output().is_ok_and(|o| o.status.success());
         let result = run(&dir);
         let _ = std::fs::remove_dir_all(&dir);

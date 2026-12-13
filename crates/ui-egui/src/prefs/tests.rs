@@ -3,7 +3,7 @@ use crate::{MAX_FONT_NAME_BYTES, MAX_RECENT_FONTS, Services, StatusCount, WordAp
 use serde_json::json;
 
 fn app() -> WordApp {
-    WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default())
+    WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Services::default())
 }
 
 fn store_dir(name: &str) -> std::path::PathBuf {
@@ -12,9 +12,9 @@ fn store_dir(name: &str) -> std::path::PathBuf {
     dir
 }
 
-fn open(dir: &std::path::Path) -> craft::settings::SharedSettings<Prefs> {
-    let (store, _) = craft::settings::SettingsStore::<Prefs>::open_at(dir);
-    craft::settings::SharedSettings::new(store)
+fn open(dir: &std::path::Path) -> waraq::settings::SharedSettings<Prefs> {
+    let (store, _) = waraq::settings::SettingsStore::<Prefs>::open_at(dir);
+    waraq::settings::SharedSettings::new(store)
 }
 
 /// An old `ui.json` is imported once: good values are kept, junk reads as the default and is
@@ -52,7 +52,7 @@ fn a_legacy_ui_json_is_imported_with_its_junk_reset_to_defaults() {
 
     // The unit saved before #838 under `editing.units` carries over unless it is inches.
     let unit = |text: &str| legacy_ui_json(format!(r#"{{"editing": {text}}}"#).as_bytes()).unwrap().0.editing.units;
-    assert_eq!(unit(r#"{"units": "centimeters"}"#), Some(wordcraft_geom::Unit::Centimeters));
+    assert_eq!(unit(r#"{"units": "centimeters"}"#), Some(writewaraq_geom::Unit::Centimeters));
     assert_eq!(unit(r#"{"units": "inches"}"#), None);
     assert_eq!(unit(r#"{"units": "centimeters", "measurementUnits": null}"#), None);
 
@@ -74,7 +74,7 @@ fn a_legacy_ui_json_is_imported_with_its_junk_reset_to_defaults() {
 /// The old `window` object reaches the window store with its size and position; junk is dropped.
 #[test]
 fn the_old_window_entry_reaches_the_restore_store() {
-    use craft::window::restore::{MAIN, Store};
+    use waraq::window::restore::{MAIN, Store};
     let mut store = Store::in_memory();
     import_legacy_window(br#"{"window": {"position": [100, 50], "width": 900, "height": 700, "maximized": true}}"#, &mut store);
     let placement = store.get(MAIN).expect("the main entry is recorded");
@@ -179,7 +179,7 @@ fn interface_size_from_before_822_migrates() {
         for _ in 0..2 {
             let mut input = egui::RawInput::default();
             input.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(native);
-            craft::ui::shell::embed::before_input(&ctx, |out| a.frame_input(out));
+            waraq::ui::shell::embed::before_input(&ctx, |out| a.frame_input(out));
             ctx.run_ui(input, |ui| a.logic(ui.ctx())).drop_without_applying_deltas();
         }
     };
@@ -253,18 +253,18 @@ fn recent_paths_inside_home_contract_and_expand() {
     // Round-trip through WordApp::prefs / apply_prefs using the process home directory.
     let real_home = super::home_dir();
     if let Some(real_home) = real_home {
-        let doc = real_home.join("WordCraftSyncTest").join("notes.docx");
+        let doc = real_home.join("WriteWaraqSyncTest").join("notes.docx");
         let doc_str = doc.to_string_lossy().into_owned();
         let mut a = app();
         a.ui.recent = vec![doc_str.clone(), "/tmp/outside.docx".into()];
         let saved = a.prefs();
-        assert_eq!(saved.recent, vec!["~/WordCraftSyncTest/notes.docx".to_string(), "/tmp/outside.docx".to_string()]);
+        assert_eq!(saved.recent, vec!["~/WriteWaraqSyncTest/notes.docx".to_string(), "/tmp/outside.docx".to_string()]);
 
         let mut loaded = saved;
         loaded.recent.push(doc_str.clone());
         a.apply_prefs(loaded);
         assert_eq!(a.ui.recent, vec![doc_str, "/tmp/outside.docx".to_string()]);
-        assert!(a.run("ui.recentRemove", json!({"path": "~/WordCraftSyncTest/notes.docx"})).is_ok());
+        assert!(a.run("ui.recentRemove", json!({"path": "~/WriteWaraqSyncTest/notes.docx"})).is_ok());
         assert_eq!(a.ui.recent, vec!["/tmp/outside.docx".to_string()]);
     }
 }

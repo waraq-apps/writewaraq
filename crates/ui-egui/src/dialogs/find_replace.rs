@@ -1,9 +1,9 @@
 //! Find, Replace and Go To: one modeless dialog with three tabs. The dialog files requests; this
 //! module runs them as commands and reports back in its message line.
 
-use craft::text::find::FindOptions;
-use craft::text::ui::find::{FindReplaceDialog, FindRequest, FindTab, GoToKind};
-use craft::ui::dialog::{DialogId, dialog_id};
+use waraq::text::find::FindOptions;
+use waraq::text::ui::find::{FindReplaceDialog, FindRequest, FindTab, GoToKind};
+use waraq::ui::dialog::{DialogId, dialog_id};
 use serde_json::{Value, json};
 
 use super::find::goto_page;

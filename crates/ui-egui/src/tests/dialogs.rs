@@ -1,7 +1,7 @@
 use super::*;
 use crate::dialogs::host::FormHost;
 use crate::dialogs::{RecipientDraft, RecipientListDialog};
-use craft::host::{AppInfo, Host, Picked, ScriptedFiles};
+use waraq::host::{AppInfo, Host, Picked, ScriptedFiles};
 use std::sync::Arc;
 
 /// One frame of the app in `ctx`, so the dialog host shows, settles and answers what was asked
@@ -12,8 +12,8 @@ fn pump(a: &mut WordApp, ctx: &egui::Context) {
 }
 
 /// An app on `document` whose file service is `files` (app.H1).
-fn app_over(files: &Arc<ScriptedFiles>, document: wordcraft_doc::Document) -> WordApp {
-    let host = Host::builder(AppInfo { id: "wordcraft-test", name: "WordCraft", version: "0" }).files(files.clone()).build();
+fn app_over(files: &Arc<ScriptedFiles>, document: writewaraq_doc::Document) -> WordApp {
+    let host = Host::builder(AppInfo { id: "writewaraq-test", name: "WriteWaraq", version: "0" }).files(files.clone()).build();
     WordApp::new(Session::new(document), Services::default()).with_host(Arc::new(host))
 }
 
@@ -21,7 +21,7 @@ fn app_over(files: &Arc<ScriptedFiles>, document: wordcraft_doc::Document) -> Wo
 #[cfg(not(target_arch = "wasm32"))]
 fn drop_file(a: &mut WordApp, path: &std::path::Path) {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    drop_files(a, vec![craft::platform::open::DroppedFile { path: Some(path.to_path_buf()), name, bytes: None }]);
+    drop_files(a, vec![waraq::platform::open::DroppedFile { path: Some(path.to_path_buf()), name, bytes: None }]);
 }
 
 /// The key of the dialog the host has open, if any.
@@ -157,7 +157,7 @@ fn cell_margins_button_preserves_existing_values_until_confirmed() {
 fn password_protected_documents_ask_for_the_password() {
     let dir = scratch("password");
     let path = dir.join("locked.docx");
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Locked away"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Locked away"));
     s.run("file.save", &json!({"path": path.to_string_lossy(), "password": "sesame"})).unwrap();
 
     let ctx = crate::test_harness::context();
@@ -236,7 +236,7 @@ fn recipient_list_search_and_merged_view() {
     let mut filter = dialogs::RecipientFilter::default();
     filter.rules.push(dialogs::FilterRow {
         field: "City".into(),
-        op: wordcraft_engine::cmd::mailings::FilterOp::Equal,
+        op: writewaraq_engine::cmd::mailings::FilterOp::Equal,
         value: "London".into(),
         or: false,
     });
@@ -361,7 +361,7 @@ fn an_existing_list_picked_on_the_desktop_loads_recipients() {
     let csv = dir.join("people.csv");
     std::fs::write(&csv, "First Name,City\nAda,London\nAlan,Wilmslow\n").unwrap();
     let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![csv.clone()])]));
-    let mut a = app_over(&files, wordcraft_doc::Document::new());
+    let mut a = app_over(&files, writewaraq_doc::Document::new());
     a.run("text.insert", json!({"text": UNSAVED})).unwrap();
     a.run("ui.openRecipientList", json!({})).unwrap();
     pump(&mut a, &crate::test_harness::context());
@@ -381,7 +381,7 @@ fn an_existing_list_picked_on_the_web_loads_recipients() {
     // does when the person has chosen.
     let files = Arc::new(ScriptedFiles::held().in_browser());
     let contents = |name: &str, bytes: &[u8]| Picked::Contents(vec![(name.into(), bytes.to_vec())]);
-    let mut a = app_over(&files, wordcraft_doc::Document::new());
+    let mut a = app_over(&files, writewaraq_doc::Document::new());
     a.run("text.insert", json!({"text": UNSAVED})).unwrap();
     let ctx = crate::test_harness::context();
     assert_eq!(a.run("ui.openRecipientList", json!({})).unwrap(), json!({"pending": true}));
@@ -446,7 +446,7 @@ fn find_replace_and_go_to_keys_like_word() {
     h.step();
     assert_eq!(nav_query(&h), "cool", "typed into the pane's search box");
     assert_eq!(h.state().session.find.results.len(), 1);
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Kilns fire clay. Kilns cool.");
+    assert_eq!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body), "Kilns fire clay. Kilns cool.");
     // Manual navigation remains available until the next search edit.
     h.state_mut().ui.nav_tab = "headings".into();
     h.step();
@@ -473,7 +473,7 @@ fn find_replace_and_go_to_keys_like_word() {
 
 /// Inline-jobs Navigation pane harness: deterministic page picture renders without background-thread races.
 fn nav_pane_inline_harness() -> egui_kittest::Harness<'static, WordApp> {
-    let jobs = Arc::new(craft::host::InlineJobs);
+    let jobs = Arc::new(waraq::host::InlineJobs);
     crate::test_harness::builder_with({
         let jobs = jobs.clone();
         move || crate::test_harness::install_spec().jobs(jobs)
@@ -482,7 +482,7 @@ fn nav_pane_inline_harness() -> egui_kittest::Harness<'static, WordApp> {
     .with_max_steps(8)
     .build_eframe(move |_| {
         let host = Host::builder(crate::APP).files(Arc::new(ScriptedFiles::new())).jobs(jobs.clone()).build();
-        WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default()).with_host(Arc::new(host))
+        WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default()).with_host(Arc::new(host))
     })
 }
 
@@ -579,7 +579,7 @@ fn nav_pane_switching_tabs_keeps_search_highlights() {
 
     let found_count = |h: &mut egui_kittest::Harness<WordApp>| {
         let lay = h.state_mut().session.layout();
-        crate::canvas::mark_areas(h.state_mut(), &lay, &[]).iter().filter(|m| m.kind == craft::pages::ui::MarkKind::Found).count()
+        crate::canvas::mark_areas(h.state_mut(), &lay, &[]).iter().filter(|m| m.kind == waraq::pages::ui::MarkKind::Found).count()
     };
     assert_eq!(found_count(&mut h), 2, "Results tab highlights both matches");
 
@@ -601,7 +601,7 @@ fn nav_pane_switching_tabs_keeps_search_highlights() {
 
 #[test]
 fn find_next_from_dialog_does_not_paint_nav_pane_highlights_when_pane_query_differs() {
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Kilns fire clay. Kilns cool.")), Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Kilns fire clay. Kilns cool.")), Services::default());
     app.session.view.nav_pane = true;
     let mut h = crate::test_harness::builder().with_size(egui::vec2(800.0, 500.0)).build_eframe(|_| app);
     for _ in 0..2 {
@@ -609,7 +609,7 @@ fn find_next_from_dialog_does_not_paint_nav_pane_highlights_when_pane_query_diff
     }
     let found_count = |h: &mut egui_kittest::Harness<WordApp>| {
         let lay = h.state_mut().session.layout();
-        crate::canvas::mark_areas(h.state_mut(), &lay, &[]).iter().filter(|m| m.kind == craft::pages::ui::MarkKind::Found).count()
+        crate::canvas::mark_areas(h.state_mut(), &lay, &[]).iter().filter(|m| m.kind == waraq::pages::ui::MarkKind::Found).count()
     };
 
     // Navigation pane search box is empty: edit.findNext must not paint all matches.
@@ -640,13 +640,13 @@ fn advanced_find_with_same_text_but_different_scope_or_options_does_not_repaint_
     ];
     for (label, select_first, params) in cases {
         let mut app =
-            WordApp::new(Session::new(wordcraft_doc::Document::from_text("Kilns fire clay. kilns cool. Kilnstones warm.")), Services::default());
+            WordApp::new(Session::new(writewaraq_doc::Document::from_text("Kilns fire clay. kilns cool. Kilnstones warm.")), Services::default());
         app.session.view.nav_pane = true;
         let mut h = crate::test_harness::builder().with_size(egui::vec2(800.0, 500.0)).build_eframe(|_| app);
         h.run_steps(2);
         let found_count = |h: &mut egui_kittest::Harness<WordApp>| {
             let lay = h.state_mut().session.layout();
-            crate::canvas::mark_areas(h.state_mut(), &lay, &[]).iter().filter(|m| m.kind == craft::pages::ui::MarkKind::Found).count()
+            crate::canvas::mark_areas(h.state_mut(), &lay, &[]).iter().filter(|m| m.kind == waraq::pages::ui::MarkKind::Found).count()
         };
 
         h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Search document").focus();
@@ -657,8 +657,8 @@ fn advanced_find_with_same_text_but_different_scope_or_options_does_not_repaint_
         assert!(h.query_by_label("3 results").is_some(), "{label}: Results tab lists all three matches");
 
         if select_first {
-            let start = wordcraft_doc::Pos::body(0, 0);
-            let end = wordcraft_doc::Pos::body(0, 10);
+            let start = writewaraq_doc::Pos::body(0, 0);
+            let end = writewaraq_doc::Pos::body(0, 10);
             h.state_mut().run("select.range", json!({"anchor": start, "focus": end})).unwrap();
         }
         h.state_mut().run("edit.advancedFind", params).unwrap();
@@ -674,13 +674,13 @@ fn advanced_find_with_same_text_but_different_scope_or_options_does_not_repaint_
 fn find_next_after_nav_pane_search_keeps_nav_pane_highlights() {
     for command in ["edit.findNext", "edit.findPrevious"] {
         let mut app =
-            WordApp::new(Session::new(wordcraft_doc::Document::from_text("Kilns fire clay. kilns cool. Kilnstones warm.")), Services::default());
+            WordApp::new(Session::new(writewaraq_doc::Document::from_text("Kilns fire clay. kilns cool. Kilnstones warm.")), Services::default());
         app.session.view.nav_pane = true;
         let mut h = crate::test_harness::builder().with_size(egui::vec2(800.0, 500.0)).build_eframe(|_| app);
         h.run_steps(2);
         let found_count = |h: &mut egui_kittest::Harness<WordApp>| {
             let lay = h.state_mut().session.layout();
-            crate::canvas::mark_areas(h.state_mut(), &lay, &[]).iter().filter(|m| m.kind == craft::pages::ui::MarkKind::Found).count()
+            crate::canvas::mark_areas(h.state_mut(), &lay, &[]).iter().filter(|m| m.kind == waraq::pages::ui::MarkKind::Found).count()
         };
 
         h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Search document").focus();

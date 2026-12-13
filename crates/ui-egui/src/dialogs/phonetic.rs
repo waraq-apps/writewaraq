@@ -1,14 +1,14 @@
 //! Home › Font › Phonetic Guide: ruby text over the selected text (`format.phonetic`).
 
-use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::{NumberField, TextField};
+use waraq::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::{NumberField, TextField};
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -44,7 +44,7 @@ pub(crate) struct PhoneticForm {
 impl PhoneticForm {
     /// The selection's base text and guide.
     pub(crate) fn read(app: &mut WordApp) -> PhoneticForm {
-        let v = wordcraft_engine::cmd::phonetic::state(&app.session);
+        let v = writewaraq_engine::cmd::phonetic::state(&app.session);
         let f = |k: &str| v.get(k).and_then(Value::as_f64).unwrap_or(0.0);
         let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
         PhoneticForm {

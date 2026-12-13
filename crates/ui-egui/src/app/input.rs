@@ -1,5 +1,5 @@
 use super::WordApp;
-use craft::ui::runtime::env::ShellRegions;
+use waraq::ui::runtime::env::ShellRegions;
 
 impl WordApp {
     /// A click on the window's chrome (ribbon tabs and empty ribbon space, galleries, check

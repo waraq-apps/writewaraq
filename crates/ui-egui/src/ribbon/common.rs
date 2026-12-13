@@ -1,21 +1,21 @@
 use std::ops::RangeInclusive;
 
-use craft::behavior::cursor::{Cursor, CursorPriority, PaintedCursor};
-use craft::host::target::{Os, Runtime};
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, Sizing, TooltipSpec, Trigger};
-use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::display::Divider;
-use craft::ui::form::Field;
-use craft::ui::layout::RowAlign;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::ThumbAspect;
-use craft::ui::menu::{Menu, MenuItem, MenuOutput};
-use craft::ui::primitives::{FacePaint, IconSpec};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::text::NumberField;
+use waraq::behavior::cursor::{Cursor, CursorPriority, PaintedCursor};
+use waraq::host::target::{Os, Runtime};
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button};
+use waraq::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, Sizing, TooltipSpec, Trigger};
+use waraq::ui::controls::disclosure::DisclosureGlyph;
+use waraq::ui::display::Divider;
+use waraq::ui::form::Field;
+use waraq::ui::layout::RowAlign;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::menu::{Menu, MenuItem, MenuOutput};
+use waraq::ui::primitives::{FacePaint, IconSpec};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::text::NumberField;
 
 use serde_json::Value;
 
@@ -35,7 +35,7 @@ pub(crate) fn menu_button(
     about: Option<&str>,
     body: impl FnMut(&mut Ui, &mut BodyCx<'_>),
 ) -> MenuOutput {
-    let resolved = about.filter(|id| !id.is_empty()).map(|id| craft::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new(id)));
+    let resolved = about.filter(|id| !id.is_empty()).map(|id| waraq::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new(id)));
     let enabled = resolved.as_ref().is_none_or(|cmd| cmd.enabled);
     if !enabled && let Some(hint) = resolved.as_ref().and_then(|cmd| cmd.hint.clone()) {
         face = face.tooltip(TooltipSpec::new(hint.clone()).disabled_text(hint));
@@ -50,10 +50,10 @@ pub(crate) fn menu_button(
 /// Shows `add` with its inline buttons as icons alone (the compact group level): buttons the old
 /// ribbon drew without their labels. The labels stay their accessible names and tooltips.
 pub(crate) fn icon_only<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
-    craft::ui::runtime::env::with_env(
+    waraq::ui::runtime::env::with_env(
         ui,
         |overrides| {
-            overrides.values.set(craft::ui::buttons::GroupLevel::Compact);
+            overrides.values.set(waraq::ui::buttons::GroupLevel::Compact);
         },
         add,
     )
@@ -62,10 +62,10 @@ pub(crate) fn icon_only<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 /// Shows `add` with its inline buttons keeping their labels in a compact group (#7985): the ribbon then gains nothing by
 /// compacting the group, so a wider group (Window) gives way first, as in v0.19.1.
 pub(crate) fn labelled<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
-    craft::ui::runtime::env::with_env(
+    waraq::ui::runtime::env::with_env(
         ui,
         |overrides| {
-            overrides.values.set(craft::ui::buttons::GroupLevel::Full);
+            overrides.values.set(waraq::ui::buttons::GroupLevel::Full);
         },
         add,
     )
@@ -78,7 +78,7 @@ pub(crate) fn painted_ibeam_over(ui: &Ui, response: &egui::Response) {
     let env = Env::of(ui);
     let shell = env.view().shell();
     if shell.os == Os::Windows && shell.runtime == Runtime::Native && response.hovered() {
-        craft::ui::runtime::cursor::request(ui.ctx(), Cursor::Painted(PaintedCursor::IBeam), CursorPriority::Hover);
+        waraq::ui::runtime::cursor::request(ui.ctx(), Cursor::Painted(PaintedCursor::IBeam), CursorPriority::Hover);
     }
 }
 
@@ -117,7 +117,7 @@ fn two_rows_aligned(ui: &mut Ui, centred: bool, mut row: impl FnMut(&mut Ui, usi
 pub(crate) fn gallery_rows<R>(ui: &mut Ui, mut show: impl FnMut(&mut Ui) -> R) -> Option<R> {
     // lean: the old ribbon's 20-point rows, so the column of three scroll buttons fits a 60-point gallery, and the
     // centring below assumes that height; the framework should give a gallery its row height and centre it itself
-    // (storytold/craft-libs#4369).
+    // (waraq-apps/waraq-libs#4369).
     const ROW: u8 = 20;
     let body = 3.0 * f32::from(super::RIBBON_LOOK.row) + 2.0 * Gap::Tight.points(ui);
     let air = ((body - 3.0 * f32::from(ROW)) / 2.0).max(0.0);
@@ -125,7 +125,7 @@ pub(crate) fn gallery_rows<R>(ui: &mut Ui, mut show: impl FnMut(&mut Ui) -> R) -
         .gap(Gap::None)
         .show(ui, |ui, _| {
             ui.add_space(air);
-            craft::ui::runtime::env::with_env(
+            waraq::ui::runtime::env::with_env(
                 ui,
                 |overrides| {
                     overrides.values.set(super::RIBBON_LOOK.row(ROW));
@@ -142,7 +142,7 @@ pub(crate) fn gallery_rows<R>(ui: &mut Ui, mut show: impl FnMut(&mut Ui) -> R) -
 pub(crate) fn body_gallery<R>(ui: &mut Ui, show: impl FnOnce(&mut Ui) -> R) -> R {
     let body = 3.0 * f32::from(super::RIBBON_LOOK.row) + 2.0 * Gap::Tight.points(ui);
     let row = (body / 3.0).floor() as u8;
-    craft::ui::runtime::env::with_env(
+    waraq::ui::runtime::env::with_env(
         ui,
         |overrides| {
             overrides.values.set(super::RIBBON_LOOK.row(row));
@@ -153,7 +153,7 @@ pub(crate) fn body_gallery<R>(ui: &mut Ui, show: impl FnOnce(&mut Ui) -> R) -> R
 
 /// Custom groups (Customize Ribbon, #379): up to three commands as stacked buttons, more as inline
 /// buttons in columns of three. Each shows the command's own icon and label.
-pub(super) fn custom_groups(row: &mut RibbonRow<'_>, app: &mut WordApp, groups: &[wordcraft_engine::ribbon::CustomGroup]) {
+pub(super) fn custom_groups(row: &mut RibbonRow<'_>, app: &mut WordApp, groups: &[writewaraq_engine::ribbon::CustomGroup]) {
     for g in groups {
         let ids: Vec<&'static str> = g.commands.iter().filter_map(|id| app.session.registry.get(id).map(|s| s.id)).collect();
         let Some(first) = ids.first() else { continue };
@@ -213,9 +213,9 @@ pub(super) fn size_field(ui: &mut Ui, app: &mut WordApp, label: &str, key: &str,
 /// Setup (#1433).
 pub(crate) fn size_menu(ui: &mut Ui, app: &mut WordApp) {
     // The current paper size is checked.
-    let x = wordcraft_engine::cmd::page::sect(&app.session);
-    let current = wordcraft_geom::paper_name(x.page_w, x.page_h);
-    for (n, w, h) in wordcraft_geom::PAPER_SIZES {
+    let x = writewaraq_engine::cmd::page::sect(&app.session);
+    let current = writewaraq_geom::paper_name(x.page_w, x.page_h);
+    for (n, w, h) in writewaraq_geom::PAPER_SIZES {
         // Paper names are the industry's (Letter, A4, B5 (JIS)) and stay as they are; the
         // envelopes say what they are. Sizes in the measurement unit, written the region's
         // way (`21 cm × 29,7 cm`, #838).

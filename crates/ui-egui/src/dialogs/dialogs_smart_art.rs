@@ -7,34 +7,34 @@
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::overlay::Side;
-use craft::behavior::{CancelReason, EditEvent, EditEvents, GestureId, IconId, Mixed, Selection, SelectionChange, keyed};
-use craft::pages::ui::PlacedPage;
-use craft::theme::Srgba;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::canvas::canvas_space;
-use craft::ui::canvas_controls::{TaskBar, TaskBarDismiss};
-use craft::ui::contract::{Bind, CollectionEvent, Props as _, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult};
-use craft::ui::display::{Picture, PictureSize, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::overlay::Side;
+use waraq::behavior::{CancelReason, EditEvent, EditEvents, GestureId, IconId, Mixed, Selection, SelectionChange, keyed};
+use waraq::pages::ui::PlacedPage;
+use waraq::theme::Srgba;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::canvas::canvas_space;
+use waraq::ui::canvas_controls::{TaskBar, TaskBarDismiss};
+use waraq::ui::contract::{Bind, CollectionEvent, Props as _, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult};
+use waraq::ui::display::{Picture, PictureSize, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
 // PLAN: assumed `FormCx::accept` (dialogs-w5, S-L285)
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::primitives::{ContentPainterCx, DataWidth, Draw, PaintShape};
-use craft::ui::runtime::edit::next_gesture_id;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::runtime::focus::{self, FocusTarget};
-// PLAN: assumed `RuleKind` re-exported from `craft::ui::style`
-use craft::ui::style::{DataColor, RuleKind};
-use craft::ui::text::TextField;
-use craft::ui::tile_grid::{GridZoom, Tile, TileGrid};
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::primitives::{ContentPainterCx, DataWidth, Draw, PaintShape};
+use waraq::ui::runtime::edit::next_gesture_id;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::runtime::focus::{self, FocusTarget};
+// PLAN: assumed `RuleKind` re-exported from `waraq::ui::style`
+use waraq::ui::style::{DataColor, RuleKind};
+use waraq::ui::text::TextField;
+use waraq::ui::tile_grid::{GridZoom, Tile, TileGrid};
 use egui::{Color32, CornerRadius, Pos2, Rect, Ui, pos2, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::props::Rgb;
-use wordcraft_doc::smart_art::{MAX_ITEMS, SmartArtColors, SmartArtLayout, SmartArtSpec};
+use writewaraq_doc::props::Rgb;
+use writewaraq_doc::smart_art::{MAX_ITEMS, SmartArtColors, SmartArtLayout, SmartArtSpec};
 
 use crate::WordApp;
 // PLAN: assumed dg.A5 `colors::{color_field, ColorFieldEmpty, AutoFace, Palette}` as the contract row gives them (ribbon-w11)
@@ -45,7 +45,7 @@ use crate::dialogs::host::{Asks, DialogHooks, Settle, WordForm, open_form, open_
 pub const CATEGORIES: [&str; 8] = ["All", "List", "Process", "Cycle", "Hierarchy", "Relationship", "Matrix", "Pyramid"];
 
 /// Insert › SmartArt: the category shown and the layout picked.
-// PLAN: assumed `SmartArtLayout: Deserialize` (wordcraft-doc)
+// PLAN: assumed `SmartArtLayout: Deserialize` (writewaraq-doc)
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SmartArtForm {
@@ -402,15 +402,15 @@ pub fn items_without(g: &SmartArtSpec, i: usize) -> Value {
 
 /// Sets item `i` of the selected graphic to `text`: the one way typing, in the pane or on the canvas, changes an item.
 fn set_item_text(app: &mut WordApp, i: usize, text: &str) -> Result<(), String> {
-    let g = wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session).ok_or_else(|| "no graphic is selected".to_string())?;
+    let g = writewaraq_engine::cmd::smart_art::selected_smart_art(&app.session).ok_or_else(|| "no graphic is selected".to_string())?;
     app.run("smartArt.items", items_with(&g, i, text)).map(|_| ())
 }
 
 /// The Text Pane button on the left edge of the selected graphic's frame, as in Word, while
 /// the pane is closed.
-pub fn frame_button(app: &mut WordApp, ui: &mut Ui, pages: &[PlacedPage], layout: &wordcraft_layout::DocLayout) {
+pub fn frame_button(app: &mut WordApp, ui: &mut Ui, pages: &[PlacedPage], layout: &writewaraq_layout::DocLayout) {
     // The pane goes with the graphic: it opens again only on request.
-    if wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session).is_none() {
+    if writewaraq_engine::cmd::smart_art::selected_smart_art(&app.session).is_none() {
         app.session.view.smart_art_pane = false;
         return;
     }
@@ -429,7 +429,7 @@ pub fn frame_button(app: &mut WordApp, ui: &mut Ui, pages: &[PlacedPage], layout
     ];
     let area = ui.max_rect();
     let shown = TaskBar::selection(tl!("Text Pane").to_string(), &corners)
-        .side(Side::Start, craft::behavior::overlay::Align::Center)
+        .side(Side::Start, waraq::behavior::overlay::Align::Center)
         .dismiss(TaskBarDismiss::Keep)
         .show(ui, area, |ui, _| IconButton::new(IconId::new("textPane")).label(tl!("Text Pane").to_string()).show(ui).clicked());
     if shown.inner == Some(true) {
@@ -475,7 +475,7 @@ fn current_item(app: &WordApp, g: &SmartArtSpec) -> Option<usize> {
 /// consumed without a change, or changed an item.
 // PLAN: `type_into` takes the context the run's gesture id comes from (`next_gesture_id`); canvas-w10 passes it at `keys/canvas.rs:439,540`
 pub(crate) fn type_into(app: &mut WordApp, ctx: &egui::Context, typed: &str) -> SmartArtTypeResult {
-    let Some(g) = wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session) else {
+    let Some(g) = writewaraq_engine::cmd::smart_art::selected_smart_art(&app.session) else {
         return SmartArtTypeResult::NotHandled;
     };
     let Some(i) = current_item(app, &g) else {
@@ -526,7 +526,7 @@ pub(crate) fn end_typing_run(app: &mut WordApp, canvas_focused: bool) {
     let Some(run) = &app.canvas.smart_art_run else { return };
     let item = run.item;
     let inside =
-        canvas_focused && wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session).is_some_and(|g| current_item(app, &g) == Some(item));
+        canvas_focused && writewaraq_engine::cmd::smart_art::selected_smart_art(&app.session).is_some_and(|g| current_item(app, &g) == Some(item));
     if !inside {
         close_typing_run(app);
     }
@@ -536,7 +536,7 @@ pub(crate) fn end_typing_run(app: &mut WordApp, canvas_focused: bool) {
 pub(crate) fn close_typing_run(app: &mut WordApp) {
     let Some(run) = app.canvas.smart_art_run.take() else { return };
     let item = run.item;
-    let now = wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session).and_then(|g| g.items.get(item).map(|it| it.text.clone()));
+    let now = writewaraq_engine::cmd::smart_art::selected_smart_art(&app.session).and_then(|g| g.items.get(item).map(|it| it.text.clone()));
     let mut events = EditEvents::new();
     match now {
         Some(text) => events.push(EditEvent::commit(run.id, Mixed::Same(run.before), text)),
@@ -582,7 +582,7 @@ fn color_name(g: &SmartArtSpec, i: usize) -> String {
 /// undo step per item typed in); Enter adds an item after the current one; Tab demotes the
 /// focused item and Shift+Tab promotes it, as Word's Text Pane does.
 pub fn text_pane(app: &mut WordApp, ui: &mut Ui) {
-    let Some(g) = wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session) else { return };
+    let Some(g) = writewaraq_engine::cmd::smart_art::selected_smart_art(&app.session) else { return };
     let theme = app.session.doc.settings.theme_colors.clone();
     // PLAN: assumed Palette::of (ribbon-w11, S-L284)
     let palette = Palette::of(app);
@@ -711,13 +711,13 @@ fn more_colors(app: &mut WordApp, i: usize, current: Option<Rgb>) {
 
 /// Routes a finished More Colors dialog to its target; true once the dialog is gone.
 fn settle_more_colors(app: &mut WordApp, ctx: &egui::Context, id: DialogId) -> Settle {
-    match app.dialog_host.take_by_id::<craft::color_ui::ui::ColorPickerDialog>(id) {
+    match app.dialog_host.take_by_id::<waraq::color_ui::ui::ColorPickerDialog>(id) {
         Some(DialogResult::Ok(result)) => {
             crate::colors::picked(app, ctx, result);
             Settle::Done
         }
         Some(_) => Settle::Done,
-        None if app.dialog_host.get_by_id::<craft::color_ui::ui::ColorPickerDialog>(id).is_none() => Settle::Done,
+        None if app.dialog_host.get_by_id::<waraq::color_ui::ui::ColorPickerDialog>(id).is_none() => Settle::Done,
         None => Settle::Keep,
     }
 }

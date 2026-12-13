@@ -1,13 +1,13 @@
 use std::borrow::Cow;
 
-use craft::behavior::{IconId, Selection, SelectionChange, keyed};
-use craft::ui::buttons::{Button, IconButton, ToggleButton};
-use craft::ui::contract::{Bind, CollectionEvent, Entry, LeadSource, Props, SelectMode, Show, ShowCollection, ShowContainer, clicked};
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::menu::Menu;
-use craft::ui::primitives::IconSpec;
+use waraq::behavior::{IconId, Selection, SelectionChange, keyed};
+use waraq::ui::buttons::{Button, IconButton, ToggleButton};
+use waraq::ui::contract::{Bind, CollectionEvent, Entry, LeadSource, Props, SelectMode, Show, ShowCollection, ShowContainer, clicked};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::menu::Menu;
+use waraq::ui::primitives::IconSpec;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -38,7 +38,7 @@ pub(super) fn clipboard(app: &mut WordApp, ui: &mut Ui) {
                     let _ = app.run("edit.pasteClipboardItem", json!({"index": i}));
                     app.canvas.focus_page(&ctx);
                 }
-                if IconButton::new(IconSpec::svg(IconId::new("wordcraft.close"))).label(tl!("Delete").to_owned()).show(ui).clicked() {
+                if IconButton::new(IconSpec::svg(IconId::new("writewaraq.close"))).label(tl!("Delete").to_owned()).show(ui).clicked() {
                     let _ = app.run("edit.deleteClipboardItem", json!({"index": i}));
                     app.canvas.focus_page(&ctx);
                 }
@@ -69,7 +69,7 @@ fn row_menu(
 
 pub(super) fn styles(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    let st = wordcraft_engine::cmd::format::cached_state(&app.session);
+    let st = writewaraq_engine::cmd::format::cached_state(&app.session);
     let cur = st.get("style").and_then(Value::as_str).unwrap_or("Normal").to_string();
     let current_name = app
         .session
@@ -103,8 +103,8 @@ pub(super) fn styles(app: &mut WordApp, ui: &mut Ui) {
         .styles
         .styles
         .iter()
-        .filter(|s| !s.hidden && s.kind != wordcraft_doc::StyleKind::Table)
-        .map(|s| (s.id.clone(), crate::i18n::style_name(s), s.kind == wordcraft_doc::StyleKind::Character, s.builtin))
+        .filter(|s| !s.hidden && s.kind != writewaraq_doc::StyleKind::Table)
+        .map(|s| (s.id.clone(), crate::i18n::style_name(s), s.kind == writewaraq_doc::StyleKind::Character, s.builtin))
         .collect();
     list.sort_by_key(|s| s.1.to_lowercase());
     let names: Vec<(usize, String)> = list.iter().enumerate().map(|(at, s)| (at, s.1.clone())).collect();

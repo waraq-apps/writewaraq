@@ -30,7 +30,7 @@ impl Class {
     }
 }
 
-/// The layering table. Names are package names without the `wordcraft-`
+/// The layering table. Names are package names without the `writewaraq-`
 /// prefix.
 pub const TABLE: &[(&str, Class)] = &[
     ("geom", Class::Layer(0)),
@@ -50,7 +50,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("ui-egui", Class::Layer(6)),
     ("testkit", Class::Testkit),
     // apps and tooling
-    ("wordcraft", Class::Exempt),
+    ("writewaraq", Class::Exempt),
     ("cli", Class::Exempt),
     ("web", Class::Exempt),
     ("xtask", Class::Exempt),
@@ -70,17 +70,17 @@ fn intra_layer_allowed(from: &str, to: &str) -> bool {
 
 /// External crates that constitute a UI toolkit / windowing dependency.
 /// Entries ending in `*` are prefixes.
-/// `craft-ui` depends on `egui`, `craft-ui-test-kit` wraps `egui_kittest`, and
-/// `craft-window` and `craft-update` carry `egui` features enabled in this workspace;
-/// those crates also arrive through the `craft` umbrella crate's features ([`CRAFT_UI_FEATURES`]),
+/// `waraq-ui` depends on `egui`, `waraq-ui-test-kit` wraps `egui_kittest`, and
+/// `waraq-window` and `waraq-update` carry `egui` features enabled in this workspace;
+/// those crates also arrive through the `waraq` umbrella crate's features ([`WARAQ_UI_FEATURES`]),
 /// so neither the crate names nor those facade features may be depended on below L6.
 pub const UI_CRATES: &[&str] =
-    &["egui", "eframe", "winit", "egui_kittest", "rfd", "bevy*", "craft-ui", "craft-ui-test-kit", "craft-window", "craft-update"];
+    &["egui", "eframe", "winit", "egui_kittest", "rfd", "bevy*", "waraq-ui", "waraq-ui-test-kit", "waraq-window", "waraq-update"];
 
-/// Features on the `craft` umbrella crate that pull in `egui` or UI/windowing crates, including
+/// Features on the `waraq` umbrella crate that pull in `egui` or UI/windowing crates, including
 /// facade aliases that transitively enable one of them (e.g. `ui-app` enables `ui`).
-/// Derived from the `[features]` table of `craft` at the pinned craft-libs rev.
-pub const CRAFT_UI_FEATURES: &[&str] = &[
+/// Derived from the `[features]` table of `waraq` at the pinned waraq-libs rev.
+pub const WARAQ_UI_FEATURES: &[&str] = &[
     "ui",
     "ui-testing",
     "ui-app",
@@ -112,7 +112,7 @@ pub const CRAFT_UI_FEATURES: &[&str] = &[
 pub const UI_MIN_LAYER: u8 = 6;
 
 pub fn short_name(pkg: &str) -> &str {
-    pkg.strip_prefix("wordcraft-").unwrap_or(pkg)
+    pkg.strip_prefix("writewaraq-").unwrap_or(pkg)
 }
 
 pub fn classify(pkg: &str) -> Option<Class> {
@@ -172,7 +172,7 @@ impl std::fmt::Display for Violation {
                 write!(f, "{krate}: standalone crate must not depend on workspace crate {dep}")
             }
             Violation::TestkitAsNormalDep { krate } => {
-                write!(f, "{krate}: wordcraft-testkit may only be a dev-dependency")
+                write!(f, "{krate}: writewaraq-testkit may only be a dev-dependency")
             }
             Violation::UiBelowL6 { krate, dep, layer } => {
                 write!(f, "{krate} (L{layer}) depends on UI crate `{dep}`; UI toolkits are only allowed in L6+")
@@ -202,9 +202,9 @@ pub fn check(crates: &[Crate]) -> Vec<Violation> {
                 if is_ui_crate(&d.name) {
                     out.push(Violation::UiBelowL6 { krate: c.name.clone(), dep: d.name.clone(), layer });
                 }
-                if d.name == "craft" {
-                    for feat in d.features.iter().filter(|f| CRAFT_UI_FEATURES.contains(&f.as_str())) {
-                        out.push(Violation::UiBelowL6 { krate: c.name.clone(), dep: format!("craft[{feat}]"), layer });
+                if d.name == "waraq" {
+                    for feat in d.features.iter().filter(|f| WARAQ_UI_FEATURES.contains(&f.as_str())) {
+                        out.push(Violation::UiBelowL6 { krate: c.name.clone(), dep: format!("waraq[{feat}]"), layer });
                     }
                 }
             }
@@ -320,96 +320,96 @@ mod tests {
     #[test]
     fn clean_downward_graph_passes() {
         let g = [
-            c("wordcraft-geom", &[("kurbo", Normal, false)]),
-            c("wordcraft-doc", &[("wordcraft-geom", Normal, true)]),
-            c("wordcraft-engine", &[("wordcraft-doc", Normal, true), ("wordcraft-testkit", Dev, true)]),
-            c("wordcraft-ui-egui", &[("wordcraft-engine", Normal, true), ("egui", Normal, false)]),
-            c("wordcraft-cli", &[("wordcraft-ui-egui", Normal, true)]),
+            c("writewaraq-geom", &[("kurbo", Normal, false)]),
+            c("writewaraq-doc", &[("writewaraq-geom", Normal, true)]),
+            c("writewaraq-engine", &[("writewaraq-doc", Normal, true), ("writewaraq-testkit", Dev, true)]),
+            c("writewaraq-ui-egui", &[("writewaraq-engine", Normal, true), ("egui", Normal, false)]),
+            c("writewaraq-cli", &[("writewaraq-ui-egui", Normal, true)]),
         ];
         assert!(check(&g).is_empty(), "{:?}", check(&g));
     }
 
     #[test]
     fn upward_dependency_flagged() {
-        let v = check(&[c("wordcraft-doc", &[("wordcraft-engine", Normal, true)])]);
+        let v = check(&[c("writewaraq-doc", &[("writewaraq-engine", Normal, true)])]);
         assert!(matches!(v[..], [Violation::Upward { from: 1, to: 4, .. }]));
     }
 
     #[test]
     fn sideways_dependency_flagged() {
-        let v = check(&[c("wordcraft-layout", &[("wordcraft-docx", Normal, true)])]);
+        let v = check(&[c("writewaraq-layout", &[("writewaraq-docx", Normal, true)])]);
         assert!(matches!(v[..], [Violation::Upward { from: 2, to: 2, .. }]));
     }
 
     #[test]
     fn l0_foundation_chain_allowed_one_way() {
-        assert!(check(&[c("wordcraft-doc", &[("wordcraft-geom", Normal, true)])]).is_empty());
-        let v = check(&[c("wordcraft-geom", &[("wordcraft-doc", Normal, true)])]);
+        assert!(check(&[c("writewaraq-doc", &[("writewaraq-geom", Normal, true)])]).is_empty());
+        let v = check(&[c("writewaraq-geom", &[("writewaraq-doc", Normal, true)])]);
         assert!(matches!(v[..], [Violation::Upward { from: 0, to: 1, .. }]));
     }
 
     #[test]
     fn self_dev_dependency_ignored() {
-        assert!(check(&[c("wordcraft-doc", &[("wordcraft-doc", Dev, true)])]).is_empty());
+        assert!(check(&[c("writewaraq-doc", &[("writewaraq-doc", Dev, true)])]).is_empty());
     }
 
     #[test]
     fn upward_dev_dependency_flagged() {
-        let v = check(&[c("wordcraft-geom", &[("wordcraft-doc", Dev, true)])]);
+        let v = check(&[c("writewaraq-geom", &[("writewaraq-doc", Dev, true)])]);
         assert!(matches!(v[..], [Violation::Upward { kind: Dev, .. }]));
     }
 
     #[test]
     fn ui_crates_below_l6_flagged() {
         for dep in
-            ["egui", "eframe", "winit", "egui_kittest", "rfd", "bevy_ecs", "bevy", "craft-ui", "craft-ui-test-kit", "craft-window", "craft-update"]
+            ["egui", "eframe", "winit", "egui_kittest", "rfd", "bevy_ecs", "bevy", "waraq-ui", "waraq-ui-test-kit", "waraq-window", "waraq-update"]
         {
             for workspace in [false, true] {
-                let v = check(&[c("wordcraft-engine", &[(dep, Normal, workspace)])]);
+                let v = check(&[c("writewaraq-engine", &[(dep, Normal, workspace)])]);
                 assert!(matches!(v[..], [Violation::UiBelowL6 { layer: 4, .. }]), "{dep} (workspace={workspace})");
             }
         }
-        assert!(check(&[c("wordcraft-engine", &[("egui_extras_not", Normal, false)])]).is_empty());
-        assert!(!check(&[c("wordcraft-mcp", &[("winit", Normal, false)])]).is_empty());
+        assert!(check(&[c("writewaraq-engine", &[("egui_extras_not", Normal, false)])]).is_empty());
+        assert!(!check(&[c("writewaraq-mcp", &[("winit", Normal, false)])]).is_empty());
     }
 
     #[test]
-    fn craft_ui_features_below_l6_flagged() {
-        for feat in CRAFT_UI_FEATURES {
-            let v = check(&[c_feat("wordcraft-mcp", "craft", &["automation", feat])]);
+    fn waraq_ui_features_below_l6_flagged() {
+        for feat in WARAQ_UI_FEATURES {
+            let v = check(&[c_feat("writewaraq-mcp", "waraq", &["automation", feat])]);
             assert!(
-                matches!(&v[..], [Violation::UiBelowL6 { layer: 5, dep, .. }] if dep == &format!("craft[{feat}]")),
-                "expected UiBelowL6 for craft[{feat}], got {v:?}"
+                matches!(&v[..], [Violation::UiBelowL6 { layer: 5, dep, .. }] if dep == &format!("waraq[{feat}]")),
+                "expected UiBelowL6 for waraq[{feat}], got {v:?}"
             );
         }
-        let v = check(&[c_feat("wordcraft-mcp", "craft", &["ui-app"])]);
-        assert!(matches!(&v[..], [Violation::UiBelowL6 { dep, .. }] if dep == "craft[ui-app]"), "{v:?}");
-        assert!(check(&[c_feat("wordcraft-mcp", "craft", &["automation", "control", "settings"])]).is_empty());
-        assert!(check(&[c_feat("wordcraft-ui-egui", "craft", &["ui", "window"])]).is_empty());
+        let v = check(&[c_feat("writewaraq-mcp", "waraq", &["ui-app"])]);
+        assert!(matches!(&v[..], [Violation::UiBelowL6 { dep, .. }] if dep == "waraq[ui-app]"), "{v:?}");
+        assert!(check(&[c_feat("writewaraq-mcp", "waraq", &["automation", "control", "settings"])]).is_empty());
+        assert!(check(&[c_feat("writewaraq-ui-egui", "waraq", &["ui", "window"])]).is_empty());
     }
 
     #[test]
     fn unregistered_crate_is_error() {
-        let v = check(&[c("wordcraft-mystery", &[])]);
-        assert!(matches!(&v[..], [Violation::Unregistered { krate }] if krate == "wordcraft-mystery"));
+        let v = check(&[c("writewaraq-mystery", &[])]);
+        assert!(matches!(&v[..], [Violation::Unregistered { krate }] if krate == "writewaraq-mystery"));
         let msg = v[0].to_string();
         assert!(msg.contains("register") && msg.contains("docs/architecture.md"), "{msg}");
     }
 
     #[test]
     fn testkit_only_as_dev_dependency() {
-        let v = check(&[c("wordcraft-render", &[("wordcraft-testkit", Normal, true)])]);
+        let v = check(&[c("writewaraq-render", &[("writewaraq-testkit", Normal, true)])]);
         assert!(matches!(v[..], [Violation::TestkitAsNormalDep { .. }]));
-        assert!(check(&[c("wordcraft-render", &[("wordcraft-testkit", Dev, true)])]).is_empty());
+        assert!(check(&[c("writewaraq-render", &[("writewaraq-testkit", Dev, true)])]).is_empty());
         // testkit itself may use anything up to L5 but not L6 crates.
-        assert!(check(&[c("wordcraft-testkit", &[("wordcraft-engine", Normal, true)])]).is_empty());
-        assert!(!check(&[c("wordcraft-testkit", &[("wordcraft-ui-egui", Normal, true)])]).is_empty());
+        assert!(check(&[c("writewaraq-testkit", &[("writewaraq-engine", Normal, true)])]).is_empty());
+        assert!(!check(&[c("writewaraq-testkit", &[("writewaraq-ui-egui", Normal, true)])]).is_empty());
     }
 
     #[test]
     fn apps_and_xtask_exempt() {
-        for app in ["wordcraft", "wordcraft-cli", "wordcraft-web", "xtask"] {
-            assert!(check(&[c(app, &[("egui", Normal, false), ("wordcraft-ui-egui", Normal, true)])]).is_empty());
+        for app in ["writewaraq", "writewaraq-cli", "writewaraq-web", "xtask"] {
+            assert!(check(&[c(app, &[("egui", Normal, false), ("writewaraq-ui-egui", Normal, true)])]).is_empty());
         }
     }
 
@@ -417,17 +417,17 @@ mod tests {
     fn metadata_parsing() {
         let meta: Value = serde_json::from_str(
             r#"{"packages":[
-                {"name":"wordcraft-doc","dependencies":[
-                    {"name":"wordcraft-geom","kind":null,"path":"/x/crates/geom"},
+                {"name":"writewaraq-doc","dependencies":[
+                    {"name":"writewaraq-geom","kind":null,"path":"/x/crates/geom"},
                     {"name":"serde","kind":null,"features":["derive"]},
                     {"name":"proptest","kind":"dev"}]},
-                {"name":"wordcraft-geom","dependencies":[]}
+                {"name":"writewaraq-geom","dependencies":[]}
             ]}"#,
         )
         .unwrap();
         let g = from_metadata(&meta).unwrap();
         assert_eq!(g.len(), 2);
-        let doc = g.iter().find(|c| c.name == "wordcraft-doc").unwrap();
+        let doc = g.iter().find(|c| c.name == "writewaraq-doc").unwrap();
         assert!(doc.deps[0].workspace && !doc.deps[1].workspace);
         assert_eq!(doc.deps[1].features, vec!["derive"]);
         assert_eq!(doc.deps[2].kind, Dev);
@@ -435,38 +435,38 @@ mod tests {
     }
 
     #[test]
-    fn craft_ui_features_from_package_features_table_flagged() {
+    fn waraq_ui_features_from_package_features_table_flagged() {
         let meta: Value = serde_json::from_str(
             r#"{"packages":[
                 {
-                    "name": "wordcraft-mcp",
+                    "name": "writewaraq-mcp",
                     "dependencies": [
-                        {"name": "craft", "kind": null, "features": ["automation"]},
-                        {"name": "craft", "rename": "craft_opt", "kind": null, "optional": true, "features": []}
+                        {"name": "waraq", "kind": null, "features": ["automation"]},
+                        {"name": "waraq", "rename": "waraq_opt", "kind": null, "optional": true, "features": []}
                     ],
                     "features": {
-                        "gui": ["craft/ui"],
-                        "weak": ["craft?/window"],
-                        "renamed": ["craft_opt/ui-app"],
-                        "safe": ["craft/control"]
+                        "gui": ["waraq/ui"],
+                        "weak": ["waraq?/window"],
+                        "renamed": ["waraq_opt/ui-app"],
+                        "safe": ["waraq/control"]
                     }
                 },
                 {
-                    "name": "wordcraft-engine",
+                    "name": "writewaraq-engine",
                     "dependencies": [
-                        {"name": "craft", "kind": null, "features": []}
+                        {"name": "waraq", "kind": null, "features": []}
                     ],
                     "features": {
-                        "safe": ["craft/automation", "craft?/settings"]
+                        "safe": ["waraq/automation", "waraq?/settings"]
                     }
                 },
                 {
-                    "name": "wordcraft-ui-egui",
+                    "name": "writewaraq-ui-egui",
                     "dependencies": [
-                        {"name": "craft", "kind": null, "features": []}
+                        {"name": "waraq", "kind": null, "features": []}
                     ],
                     "features": {
-                        "test-ui": ["craft/ui-testing", "craft?/ui"]
+                        "test-ui": ["waraq/ui-testing", "waraq?/ui"]
                     }
                 }
             ]}"#,
@@ -483,7 +483,7 @@ mod tests {
             .collect();
         assert_eq!(
             deps,
-            vec![("wordcraft-mcp", "craft[ui-app]"), ("wordcraft-mcp", "craft[ui]"), ("wordcraft-mcp", "craft[window]")],
+            vec![("writewaraq-mcp", "waraq[ui-app]"), ("writewaraq-mcp", "waraq[ui]"), ("writewaraq-mcp", "waraq[window]")],
             "unexpected violations: {v:?}"
         );
         assert_eq!(v.len(), 3, "non-UI features and L6 crates must not be flagged: {v:?}");

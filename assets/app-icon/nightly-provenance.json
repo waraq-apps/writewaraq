@@ -1,26 +1,26 @@
 {
-  "title": "WordCraft nightly deep-background icons",
+  "title": "WriteWaraq nightly deep-background icons",
   "author": "@skylartaylor",
   "license": "MIT OR Apache-2.0",
   "source_commit": null,
   "inputs": [
     {
-      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.wordcraft.png",
+      "path": "assets/app-icon/hicolor/256x256/apps/com.waraqapps.writewaraq.png",
       "sha256": "7c1791408282d01e8c5d0cb1f4080971eaa412c60518694a1cec1e60b23c7406",
       "purpose": "Windows/Linux native256 master"
     },
     {
-      "path": "assets/app-icon/wordcraft.ico",
+      "path": "assets/app-icon/writewaraq.ico",
       "sha256": "53a23dcf66260f44d87d4d143d633395f3e967f391eda47e6e9cc3a52f820225",
       "purpose": "nine full-bleed frames, 16-256 px"
     },
     {
-      "path": "assets/app-icon/wordcraft.icns",
+      "path": "assets/app-icon/writewaraq.icns",
       "sha256": "02ac9dcb7ee06858416c7ef70ca2b359cad38dbef4a0b526bb1f28953d90170f",
       "purpose": "padded macOS frames, 32-1024 px"
     },
     {
-      "path": "assets/app-icon/wordcraft-macos-512.png",
+      "path": "assets/app-icon/writewaraq-macos-512.png",
       "sha256": "5a8a4476c1fb67123f803a8ab7a7a0dbd9912675ae54d695c17e74454913ceae",
       "purpose": "padded macOS master (box-filtered down to the 16/32/64 px slots, never upscaled)"
     }
@@ -39,10 +39,10 @@
     "reproduce": "python3 packaging/nightly-icons.py --check"
   },
   "outputs": {
-    "assets/app-icon/wordcraft-nightly.png": "43a002255f6db703599de99224cd47274905b8742d92f91d0f7c41c8cb5656e2",
-    "assets/app-icon/wordcraft-nightly.ico": "f4bb314bb6c8c131c7250e441407be5e22e645579881f0a80fe7bd963adda54a",
-    "assets/app-icon/wordcraft-nightly-1024.png": "36e21d31b852ac222c787ee27af45667882353eb9b1c3bfb62a9038c17843b25",
-    "assets/app-icon/wordcraft-nightly.icns": "0b359aa7f07fda079298a97215da207486ca092bbe9c6b277a5de3d3fbc4f9ef"
+    "assets/app-icon/writewaraq-nightly.png": "43a002255f6db703599de99224cd47274905b8742d92f91d0f7c41c8cb5656e2",
+    "assets/app-icon/writewaraq-nightly.ico": "f4bb314bb6c8c131c7250e441407be5e22e645579881f0a80fe7bd963adda54a",
+    "assets/app-icon/writewaraq-nightly-1024.png": "36e21d31b852ac222c787ee27af45667882353eb9b1c3bfb62a9038c17843b25",
+    "assets/app-icon/writewaraq-nightly.icns": "0b359aa7f07fda079298a97215da207486ca092bbe9c6b277a5de3d3fbc4f9ef"
   },
   "ico_frame_sizes": [
     16,

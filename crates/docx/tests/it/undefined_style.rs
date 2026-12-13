@@ -1,8 +1,8 @@
 //! A paragraph whose `w:pStyle` names a style `styles.xml` doesn't define is formatted as Normal,
 //! as in Word, not with the document defaults alone (#5077). Pandoc writes footers as
 //! `<w:pStyle w:val="Footer"/>` without defining Footer.
-use wordcraft_doc::props::LineSpacing;
-use wordcraft_doc::{Block, Document, PartKind};
+use writewaraq_doc::props::LineSpacing;
+use writewaraq_doc::{Block, Document, PartKind};
 
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -19,7 +19,7 @@ fn package(normal_id: &str) -> Vec<u8> {
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="24"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="200"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="{normal_id}"><w:name w:val="Normal"/><w:pPr><w:spacing w:before="20" w:after="40" w:line="259" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="26"/></w:rPr></w:style></w:styles>"#
     );
     let rels = r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>"#;
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, body) in [
         ("_rels/.rels", root),
         ("word/document.xml", doc.as_str()),
@@ -27,12 +27,12 @@ fn package(normal_id: &str) -> Vec<u8> {
         ("word/styles.xml", styles.as_str()),
         ("word/footer1.xml", footer.as_str()),
     ] {
-        zw.add(name, body.as_bytes(), craft_zip::Compression::Deflated).unwrap();
+        zw.add(name, body.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
 
-fn footer_para(d: &Document) -> &wordcraft_doc::Paragraph {
+fn footer_para(d: &Document) -> &writewaraq_doc::Paragraph {
     let part = d.parts.values().find(|p| p.kind == PartKind::Footer).expect("a footer");
     match part.blocks.first().map(|b| &**b) {
         Some(Block::Para(p)) => p,
@@ -44,7 +44,7 @@ fn footer_para(d: &Document) -> &wordcraft_doc::Paragraph {
 fn a_paragraph_naming_an_undefined_style_is_formatted_as_normal() {
     // Also when the file's default paragraph style has another id (read as Normal).
     for normal_id in ["Normal", "a"] {
-        let d = wordcraft_docx::read(&package(normal_id)).unwrap();
+        let d = writewaraq_docx::read(&package(normal_id)).unwrap();
         let Some(Block::Para(body)) = d.body.first().map(|b| &**b) else { panic!("a body paragraph") };
         let Some(Block::Para(normal)) = d.body.get(1).map(|b| &**b) else { panic!("a second body paragraph") };
         let normal_rp = d.styles.resolve_para(&normal.props);
@@ -62,8 +62,8 @@ fn a_paragraph_naming_an_undefined_style_is_formatted_as_normal() {
 
 #[test]
 fn an_undefined_style_is_written_back_as_it_was_named() {
-    let d = wordcraft_docx::read(&package("Normal")).unwrap();
-    let again = wordcraft_docx::read(&wordcraft_docx::write(&d).unwrap()).unwrap();
+    let d = writewaraq_docx::read(&package("Normal")).unwrap();
+    let again = writewaraq_docx::read(&writewaraq_docx::write(&d).unwrap()).unwrap();
     assert_eq!(footer_para(&again).props.style.as_deref(), Some("Footer"));
     assert_eq!(again.styles.resolve_para(&footer_para(&again).props).space_after, 2.0);
 }

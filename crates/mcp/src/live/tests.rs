@@ -1,6 +1,6 @@
-//! Plain `wordcraft-cli mcp` (`live.rs`): calls reach the open window through its connection file
+//! Plain `writewaraq-cli mcp` (`live.rs`): calls reach the open window through its connection file
 //! with the challenge handshake, and otherwise run headless, never unconfined. The lookup itself
-//! (closed-app choice, launch, stale files) has its own tests in craft-control.
+//! (closed-app choice, launch, stale files) has its own tests in waraq-control.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::io::{BufRead, BufReader, Write};
@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use craft::automation::agents::{Connection, TOKEN_FILE, write_connection};
-use craft::automation::security::{AuthStep, CHALLENGE_METHOD, ServerHandshake};
+use waraq::automation::agents::{Connection, TOKEN_FILE, write_connection};
+use waraq::automation::security::{AuthStep, CHALLENGE_METHOD, ServerHandshake};
 use serde_json::{Value, json};
 
 use super::*;
@@ -24,7 +24,7 @@ impl Folder {
     fn new(tag: &str) -> Self {
         use std::sync::atomic::{AtomicUsize, Ordering};
         static N: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("wordcraft-live-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let dir = std::env::temp_dir().join(format!("writewaraq-live-{tag}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)

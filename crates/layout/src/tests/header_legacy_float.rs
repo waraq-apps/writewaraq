@@ -21,9 +21,9 @@
 
 use super::{lay, rect_shape};
 use crate::{DocLayout, Placed, StoryRef};
-use wordcraft_doc::para::{Anchor, Float, Wrap};
-use wordcraft_doc::props::LineSpacing;
-use wordcraft_doc::{Document, ParaProps, Paragraph, PartKind, Path, para_block};
+use writewaraq_doc::para::{Anchor, Float, Wrap};
+use writewaraq_doc::props::LineSpacing;
+use writewaraq_doc::{Document, ParaProps, Paragraph, PartKind, Path, para_block};
 
 const HEADER_TOP: f32 = 17.3;
 const BOX_H: f32 = 29.55;

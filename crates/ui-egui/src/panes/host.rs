@@ -1,9 +1,9 @@
 use std::cell::RefCell;
 
-use craft::theme::SizeTokens;
-use craft::ui::contract::BodyCx;
-use craft::ui::patterns::dock::{PaneArea, PaneRequest, SidePolicy};
-use craft::ui::runtime::env::Env;
+use waraq::theme::SizeTokens;
+use waraq::ui::contract::BodyCx;
+use waraq::ui::patterns::dock::{PaneArea, PaneRequest, SidePolicy};
+use waraq::ui::runtime::env::Env;
 use egui::Ui;
 use serde_json::{Value, json};
 

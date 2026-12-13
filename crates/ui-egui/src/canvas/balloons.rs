@@ -2,8 +2,8 @@
 //! the framework's `BalloonItem`s, shows `CommentBalloons` and applies the edits its cards report. The selected card
 //! and its drafts are `CanvasState::comments`, the one copy the Comments pane shares.
 
-use craft::review::ui::{BalloonItem, BalloonPlace, CommentBalloons, CommentEdit};
-use craft::review::{CommentAnchor, CommentMessage, CommentThread, Revision, RevisionKind, ThreadId};
+use waraq::review::ui::{BalloonItem, BalloonPlace, CommentBalloons, CommentEdit};
+use waraq::review::{CommentAnchor, CommentMessage, CommentThread, Revision, RevisionKind, ThreadId};
 
 use super::geometry::{FLOAT_WIDTH, floating_comments, markup_width, shown_comment};
 use super::{Color32, CommentDisplay, DocLayout, Env, Pos, Pos2, StoryRef, Ui, WordApp, json};
@@ -32,7 +32,7 @@ struct BalloonItems {
 /// Comment balloons in the markup area right of each page, joined to their anchors, with each comment's replies in
 /// its card. Clicking a card selects it, like Word: a double click makes its text editable in place, with Reply, Resolve and
 /// Delete (the same commands as the Comments pane).
-pub(crate) fn balloons(app: &mut WordApp, ui: &mut Ui, out: &craft::pages::ui::PageViewOutput, layout: &DocLayout) {
+pub(crate) fn balloons(app: &mut WordApp, ui: &mut Ui, out: &waraq::pages::ui::PageViewOutput, layout: &DocLayout) {
     app.canvas.balloon_rects.clear();
     let mw = markup_width(app);
     let float = floating_comments(app);
@@ -89,7 +89,7 @@ pub(crate) fn balloons(app: &mut WordApp, ui: &mut Ui, out: &craft::pages::ui::P
     open_edit_on_double_click(app, ui);
 }
 
-/// A double click on the selected card's own text opens its comment for editing, as craft's comments pane does. A click
+/// A double click on the selected card's own text opens its comment for editing, as waraq's comments pane does. A click
 /// that lands in a field or on a button (Reply, Resolve, the menu) is not one.
 // lean: mouse only; a keyboard path (Enter/F2 on the selected card) is a follow-up.
 fn open_edit_on_double_click(app: &mut WordApp, ui: &Ui) {
@@ -123,7 +123,7 @@ fn apply(app: &mut WordApp, cards: &[Card], edit: CommentEdit, addressed_message
                 _ => None,
             });
             if let Some(pos) = pos {
-                app.session.set_selection(wordcraft_engine::Selection::caret(pos));
+                app.session.set_selection(writewaraq_engine::Selection::caret(pos));
             }
         }
         CommentEdit::Edit { text, .. } => {
@@ -223,7 +223,7 @@ fn thread_of(app: &WordApp, id: u32, page: usize, anchor: Pos2, color: Color32) 
 fn collect_items(app: &WordApp, layout: &DocLayout, only_shown: bool, shown: Option<u32>, palette: &[Color32]) -> BalloonItems {
     let comments_by_id = &app.session.doc.comments;
     // Replies hang under the comment they answer rather than getting balloons of their own.
-    let is_reply = |comment: &wordcraft_doc::Comment| comment.parent.is_some_and(|parent| comments_by_id.contains_key(&parent));
+    let is_reply = |comment: &writewaraq_doc::Comment| comment.parent.is_some_and(|parent| comments_by_id.contains_key(&parent));
     let mut cards: Vec<Card> = Vec::new();
     let mut authors: Vec<String> = Vec::new();
     let mut color_of = |author: &str| {
@@ -234,7 +234,7 @@ fn collect_items(app: &WordApp, layout: &DocLayout, only_shown: bool, shown: Opt
         palette.get(ai % palette.len().max(1)).copied().unwrap_or(Color32::GRAY)
     };
     let markup = &app.session.prefs.markup;
-    let comments = if markup.comments { wordcraft_engine::cmd::review::comment_list(&app.session) } else { Vec::new() };
+    let comments = if markup.comments { writewaraq_engine::cmd::review::comment_list(&app.session) } else { Vec::new() };
     for (id, pos) in comments {
         let Some(pos) = pos else { continue };
         let Some(comment) = comments_by_id.get(&id) else { continue };
@@ -254,20 +254,20 @@ fn collect_items(app: &WordApp, layout: &DocLayout, only_shown: bool, shown: Opt
         }
     };
     if markup.formatting {
-        for (pos, author, props) in wordcraft_engine::cmd::review::format_changes(&app.session).into_iter().take(MAX_REVISIONS) {
+        for (pos, author, props) in writewaraq_engine::cmd::review::format_changes(&app.session).into_iter().take(MAX_REVISIONS) {
             let what = crate::panes::describe_props(&props).join(", ");
             let text = if what.is_empty() { tl!("Formatted").to_string() } else { format!("{}: {what}", tl!("Formatted")) };
             revision(&mut cards, pos, RevisionKind::Changed, author, text);
         }
     }
     if markup.insertions_deletions {
-        for (pos, author, from) in wordcraft_engine::cmd::review::move_changes(&app.session).into_iter().take(MAX_REVISIONS) {
+        for (pos, author, from) in writewaraq_engine::cmd::review::move_changes(&app.session).into_iter().take(MAX_REVISIONS) {
             let (kind, text) = if from { (RevisionKind::Deleted, tl!("Moved from")) } else { (RevisionKind::Inserted, tl!("Moved to")) };
             revision(&mut cards, pos, kind, author, text.to_string());
         }
     }
     if app.session.revisions_in_balloons() {
-        for deletion in wordcraft_engine::cmd::review::deletion_balloons(&app.session) {
+        for deletion in writewaraq_engine::cmd::review::deletion_balloons(&app.session) {
             let text = format!("{}: {}", tl!("Deleted"), deletion.text);
             revision(&mut cards, deletion.at, RevisionKind::Deleted, deletion.author, text);
         }
@@ -301,7 +301,7 @@ fn focus_balloon(app: &mut WordApp, id: u32) {
     if let Some(before) = before {
         write_back(app, before);
     }
-    app.canvas.comments.selected = craft::behavior::Selection::single(thread_id(id));
+    app.canvas.comments.selected = waraq::behavior::Selection::single(thread_id(id));
 }
 
 /// Select a comment's balloon (no edit opens), writing back any edit in the one selected before.
@@ -320,5 +320,5 @@ pub fn deselect_balloon(app: &mut WordApp) {
     // What was written is cleared by the write; a draft the document refused (read-only protection) stays, with its
     // reason on the status line, for when the balloon is selected again or the document is saved or closed (#1348).
     write_back(app, id);
-    app.canvas.comments.selected = craft::behavior::Selection::default();
+    app.canvas.comments.selected = waraq::behavior::Selection::default();
 }

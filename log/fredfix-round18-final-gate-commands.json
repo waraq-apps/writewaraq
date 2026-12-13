@@ -43,7 +43,7 @@
       "cargo",
       "clippy",
       "-p",
-      "wordcraft-validate",
+      "writewaraq-validate",
       "--all-targets",
       "--",
       "-D",
@@ -57,7 +57,7 @@
       "cargo",
       "test",
       "-p",
-      "wordcraft-validate"
+      "writewaraq-validate"
     ],
     {}
   ],
@@ -67,10 +67,10 @@
       "cargo",
       "test",
       "-p",
-      "wordcraft-validate"
+      "writewaraq-validate"
     ],
     {
-      "WORDCRAFT_VALIDATE_CORPUS": "/Users/muse/wordcraft-5875-fredfix/log/fredapps-stress-corpus"
+      "WRITEWARAQ_VALIDATE_CORPUS": "/Users/muse/writewaraq-5875-fredfix/log/fredapps-stress-corpus"
     }
   ],
   [
@@ -79,9 +79,9 @@
       "cargo",
       "test",
       "-p",
-      "wordcraft-cli",
+      "writewaraq-cli",
       "--bin",
-      "wordcraft-cli"
+      "writewaraq-cli"
     ],
     {}
   ],
@@ -91,7 +91,7 @@
       "cargo",
       "rustdoc",
       "-p",
-      "wordcraft-validate",
+      "writewaraq-validate",
       "--lib",
       "--",
       "-Z",
@@ -127,9 +127,9 @@
       "cargo",
       "build",
       "-p",
-      "wordcraft-cli",
+      "writewaraq-cli",
       "--bin",
-      "wordcraft-cli"
+      "writewaraq-cli"
     ],
     {}
   ],

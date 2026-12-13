@@ -1,13 +1,13 @@
 //! The File pages with a form or a list of their own: Info, Save As, Export (and Print) and Recover.
 
-use craft::i18n::Direction;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Gap, LeastWidth, Props as _, Show as _, ShowContainer as _, Sizing, clicked};
-use craft::ui::display::Text;
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::text::TextField;
+use waraq::i18n::Direction;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Gap, LeastWidth, Props as _, Show as _, ShowContainer as _, Sizing, clicked};
+use waraq::ui::display::Text;
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde_json::json;
 
@@ -65,7 +65,7 @@ pub(super) fn save_as(ui: &mut Ui, app: &mut WordApp) {
     if clicked(&Button::new(label("Browse…")).id_salt("save-as-browse").show(ui)) {
         app.save_as_dialog();
     }
-    // Linux and the BSDs (#3535): WordCraft's own browser when the system dialog doesn't appear.
+    // Linux and the BSDs (#3535): WriteWaraq's own browser when the system dialog doesn't appear.
     #[cfg(all(unix, not(target_os = "macos"), not(target_arch = "wasm32")))]
     if clicked(&Button::new(label("Browse in WriteWaraq…")).id_salt("save-as-browse-own").show(ui)) {
         let _ = app.run("ui.fileBrowser", json!({"purpose": "save"}));
@@ -182,7 +182,7 @@ fn statistics(ui: &mut Ui, info: &serde_json::Value) {
     // A path reads left to right whatever its folders are called, so it is set apart from the words
     // around it; a left-to-right interface gets it unchanged.
     let direction = if crate::i18n::current().rtl() { Direction::Rtl } else { Direction::Ltr };
-    let shown = craft::i18n::path(path, direction);
+    let shown = waraq::i18n::path(path, direction);
     let _ = Text::new(tl!("Location: {path}").replace("{path}", &shown)).show(ui);
 }
 

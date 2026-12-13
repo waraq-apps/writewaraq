@@ -1,10 +1,10 @@
 use super::{Status, WordApp, canvas, chrome, documents, panes, read_aloud, ribbon, updates_ui, zotero};
-use craft::platform::clock::monotonic_ms;
-use craft::theme::variant::Tone;
-use craft::ui::bars::StatusMessage;
-use craft::ui::contract::Bind;
-use craft::ui::runtime::env::ShellRegions;
-use craft::ui::shell::{AppShell, ScreenModeSet, Slot, SlotSize};
+use waraq::platform::clock::monotonic_ms;
+use waraq::theme::variant::Tone;
+use waraq::ui::bars::StatusMessage;
+use waraq::ui::contract::Bind;
+use waraq::ui::runtime::env::ShellRegions;
+use waraq::ui::shell::{AppShell, ScreenModeSet, Slot, SlotSize};
 
 use crate::i18n;
 use crate::language_packs;
@@ -20,7 +20,7 @@ impl WordApp {
     pub fn report_open_failure(&mut self, path: &str, error: &str) -> String {
         log::warn!("{path}: {error}");
         let dir = crate::chrome::interface_direction();
-        let msg = i18n::fmt(crate::tl!("Couldn't open {path}: {error}"), &[("path", &craft::i18n::path(path, dir)), ("error", error)]);
+        let msg = i18n::fmt(crate::tl!("Couldn't open {path}: {error}"), &[("path", &waraq::i18n::path(path, dir)), ("error", error)]);
         self.post_status(msg.clone(), STATUS_MS, Tone::Bad);
         msg
     }
@@ -164,10 +164,10 @@ impl WordApp {
         // Keytips run outside the ribbon slots so legacy sequences and their hint still work when
         // no ribbon shows (Focus, Full Screen View) and anchor under the slim screen bar.
         let ribbon_visible =
-            !self.ui.backstage && (out.screen_mode == craft::ui::shell::ScreenMode::Standard || self.ribbon_dropped) && !out.panels_hidden;
+            !self.ui.backstage && (out.screen_mode == waraq::ui::shell::ScreenMode::Standard || self.ribbon_dropped) && !out.panels_hidden;
         let ribbon = match ribbon_out.into_inner() {
             Some(r) => {
-                self.chrome.last_ribbon = Some(craft::menu::RibbonOutput {
+                self.chrome.last_ribbon = Some(waraq::menu::RibbonOutput {
                     shown: r.shown.clone(),
                     picked: None,
                     tab_ids: r.tab_ids.clone(),
@@ -179,7 +179,7 @@ impl WordApp {
             None if ribbon_visible => {
                 self.chrome.ribbon_context_menu = false;
                 match &self.chrome.last_ribbon {
-                    Some(r) => craft::menu::RibbonOutput {
+                    Some(r) => waraq::menu::RibbonOutput {
                         shown: r.shown.clone(),
                         picked: None,
                         tab_ids: r.tab_ids.clone(),

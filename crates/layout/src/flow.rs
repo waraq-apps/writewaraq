@@ -195,7 +195,7 @@ const MAX_FRAME_RELAYOUTS: usize = 4;
 
 /// The wrap areas of the floating objects of `p`, a paragraph framed at `rect` (`width` wide) on
 /// `page`: each placed as [`place_objects`] places it from the frame.
-fn frame_float_areas(ctx: &mut Ctx, p: &Paragraph, page: PageFrame, rect: wordcraft_geom::Rect, width: f32) -> Vec<WrapArea> {
+fn frame_float_areas(ctx: &mut Ctx, p: &Paragraph, page: PageFrame, rect: writewaraq_geom::Rect, width: f32) -> Vec<WrapArea> {
     let left_out = left_out_objects(ctx.doc, p, None, ctx.opts.show_hidden, ctx.hide_deleted);
     let mut areas = Vec::new();
     for (oi, o) in p.objects.iter().enumerate() {
@@ -712,7 +712,7 @@ impl<'a> Flow<'a> {
             && !mark_only_after
             && p.text
                 .get(l.start..l.stop)
-                .is_some_and(|t| t.chars().all(|c| matches!(c, wordcraft_doc::para::PAGE_BREAK | wordcraft_doc::para::COLUMN_BREAK)));
+                .is_some_and(|t| t.chars().all(|c| matches!(c, writewaraq_doc::para::PAGE_BREAK | writewaraq_doc::para::COLUMN_BREAK)));
         only_break || (pb.next_starts_page && p.section.is_some() && p.text.is_empty())
     }
 
@@ -905,7 +905,7 @@ impl<'a> Flow<'a> {
         // there (Word).
         let starts_with_break = self.l0 == 1
             && self.pl.lines.first().is_some_and(|l| {
-                self.p.text.get(l.start..l.stop).is_some_and(|t| !t.is_empty() && t.chars().all(|c| c == wordcraft_doc::para::PAGE_BREAK))
+                self.p.text.get(l.start..l.stop).is_some_and(|t| !t.is_empty() && t.chars().all(|c| c == writewaraq_doc::para::PAGE_BREAK))
             });
         match forced {
             Some(LineEnd::PageBreak) if mark_with_break => {
@@ -1038,7 +1038,7 @@ fn notes_on_line(ctx: &mut Ctx, pb: &PageBuilder, l: &para::Line, notes: &[(usiz
         if *ci >= l.c0
             && *ci < l.c1
             && !pb.notes.iter().chain(new_notes).any(|x| x.id == *id)
-            && let Some(part) = ctx.doc.parts.get(id).filter(|p| p.kind == wordcraft_doc::PartKind::Footnote)
+            && let Some(part) = ctx.doc.parts.get(id).filter(|p| p.kind == writewaraq_doc::PartKind::Footnote)
         {
             let blocks = part.blocks.clone();
             let BoxLayout { items, height: h, .. } = layout_box(ctx, BoxInput::other(StoryRef::Part(*id), &blocks, pb.sect.text_width(), 0, None));
@@ -1062,11 +1062,11 @@ fn notes_limit(pb: &PageBuilder, new_notes: &[NoteBox], line_notes: &[NoteBox]) 
 /// while its text ends above the margin, about half a line lower than when the whole line must
 /// fit). Only the bottom margin takes that leading, or the top of a footer that reaches above it
 /// (see [`PageBuilder::at_margin`]): footnotes (`free` is false) keep the whole line clear of them.
-fn fit_height(pb: &PageBuilder, l: &para::Line, rp: &wordcraft_doc::resolve::ResolvedPara, free: bool) -> f32 {
+fn fit_height(pb: &PageBuilder, l: &para::Line, rp: &writewaraq_doc::resolve::ResolvedPara, free: bool) -> f32 {
     let at_margin = pb.at_margin();
     match rp.line_spacing {
         // The text (or a taller picture) ends `leading` above the line's bottom.
-        wordcraft_doc::props::LineSpacing::Multiple(m) if m > 1.0 && at_margin && free => (l.height - l.leading).clamp(0.0, l.height),
+        writewaraq_doc::props::LineSpacing::Multiple(m) if m > 1.0 && at_margin && free => (l.height - l.leading).clamp(0.0, l.height),
         _ => l.height,
     }
 }
@@ -1227,7 +1227,7 @@ fn place_para_in_flow(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragraph, block:
 /// control boundaries…), or nothing at all: a line of them takes no room after a page break.
 fn only_markers(p: &Paragraph, range: std::ops::Range<usize>) -> bool {
     let Some(text) = p.text.get(range.clone()) else { return false };
-    text.char_indices().all(|(i, c)| c == wordcraft_doc::para::OBJ && p.object_at(range.start + i).is_some_and(InlineObject::is_marker))
+    text.char_indices().all(|(i, c)| c == writewaraq_doc::para::OBJ && p.object_at(range.start + i).is_some_and(InlineObject::is_marker))
 }
 
 /// The outline of the body for an Outline view pass.
@@ -1311,7 +1311,7 @@ pub(crate) fn place_outline_para(ctx: &mut Ctx, pb: &mut PageBuilder, p: &Paragr
 
 /// How far a paragraph with mirrored indents (`w:mirrorIndents`) moves right on page `number`:
 /// its left and right indents are the inside and outside ones, which swap sides on even pages.
-fn mirror_shift(rp: &wordcraft_doc::resolve::ResolvedPara, number: u32, web: bool) -> f32 {
+fn mirror_shift(rp: &writewaraq_doc::resolve::ResolvedPara, number: u32, web: bool) -> f32 {
     if !rp.mirror_indents || web || !number.is_multiple_of(2) {
         return 0.0;
     }
@@ -1324,7 +1324,7 @@ fn mirror_shift(rp: &wordcraft_doc::resolve::ResolvedPara, number: u32, web: boo
 /// paragraph. Same tests as the spacing between paragraphs in `place_para_in_flow`: contextual
 /// spacing removes this paragraph's space after only when this one asks for it, and the next
 /// counts as a list item when it gets a label.
-fn space_after_kept(ctx: &Ctx, block: usize, rp: &wordcraft_doc::resolve::ResolvedPara, listed: bool) -> f32 {
+fn space_after_kept(ctx: &Ctx, block: usize, rp: &writewaraq_doc::resolve::ResolvedPara, listed: bool) -> f32 {
     let after = rp.space_after.max(0.0);
     if after <= 0.0 {
         return 0.0;
@@ -1345,7 +1345,7 @@ fn space_after_kept(ctx: &Ctx, block: usize, rp: &wordcraft_doc::resolve::Resolv
 /// beyond that paragraph's own space before (which [`next_first_line`] counts): the merged gap
 /// (the larger of the two, ISO/IEC 29500-1 §17.3.1.9), or both when they are summed. Nothing when
 /// contextual spacing or automatic spacing between list items drops it.
-fn gap_after(ctx: &Ctx, block: usize, rp: &wordcraft_doc::resolve::ResolvedPara, listed: bool) -> f32 {
+fn gap_after(ctx: &Ctx, block: usize, rp: &writewaraq_doc::resolve::ResolvedPara, listed: bool) -> f32 {
     let after = space_after_kept(ctx, block, rp, listed);
     if after <= 0.0 {
         return 0.0;
@@ -1461,10 +1461,10 @@ fn next_first_line(ctx: &mut Ctx, block: usize, width: f32, depth: usize, new_pa
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wordcraft_doc::Pos;
-    use wordcraft_doc::para::{Anchor, Float, LINE_BREAK, Wrap, WrapText};
-    use wordcraft_doc::props::LineSpacing;
-    use wordcraft_geom::Rect;
+    use writewaraq_doc::Pos;
+    use writewaraq_doc::para::{Anchor, Float, LINE_BREAK, Wrap, WrapText};
+    use writewaraq_doc::props::LineSpacing;
+    use writewaraq_geom::Rect;
 
     #[test]
     fn kept_paragraphs_reserve_no_room_for_suppressed_spacing() {
@@ -1479,9 +1479,9 @@ mod tests {
         for automatic_list in [false, true] {
             let mut base = Document::from_text("Kept paragraph\nFollowing paragraph");
             if automatic_list {
-                let num = Arc::make_mut(&mut base.numbering).add_list(wordcraft_doc::ListKind::Numbered);
+                let num = Arc::make_mut(&mut base.numbering).add_list(writewaraq_doc::ListKind::Numbered);
                 for block in 0..2 {
-                    base.para_mut(StoryRef::Body, &Path::top(block)).unwrap().props.numbering = Some(wordcraft_doc::props::NumRef { num, level: 0 });
+                    base.para_mut(StoryRef::Body, &Path::top(block)).unwrap().props.numbering = Some(writewaraq_doc::props::NumRef { num, level: 0 });
                 }
             }
             let q = base.para_mut(StoryRef::Body, &Path::top(1)).unwrap();
@@ -1506,16 +1506,16 @@ mod tests {
         crate::test_fonts();
         let mut doc = Document::from_text("One\nTwo");
         let numbering = Arc::make_mut(&mut doc.numbering);
-        let num = numbering.add_list(wordcraft_doc::ListKind::Numbered);
+        let num = numbering.add_list(writewaraq_doc::ListKind::Numbered);
         let abs = numbering.num(num).unwrap().abstract_id;
         numbering.abstracts.iter_mut().find(|a| a.id == abs).unwrap().restart_after_section_break = true;
         for block in 0..2 {
-            doc.para_mut(StoryRef::Body, &Path::top(block)).unwrap().props.numbering = Some(wordcraft_doc::props::NumRef { num, level: 0 });
+            doc.para_mut(StoryRef::Body, &Path::top(block)).unwrap().props.numbering = Some(writewaraq_doc::props::NumRef { num, level: 0 });
         }
         doc.para_mut(StoryRef::Body, &Path::top(0)).unwrap().section = Some(Box::default());
-        let mut t = wordcraft_doc::Table::new(1, 1, 200.0);
-        t.rows[0].cells[0].blocks = vec![wordcraft_doc::para_block(Paragraph::with_text("cell", Default::default()))];
-        doc.body.push(wordcraft_doc::Block::Table(t).into());
+        let mut t = writewaraq_doc::Table::new(1, 1, 200.0);
+        t.rows[0].cells[0].blocks = vec![writewaraq_doc::para_block(Paragraph::with_text("cell", Default::default()))];
+        doc.body.push(writewaraq_doc::Block::Table(t).into());
         crate::pass::with_flow_page(&doc, |ctx, pb| {
             // "One" counted: the live counters stand at 1.
             ctx.next_label(doc.body[0].as_para().unwrap());
@@ -1541,7 +1541,7 @@ mod tests {
         let mut p = Paragraph::with_text("One two three four five six", Default::default());
         p.props.line_spacing = Some(LineSpacing::Exactly(14.0));
         p.props.keep_lines = Some(true);
-        doc.body = vec![wordcraft_doc::para_block(p)];
+        doc.body = vec![writewaraq_doc::para_block(p)];
         let p = doc.body[0].as_para().unwrap();
 
         crate::pass::with_flow_page(&doc, |ctx, pb| {
@@ -1573,7 +1573,7 @@ mod tests {
         let mut p = Paragraph::with_text(&format!("First{LINE_BREAK}Second{LINE_BREAK}Third"), Default::default());
         p.props.line_spacing = Some(LineSpacing::Exactly(14.0));
         p.props.widow_control = Some(true);
-        doc.body = vec![wordcraft_doc::para_block(p)];
+        doc.body = vec![writewaraq_doc::para_block(p)];
         let anchor = Pos::body(0, "First".len() + LINE_BREAK.len_utf8());
         let float = Float { wrap: Wrap::Square, h_rel: Anchor::Column, v_rel: Anchor::Paragraph, ..Default::default() };
         doc.insert_object(&anchor, crate::tests::rect_shape(20.0, 20.0, float), &Default::default()).unwrap();

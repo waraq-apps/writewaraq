@@ -4,28 +4,28 @@
 //! `tools.autocorrect`), so scripts and agents get the same result without them. The Restrict
 //! Editing pane lives in `restrict_pane`.
 
-use craft::behavior::{ColumnKey, ColumnWidth, SelectionChange, keyed};
-use craft::host::PickRequest;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::ListRow;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::{FormCx, PathRow};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::sections::GroupBox;
-use craft::ui::table::Table;
-use craft::ui::tabs::{Tab, TabKind, TabStrip};
-use craft::ui::text::TextField;
+use waraq::behavior::{ColumnKey, ColumnWidth, SelectionChange, keyed};
+use waraq::host::PickRequest;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::ListRow;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::{FormCx, PathRow};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::sections::GroupBox;
+use waraq::ui::table::Table;
+use waraq::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::tools::AutoCorrectPrefs;
+use writewaraq_engine::cmd::tools::AutoCorrectPrefs;
 
 use crate::WordApp;
 use crate::dialogs::host::{Asks, DialogHooks, Filed, FormHost, Settle, WordForm, open_form, open_form_with};
@@ -560,7 +560,7 @@ impl AutoCorrectForm {
             TextField::new(Label::from(tl!("Replace:").to_string()), Bind::bound(&mut self.math_filter)).show(ui);
         });
         let filter = self.math_filter.trim().trim_start_matches('\\').to_string();
-        let rows: Vec<(String, String)> = wordcraft_doc::math_symbols::SYMBOLS
+        let rows: Vec<(String, String)> = writewaraq_doc::math_symbols::SYMBOLS
             .iter()
             .filter(|(n, _)| filter.is_empty() || n.starts_with(filter.as_str()))
             .map(|(name, c)| (format!("\\{name}"), c.to_string()))
@@ -614,13 +614,13 @@ impl WordForm for AutoCorrectForm {
 mod tests {
     use egui::vec2;
     use serde_json::json;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     use super::*;
     use crate::{Services, WordApp};
 
     fn app(text: &str) -> WordApp {
-        WordApp::new(Session::new(wordcraft_doc::Document::from_text(text)), Services::default())
+        WordApp::new(Session::new(writewaraq_doc::Document::from_text(text)), Services::default())
     }
 
     #[test]
@@ -635,7 +635,7 @@ mod tests {
         for c in "brb ".chars() {
             b.session.run("text.insert", &json!({"text": c.to_string()})).unwrap();
         }
-        assert_eq!(b.session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Be right back ");
+        assert_eq!(b.session.doc.plain_text(writewaraq_doc::StoryRef::Body), "Be right back ");
         // A damaged AutoCorrect section reads as the defaults; the rest of the file still loads.
         let mut v: Value = serde_json::from_str(&saved).unwrap();
         v["editing"]["autocorrect"] = json!({"entries": 7, "capDays": "x"});
@@ -690,7 +690,7 @@ mod tests {
             h.event(egui::Event::Text(t.to_string()));
             h.step();
         }
-        assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body), "Hello. world");
+        assert_eq!(h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body), "Hello. world");
     }
 
     /// #3036: the Replace list says so when the filter matches nothing instead of going blank.

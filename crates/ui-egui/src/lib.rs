@@ -1,27 +1,27 @@
-//! WordCraft's egui front end: a Word-style window (title bar with Quick Access Toolbar, ribbon,
-//! rulers, page canvas, panes, status bar, Backstage, dialogs) over `wordcraft-engine`.
+//! WriteWaraq's egui front end: a Word-style window (title bar with Quick Access Toolbar, ribbon,
+//! rulers, page canvas, panes, status bar, Backstage, dialogs) over `writewaraq-engine`.
 //!
 //! The UI is thin: it reads `Session` state and acts through [`WordApp::run`] (command ids), so
 //! the menus, ribbon, shortcuts, control channel and MCP all reach the same behaviour.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// WordCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// WriteWaraq as waraq-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png")),
+pub const UPDATE_APP: waraq::update::app::App = waraq::update::app::App {
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.writewaraq.png")),
     accent: Some([0x3f, 0x5f, 0xe0]),
     // This fork's own name, maker and release repository: an update check looks only at
-    // waraq-apps/writewaraq releases, and the prompt says "by Waraq" (the internal id stays `wordcraft`).
+    // waraq-apps/writewaraq releases, and the prompt says "by Waraq" (the internal id stays `writewaraq`).
     name: "WriteWaraq",
     repo: "waraq-apps/writewaraq",
     developer: "Waraq",
-    ..craft::update::suite::WORDCRAFT
+    ..waraq::update::suite::WRITEWARAQ
 };
 
-/// WordCraft as the host and the theme pins know it. [`UPDATE_APP`] stays beside it: the updater
+/// WriteWaraq as the host and the theme pins know it. [`UPDATE_APP`] stays beside it: the updater
 /// takes that type, which carries the icon and accent this one has no place for.
-pub const APP: craft::host::AppInfo = craft::host::AppInfo { id: "wordcraft", name: "WriteWaraq", version: env!("CARGO_PKG_VERSION") };
+pub const APP: waraq::host::AppInfo = waraq::host::AppInfo { id: "writewaraq", name: "WriteWaraq", version: env!("CARGO_PKG_VERSION") };
 
 /// An English UI string in the current interface language ([`i18n::t`]).
 #[macro_export]
@@ -93,7 +93,7 @@ pub mod zotero;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_engine::Session;
+use writewaraq_engine::Session;
 
 pub use dialogs::dialogs_bullet;
 pub use dialogs::dialogs_chart;
@@ -127,15 +127,15 @@ pub use state::{AutoSaveBlock, keeps_everything};
 pub(crate) struct Status {
     /// The message.
     pub text: String,
-    /// The [`craft::platform::clock::monotonic_ms`] reading from which the bar no longer shows it.
+    /// The [`waraq::platform::clock::monotonic_ms`] reading from which the bar no longer shows it.
     pub until: f64,
     /// The tone it reads in; failures are `Bad`.
-    pub tone: craft::theme::variant::Tone,
+    pub tone: waraq::theme::variant::Tone,
 }
 
 /// A save the browser's picker hasn't finished.
 struct SaveInFlight {
-    ticket: craft::host::PickId,
+    ticket: waraq::host::PickId,
     /// The file name it saves as.
     name: String,
     /// The document it saved ([`Session::document_id`]).
@@ -146,12 +146,12 @@ struct SaveInFlight {
     rev: u64,
     /// Puts back what a Save stamped (zoom, author, dates, revision) and the dirty flag, when the
     /// save doesn't reach its destination and nothing was edited since. `None` for an export.
-    undo_stamp: Option<Box<dyn FnOnce(&mut wordcraft_engine::Session)>>,
+    undo_stamp: Option<Box<dyn FnOnce(&mut writewaraq_engine::Session)>>,
 }
 
 /// File › Options › Advanced › Linux display server (#2184, `ui.displayServer`): how the desktop
 /// app connects on Linux and the BSDs. It's read before the window opens, so a change applies at
-/// the next launch; `WORDCRAFT_WAYLAND` overrides it. An unknown saved value reads as Automatic.
+/// the next launch; `WRITEWARAQ_WAYLAND` overrides it. An unknown saved value reads as Automatic.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "String", into = "String")]
 pub enum DisplayServer {
@@ -259,8 +259,8 @@ impl From<StatusCount> for String {
 }
 
 /// Whole-document counts the status bar shows (#2797), computed together whenever the document
-/// changes: words ([`wordcraft_engine::Session::word_count`]), characters and characters without
-/// spaces (the Word Count dialog's [`wordcraft_doc::count_chars`] and [`wordcraft_doc::count_chars_no_spaces`]).
+/// changes: words ([`writewaraq_engine::Session::word_count`]), characters and characters without
+/// spaces (the Word Count dialog's [`writewaraq_doc::count_chars`] and [`writewaraq_doc::count_chars_no_spaces`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct StatusCounts {
     pub words: usize,
@@ -282,9 +282,9 @@ impl StatusCounts {
 /// `s` (a selection, say) counted in the unit the status bar is showing.
 pub fn count_in_unit(s: &str, unit: StatusCount) -> usize {
     match unit {
-        StatusCount::Words => wordcraft_doc::count_words(s),
-        StatusCount::Characters => wordcraft_doc::count_chars(s),
-        StatusCount::CharactersNoSpaces => wordcraft_doc::count_chars_no_spaces(s),
+        StatusCount::Words => writewaraq_doc::count_words(s),
+        StatusCount::Characters => writewaraq_doc::count_chars(s),
+        StatusCount::CharactersNoSpaces => writewaraq_doc::count_chars_no_spaces(s),
     }
 }
 
@@ -339,12 +339,12 @@ pub fn recent_fonts_from<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<St
 }
 
 /// An unknown saved position reads as the default.
-pub(crate) fn lenient_styles_pane_dock<'de, D: serde::Deserializer<'de>>(d: D) -> Result<wordcraft_engine::StylesPaneDock, D::Error> {
+pub(crate) fn lenient_styles_pane_dock<'de, D: serde::Deserializer<'de>>(d: D) -> Result<writewaraq_engine::StylesPaneDock, D::Error> {
     let v = Value::deserialize(d)?;
-    Ok(v.as_str().and_then(wordcraft_engine::StylesPaneDock::parse).unwrap_or_default())
+    Ok(v.as_str().and_then(writewaraq_engine::StylesPaneDock::parse).unwrap_or_default())
 }
 
-/// Anything but four finite numbers reads as no saved rect; `craft_ui::panes` brings a saved one
+/// Anything but four finite numbers reads as no saved rect; `waraq_ui::panes` brings a saved one
 /// back inside the window.
 pub(crate) fn lenient_float_rect<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<[f32; 4]>, D::Error> {
     Ok(panes::float_rect(&Value::deserialize(d)?))
@@ -391,14 +391,14 @@ pub struct WordApp {
     pub ui: prefs::Prefs,
     pub services: Services,
     /// The app's host: files, jobs, settings sections and the language, shared with the framework.
-    pub(crate) host: std::sync::Arc<craft::host::Host>,
+    pub(crate) host: std::sync::Arc<waraq::host::Host>,
     /// The saved preferences' store, shared with the host.
-    pub(crate) settings: Option<craft::settings::SharedSettings<prefs::Prefs>>,
+    pub(crate) settings: Option<waraq::settings::SharedSettings<prefs::Prefs>>,
     /// What the settings store reported at load and at each save, for the status line and the notices.
-    pub(crate) settings_notices: craft::ui::notices::SettingsNoticeState,
+    pub(crate) settings_notices: waraq::ui::notices::SettingsNoticeState,
     /// The app's commands as the keymap knows them, and the registry they were built from
     /// ([`WordApp::catalog`]).
-    pub(crate) command_catalog: Option<(std::sync::Arc<wordcraft_engine::Registry>, craft::ui::runtime::commands::AppCatalog)>,
+    pub(crate) command_catalog: Option<(std::sync::Arc<writewaraq_engine::Registry>, waraq::ui::runtime::commands::AppCatalog)>,
     /// Whether the window's operating system was macOS when the catalog was built: the interface
     /// chords differ per platform, so the catalog is rebuilt when it changes.
     pub(crate) command_catalog_mac: bool,
@@ -406,10 +406,10 @@ pub struct WordApp {
     pub(crate) command_catalog_lang: &'static str,
     /// The session's key overrides, kept as one `Arc` while they do not change: the runtime
     /// rebuilds its keymap when the `Arc` it is handed changes ([`WordApp::overrides`]).
-    pub(crate) key_overrides: std::sync::Arc<craft::keymap::Overrides>,
+    pub(crate) key_overrides: std::sync::Arc<waraq::keymap::Overrides>,
     /// The app-scope command states handed to the runtime, edited only when they change: the runtime resolves
     /// commands again only when their revision moves ([`WordApp::command_input`]).
-    pub(crate) command_states: craft::ui::contract::Tracked<craft::ui::runtime::commands::CommandStates>,
+    pub(crate) command_states: waraq::ui::contract::Tracked<waraq::ui::runtime::commands::CommandStates>,
     /// Precomputed command metadata, translated hints, and last gate results for [`WordApp::command_input`],
     /// avoiding per-frame allocations and catalog reparsing while idle.
     pub(crate) command_states_cache: Option<app::command_board::CommandStatesCache>,
@@ -442,13 +442,13 @@ pub struct WordApp {
     /// Web: a recipient list was asked for (Select Recipients › Use an Existing List…), so the
     /// next text file from the picker loads as recipients instead of opening (#240).
     pub recipient_list_pending: bool,
-    /// The font database's [`generation`](wordcraft_fonts::FontDb::generation) last seen: when
+    /// The font database's [`generation`](writewaraq_fonts::FontDb::generation) last seen: when
     /// fonts are added or removed (by any route) the font lists and the layout are refreshed.
     font_generation: u64,
     /// Test-only catalog override so UI tests list only fixed `assets/fonts/` without scanning
     /// the host's system fonts.
     #[cfg(test)]
-    pub(crate) font_catalog: Option<std::sync::Arc<craft::font_manager::Catalog>>,
+    pub(crate) font_catalog: Option<std::sync::Arc<waraq::font_manager::Catalog>>,
     /// Focus (#1678): the ribbon is dropped down from the Focus bar, over the page. The shell
     /// owns the flag while it draws; the app reads it back after each pass.
     pub(crate) ribbon_dropped: bool,
@@ -462,14 +462,14 @@ pub struct WordApp {
     /// Language pack installs, the missing-pack bar ([`language_packs`]).
     pub(crate) packs_rt: language_packs::Runtime,
     /// The control channel's requests and replies, once a host started it.
-    pub(crate) control: Option<craft::automation::control::ControlChannel>,
+    pub(crate) control: Option<waraq::automation::control::ControlChannel>,
     /// Agents in the open window: the agent link, the launcher's switch and the folders agent
     /// requests are confined to ([`agents`]); `None` in a window without them (tests, the web).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) agents: Option<agents::Agents>,
     /// The agent's folders while this pass plays input an agent sent ([`WordApp::logic`]); the
     /// commands its keys fired run inside them at the next `frame_input`.
-    pub(crate) pass_roots: Option<std::sync::Arc<wordcraft_engine::file_access::AutomationRoots>>,
+    pub(crate) pass_roots: Option<std::sync::Arc<writewaraq_engine::file_access::AutomationRoots>>,
     /// The last screenshot token handed out; tokens start at 1.
     pub(crate) capture_token: u64,
     /// The Navigation pane's search box takes the keyboard on its next frame (Ctrl+F, #712).
@@ -529,7 +529,7 @@ pub struct WordApp {
     /// ([`WordApp::execute`]): only a user's command opens the dialog an engine request asks for.
     pub(crate) user_origin: bool,
     /// Read Aloud: the start of the sentence the caret was last moved to, and the last error shown.
-    pub(crate) read_aloud_at: Option<wordcraft_engine::doc::Pos>,
+    pub(crate) read_aloud_at: Option<writewaraq_engine::doc::Pos>,
     pub(crate) read_aloud_error: Option<String>,
     /// The file the document was last explicitly saved to in this session.
     autosave_path: Option<std::path::PathBuf>,
@@ -572,21 +572,21 @@ pub struct WordApp {
     /// The File page's state.
     pub(crate) backstage_state: backstage::BackstageState,
     /// File › Options' state.
-    pub(crate) options_state: craft::ui::patterns::preferences::PreferencesState,
+    pub(crate) options_state: waraq::ui::patterns::preferences::PreferencesState,
     /// The Markdown Source pane's last visit.
     pub(crate) md_source_visit: u64,
     /// Keytips are showing (set from the keytips' output each pass).
     pub(crate) keytips_active: bool,
     /// The dialogs this window has open.
-    pub dialog_host: craft::ui::dialog::DialogHost,
+    pub dialog_host: waraq::ui::dialog::DialogHost,
     /// What the window's dialogs ask of the app, by dialog.
-    pub(crate) dialog_hooks: Vec<(craft::ui::dialog::DialogId, dialogs::host::DialogHooks)>,
+    pub(crate) dialog_hooks: Vec<(waraq::ui::dialog::DialogId, dialogs::host::DialogHooks)>,
     /// A finished child form's answer for its parent form, by parent dialog and form key; the parent's pass takes it.
-    pub(crate) dialog_answers: Vec<(craft::ui::dialog::DialogId, String, serde_json::Value)>,
+    pub(crate) dialog_answers: Vec<(waraq::ui::dialog::DialogId, String, serde_json::Value)>,
     /// Field gestures as undo steps ([`undo_marks`]).
-    pub(crate) edits: craft::ui::edit::GestureHost<WordApp>,
+    pub(crate) edits: waraq::ui::edit::GestureHost<WordApp>,
     /// Active gesture id and whether an edit was applied for it ([`undo_marks`]).
-    pub(crate) edits_gesture: Option<(craft::behavior::GestureId, bool)>,
+    pub(crate) edits_gesture: Option<(waraq::behavior::GestureId, bool)>,
     /// The Equation tab's symbol set.
     pub(crate) equation_symbol_set: usize,
     /// The gradient variation memory of Format Shape.

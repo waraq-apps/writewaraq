@@ -11,11 +11,11 @@
 
 use std::collections::HashMap;
 
-use craft::ui::runtime::windows::{WindowAction, WindowHost};
-use craft::window::WindowId;
+use waraq::ui::runtime::windows::{WindowAction, WindowHost};
+use waraq::window::WindowId;
 use egui::{Rect, pos2, vec2};
 use serde_json::Value;
-use wordcraft_engine::cmd::view::OtherWindow;
+use writewaraq_engine::cmd::view::OtherWindow;
 
 use crate::WordApp;
 
@@ -212,7 +212,7 @@ mod tests {
 
     use super::*;
     use crate::{Services, WordApp};
-    use craft_ui_test_kit::windows::Windows as Kit;
+    use waraq_ui_test_kit::windows::Windows as Kit;
 
     #[test]
     fn tiles_cover_the_monitor_without_overlap() {
@@ -259,7 +259,7 @@ mod tests {
         let kit = Kit::new();
         let ctx = kit.ctx.clone();
         // No native windows, so the window commands stay disabled.
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Services::default());
         app.ctx = Some(ctx.clone());
         // A second window needs native windows; the commands are checked once the platform has none.
         app.new_window();

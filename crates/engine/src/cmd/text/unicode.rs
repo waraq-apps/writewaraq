@@ -50,7 +50,7 @@ pub(super) fn toggle_unicode(s: &mut Session, _: &Value) -> CmdResult {
 /// undo step, AutoFormat as for a typed character). `ansi` and `oem` are the system's code pages
 /// (Windows-1252 and the locale's OEM page by default). The result's `char` is the character.
 pub(super) fn insert_code(s: &mut Session, v: &Value) -> CmdResult {
-    use wordcraft_doc::encoding::{OEM_CODE_PAGES, SINGLE_BYTE_CODE_PAGES};
+    use writewaraq_doc::encoding::{OEM_CODE_PAGES, SINGLE_BYTE_CODE_PAGES};
     let code = p::req_str(v, "code")?;
     let page = |key: &str, known: &[u16], default: u16| match p::u64(v, key) {
         Some(cp) => u16::try_from(cp).ok().filter(|cp| known.contains(cp)).ok_or_else(|| CmdError::Params(format!("{key} must be one of {known:?}"))),
@@ -58,7 +58,7 @@ pub(super) fn insert_code(s: &mut Session, v: &Value) -> CmdResult {
     };
     let ansi = page("ansi", &SINGLE_BYTE_CODE_PAGES, 1252)?;
     let oem = page("oem", &OEM_CODE_PAGES, system_oem_code_page())?;
-    let c = craft_codepage::alt_code_char(code, ansi, oem).ok_or_else(|| CmdError::Failed(format!("{code:?} isn't a character code")))?;
+    let c = waraq_codepage::alt_code_char(code, ansi, oem).ok_or_else(|| CmdError::Failed(format!("{code:?} isn't a character code")))?;
     let mut r = insert(s, &serde_json::json!({"text": c.to_string()}))?;
     if let Value::Object(m) = &mut r {
         m.insert("char".into(), Value::String(c.to_string()));
@@ -72,16 +72,16 @@ pub fn system_oem_code_page() -> u16 {
 }
 
 /// The (ANSI, OEM) code pages of the system locale the shell reported, as Windows sets them
-/// ([`craft_codepage::windows_code_pages`]).
+/// ([`waraq_codepage::windows_code_pages`]).
 pub fn system_code_pages() -> (u16, u16) {
-    craft_codepage::windows_code_pages(crate::session::system_locale())
+    waraq_codepage::windows_code_pages(crate::session::system_locale())
 }
 
 /// The OEM code page `text.typeCode` assumes for a locale (BCP 47 tag) when the shell names
 /// none: 850 for Western European languages and English outside the US, 437 otherwise. The
-/// other pages come only from the shell (Windows passes [`craft_codepage::windows_code_pages`]).
+/// other pages come only from the shell (Windows passes [`waraq_codepage::windows_code_pages`]).
 pub fn oem_code_page(locale: Option<&str>) -> u16 {
-    match craft_codepage::windows_code_pages(locale) {
+    match waraq_codepage::windows_code_pages(locale) {
         (_, 850) => 850,
         _ => 437,
     }
@@ -97,7 +97,7 @@ fn hex_char(code: &str) -> Option<char> {
 
 /// Characters Alt+X converts (not control characters, breaks or object placeholders).
 fn codeable(c: char) -> bool {
-    !c.is_control() && c != wordcraft_doc::para::OBJ
+    !c.is_control() && c != writewaraq_doc::para::OBJ
 }
 
 /// A character's code as Word writes it: at least four upper-case hex digits.

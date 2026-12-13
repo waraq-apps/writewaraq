@@ -1,10 +1,10 @@
 use std::cell::RefCell;
 
-use craft::keymap::CommandRef;
-use craft::ui::contract::overlay::Anchor;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::display::Divider;
-use craft::ui::menu::{Menu, MenuItem};
+use waraq::keymap::CommandRef;
+use waraq::ui::contract::overlay::Anchor;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::display::Divider;
+use waraq::ui::menu::{Menu, MenuItem};
 use egui::{Pos2, Response, Ui, vec2};
 use serde_json::{Value, json};
 
@@ -35,7 +35,7 @@ fn refocus_canvas(app: &mut WordApp, ui: &Ui) {
 }
 
 /// The heading of a proofing issue's context menu, in the interface language like the rest of
-/// the menu: a spelling issue's own message is in the text's language (craft-proof's, "Faute
+/// the menu: a spelling issue's own message is in the text's language (waraq-proof's, "Faute
 /// d'orthographe possible" for French text), so it says Possible spelling mistake instead.
 /// English grammar rules' messages are catalog keys; other languages' rules explain in their own.
 pub(crate) fn issue_heading(issue: &serde_json::Value) -> String {
@@ -63,7 +63,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, opener: &Response, ask: Optio
             app.canvas.context_menu_at = Some(p);
             // The equation strip's menu is the equation's own: it has no proofing rows.
             if app.session.math.is_none() {
-                if wordcraft_engine::cmd::objects::selected(&app.session).is_some() {
+                if writewaraq_engine::cmd::objects::selected(&app.session).is_some() {
                     app.canvas.context_issue = None;
                     app.canvas.context_synonyms = None;
                 } else {
@@ -116,15 +116,15 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, opener: &Response, ask: Optio
 /// routes through `ViewportCommand::RequestPaste` when the page canvas has focus and silently does
 /// nothing if the platform paste event never arrives or carries no text (#8849).
 pub(crate) fn paste_menu_item(app: &mut WordApp, ui: &mut Ui) {
-    let resolved = craft::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new("edit.paste"));
+    let resolved = waraq::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new("edit.paste"));
     let mut row = MenuItem::new(tl!("Paste").to_string()).enabled(resolved.enabled);
     if let Some(chord) = &resolved.chord {
-        row = row.shortcut(chord.display(craft::ui::runtime::windows::os_of(ui.ctx())));
+        row = row.shortcut(chord.display(waraq::ui::runtime::windows::os_of(ui.ctx())));
     }
     if !resolved.enabled
         && let Some(hint) = &resolved.hint
     {
-        row = row.tooltip(craft::ui::contract::TooltipSpec::new(hint.clone()).disabled_text(hint.clone()));
+        row = row.tooltip(waraq::ui::contract::TooltipSpec::new(hint.clone()).disabled_text(hint.clone()));
     }
     if row.show(ui).ran {
         let _ = app.run("edit.paste", json!({}));
@@ -183,8 +183,8 @@ fn rows(app: &mut WordApp, ui: &mut Ui) {
             for w in syn.iter().filter_map(|x| x.as_str()) {
                 if MenuItem::new(w.to_string()).show(ui).ran {
                     // The word the synonyms were looked up for: quotes around it stay (#6517).
-                    if let Some((a, b)) = wordcraft_engine::cmd::review::thesaurus_word(&app.session) {
-                        app.session.set_selection(wordcraft_engine::Selection { anchor: a, focus: b });
+                    if let Some((a, b)) = writewaraq_engine::cmd::review::thesaurus_word(&app.session) {
+                        app.session.set_selection(writewaraq_engine::Selection { anchor: a, focus: b });
                         let _ = app.run("text.insert", json!({"text": w, "raw": true}));
                         refocus_canvas(app, ui);
                     }
@@ -196,24 +196,24 @@ fn rows(app: &mut WordApp, ui: &mut Ui) {
     item(app, ui, "Paragraph…", "ui.dialog", json!({"name": "paragraph"}));
     item(app, ui, "Link…", "ui.dialog", json!({"name": "link"}));
     item(app, ui, "New Comment", "review.newComment", json!({}));
-    if !wordcraft_engine::cmd::fields::selected(&app.session).is_empty() {
+    if !writewaraq_engine::cmd::fields::selected(&app.session).is_empty() {
         rule(ui);
         item(app, ui, "Update Field", "references.updateFields", json!({}));
         item(app, ui, "Edit Field…", "fields.setCode", json!({}));
         item(app, ui, "Toggle Field Codes", "fields.toggleCode", json!({}));
-    } else if wordcraft_engine::cmd::references::caret_in_toc(&app.session) {
+    } else if writewaraq_engine::cmd::references::caret_in_toc(&app.session) {
         // The TOC field sits in the table's heading; its entries are plain paragraphs.
         rule(ui);
         item(app, ui, "Update Field", "references.updateToc", json!({}));
         item(app, ui, "Remove Table of Contents", "references.removeToc", json!({}));
     }
-    let selected_object = wordcraft_engine::cmd::objects::selected(&app.session).is_some();
+    let selected_object = writewaraq_engine::cmd::objects::selected(&app.session).is_some();
     if selected_object || app.session.sel.focus.path.cell().is_some() {
         item(app, ui, "View Alt Text…", "view.altTextPane", json!({"value": true}));
     }
     // A selected picture, shape, text box or chart: its own items, then Wrap Text (#513).
     let picture = crate::ribbon::has_picture_selected(&app.session);
-    let object = wordcraft_engine::cmd::objects::object_selection(&app.session).is_some();
+    let object = writewaraq_engine::cmd::objects::object_selection(&app.session).is_some();
     if picture || object {
         rule(ui);
     }
@@ -236,7 +236,7 @@ fn rows(app: &mut WordApp, ui: &mut Ui) {
             refocus_canvas(app, ui);
         }
     }
-    if craft::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new("shape.fill")).enabled {
+    if waraq::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new("shape.fill")).enabled {
         item(app, ui, "Format Shape…", "view.formatShapePane", json!({"value": true}));
     }
     if app.session.sel.focus.path.cell().is_some() {
@@ -294,7 +294,7 @@ enum TablePick {
     Table,
 }
 
-fn table_pick(s: &wordcraft_engine::Session) -> TablePick {
+fn table_pick(s: &writewaraq_engine::Session) -> TablePick {
     if let Some(r) = s.cell_range()
         && let Some(t) = s.doc.table(r.story, &r.table)
     {

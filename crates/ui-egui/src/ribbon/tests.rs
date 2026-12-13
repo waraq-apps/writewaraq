@@ -5,7 +5,7 @@ use crate::WordApp;
 use egui::vec2;
 use egui_kittest::kittest::{By, NodeT, Queryable};
 use serde_json::{Value, json};
-use wordcraft_engine::Session;
+use writewaraq_engine::Session;
 
 type Harness = egui_kittest::Harness<'static, WordApp>;
 
@@ -72,7 +72,7 @@ fn checked(h: &Harness) -> Vec<String> {
 
 /// The size of the selected object, in points.
 fn object_size(a: &WordApp) -> Option<(f32, f32)> {
-    wordcraft_engine::cmd::objects::selected(&a.session).and_then(|(_, o)| o.frame().map(|(w, h, _)| (w, h)))
+    writewaraq_engine::cmd::objects::selected(&a.session).and_then(|(_, o)| o.frame().map(|(w, h, _)| (w, h)))
 }
 
 /// #2601: Dropped / In margin send just the position and `keep`, so every selected paragraph keeps
@@ -83,17 +83,17 @@ fn drop_cap_menu_keeps_the_options() {
     assert_eq!(drop_cap_payload("dropped"), json!({"position": "dropped", "keep": true}));
     assert_eq!(drop_cap_payload("margin"), json!({"position": "margin", "keep": true}));
     assert_eq!(drop_cap_payload("none"), json!({"position": "none"}), "None takes it all away");
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Once")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Once")), crate::Services::default());
     app.run("insert.dropCap", json!({"position": "dropped", "lines": 5, "distance": 7.0, "font": "Liberation Mono"})).unwrap();
     app.run("insert.dropCap", drop_cap_payload("margin")).unwrap();
-    let state = wordcraft_engine::cmd::insert::drop_cap_state(&app.session);
+    let state = writewaraq_engine::cmd::insert::drop_cap_state(&app.session);
     assert_eq!((state.position, state.lines, state.distance, state.font.as_deref()), ("margin", 5, 7.0, Some("Liberation Mono")));
 }
 
 /// Two clicks arm and disarm the painter; the double-click handling then leaves it sticky (#2785).
 #[test]
 fn double_click_on_format_painter_makes_it_sticky() {
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     app.run("edit.formatPainter", json!({})).unwrap();
     assert!(matches!(app.session.painter, Some((_, _, false))), "one click arms it for one use");
     app.run("edit.formatPainter", json!({})).unwrap();
@@ -106,7 +106,7 @@ fn double_click_on_format_painter_makes_it_sticky() {
 /// size box are a ribbon's short fields and its buttons sit flat and close.
 #[test]
 fn home_shows_the_paragraph_group_whole_in_a_1440_point_window() {
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     let h = app_harness(app, vec2(1440.0, 900.0));
     let shown = |name: &str| h.query_all(By::new().label(name)).next().is_some();
     assert!(shown("Bullets"), "the Paragraph group shows its Bullets button");
@@ -117,8 +117,8 @@ pub(super) fn png_data() -> String {
     let img = image::RgbaImage::from_fn(20, 10, |x, y| {
         if x > 2 && x < 17 && y > 2 && y < 7 { image::Rgba([200, 30, 30, 255]) } else { image::Rgba([255, 255, 255, 255]) }
     });
-    let b = wordcraft_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap();
-    wordcraft_engine::cmd::insert::base64_encode(&b)
+    let b = writewaraq_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap();
+    writewaraq_engine::cmd::insert::base64_encode(&b)
 }
 
 /// #3917 review: Shape Outline › Weight on a drawing canvas reads the canvas's border, so its
@@ -126,10 +126,10 @@ pub(super) fn png_data() -> String {
 #[test]
 fn shape_outline_weight_keeps_a_canvas_borders_colour() {
     use super::shape::selected_outline;
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     a.run("insert.canvas", json!({})).unwrap();
     a.run("shape.outline", json!({"color": "1F4E79", "width": 1.5})).unwrap();
-    let blue = wordcraft_doc::Rgb::parse("1F4E79");
+    let blue = writewaraq_doc::Rgb::parse("1F4E79");
     assert_eq!(selected_outline(&a.session), blue.map(|c| (c, 1.5)), "the canvas's border");
     let mut h = tab_harness(a, "Shape Format");
     click_button(&mut h, "Shape Outline");
@@ -143,7 +143,7 @@ fn shape_outline_weight_keeps_a_canvas_borders_colour() {
 /// reached; with nothing selected it is off, and with two objects it offers Group.
 #[test]
 fn the_group_menu_stays_on_for_a_selected_group() {
-    let mut a = crate::WordApp::new(Session::new(wordcraft_doc::Document::from_text("one\ntwo\nthree")), crate::Services::default());
+    let mut a = crate::WordApp::new(Session::new(writewaraq_doc::Document::from_text("one\ntwo\nthree")), crate::Services::default());
     assert!(a.session.why_disabled(group_menu_command(&a)).is_some(), "nothing selected");
     a.run("insert.shape", json!({"kind": "rectangle", "width": 80, "height": 40})).unwrap();
     a.run("arrange.bounds", json!({"page": 0, "x": 100, "y": 150})).unwrap();
@@ -170,7 +170,7 @@ fn the_group_menu_stays_on_for_a_selected_group() {
 /// does. Every value differs from a new document's, so a default can't satisfy it.
 #[test]
 fn page_setup_menus_mark_the_current_setting() {
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     app.run("layout.margins", json!({"preset": "narrow"})).unwrap();
     app.run("layout.orientation", json!({"value": "landscape"})).unwrap();
     app.run("layout.size", json!({"name": "A4"})).unwrap();
@@ -198,7 +198,7 @@ fn listed_only(tag: &str) -> Vec<bool> {
 
 /// CP4.3: the menu's check marks are worked out one way (the tag, or the same proofing language
 /// named alike), not by a case per language: a bare or ISO 639-2 tag checks its language, and a
-/// region WordCraft proofs like another (New Zealand like the UK) doesn't check that one.
+/// region WriteWaraq proofs like another (New Zealand like the UK) doesn't check that one.
 #[test]
 fn language_menu_checks_by_tag_or_proofing_language() {
     for (current, tag) in [
@@ -250,7 +250,7 @@ fn rows_are_matched_by_tag_not_by_display_name() {
     let entries = vec![("sr-Latn-BA".to_string(), "Serbian".to_string()), ("sr-Cyrl-BA".to_string(), "Serbian".to_string())];
     assert_eq!(language_checks("sr-Cyrl-BA", &entries).listed, [false, true]);
     // A variant on an otherwise equal tag is the row without it, unless a pack or the lists name
-    // the variant (Valencian is not Catalan); a language WordCraft has nothing for keeps its regions apart.
+    // the variant (Valencian is not Catalan); a language WriteWaraq has nothing for keeps its regions apart.
     assert!(same_language("de-DE-1996", "de-DE") && same_language("de-DE", "de-DE-1996"));
     assert!(!same_language("ca-ES-valencia", "ca-ES"));
     assert!(!same_language("xx", "xx-AA"), "xx vs xx-AA");
@@ -346,7 +346,7 @@ fn language_names_resolve_aliases_and_tags() {
 /// holds the tabs that don't fit ("More tabs", not a glyph).
 #[test]
 fn the_tab_strip_buttons_have_names() {
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     let mut h = app_harness(app, vec2(760.0, 700.0));
     h.get_by_role_and_label(egui::accesskit::Role::Button, tl!("Share"));
     let more = h.get_by_role_and_label(egui::accesskit::Role::Button, tl!("More tabs"));
@@ -367,7 +367,7 @@ fn contextual_tabs_follow_the_selection() {
         ("Chart Design", vec![("insert.chart", json!({"type": "doughnut"}))]),
     ];
     for (tab, setup) in cases {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         assert!(!contextual_tabs(&app.session).contains(&tab), "{tab}: none before the selection");
         for (command, params) in setup {
             app.run(command, params).unwrap();
@@ -397,7 +397,7 @@ fn contextual_tabs_follow_the_selection() {
 #[test]
 fn smart_art_design_layouts_are_one_strip_and_size_is_labelled() {
     use egui::accesskit::Role;
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     a.run("insert.smartArt", json!({"layout": "cycle"})).unwrap();
     let h = tab_harness(a, "SmartArt Design");
     let height = |name: &str| h.get_by_role_and_label(Role::Group, name).rect().height();
@@ -423,7 +423,7 @@ fn ribbon_groups_fit_above_their_labels() {
             rects(&child, out);
         }
     }
-    let app = WordApp::new(Session::new(wordcraft_engine::sample::sample_document()), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_engine::sample::sample_document()), crate::Services::default());
     let mut h = crate::test_harness::builder().with_size(vec2(2560.0, 900.0)).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -484,7 +484,7 @@ fn language_menu_reaches_every_language() {
     {
         return;
     }
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Bonjour")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Bonjour")), crate::Services::default());
     let mut h = tab_harness(app, "Review");
     click_button(&mut h, "Language");
     fn item(label: &str) -> By<'_> {
@@ -517,7 +517,7 @@ fn language_menu_reaches_every_language() {
 /// clicking it sets the selection's proofing language, and the entry is then the checked one.
 #[test]
 fn every_proofing_language_is_picked_from_the_language_menu() {
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Colour")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Colour")), crate::Services::default());
     app.run("select.all", json!({})).unwrap();
     let mut h = tab_harness(app, "Review");
     for (tag, name) in PROOFING_LANGUAGES {
@@ -539,7 +539,7 @@ fn every_proofing_language_is_picked_from_the_language_menu() {
 fn picture_format_offers_multi_picture_commands_for_a_shape_first_selection() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("insert.picture", json!({"data": png_data()})).unwrap();
     app.run("caret.docEnd", json!({})).unwrap();
     app.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
@@ -562,16 +562,16 @@ fn picture_format_offers_multi_picture_commands_for_a_shape_first_selection() {
 #[test]
 fn picture_format_offers_border_for_a_shape_first_text_range() {
     use egui::accesskit::Role;
-    use wordcraft_doc::Pos;
+    use writewaraq_doc::Pos;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Lead ")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Lead ")), crate::Services::default());
     app.run("caret.docEnd", json!({})).unwrap();
     app.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
     app.run("caret.docEnd", json!({})).unwrap();
     app.run("insert.picture", json!({"data": png_data()})).unwrap();
     app.run("caret.docEnd", json!({})).unwrap();
     app.run("text.insert", json!({"text": " tail"})).unwrap();
-    let focus = app.session.doc.end_of(wordcraft_doc::StoryRef::Body);
+    let focus = app.session.doc.end_of(writewaraq_doc::StoryRef::Body);
     app.run("select.range", json!({"anchor": Pos::body(0, 0), "focus": focus})).unwrap();
 
     assert!(app.session.also_selected.is_empty());
@@ -592,7 +592,7 @@ fn picture_format_offers_border_for_a_shape_first_text_range() {
 #[test]
 fn picture_width_typed_in_pixels_keeps_the_proportions() {
     use egui::accesskit::Role;
-    let mut a = crate::WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = crate::WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     a.run("file.options", json!({"units": "centimeters"})).unwrap();
     a.run("insert.picture", json!({"data": png_data()})).unwrap();
     assert_eq!(object_size(&a), Some((15.0, 7.5)), "20×10 px at 96 ppi");
@@ -631,7 +631,7 @@ fn picture_width_typed_in_pixels_keeps_the_proportions() {
 fn shape_size_fields_use_the_interface_unit() {
     use egui::accesskit::Role;
     let harness = |units: &str, picture: Option<&str>, wh: Option<(f32, f32)>| {
-        let mut a = crate::WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut a = crate::WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         a.run("file.options", json!({"units": units})).unwrap();
         if let Some(data) = picture {
             a.run("insert.picture", json!({"data": data})).unwrap();
@@ -700,8 +700,8 @@ fn shape_size_fields_use_the_interface_unit() {
     // A size typed at the range's bound applies although the field shows that bound: a 1×1 px
     // picture (0.75 pt, below the fields' 1 pt) typed to 1 pt.
     let img = image::RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]));
-    let png = wordcraft_geom::picture::encode_format(&image::DynamicImage::from(img.clone()), image::ImageFormat::Png).unwrap();
-    let mut h = harness("points", Some(&wordcraft_engine::cmd::insert::base64_encode(&png)), None);
+    let png = writewaraq_geom::picture::encode_format(&image::DynamicImage::from(img.clone()), image::ImageFormat::Png).unwrap();
+    let mut h = harness("points", Some(&writewaraq_engine::cmd::insert::base64_encode(&png)), None);
     assert_eq!(object_size(h.state()), Some((0.75, 0.75)));
     h.get_by_role_and_label(Role::SpinButton, "W:").click();
     crate::test_harness::frames(&mut h, 2);
@@ -715,10 +715,10 @@ fn shape_size_fields_use_the_interface_unit() {
 /// fields' range (a 1×1 px spacer is 0.75 pt): the field shows the value unsettled and writes nothing.
 #[test]
 fn picture_format_leaves_a_tiny_picture_alone() {
-    let mut a = crate::WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = crate::WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     let img = image::RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]));
-    let png = wordcraft_geom::picture::encode_format(&image::DynamicImage::from(img.clone()), image::ImageFormat::Png).unwrap();
-    a.run("insert.picture", json!({"data": wordcraft_engine::cmd::insert::base64_encode(&png)})).unwrap();
+    let png = writewaraq_geom::picture::encode_format(&image::DynamicImage::from(img.clone()), image::ImageFormat::Png).unwrap();
+    a.run("insert.picture", json!({"data": writewaraq_engine::cmd::insert::base64_encode(&png)})).unwrap();
     assert_eq!(object_size(&a), Some((0.75, 0.75)));
     let undo = a.session.undo_depth();
     let mut h = tab_harness(a, "Picture Format");
@@ -732,16 +732,16 @@ fn picture_format_leaves_a_tiny_picture_alone() {
 /// ribbon short of dragging. Align now opens a menu, like Word's own Align dropdown.
 #[test]
 fn align_menu_reaches_left_and_right_not_just_center() {
-    let mut a = crate::WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = crate::WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     a.run("insert.picture", json!({"data": png_data()})).unwrap();
-    let frame = |a: &crate::WordApp| wordcraft_engine::cmd::objects::selected(&a.session).and_then(|(_, o)| o.frame().map(|(_, _, f)| (f.wrap, f.x)));
-    assert!(matches!(frame(&a), Some((wordcraft_doc::para::Wrap::Inline, _))), "a freshly inserted picture is inline");
+    let frame = |a: &crate::WordApp| writewaraq_engine::cmd::objects::selected(&a.session).and_then(|(_, o)| o.frame().map(|(_, _, f)| (f.wrap, f.x)));
+    assert!(matches!(frame(&a), Some((writewaraq_doc::para::Wrap::Inline, _))), "a freshly inserted picture is inline");
     let mut h = tab_harness(a, "Picture Format");
     click_button(&mut h, "Align");
     assert!(h.query(By::new().label_contains("Align Left")).is_some(), "Align opens a menu, instead of running arrange.align with no value");
     click_row(&mut h, "Align Right");
     let (wrap, right_x) = frame(h.state()).unwrap();
-    assert_eq!(wrap, wordcraft_doc::para::Wrap::Square, "aligning floats an inline picture, as arrange.align already does");
+    assert_eq!(wrap, writewaraq_doc::para::Wrap::Square, "aligning floats an inline picture, as arrange.align already does");
     // A positive x alone doesn't pin Right down: Center's x is positive too whenever the
     // picture is narrower than the text column, so Right could silently dispatch Center.
     click_button(&mut h, "Align");
@@ -763,14 +763,14 @@ fn shape_and_chart_formats_leave_out_of_range_sizes_alone() {
         let a = h.state();
         (object_size(a), a.session.undo_depth())
     };
-    let mut a = crate::WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = crate::WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     a.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
     a.run("picture.size", json!({"width": 3000.0, "height": 1.0, "lockAspect": false})).unwrap();
     let before = (object_size(&a), a.session.undo_depth());
     assert_eq!(before.0, Some((3000.0, 1.0)));
     assert_eq!(shown(a, "Shape Format"), before, "Shape Format shown, the shape untouched");
 
-    let mut a = crate::WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = crate::WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     a.run("insert.chart", json!({"type": "doughnut"})).unwrap();
     a.run("picture.size", json!({"width": 20.0, "height": 2500.0, "lockAspect": false})).unwrap();
     let before = (object_size(&a), a.session.undo_depth());
@@ -794,14 +794,14 @@ fn table_shading_label_is_painted_beside_its_arrow() {
     };
     let ctx = crate::test_harness::context();
     ctx.enable_accesskit();
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(400.0, 100.0));
     for (idx, &(language, theme)) in cases.iter().enumerate() {
         app.run("ui.language", json!({"value": language})).unwrap();
         app.run("ui.theme", json!({"value": if theme == egui::Theme::Dark { "dark" } else { "light" }})).unwrap();
         ctx.set_theme(theme);
         let raw = egui::RawInput { focused: true, time: Some(idx as f64 * 0.1), screen_rect: Some(screen), ..Default::default() };
-        craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+        waraq::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
         let mut out = ctx.run_ui(raw, |ui| {
             let _ = crate::colors::shading_split(
                 ui,
@@ -847,7 +847,7 @@ fn table_shading_label_is_painted_beside_its_arrow() {
     crate::i18n::apply_language(crate::i18n::Lang::EN);
 }
 
-fn first_cell_shading(app: &WordApp) -> Option<wordcraft_doc::Rgb> {
+fn first_cell_shading(app: &WordApp) -> Option<writewaraq_doc::Rgb> {
     app.session.doc.body.iter().find_map(|b| b.as_table()).unwrap().rows[0].cells[0].props.shading
 }
 
@@ -855,13 +855,13 @@ fn first_cell_shading(app: &WordApp) -> Option<wordcraft_doc::Rgb> {
 /// picking a swatch remembers it, and the command half reapplies it after one-step undo.
 #[test]
 fn table_shading_split_keeps_palette_and_apply_separate() {
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
     app.canvas.last_shading = "0070C0".into();
     let mut h = tab_harness(app, "Table Design");
     let palette_open = |h: &Harness| h.query_by_label_contains("No Color").is_some();
-    // A swatch of the document theme's palette (the Craft theme has no pure red); swatches are named by their hex.
-    let red = wordcraft_doc::Rgb(0xE9, 0x71, 0x32);
+    // A swatch of the document theme's palette (the Waraq theme has no pure red); swatches are named by their hex.
+    let red = writewaraq_doc::Rgb(0xE9, 0x71, 0x32);
     let original = first_cell_shading(h.state());
     click_button(&mut h, &shading_options());
     assert_eq!(first_cell_shading(h.state()), original, "opening the palette must not apply the last colour");
@@ -891,7 +891,7 @@ fn table_shading_split_keeps_palette_and_apply_separate() {
 fn table_styles_gallery_uses_large_landscape_thumbnails() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::{By, Queryable};
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
     let mut h = tab_harness(app, "Design");
     let style_set_height = h
@@ -911,7 +911,7 @@ fn table_styles_gallery_uses_large_landscape_thumbnails() {
         .styles
         .styles
         .iter()
-        .filter(|s| s.kind == wordcraft_doc::StyleKind::Table && !s.hidden)
+        .filter(|s| s.kind == writewaraq_doc::StyleKind::Table && !s.hidden)
         .map(|s| (s.builtin, crate::i18n::style_name(s)))
         .collect();
     styles.sort_by_key(|(builtin, _)| *builtin);
@@ -952,7 +952,7 @@ fn home_font_and_paragraph_buttons_stay_icon_only_and_styles_shows_six_tiles() {
     // Wide enough that the ribbon keeps every group at GroupLevel::Full: without `icon_only`, both
     // Font and Paragraph render their full text labels, making longer names much wider than shorter
     // ones and wider than text-labelled buttons like Replace.
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     let wide = tab_harness(app, "Home");
     let replace_w = button_width(&wide, "Replace");
 
@@ -973,7 +973,7 @@ fn home_font_and_paragraph_buttons_stay_icon_only_and_styles_shows_six_tiles() {
     }
 
     // At 1920 pt, Font no longer starves the Styles gallery: all six default quick styles show.
-    let app = WordApp::new(Session::new(wordcraft_engine::sample::sample_document()), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_engine::sample::sample_document()), crate::Services::default());
     let full_hd = app_harness(app, vec2(1920.0, 900.0));
     let shown = |name: &str| full_hd.query_all(By::new().label(name)).next().is_some();
     for style in ["Normal", "No Spacing", "Heading 1", "Title", "Heading 2", "Subtitle"] {
@@ -988,7 +988,7 @@ fn home_font_and_paragraph_buttons_stay_icon_only_and_styles_shows_six_tiles() {
 fn home_two_row_groups_spread_their_rows_over_the_three_row_height() {
     use egui::accesskit::Role;
 
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     let h = tab_harness(app, "Home");
     let rect = |name: &str| h.get_by_role_and_label(Role::Button, name).rect();
     // Clipboard's column of Cut, Copy and Format Painter is the three rows' height.
@@ -1010,7 +1010,7 @@ fn home_two_row_groups_spread_their_rows_over_the_three_row_height() {
 fn home_large_buttons_reach_the_foot_of_the_three_small_rows() {
     use egui::accesskit::Role;
 
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     let h = tab_harness(app, "Home");
     let rect = |name: &str| h.get_by_role_and_label(Role::Button, name).rect();
     let (paste, cut, format) = (rect("Paste"), rect("Cut"), rect("Format"));
@@ -1031,7 +1031,7 @@ fn named_rect(h: &Harness, label: &str) -> egui::Rect {
 /// so the fields line up with Page Setup's Line Numbers and Hyphenation beside them instead of leaving a band under them.
 #[test]
 fn layout_paragraph_fields_line_up_with_the_small_rows() {
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     let h = tab_harness(app, "Layout");
     let (second, third) = (named_rect(&h, "Line Numbers"), named_rect(&h, "Hyphenation"));
     for (upper, lower) in [("Left", "Right"), ("Before", "After")] {
@@ -1049,7 +1049,7 @@ fn layout_paragraph_fields_line_up_with_the_small_rows() {
 fn layout_ribbon_is_as_tall_as_home() {
     use egui::accesskit::Role;
     let title = |tab: &str, group: &str| {
-        let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+        let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
         let h = tab_harness(app, tab);
         h.get_by_role_and_label(Role::Label, group).rect()
     };
@@ -1061,7 +1061,7 @@ fn layout_ribbon_is_as_tall_as_home() {
 /// if it were taller) sits in the middle of the body, as much room above it as under it, against the Borders button.
 #[test]
 fn short_galleries_sit_in_the_middle_of_the_body() {
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
     let h = tab_harness(app, "Table Design");
     let style = h
@@ -1071,7 +1071,7 @@ fn short_galleries_sit_in_the_middle_of_the_body() {
         .styles
         .styles
         .iter()
-        .find(|s| s.kind == wordcraft_doc::StyleKind::Table && !s.hidden)
+        .find(|s| s.kind == writewaraq_doc::StyleKind::Table && !s.hidden)
         .map(crate::i18n::style_name)
         .expect("a table style");
     // The Borders button, not its group of the same name, which also takes the title line.
@@ -1091,7 +1091,7 @@ fn short_galleries_sit_in_the_middle_of_the_body() {
 fn shape_size_rows_spread_over_the_three_row_height() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
     let h = tab_harness(app, "Shape Format");
     let field = |name: &str| h.get_by_role_and_label(Role::SpinButton, name).rect();
@@ -1111,7 +1111,7 @@ fn shape_size_rows_spread_over_the_three_row_height() {
 fn table_cell_size_fields_line_up_with_the_distribute_buttons() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
     let h = tab_harness(app, "Table Layout");
     let field = |name: &str| h.get_by_role_and_label(Role::SpinButton, name).rect();
@@ -1127,7 +1127,7 @@ fn table_cell_size_fields_line_up_with_the_distribute_buttons() {
 fn the_width_box_for_a_merged_cell_commits_its_starting_column() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("file.options", json!({"units": "points"})).unwrap();
     app.run("insert.table", json!({"rows": 2, "cols": 3})).unwrap();
     let table = |app: &WordApp| app.session.doc.body.iter().position(|block| block.as_table().is_some()).expect("inserted table");
@@ -1171,9 +1171,9 @@ fn the_width_box_for_a_merged_cell_commits_its_starting_column() {
 #[test]
 fn the_height_box_commits_typing_and_scrubs_live() {
     use egui::accesskit::Role;
-    use wordcraft_doc::props::HeightRule;
+    use writewaraq_doc::props::HeightRule;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("file.options", json!({"units": "points"})).unwrap();
     app.run("insert.table", json!({"rows": 3, "cols": 2})).unwrap();
     let index = app.session.doc.body.iter().position(|block| block.as_table().is_some()).expect("inserted table");
@@ -1268,7 +1268,7 @@ fn the_height_box_commits_typing_and_scrubs_live() {
 fn home_small_buttons_are_at_least_24_points_square() {
     use egui::accesskit::Role;
 
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     let h = tab_harness(app, "Home");
     for name in ["Cut", "Copy", "Format", "Increase Font Size", "Bold", "Italic", "Decrease Indent", "Align Left", "Justify", "Find", "Replace"] {
         let size = h.get_by_role_and_label(Role::Button, name).rect().size();
@@ -1282,7 +1282,7 @@ fn home_small_buttons_are_at_least_24_points_square() {
 fn bullets_dropdown_renders_compact_bullet_tiles() {
     use egui::accesskit::Role;
 
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample")), crate::Services::default());
     let mut h = tab_harness(app, "Home");
     h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
 
@@ -1307,16 +1307,16 @@ fn bullets_dropdown_renders_compact_bullet_tiles() {
 }
 
 /// The Bullet Library and the Symbol drop-down draw their symbols with the interface's own faces, under kittest's
-/// strict missing-glyph policy: neither the optional craft-fonts faces nor installed fonts may supply them.
+/// strict missing-glyph policy: neither the optional waraq-fonts faces nor installed fonts may supply them.
 #[test]
 fn the_bullet_and_symbol_menus_draw_their_symbols_without_optional_or_installed_fonts() {
     use egui::accesskit::Role;
 
     for (tab, menu, symbols) in [("Home", "Bullets options", ["○", "▪", "◆", "✓"]), ("Insert", "Symbol", ["✓", "★", "♥", "©"])] {
-        let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample")), crate::Services::default());
+        let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample")), crate::Services::default());
         let mut h = tab_harness(app, tab);
         crate::app::fonts::ui_fonts_with_optional_faces(crate::i18n::Lang::EN, &[])
-            .system_fonts(craft::ui::fonts::SystemFonts::Off)
+            .system_fonts(waraq::ui::fonts::SystemFonts::Off)
             .stack()
             .install(&h.ctx);
         // Bullets is a split button whose arrow node ("Bullets options") opens the menu; Symbol has one node.
@@ -1342,10 +1342,10 @@ fn unimplemented_stub_ribbon_buttons_are_disabled() {
     ];
 
     for (tab, expected_label, id) in cases {
-        let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+        let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
         let h = tab_harness(app, tab);
 
-        let keymap = craft::ui::runtime::commands::keymap(&h.ctx).expect("command board has a keymap");
+        let keymap = waraq::ui::runtime::commands::keymap(&h.ctx).expect("command board has a keymap");
         assert!(keymap.catalog().iter().any(|def| def.command.id == id), "{tab}: stub command {id} should be registered in the app catalog");
 
         let button = h
@@ -1375,7 +1375,7 @@ fn table_button_hint(h: &Harness, name: &str) -> String {
 
 /// A 2x2 table app on `tab`; `protected` sets read-only protection.
 fn table_tab_harness(tab: &str, protected: bool) -> Harness {
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
     if protected {
         app.session.doc.settings.protection = Some("readOnly".into());
@@ -1388,10 +1388,10 @@ fn table_tab_harness(tab: &str, protected: bool) -> Harness {
 #[test]
 fn table_ribbon_menu_buttons_disable_when_unselected() {
     for tab in ["Table Design", "Table Layout"] {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Hello")), crate::Services::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Hello")), crate::Services::default());
         app.session.ribbon.tabs = vec![
-            wordcraft_engine::ribbon::TabEntry { name: "Table Design".to_string(), custom: false, hidden: false, groups: Vec::new() },
-            wordcraft_engine::ribbon::TabEntry { name: "Table Layout".to_string(), custom: false, hidden: false, groups: Vec::new() },
+            writewaraq_engine::ribbon::TabEntry { name: "Table Design".to_string(), custom: false, hidden: false, groups: Vec::new() },
+            writewaraq_engine::ribbon::TabEntry { name: "Table Layout".to_string(), custom: false, hidden: false, groups: Vec::new() },
         ];
         let h = tab_harness(app, tab);
         if tab == "Table Design" {
@@ -1467,7 +1467,7 @@ fn table_layout_menu_buttons_disable_when_protected() {
 fn decorative_text_dropdown_renders_compact_wordart_tiles() {
     use egui::accesskit::Role;
 
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample")), crate::Services::default());
     let mut h = tab_harness(app, "Insert");
     click_button(&mut h, "Decorative Text");
 
@@ -1494,7 +1494,7 @@ fn table_style_options_align_in_two_columns() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
     let h = tab_harness(app, "Table Design");
     let rect = |label: &str| h.get_by_role_and_label(Role::CheckBox, label).rect();
@@ -1514,7 +1514,7 @@ fn table_style_options_align_in_two_columns() {
         "right column misaligned: {first_col:?}, {last_col:?}, {banded_col:?}"
     );
     // Each row's pair shares the same top edge and stacks vertically with tight spacing.
-    let env = craft::ui::runtime::env::Env::of_root(&h.ctx);
+    let env = waraq::ui::runtime::env::Env::of_root(&h.ctx);
     let tight_gap = env.tokens.space.gap.tight;
     let min_col_gap = env.tokens.space.gap.stack;
     assert!((header.top() - first_col.top()).abs() < 0.5, "row 1 misaligned: {header:?}, {first_col:?}");
@@ -1560,7 +1560,7 @@ struct StylesGalleryLayout {
 }
 
 /// Lay out the Home tab in LTR (`rtl == false`) or Arabic RTL (`rtl == true`) using `fixture_lang`
-/// so the test never skips when `CRAFT_I18N_DIR` is unset, and collect the Styles gallery's
+/// so the test never skips when `WARAQ_I18N_DIR` is unset, and collect the Styles gallery's
 /// container, visible tiles, and stepper/More buttons.
 fn styles_gallery_layout(rtl: bool) -> StylesGalleryLayout {
     use egui::accesskit::Role;
@@ -1579,7 +1579,7 @@ fn styles_gallery_layout(rtl: bool) -> StylesGalleryLayout {
         crate::i18n::Lang::EN
     };
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     app.ui.language = "en".into();
     app.run("ui.tab", json!({"tab": "Home"})).unwrap();
 
@@ -1591,7 +1591,7 @@ fn styles_gallery_layout(rtl: bool) -> StylesGalleryLayout {
                 ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
                 crate::i18n::apply_language(lang);
                 ctx.global_style_mut(|s| s.right_to_left = true);
-                craft::ui::runtime::env::with_env(ui, |o| o.direction = Some(craft::i18n::Direction::Rtl), |ui| app.ui(ui));
+                waraq::ui::runtime::env::with_env(ui, |o| o.direction = Some(waraq::i18n::Direction::Rtl), |ui| app.ui(ui));
                 ctx.global_style_mut(|s| s.right_to_left = false);
                 crate::i18n::apply_language(crate::i18n::Lang::EN);
             } else {
@@ -1715,7 +1715,7 @@ fn the_styles_gallery_reads_from_the_right_in_a_right_to_left_interface() {
 fn a_combo_field_reached_with_tab_shows_its_hint_after_a_delay() {
     use egui::accesskit::Role;
 
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample")), crate::Services::default());
     let mut h = tab_harness(app, "Home");
 
     // Focus the Font box right before Font Size, then Tab onto Font Size.
@@ -1731,7 +1731,7 @@ fn a_combo_field_reached_with_tab_shows_its_hint_after_a_delay() {
     assert!(h.get(By::new().role(Role::ComboBox).label("Font Size")).is_focused(), "Tab should focus Font Size");
     assert_eq!(h.query_all_by_label("Font Size").count(), 1, "hint must not show immediately before delay");
 
-    let frames = ((craft::ui::contract::tooltip::DELAY * 60.0).ceil() as usize) + 5;
+    let frames = ((waraq::ui::contract::tooltip::DELAY * 60.0).ceil() as usize) + 5;
     for _ in 0..frames {
         h.step();
     }
@@ -1742,7 +1742,7 @@ fn a_combo_field_reached_with_tab_shows_its_hint_after_a_delay() {
 /// the character, not just the glyph.
 #[test]
 fn symbol_menu_cells_are_compact_and_the_tooltip_names_the_character() {
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     let mut h = tab_harness(app, "Insert");
     click_button(&mut h, "Symbol");
     let cell_y = |h: &Harness| h.get_by_label("\u{A9}").rect().min.y;
@@ -1772,10 +1772,10 @@ fn symbol_tip_names_known_characters_and_falls_back_to_the_code_point() {
     assert_eq!(symbol_tip("", ""), "");
 }
 
-const RIBBON_HALF_PAGE: wordcraft_doc::para::RelSize = wordcraft_doc::para::RelSize { from: wordcraft_doc::para::SizeFrom::Page, pct: 50_000 };
+const RIBBON_HALF_PAGE: writewaraq_doc::para::RelSize = writewaraq_doc::para::RelSize { from: writewaraq_doc::para::SizeFrom::Page, pct: 50_000 };
 
 fn ribbon_sized_object(picture: bool, relative: bool) -> Harness {
-    let mut doc = wordcraft_doc::Document::from_text("Anchor");
+    let mut doc = writewaraq_doc::Document::from_text("Anchor");
     doc.last_section.page_w = 600.0;
     doc.last_section.page_h = 800.0;
     let mut a = WordApp::new(Session::new(doc), crate::Services::default());
@@ -1788,10 +1788,10 @@ fn ribbon_sized_object(picture: bool, relative: bool) -> Harness {
     a.run("picture.size", json!({"width": 100.0, "height": 50.0, "lockAspect": false})).unwrap();
     a.run("arrange.bounds", json!({"page": 0, "x": 72.0, "y": 100.0})).unwrap();
     if relative {
-        let (at, _) = wordcraft_engine::cmd::objects::selected(&a.session).unwrap();
+        let (at, _) = writewaraq_engine::cmd::objects::selected(&a.session).unwrap();
         let para = a.session.doc.para_mut(at.story, &at.path).unwrap();
         let float = para.objects.first_mut().unwrap().float_mut().unwrap();
-        float.wrap = wordcraft_doc::para::Wrap::InFrontOfText;
+        float.wrap = writewaraq_doc::para::Wrap::InFrontOfText;
         float.rel_w = Some(RIBBON_HALF_PAGE);
         float.rel_h = Some(RIBBON_HALF_PAGE);
         para.touch();
@@ -1800,9 +1800,9 @@ fn ribbon_sized_object(picture: bool, relative: bool) -> Harness {
     tab_harness(a, if picture { "Picture Format" } else { "Shape Format" })
 }
 
-fn ribbon_drawing_state(h: &mut Harness) -> ((f32, f32), [Option<wordcraft_doc::para::RelSize>; 2]) {
+fn ribbon_drawing_state(h: &mut Harness) -> ((f32, f32), [Option<writewaraq_doc::para::RelSize>; 2]) {
     let session = &mut h.state_mut().session;
-    let (at, object) = wordcraft_engine::cmd::objects::selected(session).unwrap();
+    let (at, object) = writewaraq_engine::cmd::objects::selected(session).unwrap();
     let (_, _, float) = object.frame().unwrap();
     let rect = session.layout().object(&at, session.page_hint).unwrap().rect;
     ((rect.w, rect.h), [float.rel_w, float.rel_h])
@@ -1869,12 +1869,12 @@ fn picture_ribbon_shows_drawn_size_and_locks_its_proportions() {
 
 #[test]
 fn chart_and_smart_art_ribbons_show_drawn_size_and_commit_one_side() {
-    use wordcraft_doc::para::Wrap;
+    use writewaraq_doc::para::Wrap;
 
     for (command, tab, kind) in
         [("insert.chart", "Chart Design", json!({"type": "column"})), ("insert.smartArt", "SmartArt Design", json!({"layout": "cycle"}))]
     {
-        let mut doc = wordcraft_doc::Document::from_text("Anchor");
+        let mut doc = writewaraq_doc::Document::from_text("Anchor");
         doc.last_section.page_w = 600.0;
         doc.last_section.page_h = 800.0;
         let mut app = WordApp::new(Session::new(doc), crate::Services::default());
@@ -1891,7 +1891,7 @@ fn chart_and_smart_art_ribbons_show_drawn_size_and_commit_one_side() {
 
         // Set the shares directly on the selected graphic; the Design ribbon has no control for assigning shares.
         let session = &mut h.state_mut().session;
-        let (at, _) = wordcraft_engine::cmd::objects::selected(session).unwrap();
+        let (at, _) = writewaraq_engine::cmd::objects::selected(session).unwrap();
         let para = session.doc.para_mut(at.story, &at.path).unwrap();
         let float = para.objects.first_mut().unwrap().float_mut().unwrap();
         float.wrap = Wrap::InFrontOfText;
@@ -1927,7 +1927,7 @@ fn picture_and_shape_size_fields_show_unit_hints() {
         (true, "Picture Format", "Type a size in any unit, such as 5 cm or 300 px. The other side follows, so the picture keeps its proportions."),
     ];
     for (picture, tab, expected) in cases {
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         if picture {
             a.run("insert.picture", json!({"data": png_data()})).unwrap();
         } else {
@@ -1950,13 +1950,13 @@ fn picture_and_shape_size_fields_show_unit_hints() {
 fn the_numbering_menu_offers_a_dot_b_dot_c_dot() {
     use egui_kittest::kittest::{By, Queryable};
     let item = |label: &'static str| By::new().label_contains(label);
-    let mut a = crate::WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = crate::WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
     a.run("text.insert", json!({"text": "One"})).unwrap();
     let mut h = app_harness(a, vec2(2560.0, 900.0));
     let label = |h: &mut egui_kittest::Harness<'_, crate::WordApp>| {
         let l = h.state_mut().session.layout();
         l.pages.iter().flat_map(|p| &p.items).find_map(|i| match i {
-            wordcraft_layout::Placed::Lines { para, l0: 0, .. } => para.label.as_ref().map(|lb| lb.text.clone()),
+            writewaraq_layout::Placed::Lines { para, l0: 0, .. } => para.label.as_ref().map(|lb| lb.text.clone()),
             _ => None,
         })
     };
@@ -1980,7 +1980,7 @@ fn the_numbering_menu_offers_a_dot_b_dot_c_dot() {
 fn a_size_typed_in_the_font_size_box_formats_the_selection() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
     app.run("select.all", json!({})).unwrap();
     let mut h = tab_harness(app, "Home");
     h.get_all_by_role(Role::TextInput).find(|n| n.value().is_some_and(|v| v.trim().parse::<f64>().is_ok())).expect("the font size box").focus();
@@ -1991,12 +1991,12 @@ fn a_size_typed_in_the_font_size_box_formats_the_selection() {
     crate::test_harness::frames(&mut h, 2);
     h.key_press(egui::Key::Enter);
     crate::test_harness::frames(&mut h, 3);
-    let st = wordcraft_engine::cmd::format::cached_state(&h.state().session);
+    let st = writewaraq_engine::cmd::format::cached_state(&h.state().session);
     assert_eq!(st.get("size").and_then(Value::as_f64), Some(15.0));
     // #9233: Enter hands the keyboard to the document, so the wheel over the box no longer steps the size.
     let ctx = h.ctx.clone();
     let page = h.state().canvas.shown.canvas.expect("the page is shown");
-    assert!(craft::ui::runtime::focus::has(&ctx, page), "the page has the keyboard after Enter");
+    assert!(waraq::ui::runtime::focus::has(&ctx, page), "the page has the keyboard after Enter");
 }
 
 /// #9233: Up and Down in the focused Font Size box step the size and leave the box focused, so a second press steps again.
@@ -2004,14 +2004,14 @@ fn a_size_typed_in_the_font_size_box_formats_the_selection() {
 fn down_in_the_font_size_box_steps_the_size_again_and_keeps_focus() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
     app.run("select.all", json!({})).unwrap();
     app.run("format.size", json!({"size": 12.0})).unwrap();
     let mut h = tab_harness(app, "Home");
     h.get_all_by_role(Role::TextInput).find(|n| n.value().is_some_and(|v| v.trim().parse::<f64>().is_ok())).expect("the font size box").focus();
     crate::test_harness::frames(&mut h, 2);
     let size =
-        |h: &egui_kittest::Harness<'_, WordApp>| wordcraft_engine::cmd::format::cached_state(&h.state().session).get("size").and_then(Value::as_f64);
+        |h: &egui_kittest::Harness<'_, WordApp>| writewaraq_engine::cmd::format::cached_state(&h.state().session).get("size").and_then(Value::as_f64);
     assert_eq!(size(&h), Some(12.0));
     h.key_press(egui::Key::ArrowDown);
     crate::test_harness::frames(&mut h, 3);
@@ -2023,7 +2023,7 @@ fn down_in_the_font_size_box_steps_the_size_again_and_keeps_focus() {
     assert_ne!(second, first, "a second Down steps again");
     let ctx = h.ctx.clone();
     let page = h.state().canvas.shown.canvas.expect("the page is shown");
-    assert!(!craft::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard while stepping");
+    assert!(!waraq::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard while stepping");
 }
 
 /// #9247: Up and Down in the focused Font box step the font and leave the box focused, so a second press steps again.
@@ -2031,7 +2031,7 @@ fn down_in_the_font_size_box_steps_the_size_again_and_keeps_focus() {
 fn down_in_the_font_box_steps_the_font_again_and_keeps_focus() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
     app.font_catalog = Some(crate::test_harness::fixed_catalog());
     app.run("select.all", json!({})).unwrap();
     let mut h = tab_harness(app, "Home");
@@ -2041,7 +2041,7 @@ fn down_in_the_font_box_steps_the_font_again_and_keeps_focus() {
         .focus();
     crate::test_harness::frames(&mut h, 2);
     let font = |h: &egui_kittest::Harness<'_, WordApp>| {
-        wordcraft_engine::cmd::format::cached_state(&h.state().session).get("font").and_then(Value::as_str).map(str::to_owned)
+        writewaraq_engine::cmd::format::cached_state(&h.state().session).get("font").and_then(Value::as_str).map(str::to_owned)
     };
     let initial = font(&h);
     h.key_press(egui::Key::ArrowDown);
@@ -2054,7 +2054,7 @@ fn down_in_the_font_box_steps_the_font_again_and_keeps_focus() {
     assert_ne!(second, first, "a second Down steps again");
     let ctx = h.ctx.clone();
     let page = h.state().canvas.shown.canvas.expect("the page is shown");
-    assert!(!craft::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard while stepping");
+    assert!(!waraq::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard while stepping");
 }
 
 /// #9247: the wheel over the focused Font box steps the font once the wheel stops and leaves the box focused.
@@ -2062,7 +2062,7 @@ fn down_in_the_font_box_steps_the_font_again_and_keeps_focus() {
 fn the_wheel_in_the_font_box_steps_the_font_and_keeps_focus() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
     app.font_catalog = Some(crate::test_harness::fixed_catalog());
     app.run("select.all", json!({})).unwrap();
     let mut h = tab_harness(app, "Home");
@@ -2074,7 +2074,7 @@ fn the_wheel_in_the_font_box_steps_the_font_and_keeps_focus() {
     let at = node.rect().center();
     crate::test_harness::frames(&mut h, 2);
     let font = |h: &egui_kittest::Harness<'_, WordApp>| {
-        wordcraft_engine::cmd::format::cached_state(&h.state().session).get("font").and_then(Value::as_str).map(str::to_owned)
+        writewaraq_engine::cmd::format::cached_state(&h.state().session).get("font").and_then(Value::as_str).map(str::to_owned)
     };
     let notch = |h: &mut egui_kittest::Harness<'_, WordApp>| {
         h.event(egui::Event::PointerMoved(at));
@@ -2094,10 +2094,10 @@ fn the_wheel_in_the_font_box_steps_the_font_and_keeps_focus() {
     assert_ne!(first, initial, "one notch steps the font");
     let ctx = h.ctx.clone();
     let page = h.state().canvas.shown.canvas.expect("the page is shown");
-    assert!(!craft::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard while stepping");
+    assert!(!waraq::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard while stepping");
     notch(&mut h);
     assert_ne!(font(&h), first, "a second notch steps again");
-    assert!(!craft::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard after the second notch");
+    assert!(!waraq::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard after the second notch");
 }
 
 /// #9248: a stray MouseWheel event in the same frame as Enter must not keep focus in the Font Size box.
@@ -2105,7 +2105,7 @@ fn the_wheel_in_the_font_box_steps_the_font_and_keeps_focus() {
 fn enter_in_the_font_size_box_returns_focus_even_with_a_stray_wheel_event() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
     app.run("select.all", json!({})).unwrap();
     let mut h = tab_harness(app, "Home");
     h.get_all_by_role(Role::TextInput).find(|n| n.value().is_some_and(|v| v.trim().parse::<f64>().is_ok())).expect("the font size box").focus();
@@ -2123,11 +2123,11 @@ fn enter_in_the_font_size_box_returns_focus_even_with_a_stray_wheel_event() {
     });
     h.key_press(egui::Key::Enter);
     crate::test_harness::frames(&mut h, 3);
-    let st = wordcraft_engine::cmd::format::cached_state(&h.state().session);
+    let st = writewaraq_engine::cmd::format::cached_state(&h.state().session);
     assert_eq!(st.get("size").and_then(Value::as_f64), Some(15.0));
     let ctx = h.ctx.clone();
     let page = h.state().canvas.shown.canvas.expect("the page is shown");
-    assert!(craft::ui::runtime::focus::has(&ctx, page), "the page has the keyboard after Enter even with a stray wheel event");
+    assert!(waraq::ui::runtime::focus::has(&ctx, page), "the page has the keyboard after Enter even with a stray wheel event");
 }
 
 /// #9351: wheel steps in the focused Font Size box apply each step and keep focus in the box.
@@ -2135,7 +2135,7 @@ fn enter_in_the_font_size_box_returns_focus_even_with_a_stray_wheel_event() {
 fn the_wheel_in_the_font_size_box_steps_the_size_and_keeps_focus() {
     use egui::accesskit::Role;
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
+    let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample\n\nafter")), crate::Services::default());
     app.run("select.all", json!({})).unwrap();
     let mut h = tab_harness(app, "Home");
     let node = h.get_all_by_role(Role::TextInput).find(|n| n.value().is_some_and(|v| v.trim().parse::<f64>().is_ok())).expect("the font size box");
@@ -2143,7 +2143,7 @@ fn the_wheel_in_the_font_size_box_steps_the_size_and_keeps_focus() {
     let at = node.rect().center();
     crate::test_harness::frames(&mut h, 2);
     let size =
-        |h: &egui_kittest::Harness<'_, WordApp>| wordcraft_engine::cmd::format::cached_state(&h.state().session).get("size").and_then(Value::as_f64);
+        |h: &egui_kittest::Harness<'_, WordApp>| writewaraq_engine::cmd::format::cached_state(&h.state().session).get("size").and_then(Value::as_f64);
     let notch = |h: &mut egui_kittest::Harness<'_, WordApp>| {
         h.event(egui::Event::PointerMoved(at));
         h.event(egui::Event::MouseWheel {
@@ -2161,8 +2161,8 @@ fn the_wheel_in_the_font_size_box_steps_the_size_and_keeps_focus() {
     assert_ne!(first, initial, "one notch steps the font size");
     let ctx = h.ctx.clone();
     let page = h.state().canvas.shown.canvas.expect("the page is shown");
-    assert!(!craft::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard while stepping");
+    assert!(!waraq::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard while stepping");
     notch(&mut h);
     assert_ne!(size(&h), first, "a second notch steps again");
-    assert!(!craft::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard after the second notch");
+    assert!(!waraq::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard after the second notch");
 }

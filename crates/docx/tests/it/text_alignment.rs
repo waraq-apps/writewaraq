@@ -3,22 +3,22 @@
 //! Word sizes a line by it when a list label is larger than the text, so a save that drops it
 //! moves every line after. Fixtures are hand-written from the spec.
 
-use wordcraft_doc::props::TextAlignment;
+use writewaraq_doc::props::TextAlignment;
 
 fn docx(body: &str) -> Vec<u8> {
     let root = r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
     let doc = format!(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{body}</w:body></w:document>"#
     );
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, bytes) in [("_rels/.rels", root.as_bytes()), ("word/document.xml", doc.as_bytes())] {
-        zw.add(name, bytes, craft_zip::Compression::Deflated).unwrap();
+        zw.add(name, bytes, waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
 
 fn document_xml(bytes: &[u8]) -> String {
-    let mut z = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
+    let mut z = waraq_zip::Archive::open(bytes, waraq_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }).unwrap();
 
     String::from_utf8(z.read("word/document.xml", 16 << 20).unwrap().unwrap()).unwrap()
 }
@@ -36,7 +36,7 @@ fn text_alignment_is_written_back_as_read() {
         para("", "G"),
     ]
     .concat();
-    let d = wordcraft_docx::read(&docx(&body)).unwrap();
+    let d = writewaraq_docx::read(&docx(&body)).unwrap();
     let got: Vec<Option<TextAlignment>> = d.body.iter().filter_map(|b| b.as_para()).map(|p| p.props.text_alignment).collect();
     let want = vec![
         Some(TextAlignment::Top),
@@ -48,13 +48,13 @@ fn text_alignment_is_written_back_as_read() {
         None,
     ];
     assert_eq!(got, want);
-    let out = wordcraft_docx::write(&d).unwrap();
+    let out = writewaraq_docx::write(&d).unwrap();
     let xml = document_xml(&out);
     assert!(xml.contains(r#"<w:jc w:val="center"/><w:textAlignment w:val="top"/><w:outlineLvl w:val="1"/>"#), "{xml}");
     for v in ["center", "baseline", "bottom", "auto"] {
         assert_eq!(xml.matches(&format!(r#"<w:textAlignment w:val="{v}"/>"#)).count(), 1, "{v}: {xml}");
     }
     assert_eq!(xml.matches("w:textAlignment").count(), 5, "an unknown value and none write nothing: {xml}");
-    let back = wordcraft_docx::read(&out).unwrap();
+    let back = writewaraq_docx::read(&out).unwrap();
     assert_eq!(back.body.iter().filter_map(|b| b.as_para()).map(|p| p.props.text_alignment).collect::<Vec<_>>(), want);
 }

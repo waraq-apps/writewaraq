@@ -1,14 +1,14 @@
 use egui::vec2;
 use serde_json::json;
-use wordcraft_doc::{InlineObject, StoryRef};
-use wordcraft_engine::Session;
+use writewaraq_doc::{InlineObject, StoryRef};
+use writewaraq_engine::Session;
 
 use super::*;
 use crate::Services;
 use crate::dialogs::host::{FormHost, WordForm, close_all, open_form};
 
 fn app(text: &str) -> WordApp {
-    WordApp::new(Session::new(wordcraft_doc::Document::from_text(text)), Services::default())
+    WordApp::new(Session::new(writewaraq_doc::Document::from_text(text)), Services::default())
 }
 
 /// The form of the open dialog of type `F`.
@@ -301,8 +301,8 @@ fn index_dialog_keeps_range_field_settings_when_confirmed_without_edits() {
 
     use egui::accesskit::{Role, Toggled};
     use egui_kittest::kittest::{NodeT, Queryable};
-    use wordcraft_doc::Path;
-    use wordcraft_doc::props::{TabAlign, TabLeader};
+    use writewaraq_doc::Path;
+    use writewaraq_doc::props::{TabAlign, TabLeader};
 
     let mut a = app("Kilns are hot.");
     a.run("select.text", json!({"text": "Kilns"})).unwrap();
@@ -383,7 +383,7 @@ fn index_dialog_keeps_range_field_settings_when_confirmed_without_edits() {
     h.state_mut().run("references.index", json!({})).unwrap();
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    let id = craft::ui::dialog::dialog_id("index");
+    let id = waraq::ui::dialog::dialog_id("index");
     h.state_mut().dialog_host.set_json_field(&ctx, id, "leader", json!("underscore")).unwrap();
     h.get_by_role_and_label(Role::Button, "OK").click();
     h.run_steps(3);
@@ -397,8 +397,8 @@ fn index_dialog_keeps_range_field_settings_when_confirmed_without_edits() {
 fn index_dialog_and_update_preserve_the_leader_for_a_hidden_tab() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::Queryable;
-    use wordcraft_doc::Path;
-    use wordcraft_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
+    use writewaraq_doc::Path;
+    use writewaraq_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
 
     let mut a = app("Kilns are hot.");
     a.session.view.marks = false;
@@ -531,7 +531,7 @@ fn table_of_figures_dialog_picks_the_caption_label() {
     assert!(!is_open::<FiguresForm>(h.state()), "OK closes the dialog");
     let mut a = h.into_state();
     assert!(instrs(&a).contains(&r#"TOC \c "Table""#.to_string()), "{:?}", instrs(&a));
-    let entries: Vec<(String, Option<wordcraft_doc::props::TabLeader>)> = a
+    let entries: Vec<(String, Option<writewaraq_doc::props::TabLeader>)> = a
         .session
         .doc
         .body
@@ -540,7 +540,7 @@ fn table_of_figures_dialog_picks_the_caption_label() {
         .filter(|p| p.props.style.as_deref() == Some("ListEntry"))
         .map(|p| (p.plain_text(), p.props.tabs.as_ref().and_then(|t| t.last()).map(|t| t.leader)))
         .collect();
-    assert_eq!(entries, [("Table 1: Press\t1".to_string(), Some(wordcraft_doc::props::TabLeader::Underscore))]);
+    assert_eq!(entries, [("Table 1: Press\t1".to_string(), Some(writewaraq_doc::props::TabLeader::Underscore))]);
     a.run("caret.docEnd", json!({})).unwrap();
     a.run("ui.dialog", json!({"name": "tableOfFigures"})).unwrap();
     let mut f = form::<FiguresForm>(&a);
@@ -636,7 +636,7 @@ fn create_source_with_a_corporate_author() {
 /// in the list at once.
 #[test]
 fn the_source_manager_imports_a_word_sources_file() {
-    use craft::host::{Picked, ScriptedFiles};
+    use waraq::host::{Picked, ScriptedFiles};
     use egui_kittest::kittest::Queryable;
 
     let dir = std::env::temp_dir().join(format!("wc-refs-import-sources-{}", std::process::id()));
@@ -653,7 +653,7 @@ fn the_source_manager_imports_a_word_sources_file() {
     .unwrap();
 
     let files = std::sync::Arc::new(ScriptedFiles::answering([Picked::Paths(vec![path.clone()])]));
-    let mut a = app("Studios matter ").with_host(std::sync::Arc::new(craft::host::Host::builder(crate::APP).files(files.clone()).build()));
+    let mut a = app("Studios matter ").with_host(std::sync::Arc::new(waraq::host::Host::builder(crate::APP).files(files.clone()).build()));
     assert_eq!(a.run("references.sources", json!({})).unwrap(), json!({"pending": "sourceManager"}));
     let mut h = crate::test_harness::builder().with_size(vec2(1440.0, 900.0)).build_ui_state(
         |ui, app: &mut WordApp| {

@@ -2,11 +2,11 @@
 
 use serde_json::{Value, json};
 use std::sync::Arc;
-use wordcraft_doc::collate::{SortKey, sort_key};
-use wordcraft_doc::numbering::ListKind;
-use wordcraft_doc::props::{Align, Border, BorderStyle, Borders, LineSpacing, NumRef, ParaProps, Rgb, TabAlign, TabLeader, TabStop};
-use wordcraft_doc::styles::{Style, StyleKind};
-use wordcraft_doc::{Block, CharProps, Pos};
+use writewaraq_doc::collate::{SortKey, sort_key};
+use writewaraq_doc::numbering::ListKind;
+use writewaraq_doc::props::{Align, Border, BorderStyle, Borders, LineSpacing, NumRef, ParaProps, Rgb, TabAlign, TabLeader, TabStop};
+use writewaraq_doc::styles::{Style, StyleKind};
+use writewaraq_doc::{Block, CharProps, Pos};
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};

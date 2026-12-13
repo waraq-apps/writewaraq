@@ -3,11 +3,11 @@
 use crate::WordApp;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft::ui::dialog::DialogResult;
+use waraq::ui::dialog::DialogResult;
 #[cfg(not(target_arch = "wasm32"))]
-use craft::update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
+use waraq::update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::update::updater::{Action, Status, Updater};
+use waraq::update::updater::{Action, Status, Updater};
 
 /// What the update flow keeps between passes: the updater and whether the check at start is on.
 pub(crate) struct Runtime {
@@ -34,7 +34,7 @@ impl Default for Runtime {
     }
 }
 
-/// The update prompt's words in the interface language: craft-update passes its English text and
+/// The update prompt's words in the interface language: waraq-update passes its English text and
 /// the values of its `{name}` placeholders each time it draws.
 #[cfg(not(target_arch = "wasm32"))]
 fn translate(text: &str, args: &[(&str, &str)]) -> String {
@@ -94,7 +94,7 @@ impl WordApp {
 /// A check for updates that never finds one and gives the reason as its error, which Help ▸ Check
 /// for Updates shows.
 #[cfg(not(target_arch = "wasm32"))]
-fn refused_check() -> craft::update::updater::CheckSource {
+fn refused_check() -> waraq::update::updater::CheckSource {
     let why = tl!("Updates are off in this window: WriteWaraq was started with another program's AppImage settings. Start WriteWaraq from its own menu entry to update it.")
         .to_string();
     std::sync::Arc::new(move || Err(why.clone().into()))
@@ -102,7 +102,7 @@ fn refused_check() -> craft::update::updater::CheckSource {
 
 /// A check whose only answer is that the Launcher owns this build's updates.
 #[cfg(not(target_arch = "wasm32"))]
-fn launcher_check() -> craft::update::updater::CheckSource {
+fn launcher_check() -> waraq::update::updater::CheckSource {
     let why = "Updates for WriteWaraq Nightly are managed by HubWaraq.".to_string();
     std::sync::Arc::new(move || Err(why.clone().into()))
 }
@@ -114,8 +114,8 @@ pub(crate) fn check(app: &mut WordApp) {
     #[cfg(target_arch = "wasm32")]
     {
         let alert =
-            craft::ui::dialog::Alert::new(tl!("Check for Updates").to_string(), tl!("Update check is not supported in the web browser.").to_string());
-        app.dialog_host.open(craft::ui::dialog::HostedAlert::new(alert));
+            waraq::ui::dialog::Alert::new(tl!("Check for Updates").to_string(), tl!("Update check is not supported in the web browser.").to_string());
+        app.dialog_host.open(waraq::ui::dialog::HostedAlert::new(alert));
     }
 }
 
@@ -204,14 +204,14 @@ fn sync_check_dialog(app: &mut WordApp, can_start: bool) {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
-    use craft::update::stack_dialogs::UpdateCheckDialog;
-    use craft::update::updater::Status;
+    use waraq::update::stack_dialogs::UpdateCheckDialog;
+    use waraq::update::updater::Status;
 
     /// With the self-update off, a startup check is never made, and Help ▸ Check for Updates (the
     /// command's own path) ends in the reason instead of a release to install (#5653).
     #[test]
     fn with_the_self_update_off_a_check_finds_nothing_and_says_why() {
-        let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = crate::WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         app.set_startup_update_check(true);
         app.disable_self_update();
         assert!(!app.updates_rt.startup_check, "no check at start");
@@ -234,32 +234,32 @@ mod tests {
     #[test]
     fn the_last_update_opens_the_result_window_until_it_is_closed() {
         let version = env!("CARGO_PKG_VERSION");
-        // The files craft-update writes for an installed update and for a failed one.
+        // The files waraq-update writes for an installed update and for a failed one.
         let cases: [(&str, &str, fn(&Status) -> bool); 2] = [
             ("data/self-update-done.txt", version, |s| matches!(s, Status::Updated(v) if v == env!("CARGO_PKG_VERSION"))),
             ("data/logs/self-update-error.txt", "disk full", |s| matches!(s, Status::InstallFailed(why) if why == "disk full")),
         ];
         for (n, (file, text, expected)) in cases.into_iter().enumerate() {
-            let root = std::env::temp_dir().join(format!("wordcraft-last-update-{n}-{}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("writewaraq-last-update-{n}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             let record = root.join(file);
             std::fs::create_dir_all(record.parent().unwrap()).unwrap();
             std::fs::write(&record, text).unwrap();
-            let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
-            app.updates_rt.updater = craft::update::updater::Updater::new(&crate::UPDATE_APP, version)
+            let mut app = crate::WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default());
+            app.updates_rt.updater = waraq::update::updater::Updater::new(&crate::UPDATE_APP, version)
                 .with_source(std::sync::Arc::new(|| Ok(None)))
-                .with_paths(craft::update::Paths::under(&root))
+                .with_paths(waraq::update::Paths::under(&root))
                 .with_pins_path(root.join("no-pins.toml"));
             app.set_startup_update_check(true);
             // The dialog host and its Escape need the framework runtime, installed before the first frame.
             let ctx = egui::Context::default();
-            craft::ui::shell::embed::install(&ctx, crate::test_harness::install_spec(), &crate::ui_fonts(crate::i18n::Lang::EN)).unwrap();
+            waraq::ui::shell::embed::install(&ctx, crate::test_harness::install_spec(), &crate::ui_fonts(crate::i18n::Lang::EN)).unwrap();
             ctx.run_ui(egui::RawInput::default(), |_| {}).drop_without_applying_deltas();
             let frame = |app: &mut crate::WordApp, events: Vec<egui::Event>| {
                 let time = ctx.input(|i| i.time) + 0.05;
                 let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1440.0, 900.0));
                 let input = egui::RawInput { events, focused: true, time: Some(time), screen_rect: Some(screen), ..Default::default() };
-                craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+                waraq::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
                 let mut out = ctx.run_ui(input, |ui| {
                     super::tick(app, ui.ctx());
                     super::run(app);

@@ -22,7 +22,7 @@ source_hashes=json.loads(Path('log/fredfix-round18-final-source-hashes.json').re
 assert source_hashes['unchanged_after_gates']
 assert {k:hashlib.sha256((root/k).read_bytes()).hexdigest() for k in source_hashes['hashes']}==source_hashes['hashes']
 current={str(p.relative_to(root)) for p in (root/'crates/validate').rglob('*') if not any(x in p.parts for x in ['target','__pycache__','.git']) and p.is_file()}
-current|={'Cargo.toml','Cargo.lock','ROADMAP.md','docs/gaps.md','docs/roadmap.md','docs/file-format-parity.md','apps/wordcraft-cli/src/main.rs','apps/wordcraft-cli/src/tests.rs','xtask/src/layers.rs'}
+current|={'Cargo.toml','Cargo.lock','ROADMAP.md','docs/gaps.md','docs/roadmap.md','docs/file-format-parity.md','apps/writewaraq-cli/src/main.rs','apps/writewaraq-cli/src/tests.rs','xtask/src/layers.rs'}
 assert current==set(source_hashes['hashes']),'input set changed after gates'
 patch=subprocess.check_output(['git','diff','--binary','8dc309af','--','.',':(exclude)log/**'])
 Path('log/fredfix-round18-reviewed.diff').write_bytes(patch)

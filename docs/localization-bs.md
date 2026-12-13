@@ -1,16 +1,16 @@
 # Bosnian interface
 
-> **Last reviewed:** 2026-10-29 · **Last updated:** 2026-10-29 · **Change:** major (first version) · **Target:** WordCraft 0.7.0
+> **Last reviewed:** 2026-10-29 · **Last updated:** 2026-10-29 · **Change:** major (first version) · **Target:** WriteWaraq 0.7.0
 
 Choose **File › Options › Interface language › Bosanski**, or follow a Bosnian system display
 language (`bs-BA`, `bs_BA.UTF-8`, `bs-Latn-BA`). The catalog code is `bs`; `ui.language` with
-`{"value":"bs"}` selects it explicitly, and `WORDCRAFT_LANGUAGE=bs-BA` does the same for a headless
+`{"value":"bs"}` selects it explicitly, and `WRITEWARAQ_LANGUAGE=bs-BA` does the same for a headless
 screenshot or a launch while the preference is `auto`. Document text, command ids, CLI/MCP/control
 responses and file paths do not change.
 
-The catalog is craft-i18n's `locales/bs/wordcraft.tsv` (storytold/craft-i18n, 2,508 entries) over the
+The catalog is waraq-i18n's `locales/bs/wordwaraq.tsv` (waraq-apps/waraq-i18n, 2,508 entries) over the
 shared `locales/bs/common.tsv`. Both are embedded from the
-craft-i18n commit pinned in `craft-i18n.rev` (1e51542…), which includes them. The
+waraq-i18n commit pinned in `waraq-i18n.rev` (1e51542…), which includes them. The
 catalog is written from the meaning of the English labels; no proprietary translation resources were
 consulted. It is an AI-assisted draft that a native speaker has not yet reviewed.
 
@@ -24,7 +24,7 @@ consulted. It is an AI-assisted draft that a native speaker has not yet reviewed
 - Messages address the user with the polite plural (`Unesite lozinku`).
 - Only the first word of a label is capitalised.
 - `@plural` rows use Bosnian's three CLDR forms, `one|few|other` (`{n} stavka|{n} stavke|{n}
-  stavki`); the `craft-i18n` crate picks the form from CLDR's rules.
+  stavki`); the `waraq-i18n` crate picks the form from CLDR's rules.
 - Quotation marks „…”; placeholders, a trailing `…` and the spaces around joined fragments match the
   English.
 

@@ -4,21 +4,21 @@
 //! limits and logs, operators, matrices). Tiles and button pictures are rendered by the math
 //! engine itself.
 
-use craft::behavior::{DisplayOrder, IconId, ItemSource, Selection};
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, ToggleButton};
-use craft::ui::contract::{
+use waraq::behavior::{DisplayOrder, IconId, ItemSource, Selection};
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, ToggleButton};
+use waraq::ui::contract::{
     ActivateOn, Bind, BodyCx, CollectionEvent, Gap, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
 };
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::MenuItem;
-use craft::ui::runtime::env::Label;
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::MenuItem;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use egui::{Color32, Ui};
 use serde_json::json;
-use wordcraft_doc::math::{MNode, MRun, parse_linear};
-use wordcraft_engine::math_gallery::{BUILT_INS, STRUCTURES, SYMBOL_SETS};
+use writewaraq_doc::math::{MNode, MRun, parse_linear};
+use writewaraq_engine::math_gallery::{BUILT_INS, STRUCTURES, SYMBOL_SETS};
 
 use crate::WordApp;
 use crate::previews::{MathSource, math_key, math_painter, math_picture, math_thumbnails};
@@ -44,8 +44,8 @@ pub(crate) fn button_picture(id: &str) -> &'static str {
 
 /// The ink math pictures are rendered in: the theme's text colour.
 fn ink(ui: &Ui) -> Color32 {
-    // The craft theme's token, not egui's visuals, which the craft theme does not drive (grey ink in the light theme, #7975).
-    craft::ui::style::rgba_color(craft::ui::runtime::env::Env::of(ui).tokens.color.text.normal)
+    // The waraq theme's token, not egui's visuals, which the waraq theme does not drive (grey ink in the light theme, #7975).
+    waraq::ui::style::rgba_color(waraq::ui::runtime::env::Env::of(ui).tokens.color.text.normal)
 }
 
 /// The keys `0..n` as a collection source.
@@ -110,14 +110,14 @@ fn math_placeholder(ui: &Ui, linear: &str) -> String {
 
 /// [`math_placeholder`] given which characters the interface fonts cover. A character they lack
 /// becomes its UnicodeMath name (`┬` → `\below`), so the same template has a different
-/// placeholder in a build without craft-fonts; the i18n audit recognizes the exact strings
+/// placeholder in a build without waraq-fonts; the i18n audit recognizes the exact strings
 /// (`placeholder_linears`) as math input rather than interface wording.
 pub(crate) fn math_placeholder_with(linear: &str, covered: impl Fn(char) -> bool) -> String {
     let mut result = String::new();
     for c in linear.chars() {
         if c.is_whitespace() || covered(c) {
             result.push(c);
-        } else if let Some(name) = wordcraft_doc::math_symbols::name_of(c) {
+        } else if let Some(name) = writewaraq_doc::math_symbols::name_of(c) {
             result.push('\\');
             result.push_str(name);
         } else {
@@ -136,7 +136,7 @@ const EQUATION_PICTURE: &str = "∑_(i=1)^n";
 #[cfg(test)]
 pub(crate) fn placeholder_linears() -> impl Iterator<Item = String> {
     let pictures = STRUCTURES.iter().map(|g| button_picture(g.id).to_string());
-    let templates = wordcraft_engine::math_gallery::templates().map(|t| t.linear.to_string());
+    let templates = writewaraq_engine::math_gallery::templates().map(|t| t.linear.to_string());
     let symbols = SYMBOL_SETS.iter().flat_map(|(_, chars)| chars.chars()).map(|c| c.to_string());
     std::iter::once(EQUATION_PICTURE.to_string())
         .chain(pictures)
@@ -205,7 +205,7 @@ fn builtin_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
         app.canvas.focus_page(ui.ctx());
         cx.request_close();
     }
-    craft::ui::display::Divider::horizontal().show(ui);
+    waraq::ui::display::Divider::horizontal().show(ui);
     MenuItem::command(CommandRef::with_params("insert.equation", json!({}))).label(tl!("Insert New Equation").to_string()).show(ui);
 }
 
@@ -248,7 +248,7 @@ fn symbols(ui: &mut Ui, app: &mut WordApp) {
         if let Some(i) = chosen {
             app.equation_symbol_set = i;
         }
-        craft::ui::display::Divider::horizontal().show(ui);
+        waraq::ui::display::Divider::horizontal().show(ui);
         let shown = app.equation_symbol_set.min(SYMBOL_SETS.len().saturating_sub(1));
         let Some((_, chars)) = SYMBOL_SETS.get(shown) else { return };
         let chars: Vec<char> = chars.chars().collect();
@@ -275,14 +275,14 @@ fn symbol_tooltip(c: char, display: &str) -> String {
         // Missing glyphs already display their linear name or codepoint.
         return display.to_owned();
     }
-    wordcraft_doc::math_symbols::name_of(c).map(|n| format!("{display}  \\{n}")).unwrap_or_else(|| format!("{display}  U+{:04X}", c as u32))
+    writewaraq_doc::math_symbols::name_of(c).map(|n| format!("{display}  \\{n}")).unwrap_or_else(|| format!("{display}  U+{:04X}", c as u32))
 }
 
 /// The Equation tab.
 pub fn show(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // The equation under the caret: its display mode and linear text give the Display, Inline and Number states.
     // Read, not run: a command in every frame would consume an input method's pending replacement join.
-    let info = wordcraft_engine::cmd::equation::at_caret(&app.session);
+    let info = writewaraq_engine::cmd::equation::at_caret(&app.session);
     let display = info.is_some_and(|(display, _)| display);
     let numbered = info.is_some_and(|(_, linear)| linear.contains('#'));
     let latex = app.session.math_latex;
@@ -396,16 +396,16 @@ mod placeholder_tests {
         output.textures_delta.clear();
     }
 
-    /// The pictures' ink is the craft theme's text colour, so it reads against the window in the light theme (egui's
-    /// own visuals are not driven by the craft theme and gave grey ink there, #7975).
+    /// The pictures' ink is the waraq theme's text colour, so it reads against the window in the light theme (egui's
+    /// own visuals are not driven by the waraq theme and gave grey ink there, #7975).
     #[test]
     fn the_equation_ink_contrasts_with_the_theme_surface() {
         let ctx = crate::test_harness::context();
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-            let env = craft::ui::runtime::env::Env::of(ui);
+            let env = waraq::ui::runtime::env::Env::of(ui);
             let luma = |c: egui::Color32| 0.299 * f32::from(c.r()) + 0.587 * f32::from(c.g()) + 0.114 * f32::from(c.b());
             let ink = super::ink(ui);
-            let surface = craft::ui::style::rgba_color(env.tokens.color.surface.background);
+            let surface = waraq::ui::style::rgba_color(env.tokens.color.surface.background);
             assert!((luma(ink) - luma(surface)).abs() > 100.0, "ink {ink:?} against {surface:?}");
         });
         output.textures_delta.clear();
@@ -413,7 +413,7 @@ mod placeholder_tests {
 
     #[test]
     fn a_missing_math_glyph_falls_back_to_its_linear_name() {
-        // Without craft-fonts the interface fonts may have no `┬`: the Equation button's picture
+        // Without waraq-fonts the interface fonts may have no `┬`: the Equation button's picture
         // then reads `lim\below(n→∞)`. That is still math input, not interface wording.
         let covered = |c: char| c.is_ascii() || matches!(c, '∞' | '→');
         assert_eq!(super::math_placeholder_with("lim┬(n→∞)", covered), "lim\\below(n→∞)");

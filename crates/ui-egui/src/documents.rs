@@ -8,10 +8,10 @@
 //! another, each in its window.
 
 use serde_json::{Value, json};
-use wordcraft_engine::DocInfo;
+use writewaraq_engine::DocInfo;
 
-use craft::ui::contract::Show as _;
-use craft::ui::menu::MenuItem;
+use waraq::ui::contract::Show as _;
+use waraq::ui::menu::MenuItem;
 
 use crate::{WordApp, panes};
 
@@ -25,7 +25,7 @@ pub(crate) struct Parked {
     read_from: Option<std::path::PathBuf>,
     /// The comment panel's selection and the comment and reply text typed in this document and not
     /// yet written to it.
-    pub(crate) comments: craft::review::ui::CommentsPanelState,
+    pub(crate) comments: waraq::review::ui::CommentsPanelState,
     pub(crate) comment_draft_id: Option<u32>,
 }
 
@@ -36,7 +36,7 @@ impl WordApp {
     /// alone leaves the window showing the old document, so the first frame took the change for
     /// a switch and dropped the dialog a command line file had just asked for, a password box
     /// among them (#5299).
-    pub fn replace_startup_document(&mut self, doc: wordcraft_doc::Document) {
+    pub fn replace_startup_document(&mut self, doc: writewaraq_doc::Document) {
         self.session.set_document(doc);
         self.sync_document();
     }
@@ -228,7 +228,7 @@ impl WordApp {
             return json!({"quit": false});
         }
         self.ui.backstage = false;
-        match self.begin_closing(craft::quit::CloseScope::Quit, documents, "file.close".into(), json!({"quit": true})) {
+        match self.begin_closing(waraq::quit::CloseScope::Quit, documents, "file.close".into(), json!({"quit": true})) {
             Ok(_) => json!({"quit": self.quit_requested}),
             Err(e) => json!({"quit": false, "error": e}),
         }
@@ -236,7 +236,7 @@ impl WordApp {
 }
 
 /// Is `path` a Word template by its extension (`.dotx`, `.dotm`, `.dot`, in any case)? These are
-/// the template types WordCraft registers with the platform.
+/// the template types WriteWaraq registers with the platform.
 pub fn is_word_template(path: &str) -> bool {
     std::path::Path::new(path)
         .extension()
@@ -297,13 +297,13 @@ pub(crate) fn switch_windows_menu(ui: &mut egui::Ui, app: &mut WordApp) {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::StoryRef;
-    use wordcraft_engine::Session;
+    use writewaraq_doc::StoryRef;
+    use writewaraq_engine::Session;
 
     use crate::{Services, WordApp};
 
     fn app() -> WordApp {
-        WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default())
+        WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default())
     }
 
     fn harness(a: WordApp) -> egui_kittest::Harness<'static, WordApp> {
@@ -323,7 +323,7 @@ mod tests {
 
     /// The Save Changes prompt, when the close operation has one open. The framework's prompt has
     /// no command key, so it is found by the id `closing` holds, among the open dialogs.
-    fn prompt(a: &WordApp) -> Option<craft::ui::dialog::DialogId> {
+    fn prompt(a: &WordApp) -> Option<waraq::ui::dialog::DialogId> {
         let id = a.closing.as_ref().and_then(|c| c.prompt)?;
         a.dialog_host.open_dialogs().into_iter().find(|d| d.id == id).map(|d| d.id)
     }

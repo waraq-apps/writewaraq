@@ -5,19 +5,19 @@
 use std::borrow::Cow;
 use std::cell::RefCell;
 
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource, Selection};
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
-use craft::ui::dialog::DialogId;
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{ListRow, RowEvent, TrailingFace, TrailingPart};
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::Section;
-use craft::ui::table::Table;
-use craft::ui::text::TextField;
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource, Selection};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{ListRow, RowEvent, TrailingFace, TrailingPart};
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::Section;
+use waraq::ui::table::Table;
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -66,8 +66,8 @@ impl ControlForm {
         let b = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(false);
         let at = v.get("start").cloned().unwrap_or(Value::Null);
         // The content starts just after the start marker.
-        let at = match serde_json::from_value::<wordcraft_doc::Pos>(at) {
-            Ok(p) => serde_json::to_value(wordcraft_doc::Pos { off: p.off + wordcraft_doc::para::OBJ.len_utf8(), ..p }).unwrap_or(Value::Null),
+        let at = match serde_json::from_value::<writewaraq_doc::Pos>(at) {
+            Ok(p) => serde_json::to_value(writewaraq_doc::Pos { off: p.off + writewaraq_doc::para::OBJ.len_utf8(), ..p }).unwrap_or(Value::Null),
             Err(_) => Value::Null,
         };
         let items = v
@@ -229,7 +229,7 @@ impl ControlForm {
             {
                 self.items.remove(at);
             }
-            if self.items.len() < wordcraft_doc::control::MAX_LIST_ITEMS && clicked(&Button::new(word("Add")).show(ui)) {
+            if self.items.len() < writewaraq_doc::control::MAX_LIST_ITEMS && clicked(&Button::new(word("Add")).show(ui)) {
                 self.items.push(Entry::default());
             }
         });

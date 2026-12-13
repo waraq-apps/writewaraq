@@ -1,18 +1,18 @@
 //! Home › Font › Enclose Characters: the selected text in a circle, square, triangle or diamond
 //! (`format.enclose`).
 
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::{Picture, PictureSize};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::primitives::{ContentPainterCx, HAlign, PaintShape, StrokeColor, StrokeWidth, TextRun};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::{DataColor, TypeRole};
-use craft::ui::text::TextField;
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::{Picture, PictureSize};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::primitives::{ContentPainterCx, HAlign, PaintShape, StrokeColor, StrokeWidth, TextRun};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::{DataColor, TypeRole};
+use waraq::ui::text::TextField;
 use egui::{CornerRadius, Rect, Ui, pos2, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -38,7 +38,7 @@ pub(crate) struct EncloseForm {
 impl EncloseForm {
     /// The selection's text and its enclosure, if it has one.
     pub(crate) fn read(app: &WordApp) -> EncloseForm {
-        let t = wordcraft_engine::cmd::format::enclose_target(&app.session).ok();
+        let t = writewaraq_engine::cmd::format::enclose_target(&app.session).ok();
         let cur = t.as_ref().and_then(|t| t.current.clone());
         EncloseForm {
             style: cur.as_ref().map_or("shrink", |e| e.style.name()).into(),

@@ -1,10 +1,10 @@
 //! A table of contents in an ODT file (ODF 1.3 §8.3 `text:table-of-content`) opens as one
-//! WordCraft updates: References › Update Table regenerates its entries from the document's
+//! WriteWaraq updates: References › Update Table regenerates its entries from the document's
 //! headings, with or without a title, and it is saved back as an ODF table of contents. The ODT
 //! is original and synthetic, shaped like LibreOffice's.
 
 use serde_json::json;
-use wordcraft_engine::{Session, io};
+use writewaraq_engine::{Session, io};
 
 const NS: &str = r#"xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0""#;
 
@@ -24,9 +24,9 @@ fn odt(titled: bool) -> Vec<u8> {
         <text:h text:outline-level="3">Too deep</text:h><text:p>Last.</text:p>
         </office:text></office:body></office:document-content>"#
     );
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [("mimetype", "application/vnd.oasis.opendocument.text"), ("content.xml", content.as_str())] {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     z.finish().unwrap()
 }
@@ -39,7 +39,7 @@ fn entries(s: &Session) -> Vec<String> {
         .iter()
         .filter_map(|b| b.as_para())
         .filter(|p| p.props.style.as_deref().is_some_and(|st| st.starts_with("TOC") && st != "TOCHeading"))
-        .map(|p| p.text.split('\t').next().unwrap_or("").trim_matches(wordcraft_doc::para::OBJ).to_string())
+        .map(|p| p.text.split('\t').next().unwrap_or("").trim_matches(writewaraq_doc::para::OBJ).to_string())
         .filter(|t| !t.is_empty())
         .collect()
 }
@@ -72,13 +72,13 @@ fn an_odt_index_updates_from_its_marks() {
         <text:p>Clay <text:alphabetical-index-mark text:string-value="kilns"/>is fired; <text:alphabetical-index-mark-start text:id="m"/>glazes<text:alphabetical-index-mark-end text:id="m"/> shine.</text:p>
         </office:text></office:body></office:document-content>"#
     );
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [("mimetype", "application/vnd.oasis.opendocument.text"), ("content.xml", content.as_str())] {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     let mut s = Session::new(io::open_bytes("index.odt", &z.finish().unwrap()).unwrap());
     s.run("references.updateIndex", &json!({})).unwrap();
-    let text: Vec<String> = s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.text.replace(wordcraft_doc::para::OBJ, "")).collect();
+    let text: Vec<String> = s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.text.replace(writewaraq_doc::para::OBJ, "")).collect();
     assert!(text.iter().any(|t| t.starts_with("glazes")), "{text:?}");
     assert!(text.iter().any(|t| t.starts_with("kilns")), "{text:?}");
     assert!(!text.iter().any(|t| t.contains("stale")), "{text:?}");
@@ -93,13 +93,13 @@ fn an_odt_bibliography_updates_from_its_citations_sources() {
         <text:bibliography text:name="B"><text:bibliography-source/><text:index-body><text:p>stale</text:p></text:index-body></text:bibliography>
         </office:text></office:body></office:document-content>"#
     );
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [("mimetype", "application/vnd.oasis.opendocument.text"), ("content.xml", content.as_str())] {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     let mut s = Session::new(io::open_bytes("bib.odt", &z.finish().unwrap()).unwrap());
     s.run("references.updateIndex", &json!({})).unwrap();
-    let text: Vec<String> = s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.text.replace(wordcraft_doc::para::OBJ, "")).collect();
+    let text: Vec<String> = s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.text.replace(writewaraq_doc::para::OBJ, "")).collect();
     assert!(text.iter().any(|t| t.contains("Kilns and Fire")), "{text:?}");
     assert!(!text.iter().any(|t| t.contains("stale")), "{text:?}");
 }
@@ -134,10 +134,10 @@ fn an_odt_toc_with_numbered_headings_keeps_its_entries_on_one_line() {
         <text:h text:outline-level="2">Budget</text:h><text:p>More text.</text:p>
         </office:text></office:body></office:document-content>"#
     );
-    let mut z = craft_zip::Writer::new();
+    let mut z = waraq_zip::Writer::new();
     for (name, data) in [("mimetype", "application/vnd.oasis.opendocument.text"), ("styles.xml", styles.as_str()), ("content.xml", content.as_str())]
     {
-        z.add(name, data.as_bytes(), craft_zip::Compression::Stored).unwrap();
+        z.add(name, data.as_bytes(), waraq_zip::Compression::Stored).unwrap();
     }
     let mut s = Session::new(io::open_bytes("toc.odt", &z.finish().unwrap()).unwrap());
     s.run("references.updateToc", &json!({})).unwrap();
@@ -148,7 +148,7 @@ fn an_odt_toc_with_numbered_headings_keeps_its_entries_on_one_line() {
             continue;
         };
         let Some(tab) = p.text.find('\t') else { continue };
-        let pos = |off| wordcraft_doc::Pos { story: wordcraft_doc::StoryRef::Body, path: wordcraft_doc::Path::top(i), off };
+        let pos = |off| writewaraq_doc::Pos { story: writewaraq_doc::StoryRef::Body, path: writewaraq_doc::Path::top(i), off };
         let title = layout.caret(&pos(tab + 1)).unwrap();
         let end = layout.caret(&pos(p.len())).unwrap();
         assert!(p.plain_text().contains("Planning") || p.plain_text().contains("Budget"), "{:?}", p.text);

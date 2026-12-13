@@ -1,21 +1,21 @@
-use craft::behavior::{Selection, SelectionChange, keyed};
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup, Segmented};
-use craft::ui::contract::{
+use waraq::behavior::{Selection, SelectionChange, keyed};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup, Segmented};
+use waraq::ui::contract::{
     Bind, CollectionEvent, Entry, FieldLayout, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, SideLabel,
 };
-use craft::ui::display::Text;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{List, ListRow};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{List, ListRow};
 // PLAN: assumed `FormButtons` re-exported beside `FormCx` (dialogs-w5)
-use craft::ui::patterns::form_dialogs::{FormButtons, FormCx};
-use craft::ui::runtime::env::{Label, LengthUnits};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::{NamedOr, NumberName};
+use waraq::ui::patterns::form_dialogs::{FormButtons, FormCx};
+use waraq::ui::runtime::env::{Label, LengthUnits};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::{NamedOr, NumberName};
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::section::LineNumberRestart;
+use writewaraq_doc::section::LineNumberRestart;
 
 use super::{WordApp, count_field, length_field, named_field, number_or_zero, points};
 use crate::dialogs::host::{Asks, Filed, WordForm, captioned};
@@ -58,7 +58,7 @@ pub struct LineNumbersForm {
 
 impl LineNumbersForm {
     pub fn read(app: &WordApp) -> LineNumbersForm {
-        let sp = wordcraft_engine::cmd::page::sect(&app.session);
+        let sp = writewaraq_engine::cmd::page::sect(&app.session);
         let l = sp.line_numbers.clone();
         let cur = l.clone().unwrap_or_default();
         LineNumbersForm {
@@ -206,7 +206,7 @@ pub struct ManualForm {
 impl ManualForm {
     /// From the selection, or from the start of the document.
     pub fn start(app: &mut WordApp) -> ManualForm {
-        let from = if app.session.sel.is_collapsed() { Value::Null } else { wordcraft_engine::cmd::pos_json(&app.session.sel.ordered().0) };
+        let from = if app.session.sel.is_collapsed() { Value::Null } else { writewaraq_engine::cmd::pos_json(&app.session.sel.ordered().0) };
         let from = if from.is_null() { json!({"block": 0, "off": 0}) } else { from };
         Self::next(app, from)
     }

@@ -1,16 +1,16 @@
-//! Plain `wordcraft-cli mcp`: each tool call goes to the open WordCraft window while the person
-//! lets agents use it (the ArtCraft Launcher's switch), found through the connection file its
+//! Plain `writewaraq-cli mcp`: each tool call goes to the open WriteWaraq window while the person
+//! lets agents use it (the Waraq Hub's switch), found through the connection file its
 //! agent link publishes, and otherwise to a session without a window. The file is read again
 //! before every call, so the app may start, quit or move to another port while the MCP client
 //! stays connected, and the client's configuration holds no port and no token.
 //!
 //! While agents may use the app but it is closed, the closed-app choice of File › Options › Agents
-//! (or `--when-closed`) decides: start WordCraft and wait for it, work without a window in the
+//! (or `--when-closed`) decides: start WriteWaraq and wait for it, work without a window in the
 //! agent folders, or answer with an error that asks to open it. A session that went headless stays
 //! headless, so documents don't move under the agent.
 //!
-//! The lookup is the framework's, shared by every Craft app (`craft::automation::agents::Live`);
-//! this module supplies WordCraft's parts: its saved agent settings, its window client
+//! The lookup is the framework's, shared by every Waraq app (`waraq::automation::agents::Live`);
+//! this module supplies WriteWaraq's parts: its saved agent settings, its window client
 //! ([`Remote::window`], with the challenge handshake) and its headless session ([`Headless`],
 //! always confined to folders).
 
@@ -18,23 +18,23 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use craft::automation::agents::{self, AgentSettings, Consent, HeadlessFolders, LaunchFn, Route, Window};
-use craft::settings::{Location, OpenOptions, Settings, SettingsStore};
+use waraq::automation::agents::{self, AgentSettings, Consent, HeadlessFolders, LaunchFn, Route, Window};
+use waraq::settings::{Location, OpenOptions, Settings, SettingsStore};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use wordcraft_engine::file_access::AutomationRoots;
+use writewaraq_engine::file_access::AutomationRoots;
 
 use crate::Headless;
 use crate::backend::{Backend, Remote};
 
-pub use craft::automation::agents::WhenAppClosed;
+pub use waraq::automation::agents::WhenAppClosed;
 
-/// The id the ArtCraft Launcher's app list names WordCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "wordcraft";
+/// The id the Waraq Hub's app list names WriteWaraq by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "writewaraq";
 /// The app's name in messages and in its default agent folder.
 pub const APP_NAME: &str = "WriteWaraq";
 /// The desktop app's file name beside the CLI (without `.exe`).
-const APP_EXE: &str = "wordcraft";
+const APP_EXE: &str = "writewaraq";
 
 /// The part of the app's saved settings `mcp` reads: File › Options › Agents, the `integrations`
 /// section of `config.toml`, read as the app's settings store reads it.
@@ -45,7 +45,7 @@ struct AgentPrefs {
 }
 
 impl Settings for AgentPrefs {
-    const APP_ID: &'static str = "wordcraft";
+    const APP_ID: &'static str = "writewaraq";
     const SCHEMA_VERSION: u32 = 1;
 }
 
@@ -56,14 +56,14 @@ pub fn read_agent_settings(dir: &Path) -> AgentSettings {
     SettingsStore::<AgentPrefs>::read(&OpenOptions::new(Location::Dir(dir.to_path_buf()))).0.integrations
 }
 
-/// The suite's `AI-MCP` flag (`ArtCraft/flags.toml` or `CRAFT_FLAGS`): without it the launcher's
+/// The suite's `AI-MCP` flag (`Waraq/flags.toml` or `WARAQ_FLAGS`): without it the launcher's
 /// switch means nothing and `mcp` is headless, as before the switch.
 pub fn mcp_flag() -> bool {
     agents::mcp_flag()
 }
 
 /// Whether the person lets agents use the open window now: the suite's `AI-MCP` flag and the
-/// launcher's switch. WordCraft had no consent of its own before the switch.
+/// launcher's switch. WriteWaraq had no consent of its own before the switch.
 pub fn agents_allowed_now() -> bool {
     agents::agents_allowed(agents::mcp_flag(), agents::launcher_allows(LAUNCHER_APP_ID), false)
 }
@@ -85,7 +85,7 @@ pub struct LiveConfig {
     pub launch_timeout: Duration,
     /// Whether the person lets agents use the app now ([`agents_allowed_now`]); tests replace it.
     pub allowed: fn() -> bool,
-    /// The folder agents use when the person chose none: `Documents/ArtCraft/Agents/WordCraft`;
+    /// The folder agents use when the person chose none: `Documents/Waraq/Agents/WriteWaraq`;
     /// tests replace it.
     pub default_folder: Option<PathBuf>,
 }
@@ -102,14 +102,14 @@ impl LiveConfig {
             launch: None,
             launch_timeout: agents::LAUNCH_TIMEOUT,
             allowed: agents_allowed_now,
-            default_folder: craft::control::agents::default_folder(APP_NAME),
+            default_folder: waraq::control::agents::default_folder(APP_NAME),
         }
     }
 
-    /// [`Self::new`] for the app's own settings folder (`WORDCRAFT_PROFILE_DIR`, otherwise the
+    /// [`Self::new`] for the app's own settings folder (`WRITEWARAQ_PROFILE_DIR`, otherwise the
     /// platform's); `None` without one (no home folder).
     pub fn installed() -> Option<Self> {
-        wordcraft_control_key::settings_dir().map(Self::new)
+        writewaraq_control_key::settings_dir().map(Self::new)
     }
 }
 
@@ -187,7 +187,7 @@ impl Backend for Live {
     /// anything: the window's while one accepts agents or the app would be opened or asked for,
     /// otherwise those of the headless session it would make (the folders given to `mcp` win).
     fn agent_folders(&mut self) -> Result<Value, String> {
-        let answer = |folders: &craft::control::agents::AgentFolders| Ok(craft::control::agents::folders_answer(folders));
+        let answer = |folders: &waraq::control::agents::AgentFolders| Ok(waraq::control::agents::folders_answer(folders));
         match self.shared.current() {
             Some(Route::Headless(session)) => return session.lock().unwrap_or_else(PoisonError::into_inner).agent_folders(),
             Some(Route::Window(_)) => return answer(&read_agent_settings(&self.config_dir).folders_with(self.default_folder.as_deref())),
@@ -202,7 +202,7 @@ impl Backend for Live {
         }
         let (read, write) = (self.read_root.clone(), self.write_root.clone());
         if !allowed {
-            let mut folders = craft::control::agents::AgentFolders::default();
+            let mut folders = waraq::control::agents::AgentFolders::default();
             (folders.read, folders.write) = (read, write);
             return answer(&folders);
         }

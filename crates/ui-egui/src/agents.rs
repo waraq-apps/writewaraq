@@ -1,15 +1,15 @@
-//! Agents in the open window, as in every Craft app: while the ArtCraft Launcher's switch
-//! (Settings › AI agents › Let AI agents use Craft apps) names WordCraft, the agent link serves the
+//! Agents in the open window, as in every Waraq app: while the Waraq Hub's switch
+//! (Settings › AI agents › Let AI agents use Waraq apps) names WriteWaraq, the agent link serves the
 //! control channel on loopback with a token and publishes where in the settings folder, so
-//! `wordcraft-cli mcp` finds the window by itself. Turning the switch off stops it, with no
+//! `writewaraq-cli mcp` finds the window by itself. Turning the switch off stops it, with no
 //! restart. The link, the switch and the Agents page are the framework's
-//! (`craft::automation::agents`, `craft::automation::ui::agents`); WordCraft supplies the folders
+//! (`waraq::automation::agents`, `waraq::automation::ui::agents`); WriteWaraq supplies the folders
 //! agent requests are confined to ([`Agents::roots`]) and the settings they come from
 //! ([`crate::prefs::Prefs::integrations`]), which only the person changes, in File › Options ›
 //! Agents.
 //!
 //! What agents do in the window reads and writes only inside those folders
-//! (`wordcraft_engine::file_access`): their requests, the screenshots they save, and the frames
+//! (`writewaraq_engine::file_access`): their requests, the screenshots they save, and the frames
 //! that play the input they send (a Ctrl+S an agent sends must not save outside them). The
 //! person's own work in the window is not confined. A server the launch options started
 //! (`--control`) is not the agent link's and stays as it was.
@@ -17,20 +17,20 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use craft::automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
-use craft::automation::control::ControlChannel;
-use craft::automation::ui::agents::AgentsPage;
-use craft::ui::patterns::preferences::SettingsDraft;
-use craft::i18n::{Word, WordRows};
-use craft::ui::runtime::env::{WordsOverride, with_env};
-use craft::ui::runtime::windows::WindowHost;
-use wordcraft_engine::file_access::AutomationRoots;
+use waraq::automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
+use waraq::automation::control::ControlChannel;
+use waraq::automation::ui::agents::AgentsPage;
+use waraq::ui::patterns::preferences::SettingsDraft;
+use waraq::i18n::{Word, WordRows};
+use waraq::ui::runtime::env::{WordsOverride, with_env};
+use waraq::ui::runtime::windows::WindowHost;
+use writewaraq_engine::file_access::AutomationRoots;
 
 use crate::{WordApp, i18n};
 
-/// The id the ArtCraft Launcher's app list names WordCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "wordcraft";
-/// WordCraft's name in its default agent folder, `Documents/ArtCraft/Agents/WordCraft`.
+/// The id the Waraq Hub's app list names WriteWaraq by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "writewaraq";
+/// WriteWaraq's name in its default agent folder, `Documents/Waraq/Agents/WriteWaraq`.
 pub const AGENT_APP_NAME: &str = "WriteWaraq";
 /// The settings section and Options page the agent settings live in.
 pub const PAGE: &str = "integrations";
@@ -39,7 +39,7 @@ pub const PAGE: &str = "integrations";
 pub struct Agents {
     link: AgentLink,
     switch: AgentSwitch,
-    /// The folder agents use when the person chose none ([`craft::control::agents::default_folder`]).
+    /// The folder agents use when the person chose none ([`waraq::control::agents::default_folder`]).
     default_folder: Option<PathBuf>,
     /// While the agent link serves: what its requests may read and write. Never `None` then.
     roots: Option<Arc<AutomationRoots>>,
@@ -49,7 +49,7 @@ impl Agents {
     /// Agents through `link` while `switch` lets them in. A link the launch options started
     /// (`AgentLink::from_launch`) keeps serving whatever the switch says.
     pub fn new(link: AgentLink, switch: AgentSwitch) -> Self {
-        Self { link, switch, default_folder: craft::control::agents::default_folder(AGENT_APP_NAME), roots: None }
+        Self { link, switch, default_folder: waraq::control::agents::default_folder(AGENT_APP_NAME), roots: None }
     }
 
     /// `folder` replaces the default agent folder, so a test doesn't touch the person's Documents.
@@ -97,7 +97,7 @@ impl WordApp {
     }
 
     /// Brings the agent link in line with the launcher's switch and the agent settings: it starts,
-    /// moves or stops its control server, and does nothing while neither changed. WordCraft had no
+    /// moves or stops its control server, and does nothing while neither changed. WriteWaraq had no
     /// consent of its own before the switch, so without the suite's `AI-MCP` flag agents stay out
     /// (only `--control` serves then).
     pub(crate) fn sync_agents(&mut self, ctx: &egui::Context) {
@@ -161,7 +161,7 @@ pub(crate) fn page(app: &mut WordApp, ui: &mut egui::Ui) -> bool {
         return false;
     }
     // The library's Agents page names another program's launcher in two of its words. Overlay them with Waraq's text; the
-    // id and English text of each row are the library's (craft-libs 476e89ca, `automation/src/ui/agents/words.rs`), or the
+    // id and English text of each row are the library's (waraq-libs 476e89ca, `automation/src/ui/agents/words.rs`), or the
     // row is silently ignored: `the_agents_page_shows_waraq_words_not_the_launchers` checks that on the drawn page.
     let out = with_env(
         ui,
@@ -184,9 +184,9 @@ pub(crate) fn page(app: &mut WordApp, ui: &mut egui::Ui) -> bool {
 /// library's, byte for byte.
 pub(crate) const LIBRARY_AGENTS_INTRO: Word = Word::keyed(
     "agents.intro",
-    "AI apps such as Claude can open, edit and save documents in this window while ArtCraft Launcher › Settings › AI agents › Let AI agents use Craft apps is on. Only programs on this computer can connect.",
+    "AI apps such as Claude can open, edit and save documents in this window while Waraq Hub › Settings › AI agents › Let AI agents use Waraq apps is on. Only programs on this computer can connect.",
 );
-pub(crate) const LIBRARY_AGENTS_OFF: Word = Word::keyed("agents.off", "Off: turn on AI agents in ArtCraft Launcher › Settings › AI agents.");
+pub(crate) const LIBRARY_AGENTS_OFF: Word = Word::keyed("agents.off", "Off: turn on AI agents in Waraq Hub › Settings › AI agents.");
 
 /// Waraq's English for those two words; the interface language's catalog translates them.
 pub(crate) const WARAQ_AGENTS_INTRO: &str =

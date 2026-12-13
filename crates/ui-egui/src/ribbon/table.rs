@@ -1,18 +1,18 @@
-use craft::behavior::{ColumnWidth, EditEvent, EditEvents, IconId, Mixed};
-use craft::keymap::CommandRef;
-use craft::menu::ribbon::{RibbonGroup, RibbonRow};
-use craft::theme::ControlSize;
-use craft::ui::buttons::{Arrangement, Button, IconButton, ToggleButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Text;
-use craft::ui::layout::{GridFit, empty_cell};
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::menu::MenuItem;
-use craft::ui::runtime::env::{Env, LengthUnits};
-use craft::ui::runtime::focus;
-use craft::ui::style::TypeRole;
-use craft::ui::text::NumberField;
+use waraq::behavior::{ColumnWidth, EditEvent, EditEvents, IconId, Mixed};
+use waraq::keymap::CommandRef;
+use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
+use waraq::theme::ControlSize;
+use waraq::ui::buttons::{Arrangement, Button, IconButton, ToggleButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Text;
+use waraq::ui::layout::{GridFit, empty_cell};
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::menu::MenuItem;
+use waraq::ui::runtime::env::{Env, LengthUnits};
+use waraq::ui::runtime::focus;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::NumberField;
 
 use super::common::menu_button;
 use super::{Ui, WordApp, json};
@@ -62,8 +62,8 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .doc
             .styles
             .get(&id)
-            .filter(|st| st.kind == wordcraft_doc::StyleKind::Table)
-            .map(wordcraft_engine::cmd::table_style::is_builtin_table_style)
+            .filter(|st| st.kind == writewaraq_doc::StyleKind::Table)
+            .map(writewaraq_engine::cmd::table_style::is_builtin_table_style)
     });
     let can_modify = current.is_some();
     // Built-in table styles can't be deleted.
@@ -126,7 +126,7 @@ fn cell_size_boxes(ui: &mut Ui, app: &mut WordApp) {
     let w0 = column_w
         .or_else(|| {
             app.session.layout().pages.iter().flat_map(|pg| pg.items.iter()).find_map(|it| match it {
-                wordcraft_layout::Placed::Cell { rect, table, row, cell, story: st, .. }
+                writewaraq_layout::Placed::Cell { rect, table, row, cell, story: st, .. }
                     if *table == tp && *row == r && *cell == c && *st == story =>
                 {
                     Some(rect.w)
@@ -144,12 +144,12 @@ fn cell_size_boxes(ui: &mut Ui, app: &mut WordApp) {
         .iter()
         .flat_map(|pg| pg.items.iter())
         .filter_map(|it| match it {
-            wordcraft_layout::Placed::Cell { rect, table, row, story: st, .. } if *table == tp && *row == r && *st == story => Some(rect.h),
+            writewaraq_layout::Placed::Cell { rect, table, row, story: st, .. } if *table == tp && *row == r && *st == story => Some(rect.h),
             _ => None,
         })
         .reduce(f32::min);
     let h0 = row.height.or(row_h).unwrap_or(0.0);
-    let exact = row.height_rule == wordcraft_doc::props::HeightRule::Exact;
+    let exact = row.height_rule == writewaraq_doc::props::HeightRule::Exact;
     let units = crate::options::lengths(app.session.units());
     // As the old ribbon and Layout › Paragraph: a visible label beside each field, two decimals ("0.20"). The fields are
     // as tall as the small buttons, so their rows line up with Distribute Rows and Distribute Columns beside them.
@@ -236,7 +236,7 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
         ToggleButton::command(CommandRef::new("table.eraser"))
             .label(tl!("Eraser").to_string())
-            .icon(IconId::new("wordcraft.eraser"))
+            .icon(IconId::new("writewaraq.eraser"))
             .arrangement(Arrangement::Stacked)
             .selected(app.canvas.table_tool == Some(TableTool::Erase))
             .show(ui);

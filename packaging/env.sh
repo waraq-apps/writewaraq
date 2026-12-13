@@ -3,10 +3,10 @@
 #
 # Exports:
 #   ROOT                    workspace root
-#   VERSION                 [workspace.package] version from Cargo.toml (override: WORDCRAFT_VERSION)
+#   VERSION                 [workspace.package] version from Cargo.toml (override: WRITEWARAQ_VERSION)
 #   DIST                    output directory for release artifacts (default: $ROOT/dist/release)
-#   WORDCRAFT_BUILD_SHA    git commit baked into the binaries (see crates/engine/src/build_info.rs)
-#   WORDCRAFT_BUILD_DATE   UTC build date, YYYY-MM-DD
+#   WRITEWARAQ_BUILD_SHA    git commit baked into the binaries (see crates/engine/src/build_info.rs)
+#   WRITEWARAQ_BUILD_DATE   UTC build date, YYYY-MM-DD
 #   CARGO_TARGET_DIR        cargo's target dir (default: $ROOT/target)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,7 +22,7 @@ workspace_version() {
   return $?
 }
 
-VERSION="${WORDCRAFT_VERSION:-$(workspace_version)}"
+VERSION="${WRITEWARAQ_VERSION:-$(workspace_version)}"
 if [[ -z "$VERSION" ]]; then
   echo "error: could not read [workspace.package] version from $ROOT/Cargo.toml" >&2
   exit 1
@@ -33,11 +33,11 @@ DIST="${DIST:-$ROOT/dist/release}"
 mkdir -p "$DIST"
 export DIST
 
-if [[ -z "${WORDCRAFT_BUILD_SHA:-}" ]]; then
-  WORDCRAFT_BUILD_SHA="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+if [[ -z "${WRITEWARAQ_BUILD_SHA:-}" ]]; then
+  WRITEWARAQ_BUILD_SHA="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
 fi
-export WORDCRAFT_BUILD_SHA
-export WORDCRAFT_BUILD_DATE="${WORDCRAFT_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
+export WRITEWARAQ_BUILD_SHA
+export WRITEWARAQ_BUILD_DATE="${WRITEWARAQ_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 
 # Emit a GitHub Actions warning (plain stderr outside Actions).
@@ -49,19 +49,19 @@ warn() {
 # Copy licence and readme files that exist into a package directory.
 copy_docs() {
   local dest="$1" f
-  for f in README.md LICENSE LICENSE-MIT LICENSE-APACHE COPYRIGHT NOTICE ATTRIBUTION.md; do
+  for f in README.md LICENSE LICENSE-MIT LICENSE-APACHE COPYRIGHT NOTICE NOTICE-ATTRIBUTION.md; do
     if [[ -f "$ROOT/$f" ]]; then cp "$ROOT/$f" "$dest/"; fi
   done
   copy_font_licences "$dest"
   return 0
 }
 
-# Builds made with craft-fonts (CRAFT_FONTS_DIR, set by the release workflow) embed its fonts, so
-# the package carries their licences as OFL-<family-dir>.txt. Nothing without CRAFT_FONTS_DIR.
+# Builds made with waraq-fonts (WARAQ_FONTS_DIR, set by the release workflow) embed its fonts, so
+# the package carries their licences as OFL-<family-dir>.txt. Nothing without WARAQ_FONTS_DIR.
 copy_font_licences() {
   local dest="$1" f
-  [[ -n "${CRAFT_FONTS_DIR:-}" ]] || return 0
-  for f in "$CRAFT_FONTS_DIR"/fonts/*/OFL.txt; do
+  [[ -n "${WARAQ_FONTS_DIR:-}" ]] || return 0
+  for f in "$WARAQ_FONTS_DIR"/fonts/*/OFL.txt; do
     if [[ -f "$f" ]]; then cp "$f" "$dest/OFL-$(basename "$(dirname "$f")").txt"; fi
   done
 }

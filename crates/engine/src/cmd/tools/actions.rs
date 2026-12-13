@@ -1,8 +1,8 @@
 use super::{Arc, CmdError, CmdResult, Document, Pos, Selection, Session, StoryRef, Value, delete_selection, json, p, sel_result};
 use crate::cmd::insert::MAX_TABLE_ROWS;
 use crate::cmd::mailings::{CsvLimits, MAX_TEXT_BYTES};
-use wordcraft_doc::CharProps;
-use wordcraft_doc::table::MAX_COLS;
+use writewaraq_doc::CharProps;
+use writewaraq_doc::table::MAX_COLS;
 
 const TABLE_LIMITS: CsvLimits = CsvLimits { fields: MAX_COLS, cells: MAX_TABLE_ROWS * MAX_COLS, text: MAX_TEXT_BYTES };
 
@@ -11,7 +11,7 @@ const TABLE_LIMITS: CsvLimits = CsvLimits { fields: MAX_COLS, cells: MAX_TABLE_R
 /// document, the selection, the undo history and the modified flag are left alone.
 pub(super) fn preferred_language(s: &mut Session, v: &Value) -> CmdResult {
     let t = p::str(v, "lang").ok_or_else(|| CmdError::Params("`lang` is required".into()))?;
-    let l = wordcraft_proof::lang::normalize_tag(t)
+    let l = writewaraq_proof::lang::normalize_tag(t)
         .ok_or_else(|| CmdError::Params(format!("`lang` must be a language tag such as pl-PL or en-US, not {t:?}")))?;
     s.prefs.default_language = Some(l.clone());
     Ok(json!({"preferred": l}))
@@ -35,7 +35,7 @@ pub(super) fn language(s: &mut Session, v: &Value) -> CmdResult {
     }
     let lang = match p::str(v, "lang") {
         Some(t) => Some(
-            wordcraft_proof::lang::normalize_tag(t)
+            writewaraq_proof::lang::normalize_tag(t)
                 .ok_or_else(|| CmdError::Params(format!("`lang` must be a language tag such as pl-PL or en-US, not {t:?}")))?,
         ),
         None => None,
@@ -123,20 +123,20 @@ fn set_document_props(s: &mut Session, f: &dyn Fn(&mut CharProps)) -> Result<boo
 }
 
 /// [`set_document_props`] for a block list outside any story (depth-limited like `para_paths`).
-fn format_blocks(blocks: &mut wordcraft_doc::Blocks, f: &dyn Fn(&mut CharProps), depth: usize) {
-    if depth > wordcraft_doc::PARA_WALK_DEPTH {
+fn format_blocks(blocks: &mut writewaraq_doc::Blocks, f: &dyn Fn(&mut CharProps), depth: usize) {
+    if depth > writewaraq_doc::PARA_WALK_DEPTH {
         return;
     }
     for blk in blocks.iter_mut() {
         match Arc::make_mut(blk) {
-            wordcraft_doc::Block::Para(p) => {
+            writewaraq_doc::Block::Para(p) => {
                 let len = p.len();
                 // A range inside the paragraph can't fail; the mark is formatted regardless.
                 let _ = p.format(0, len, f);
                 f(&mut p.mark);
                 p.touch();
             }
-            wordcraft_doc::Block::Table(t) => {
+            writewaraq_doc::Block::Table(t) => {
                 for row in &mut t.rows {
                     for cell in &mut row.cells {
                         format_blocks(&mut cell.blocks, f, depth + 1);
@@ -192,10 +192,10 @@ pub(super) fn quick_parts(s: &mut Session, v: &Value, gallery: &str) -> CmdResul
             if name.trim().is_empty() {
                 return Err(CmdError::Params("a building block needs a name".into()));
             }
-            let blocks: wordcraft_doc::Blocks = frag.blocks.into_iter().map(Arc::new).collect();
+            let blocks: writewaraq_doc::Blocks = frag.blocks.into_iter().map(Arc::new).collect();
             match s.doc.glossary.iter_mut().find(|e| e.name == name && e.gallery == gallery) {
                 Some(e) => e.blocks = blocks,
-                None => s.doc.glossary.push(wordcraft_doc::BuildingBlock {
+                None => s.doc.glossary.push(writewaraq_doc::BuildingBlock {
                     name: name.to_string(),
                     gallery: gallery.to_string(),
                     category: "General".into(),
@@ -221,7 +221,7 @@ pub(super) fn quick_parts(s: &mut Session, v: &Value, gallery: &str) -> CmdResul
                 let e = e.ok_or_else(|| CmdError::Params(format!("no Quick Part `{name}`")))?;
                 let blocks: Vec<_> = e.blocks.iter().map(|b| (**b).clone()).collect();
                 let media = s.doc.media_of_blocks(&blocks);
-                wordcraft_doc::edit::Fragment::new(blocks, Default::default(), media)
+                writewaraq_doc::edit::Fragment::new(blocks, Default::default(), media)
             }
         };
         let at = delete_selection(s)?;
@@ -286,7 +286,7 @@ pub(super) fn select_similar(s: &mut Session, _: &Value) -> CmdResult {
 }
 
 /// Tools › Customize Keyboard: read and change the custom keyboard shortcuts (the session's
-/// [`craft_keymap::Overrides`] over the registry's keys). Without params it opens the dialog; with
+/// [`waraq_keymap::Overrides`] over the registry's keys). Without params it opens the dialog; with
 /// any, it only does what they ask (no dialog).
 pub(super) fn customize_keyboard(s: &mut Session, v: &Value) -> CmdResult {
     let reg = s.registry.clone();
@@ -306,12 +306,12 @@ pub(super) fn customize_keyboard(s: &mut Session, v: &Value) -> CmdResult {
 /// The parts of a `tools.customizeKeyboard` call, applied to `keymap` in order, with their results
 /// in `out`. Returns whether any part was asked for.
 fn keyboard_changes(
-    keymap: &mut craft_keymap::Keymap,
+    keymap: &mut waraq_keymap::Keymap,
     reg: &crate::Registry,
     v: &Value,
     out: &mut serde_json::Map<String, Value>,
 ) -> Result<bool, CmdError> {
-    use craft_keymap::{AssignError, Binding, Chord, CommandRef, Policy, Scope};
+    use waraq_keymap::{AssignError, Binding, Chord, CommandRef, Policy, Scope};
     let not_a_key = |key: &str| CmdError::Params(format!("`{key}` isn't a key (e.g. Mod+Shift+K, Alt+F7, F2)"));
     let pair = |x: &Value| -> Result<(CommandRef, Binding), CmdError> {
         let key = p::req_str(x, "key")?;

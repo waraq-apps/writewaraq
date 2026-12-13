@@ -1,18 +1,18 @@
-//! WordCraft's MCP server: the shared `craft_mcp_server` core (JSON-RPC framing, the lifecycle,
-//! `tools/*` and `resources/*`) around WordCraft's own tools, resources and instructions.
+//! WriteWaraq's MCP server: the shared `waraq_mcp_server` core (JSON-RPC framing, the lifecycle,
+//! `tools/*` and `resources/*`) around WriteWaraq's own tools, resources and instructions.
 
 #[cfg(test)]
 use std::io::Read;
 use std::io::{BufRead, Write};
 
-use craft_mcp_server::{Contents, Info, Options, Tools};
+use waraq_mcp_server::{Contents, Info, Options, Tools};
 use serde_json::{Value, json};
 
 use crate::backend::Backend;
 use crate::tools::{call_tool, tool_definitions};
 
 /// The MCP revision we implement.
-pub use craft_mcp_server::PROTOCOL_VERSION;
+pub use waraq_mcp_server::PROTOCOL_VERSION;
 
 const INSTRUCTIONS: &str = "WriteWaraq is a word processor (a Microsoft Word clone). Every action is a command: find ids and \
 parameters with list_commands and run them with execute (or several with batch). Positions are \
@@ -24,8 +24,8 @@ list_documents gives their ids, and `doc` on execute, batch and the other docume
 without switching.";
 
 /// Resource URIs.
-pub const DOC_URI: &str = "wordcraft://document";
-pub const COMMANDS_URI: &str = "wordcraft://commands";
+pub const DOC_URI: &str = "writewaraq://document";
+pub const COMMANDS_URI: &str = "writewaraq://commands";
 
 /// Longest request line accepted on stdin.
 pub const MAX_REQUEST_LINE: usize = 1 << 20;
@@ -72,12 +72,12 @@ pub(crate) fn read_bounded_line(reader: &mut impl BufRead, max: usize) -> std::i
     String::from_utf8(buf).map(BoundedLine::Line).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
-/// WordCraft's tools, resources and instructions over one backend, for the shared server.
-struct WordcraftTools {
+/// WriteWaraq's tools, resources and instructions over one backend, for the shared server.
+struct WriteWaraqTools {
     backend: Box<dyn Backend>,
 }
 
-impl Tools for WordcraftTools {
+impl Tools for WriteWaraqTools {
     fn instructions(&self) -> String {
         format!(
             "{INSTRUCTIONS} Backend: {}. Website: https://waraqapps.com",
@@ -119,19 +119,19 @@ impl Tools for WordcraftTools {
 
 /// An MCP server bound to one backend.
 pub struct Server {
-    inner: craft_mcp_server::Server<WordcraftTools>,
+    inner: waraq_mcp_server::Server<WriteWaraqTools>,
 }
 
 impl Server {
     pub fn new(backend: Box<dyn Backend>) -> Self {
-        let info = Info { name: "wordcraft", title: "WriteWaraq", version: env!("CARGO_PKG_VERSION"), max_line: MAX_REQUEST_LINE };
+        let info = Info { name: "writewaraq", title: "WriteWaraq", version: env!("CARGO_PKG_VERSION"), max_line: MAX_REQUEST_LINE };
         let options = Options {
             website_url: Some("https://waraqapps.com".into()),
             // Clients read every tool failure from the result, as before the shared core.
             tool_errors_as_results: true,
             strict_request_ids: true,
         };
-        Self { inner: craft_mcp_server::Server::new(info, WordcraftTools { backend }).with_options(options) }
+        Self { inner: waraq_mcp_server::Server::new(info, WriteWaraqTools { backend }).with_options(options) }
     }
 
     pub fn backend(&mut self) -> &mut dyn Backend {

@@ -2,8 +2,8 @@
 //! [`open`]; [`host`] drives them. Every dialog ends by running commands (or shows one's result), so agents get the
 //! same result without the dialog.
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::AboutTab;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::AboutTab;
 use serde_json::Value;
 
 use crate::WordApp;

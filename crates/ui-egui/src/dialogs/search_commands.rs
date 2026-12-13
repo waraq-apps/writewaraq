@@ -1,12 +1,12 @@
 //! Search Commands: the palette over every command, as a dialog. A picked command fires through
 //! the board as `FireSource::Palette`; only the "Find … in the document" row comes back here.
 
-use craft::keymap::CommandRef;
-use craft::ui::contract::Bind;
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::menu::search::{HelpEntry, SearchIndex, SearchWords, Synonyms};
-use craft::ui::patterns::panels::CommandPalette;
-use craft::ui::runtime::env::{Env, Label, WordTemplate};
+use waraq::keymap::CommandRef;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::menu::search::{HelpEntry, SearchIndex, SearchWords, Synonyms};
+use waraq::ui::patterns::panels::CommandPalette;
+use waraq::ui::runtime::env::{Env, Label, WordTemplate};
 use serde_json::Value;
 
 use super::find::{SEARCH_SUGGESTIONS, find_in_navigation_pane};

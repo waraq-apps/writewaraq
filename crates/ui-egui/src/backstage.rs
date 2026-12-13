@@ -7,22 +7,22 @@ mod thumbs;
 
 use std::cell::{Cell, RefCell};
 
-use craft::behavior::IconId;
-use craft::theme::Variant;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::buttons::ControlPlace;
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::{
+use waraq::behavior::IconId;
+use waraq::theme::Variant;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::buttons::ControlPlace;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::{
     BodyCx, CollectionEvent, Commands as _, Gap, LeastWidth, Pad, Props as _, Scroll, Show as _, ShowContainer as _, Sizing, clicked,
 };
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::notices::Notice;
-use craft::ui::primitives::{HAlign, IconSpec};
-use craft::ui::runtime::env::{Label, with_env};
-use craft::ui::runtime::inspect;
-use craft::ui::style::{SurfaceKind, TypeRole};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::notices::Notice;
+use waraq::ui::primitives::{HAlign, IconSpec};
+use waraq::ui::runtime::env::{Label, with_env};
+use waraq::ui::runtime::inspect;
+use waraq::ui::style::{SurfaceKind, TypeRole};
 use egui::Ui;
 use serde_json::json;
 
@@ -63,7 +63,7 @@ pub(crate) const KEYTIPS: [(&str, &str); 10] = [
 /// Print sub-page. One page scope (not raw key reads) so a dialog over the page, the file chooser
 /// included, takes Escape first, and so the Print page gets Enter with nothing focused: the shell
 /// routes keys to the page's own scope only.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, craft::ui::contract::CommandSet)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, waraq::ui::contract::CommandSet)]
 #[command(prefix = "backstagePage", scope = "backstagePage")]
 enum BackstagePageCommand {
     /// Leave File and return to the document.
@@ -75,12 +75,12 @@ enum BackstagePageCommand {
 }
 
 /// The scope of the File page, which the shell's page slot is an instance of.
-pub(crate) fn scope() -> craft::ui::runtime::commands::CommandScope {
-    <BackstagePageCommand as craft::ui::runtime::commands::CommandSet>::SCOPE
+pub(crate) fn scope() -> waraq::ui::runtime::commands::CommandScope {
+    <BackstagePageCommand as waraq::ui::runtime::commands::CommandSet>::SCOPE
 }
 
 /// A personal template: what the gallery needs of a listing entry.
-type PersonalTemplate = wordcraft_engine::cmd::user_templates::PersonalTemplate;
+type PersonalTemplate = writewaraq_engine::cmd::user_templates::PersonalTemplate;
 
 /// The templates folder setting and the listing File › New shows for it.
 #[derive(Clone)]
@@ -187,7 +187,7 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     // menu's back button clears it. The page's own margin (production's 30 pt over its title) already reaches below a
     // title bar's height, so only what the band takes past that margin is cleared there.
     let band = cx.shell().and_then(|shell| shell.page_band()).map_or(0.0, |band| band.rect.height());
-    let page_band = (band - craft::ui::contract::pad_of(&craft::ui::runtime::env::Env::of(ui).tokens, Pad::Page)).max(0.0);
+    let page_band = (band - waraq::ui::contract::pad_of(&waraq::ui::runtime::env::Env::of(ui).tokens, Pad::Page)).max(0.0);
     let choice = MenuChoice::default();
     let current = app.ui.backstage_page.clone();
     let show_discord = app.ui.show_discord;
@@ -195,7 +195,7 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     let _ = Row::new().fill().show(ui, |ui, _| {
         side_menu(ui, band, &current, has_document, show_discord, &choice);
         let print = current == "print";
-        // Stacked rows' spacing between a page's controls, as production's (Browse… over Browse in WordCraft…).
+        // Stacked rows' spacing between a page's controls, as production's (Browse… over Browse in WriteWaraq…).
         // The page stands on the window's background (production's `t.ribbon`, #f9f9f9 light), not the white panel,
         // a page's margin off the window and the side menu (production's 40 pt sides, 30 pt top).
         let mut body = Stack::new().fill().pad(Pad::Page).gap(Gap::Stack).surface(SurfaceKind::Background);
@@ -278,7 +278,7 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
             );
         })
         .show(ui, |ui, _| {
-            let _ = inspect::record(ui, egui::Id::unique("wordcraft-backstage-pages"), |ui| {
+            let _ = inspect::record(ui, egui::Id::unique("writewaraq-backstage-pages"), |ui| {
                 // The rows are the side menu place's: production's 38 pt rows of 14 pt names.
                 with_env(
                     ui,

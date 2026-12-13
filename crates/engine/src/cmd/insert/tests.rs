@@ -5,8 +5,8 @@ use super::*;
 #[test]
 fn a_huge_picture_width_keeps_the_size_finite() {
     let img = image::RgbaImage::from_pixel(2, 400, image::Rgba([10, 20, 30, 255]));
-    let png = wordcraft_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap();
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let png = writewaraq_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap();
+    let mut s = Session::new(writewaraq_doc::Document::new());
     let r = s.run("insert.picture", &json!({"data": base64_encode(&png), "width": 3e38})).unwrap();
     let (w, h) = (r["width"].as_f64().unwrap(), r["height"].as_f64().unwrap());
     assert!(w.is_finite() && h.is_finite() && (h / w - 200.0).abs() < 0.01, "{w} x {h}");
@@ -17,7 +17,7 @@ fn a_huge_picture_width_keeps_the_size_finite() {
 /// A 4 × 4 RGB TIFF that says its strips are JPEG (they aren't): its header still reads.
 fn jpeg_strip_tiff() -> Vec<u8> {
     let mut t =
-        wordcraft_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(4, 4).clone()), image::ImageFormat::Tiff).unwrap();
+        writewaraq_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(4, 4).clone()), image::ImageFormat::Tiff).unwrap();
     assert_eq!(&t[..4], b"II*\0");
     let ifd = u32::from_le_bytes(t[4..8].try_into().unwrap()) as usize;
     let n = usize::from(u16::from_le_bytes([t[ifd], t[ifd + 1]]));
@@ -31,13 +31,13 @@ fn jpeg_strip_tiff() -> Vec<u8> {
 #[test]
 fn tiffs_with_jpeg_strips_are_refused() {
     let tiff = jpeg_strip_tiff();
-    assert_eq!(wordcraft_render::image_size(&tiff), Some((4, 4)), "its header reads");
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    assert_eq!(writewaraq_render::image_size(&tiff), Some((4, 4)), "its header reads");
+    let mut s = Session::new(writewaraq_doc::Document::new());
     let e = s.run("insert.picture", &json!({"data": base64_encode(&tiff)})).unwrap_err().to_string();
     assert!(e.contains("TIFF"), "{e}");
     assert!(s.doc.media.is_empty());
     let plain =
-        wordcraft_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(4, 4).clone()), image::ImageFormat::Tiff).unwrap();
+        writewaraq_geom::picture::encode_format(&image::DynamicImage::from(image::RgbImage::new(4, 4).clone()), image::ImageFormat::Tiff).unwrap();
     s.run("insert.picture", &json!({"data": base64_encode(&plain)})).unwrap();
     let e = s.run("picture.change", &json!({"data": base64_encode(&tiff)})).unwrap_err().to_string();
     assert!(e.contains("TIFF"), "{e}");
@@ -48,7 +48,7 @@ fn tiffs_with_jpeg_strips_are_refused() {
 /// body, not on page 1 (#3331).
 #[test]
 fn close_header_returns_to_the_body_selection() {
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     s.run("text.insert", &json!({"text": "One"})).unwrap();
     s.run("insert.pageBreak", &json!({})).unwrap();
     s.run("text.insert", &json!({"text": "Two words here"})).unwrap();
@@ -71,7 +71,7 @@ fn close_header_returns_to_the_body_selection() {
 /// away again so the saved file stays as it was.
 #[test]
 fn edit_header_on_a_page_creates_its_slot() {
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     s.run("text.insert", &json!({"text": "One"})).unwrap();
     s.run("insert.pageBreak", &json!({})).unwrap();
     s.run("text.insert", &json!({"text": "Two"})).unwrap();
@@ -84,7 +84,7 @@ fn edit_header_on_a_page_creates_its_slot() {
     s.run("insert.closeHeader", &json!({})).unwrap();
     assert_eq!(s.doc.last_section.headers, Default::default());
     assert!(!s.doc.parts.contains_key(&id));
-    let back = wordcraft_docx::read(&wordcraft_docx::write(&s.doc).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
     assert!(back.parts.values().all(|p| !matches!(p.kind, PartKind::Header | PartKind::Footer)), "no empty header saved");
     // Written footer stays.
     let r = s.run("insert.editFooter", &json!({"page": 0})).unwrap();
@@ -226,8 +226,8 @@ fn removing_an_inherited_first_page_header_keeps_the_previous_section() {
     assert_eq!(s.layout().pages[page].header_story, Some(blank));
     assert!(s.doc.para(StoryRef::Part(blank), &Path(vec![0])).unwrap().text.is_empty());
 
-    let saved = wordcraft_docx::write(&s.doc).unwrap();
-    let mut reopened = Session::new(wordcraft_docx::read(&saved).unwrap());
+    let saved = writewaraq_docx::write(&s.doc).unwrap();
+    let mut reopened = Session::new(writewaraq_docx::read(&saved).unwrap());
     let reopened_layout = reopened.layout();
     let cover = reopened_layout.pages[0].header_story.unwrap();
     let blank = reopened_layout.pages.iter().find(|page| page.section == 1).unwrap().header_story.unwrap();
@@ -236,7 +236,7 @@ fn removing_an_inherited_first_page_header_keeps_the_previous_section() {
 }
 
 fn two_pages() -> Session {
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(writewaraq_doc::Document::new());
     s.run("text.insert", &json!({"text": "One"})).unwrap();
     s.run("insert.pageBreak", &json!({})).unwrap();
     s.run("text.insert", &json!({"text": "Two"})).unwrap();
@@ -277,13 +277,13 @@ fn creating_a_header_is_an_undoable_protected_edit() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn an_empty_new_header_is_never_saved() {
-    let dir = std::env::temp_dir().join(format!("wordcraft-hf960-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("writewaraq-hf960-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("x.docx");
     let mut s = two_pages();
     s.run("insert.editHeader", &json!({"page": 0})).unwrap();
     s.run("file.save", &json!({"path": path.to_string_lossy()})).unwrap();
-    let back = wordcraft_docx::read(&std::fs::read(&path).unwrap()).unwrap();
+    let back = writewaraq_docx::read(&std::fs::read(&path).unwrap()).unwrap();
     assert!(back.parts.values().all(|p| p.kind != PartKind::Header), "no empty header saved");
     assert_eq!(headers(&s), 1, "still open for typing");
     s.run("insert.closeHeader", &json!({})).unwrap();
@@ -362,7 +362,7 @@ fn bookmark_marks(s: &Session) -> Vec<(usize, bool, String)> {
 /// selects the bookmark's text, as in Word.
 #[test]
 fn deleting_a_bookmark_removes_its_start_and_end() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Alpha beta\ngamma delta"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Alpha beta\ngamma delta"));
     s.sel = Selection { anchor: Pos::body(0, 6), focus: Pos::body(1, 5) };
     s.run("insert.bookmark", &json!({"name": "Across"})).unwrap();
     assert_eq!(bookmark_marks(&s), vec![(0, true, "Across".into()), (1, false, "Across".into())]);
@@ -383,7 +383,7 @@ fn deleting_a_bookmark_removes_its_start_and_end() {
 /// looked for in the start's paragraph, so a bookmark across paragraphs left a stray end.
 #[test]
 fn adding_a_bookmark_again_moves_all_of_it() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Alpha beta\ngamma delta"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Alpha beta\ngamma delta"));
     s.sel = Selection { anchor: Pos::body(0, 6), focus: Pos::body(1, 5) };
     s.run("insert.bookmark", &json!({"name": "Spot"})).unwrap();
     s.run("select.text", &json!({"text": "delta"})).unwrap();
@@ -425,7 +425,7 @@ fn bookmark_name_validation_rules() {
     assert!(!bookmark_name_ok(&"я".repeat(41)));
 
     // Verification through `insert.bookmark` command
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Test content"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("Test content"));
     assert!(s.run("insert.bookmark", &json!({"name": "быстрый_доступ_к_документам"})).is_ok());
     assert!(s.run("insert.bookmark", &json!({"name": "_Hidden"})).is_ok());
     assert!(s.run("insert.bookmark", &json!({"name": "1mark"})).is_err());
@@ -436,7 +436,7 @@ fn bookmark_name_validation_rules() {
 /// Insert › Symbol with a font: only the symbol takes it, the caret's font carries on after.
 #[test]
 fn a_mixed_symbol_string_keeps_symbols_and_text_apart() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("a"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("a"));
     s.run("caret.docEnd", &json!({})).unwrap();
     s.run("insert.symbol", &json!({"char": "\u{F041}A", "font": "My Custom Font"})).unwrap();
     let p = s.doc.para(StoryRef::Body, &Path::top(0)).unwrap();
@@ -447,7 +447,7 @@ fn a_mixed_symbol_string_keeps_symbols_and_text_apart() {
 
 #[test]
 fn an_astral_symbol_stays_text_in_its_font() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("a"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("a"));
     s.run("caret.docEnd", &json!({})).unwrap();
     s.run("insert.symbol", &json!({"char": "\u{1F600}", "font": "Wingdings"})).unwrap();
     let p = s.doc.para(StoryRef::Body, &Path::top(0)).unwrap();
@@ -457,7 +457,7 @@ fn an_astral_symbol_stays_text_in_its_font() {
 
 #[test]
 fn symbol_takes_its_own_font() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("ab"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("ab"));
     s.run("caret.docEnd", &json!({})).unwrap();
     s.run("insert.symbol", &json!({"char": "\u{2665}", "font": "DejaVu Sans"})).unwrap();
     s.run("text.insert", &json!({"text": "c"})).unwrap();
@@ -541,7 +541,7 @@ fn local_civil_date_follows_the_utc_offset() {
 /// Close Header and Footer restores the body selection, with or without a page argument.
 #[test]
 fn close_header_preserves_original_body_selection() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("First paragraph.\nSecond paragraph with more text."));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("First paragraph.\nSecond paragraph with more text."));
     // Place caret at offset 7 in the second paragraph.
     s.sel = Selection::caret(Pos::new(StoryRef::Body, Path::top(1), 7));
     let original = s.sel.clone();
@@ -568,7 +568,7 @@ fn close_header_preserves_original_body_selection() {
 /// and Footer returns to where it was (#3331); the page only picks the section commands act on.
 #[test]
 fn closing_a_header_on_another_sections_page_returns_to_the_body_caret() {
-    let mut s = Session::new(wordcraft_doc::Document::from_text("front\nbody"));
+    let mut s = Session::new(writewaraq_doc::Document::from_text("front\nbody"));
     s.run("select.text", &json!({"text": "front"})).unwrap();
     s.run("caret.end", &json!({})).unwrap();
     s.run("layout.break", &json!({"kind": "nextPage"})).unwrap();

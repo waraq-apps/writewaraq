@@ -2,16 +2,16 @@
 //! formatting controls. The framework's selection task bar places it (above the selection, flipped
 //! and clamped inside the document area); this module decides when it shows and what it holds.
 
-use craft::behavior::{EditEvent, EditPolicy, Preview};
-use craft::keymap::CommandRef;
-use craft::pages::ui::PageBody;
-use craft::ui::buttons::{Button, ControlPlace, GroupLevel, ToggleButton};
-use craft::ui::canvas_controls::TaskBar;
-use craft::ui::contract::{Bind, Entry, Gap, Hover, Props, Show as _, ShowContainer as _};
-use craft::ui::display::Divider;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::pickers::ComboBox;
-use craft::ui::runtime::env::{Label, with_env};
+use waraq::behavior::{EditEvent, EditPolicy, Preview};
+use waraq::keymap::CommandRef;
+use waraq::pages::ui::PageBody;
+use waraq::ui::buttons::{Button, ControlPlace, GroupLevel, ToggleButton};
+use waraq::ui::canvas_controls::TaskBar;
+use waraq::ui::contract::{Bind, Entry, Gap, Hover, Props, Show as _, ShowContainer as _};
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::pickers::ComboBox;
+use waraq::ui::runtime::env::{Label, with_env};
 use egui::{Rect, Ui, pos2};
 use serde_json::{Value, json};
 
@@ -147,7 +147,7 @@ pub fn context_menu_visible(app: &WordApp) -> bool {
         && app.session.math.is_none()
         && app.session.cell_range().is_none()
         && !crate::ribbon::has_picture_selected(&app.session)
-        && wordcraft_engine::cmd::objects::object_selection(&app.session).is_none()
+        && writewaraq_engine::cmd::objects::object_selection(&app.session).is_none()
 }
 
 /// The bar's controls in two rows, like Word's: font, size, grow and shrink; then B I U S, the
@@ -155,7 +155,7 @@ pub fn context_menu_visible(app: &WordApp) -> bool {
 /// command while the pointer rests on it; the context menu's copy of the bar (which calls this
 /// from `canvas/context_menu.rs`) previews nothing.
 pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
-    let st = wordcraft_engine::cmd::format::cached_state(&app.session);
+    let st = writewaraq_engine::cmd::format::cached_state(&app.session);
     let flag = |k: &str| match st.get(k) {
         Some(Value::Bool(b)) => *b,
         Some(Value::String(s)) => !s.is_empty() && s != "none",
@@ -167,7 +167,7 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
         .doc
         .para_at(&app.session.sel.focus)
         .map(|_| {
-            let r = wordcraft_engine::cmd::para::selection_para(&app.session);
+            let r = writewaraq_engine::cmd::para::selection_para(&app.session);
             r.align.visual(r.bidi)
         })
         .unwrap_or_default();
@@ -194,7 +194,7 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
                     }
 
                     let size = st.get("size").and_then(Value::as_f64).map(number_text).unwrap_or_default();
-                    let sizes: Vec<Entry<String>> = wordcraft_engine::cmd::format::SIZES
+                    let sizes: Vec<Entry<String>> = writewaraq_engine::cmd::format::SIZES
                         .iter()
                         .map(|s| Entry::new(number_text(f64::from(*s)), number_text(f64::from(*s))))
                         .collect();
@@ -236,7 +236,7 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
 
                     let hl = crate::colors::highlight_split(ui, app, tl!("Text Highlight Color").to_string());
                     follow_list(app, preview, &hl.preview, |c| match c {
-                        Some(c) => wordcraft_doc::props::Highlight::ALL
+                        Some(c) => writewaraq_doc::props::Highlight::ALL
                             .iter()
                             .find(|h| h.rgb().as_ref() == Some(c))
                             .map(|h| ("format.highlight".to_string(), json!({"color": h.ooxml()}))),
@@ -269,7 +269,7 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
                     }
                     let _ = Divider::vertical().show(ui);
 
-                    use wordcraft_doc::Align as A;
+                    use writewaraq_doc::Align as A;
                     for (id, icon, a) in [
                         ("para.alignLeft", "alignLeft", A::Left),
                         ("para.alignCenter", "alignCenter", A::Center),

@@ -1,14 +1,14 @@
 use super::common::menu_button;
 use super::{WordApp, json};
 use crate::colors::Target;
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::menu::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Divider;
-use craft::ui::layout_components::Stack;
-use craft::ui::menu::MenuItem;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::menu::{RibbonGroup, RibbonRow};
+use waraq::ui::buttons::{Arrangement, Button};
+use waraq::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::menu::MenuItem;
 
 pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Themes", crate::tl!("Themes"), IconId::new("themes").into()), |ui| {
@@ -18,7 +18,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             crate::tl!("Themes"),
             Some("design.theme"),
             |ui, _| {
-                for (name, ..) in wordcraft_engine::cmd::design::THEMES {
+                for (name, ..) in writewaraq_engine::cmd::design::THEMES {
                     MenuItem::command(CommandRef::with_params("design.theme", json!({"name": name}))).label(crate::tl!(name)).show(ui);
                 }
             },
@@ -33,7 +33,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 crate::tl!("Theme Colors"),
                 Some("design.themeColors"),
                 |ui, _| {
-                    for (name, ..) in wordcraft_engine::cmd::design::THEMES {
+                    for (name, ..) in writewaraq_engine::cmd::design::THEMES {
                         MenuItem::command(CommandRef::with_params("design.themeColors", json!({"name": name}))).label(crate::tl!(name)).show(ui);
                     }
                 },
@@ -44,7 +44,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 crate::tl!("Theme Fonts"),
                 Some("design.themeFonts"),
                 |ui, _| {
-                    for (name, h, b, _) in wordcraft_engine::cmd::design::THEMES {
+                    for (name, h, b, _) in writewaraq_engine::cmd::design::THEMES {
                         let label = format!("{}: {h} / {b}", crate::tl!(name));
                         MenuItem::command(CommandRef::with_params("design.themeFonts", json!({"heading": h, "body": b}))).label(label).show(ui);
                     }

@@ -1,8 +1,8 @@
 //! Alternative format chunks (`w:altChunk`, ECMA-376 §17.17.2.1): content in another format that
 //! is brought in where the chunk stands. All markup here is synthetic.
 
-use wordcraft_doc::{Block, Document, InlineObject, StoryRef};
-use wordcraft_docx::{AltChunk, ReadOptions, read, read_with};
+use writewaraq_doc::{Block, Document, InlineObject, StoryRef};
+use writewaraq_docx::{AltChunk, ReadOptions, read, read_with};
 
 const NS: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships""#;
 const ROOT_RELS: &str = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
@@ -44,9 +44,9 @@ fn package_styled(body: &str, chunk: Option<(&str, &str, &[u8])>, styles: Option
     }
     types.push_str(r#"<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>"#);
     files.push(("[Content_Types].xml".into(), types.into_bytes()));
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, bytes) in files {
-        zw.add(&name, &bytes, craft_zip::Compression::Deflated).unwrap();
+        zw.add(&name, &bytes, waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
@@ -94,7 +94,7 @@ fn a_bookmark_opened_between_a_table_and_a_chunk_starts_the_chunk() {
     let d = read_with(&bytes, &ReadOptions { chunks: Some(&import), ..Default::default() }).unwrap();
     let marks = d.bookmarks();
     assert_eq!(marks.len(), 1);
-    assert_eq!((marks[0].1.path.clone(), marks[0].1.off), (wordcraft_doc::Path::top(1), 0), "not in the table's cell");
+    assert_eq!((marks[0].1.path.clone(), marks[0].1.off), (writewaraq_doc::Path::top(1), 0), "not in the table's cell");
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn permission_ranges_of_chunks_and_their_host_stay_apart() {
         assert!(ranges.iter().filter(|r| r.editor == "them").all(|r| r.start.path == r.end.path));
     };
     check(&d);
-    check(&read(&wordcraft_docx::write(&d).unwrap()).unwrap());
+    check(&read(&writewaraq_docx::write(&d).unwrap()).unwrap());
 }
 
 /// A package whose body is `body`, with story parts (relationship type, part name, XML) and the
@@ -141,9 +141,9 @@ fn package_with_stories(body: &str, stories: &[(&str, &str, String)], chunk: Opt
     if let Some(c) = chunk {
         files.push(("word/afchunk.docx".into(), c.to_vec()));
     }
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, bytes) in files {
-        zw.add(&name, &bytes, craft_zip::Compression::Deflated).unwrap();
+        zw.add(&name, &bytes, waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
@@ -255,7 +255,7 @@ fn match_src_gives_each_renamed_style_its_own_id() {
         assert_eq!((ten_size, fourteen_size), (10.0, 14.0));
     };
     check(&d);
-    check(&read(&wordcraft_docx::write(&d).unwrap()).unwrap());
+    check(&read(&writewaraq_docx::write(&d).unwrap()).unwrap());
 }
 
 #[test]
@@ -312,7 +312,7 @@ fn a_chunks_pictures_come_with_it() {
     let import = |_: &AltChunk| {
         let mut d = Document::new();
         let key = d.add_media(vec![1, 2, 3], "png");
-        let mut para = wordcraft_doc::Paragraph::new();
+        let mut para = writewaraq_doc::Paragraph::new();
         let image = InlineObject::Image {
             media: key,
             w: 10.0,
@@ -391,14 +391,14 @@ fn inner_with_dropped_pictures(n: usize, external: bool) -> Vec<u8> {
         (0..n).map(image).collect::<String>()
     );
     let types = r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>"#;
-    let mut zw = craft_zip::Writer::new();
+    let mut zw = waraq_zip::Writer::new();
     for (name, bytes) in [
         ("[Content_Types].xml", types.as_bytes()),
         ("_rels/.rels", ROOT_RELS.as_bytes()),
         ("word/document.xml", doc.as_bytes()),
         ("word/_rels/document.xml.rels", rels.as_bytes()),
     ] {
-        zw.add(name, bytes, craft_zip::Compression::Deflated).unwrap();
+        zw.add(name, bytes, waraq_zip::Compression::Deflated).unwrap();
     }
     zw.finish().unwrap()
 }
@@ -406,7 +406,7 @@ fn inner_with_dropped_pictures(n: usize, external: bool) -> Vec<u8> {
 /// A picture the chunk's own reader dropped is the file's too (#6005), named by the chunk part.
 #[test]
 fn a_picture_dropped_inside_a_chunk_is_recorded_against_the_chunk() {
-    for (external, reason) in [(false, wordcraft_doc::MissingPictureReason::MissingPart), (true, wordcraft_doc::MissingPictureReason::ExternalTarget)]
+    for (external, reason) in [(false, writewaraq_doc::MissingPictureReason::MissingPart), (true, writewaraq_doc::MissingPictureReason::ExternalTarget)]
     {
         let inner = inner_with_dropped_picture(external);
         let bytes = package(&format!("{}{CHUNK}", p("Before")), Some(("docx", DOCX_MAIN, &inner)));
@@ -421,10 +421,10 @@ fn a_picture_dropped_inside_a_chunk_is_recorded_against_the_chunk() {
 /// A chunk with more dropped pictures than the list holds still counts them all (#6005).
 #[test]
 fn a_chunks_total_of_dropped_pictures_counts_past_the_list() {
-    let n = wordcraft_doc::MAX_MISSING_PICTURES + 44;
+    let n = writewaraq_doc::MAX_MISSING_PICTURES + 44;
     let inner = inner_with_dropped_pictures(n, false);
     let d = read(&package(&format!("{}{CHUNK}", p("Before")), Some(("docx", DOCX_MAIN, &inner)))).unwrap();
-    assert_eq!(d.missing_pictures.list.len(), wordcraft_doc::MAX_MISSING_PICTURES);
+    assert_eq!(d.missing_pictures.list.len(), writewaraq_doc::MAX_MISSING_PICTURES);
     assert!(d.missing_pictures.truncated);
     assert_eq!(d.missing_pictures.total, n as u64);
 }
@@ -432,9 +432,9 @@ fn a_chunks_total_of_dropped_pictures_counts_past_the_list() {
 /// The same chunk imported twice counts its unlisted pictures once, as it dedupes its listed ones.
 #[test]
 fn a_chunk_imported_twice_counts_its_dropped_pictures_past_the_list_once() {
-    let n = wordcraft_doc::MAX_MISSING_PICTURES + 44;
+    let n = writewaraq_doc::MAX_MISSING_PICTURES + 44;
     let inner = inner_with_dropped_pictures(n, false);
     let d = read(&package(&format!("{}{CHUNK}{CHUNK}", p("Before")), Some(("docx", DOCX_MAIN, &inner)))).unwrap();
-    assert_eq!(d.missing_pictures.list.len(), wordcraft_doc::MAX_MISSING_PICTURES);
+    assert_eq!(d.missing_pictures.list.len(), writewaraq_doc::MAX_MISSING_PICTURES);
     assert_eq!(d.missing_pictures.total, n as u64);
 }

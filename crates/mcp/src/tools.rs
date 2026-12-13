@@ -67,10 +67,10 @@ fn tool(name: &str, title: &str, desc: &str, schema: Value, ro: bool) -> Value {
 pub fn tool_definitions() -> Value {
     #[cfg(target_arch = "wasm32")]
     return listed_tools();
-    // Where agents put and find files: the suite's tool, the same in every Craft app.
+    // Where agents put and find files: the suite's tool, the same in every Waraq app.
     #[cfg(not(target_arch = "wasm32"))]
     {
-        use craft::control::agents::{FOLDERS_TOOL, FOLDERS_TOOL_DESCRIPTION};
+        use waraq::control::agents::{FOLDERS_TOOL, FOLDERS_TOOL_DESCRIPTION};
         let mut tools = listed_tools();
         if let Some(list) = tools.as_array_mut() {
             list.push(tool(FOLDERS_TOOL, "Agent folders", FOLDERS_TOOL_DESCRIPTION, obj(json!({}), &[]), true));
@@ -145,7 +145,7 @@ fn listed_tools() -> Value {
             "Type text",
             &format!(
                 "Type at the caret (replacing the selection). Use \\n... for line breaks inside text; use execute text.newParagraph for new paragraphs, or `paragraphs: true` to split lines into paragraphs (one undo step, at most {} lines).",
-                wordcraft_engine::cmd::text::MAX_TYPED_PARAGRAPHS
+                writewaraq_engine::cmd::text::MAX_TYPED_PARAGRAPHS
             ),
             with_doc(obj(json!({"text": s("Text"), "paragraphs": {"type": "boolean"}}), &["text"])),
             false

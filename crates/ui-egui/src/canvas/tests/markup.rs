@@ -90,8 +90,8 @@ fn drag_between(h: &mut H, from: Pos2, to: Pos2) {
 /// A PNG picture insertion's parameters, `width` points wide.
 fn picture_params(width: u32) -> serde_json::Value {
     let img = image::RgbaImage::from_pixel(40, 20, image::Rgba([200, 30, 30, 255]));
-    let png = wordcraft_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap();
-    json!({"data": wordcraft_engine::cmd::insert::base64_encode(&png), "width": width})
+    let png = writewaraq_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap();
+    json!({"data": writewaraq_engine::cmd::insert::base64_encode(&png), "width": width})
 }
 
 // ---------------------------------------------------------------------------------------
@@ -105,7 +105,7 @@ fn picture_params(width: u32) -> serde_json::Value {
 #[test]
 fn dragging_the_bottom_margin_on_the_ruler_keeps_the_view_and_follows_the_pointer() {
     let text = vec!["A line of text."; 20].join("\n");
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text(&text)), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text(&text)), Default::default());
     a.run("view.ruler", json!({"value": true})).unwrap();
     a.run("caret.docStart", json!({})).unwrap();
     let mut h = window_dt(a, Some(0.25));
@@ -125,7 +125,7 @@ fn dragging_the_bottom_margin_on_the_ruler_keeps_the_view_and_follows_the_pointe
     h.run_steps(6);
     assert!(screen(&mut h, 0.0, body.y).y < area.min.y, "the caret's line is above the view");
     let offset = h.state().canvas.view.offset;
-    let sect = wordcraft_engine::cmd::page::sect(&h.state().session);
+    let sect = writewaraq_engine::cmd::page::sect(&h.state().session);
     let depth = h.state().session.undo_depth();
 
     // The bottom margin's splitter, dragged up 36 points in a few moves.
@@ -144,7 +144,7 @@ fn dragging_the_bottom_margin_on_the_ruler_keeps_the_view_and_follows_the_pointe
     h.event(button(end, egui::PointerButton::Primary, false));
     h.run_steps(3);
     assert!(h.state().canvas.view.offset == offset, "the view moved after the drag");
-    let after = wordcraft_engine::cmd::page::sect(&h.state().session);
+    let after = writewaraq_engine::cmd::page::sect(&h.state().session);
     let grown = after.margin_bottom - sect.margin_bottom;
     assert!((grown - 36.0).abs() <= 9.0, "the margin follows the pointer: {} → {}", sect.margin_bottom, after.margin_bottom);
     assert_eq!(h.state().session.undo_depth(), depth + 1, "one undo step for the drag");
@@ -156,9 +156,9 @@ fn dragging_the_bottom_margin_on_the_ruler_keeps_the_view_and_follows_the_pointe
 #[test]
 fn ruler_margin_drags_clamp_against_an_exact_opposite_margin() {
     use crate::canvas::rulers::{margin_params, page_edges};
-    use craft::pages::ui::{MarginEdge, MarginRules, dragged_margin};
+    use waraq::pages::ui::{MarginEdge, MarginRules, dragged_margin};
 
-    let s = wordcraft_doc::section::SectionProps {
+    let s = writewaraq_doc::section::SectionProps {
         page_w: 612.0,
         page_h: 792.0,
         margin_left: 72.0,
@@ -173,15 +173,15 @@ fn ruler_margin_drags_clamp_against_an_exact_opposite_margin() {
     assert_eq!(dragged_margin(MarginEdge::Top, 720.0, &rules).points, 792.0 - 72.0 - 72.0);
 
     // Through the command: the clamped value fits beside the exact top margin, which stays exact.
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     app.session.doc.last_section.margin_top = -72.0;
-    let sect = wordcraft_engine::cmd::page::sect(&app.session);
+    let sect = writewaraq_engine::cmd::page::sect(&app.session);
     let shown = page_edges(&sect);
     let moved = shown.with(dragged_margin(MarginEdge::Bottom, 72.0, &MarginRules::new((f64::from(sect.page_w), f64::from(sect.page_h)), shown)));
     let p = margin_params(&shown, &moved).expect("the bottom margin moved");
     assert!(p.get("top").is_none(), "the exact top margin is not sent: {p}");
     app.run("layout.margins", p).unwrap();
-    let after = wordcraft_engine::cmd::page::sect(&app.session);
+    let after = writewaraq_engine::cmd::page::sect(&app.session);
     assert_eq!(after.margin_top, -72.0);
     assert!(after.page_h - after.margin_top.abs() - after.margin_bottom >= 72.0 - 0.01);
 }
@@ -191,7 +191,7 @@ fn ruler_margin_drags_clamp_against_an_exact_opposite_margin() {
 /// they follow the caret to another page of the row and to the next row.
 #[test]
 fn the_rulers_span_the_caret_page_in_multiple_pages() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "One"})).unwrap();
     for text in ["Two", "Three", "Four"] {
         a.run("insert.pageBreak", json!({})).unwrap();
@@ -241,8 +241,8 @@ fn the_rulers_span_the_caret_page_in_multiple_pages() {
 /// moves it, dragging it off clears it, and each gesture is one undo step.
 #[test]
 fn ruler_tab_stops_are_set_moved_and_cleared_with_the_pointer() {
-    use wordcraft_doc::props::TabAlign;
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    use writewaraq_doc::props::TabAlign;
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Name\tScore"})).unwrap();
     a.run("view.ruler", json!({"value": true})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();
@@ -316,7 +316,7 @@ fn comment_harness() -> (H, u32) {
 
 /// [`comment_harness`] in a window of `size`, after `settle` frames.
 fn comment_harness_in(size: egui::Vec2, settle: usize) -> (H, u32) {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Some text here"})).unwrap();
     a.run("select.text", json!({"text": "text"})).unwrap();
     let id = a.run("review.newComment", json!({"text": "Original"})).unwrap()["id"].as_u64().unwrap() as u32;
@@ -358,7 +358,7 @@ fn edit_field(h: &H) -> Option<egui_kittest::Node<'_>> {
 /// Clicks comment `id`'s card (from no selected balloon): it is selected with no edit open, so Reply shows.
 fn select_balloon_card(h: &mut H, id: u32) {
     if h.state().canvas.selected_balloon().is_some() {
-        h.state_mut().canvas.comments.selected = craft::behavior::Selection::default();
+        h.state_mut().canvas.comments.selected = waraq::behavior::Selection::default();
         h.app_frame();
     }
     let card = h.state().canvas.balloon_rects.iter().find(|(i, _)| *i == id).map(|(_, r)| *r).expect("the comment has a balloon");
@@ -436,7 +436,7 @@ fn refused_draft() -> (H, u32) {
 #[test]
 fn an_empty_comment_balloon_deletes() {
     for body in ["", "Some text here"] {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
         if !body.is_empty() {
             a.run("text.insert", json!({"text": body})).unwrap();
             a.run("select.text", json!({"text": "text"})).unwrap();
@@ -543,7 +543,7 @@ fn the_balloon_check_reads_painted_text_not_its_name() {
     });
     h.app_frame();
     let card = card(&h);
-    // The card still has its name (since craft-libs#3504 with bounds of no area on the column's edge), so a search
+    // The card still has its name (since waraq-libs#3504 with bounds of no area on the column's edge), so a search
     // of the window's names would still find the comment's text.
     assert!(h.query_all_by_label_contains("WriteWaraq User: Original").next().is_some(), "the scrolled-out card keeps its name");
     assert!(!paints_inside(&h, card, "Original"), "and paints none of the comment's text: the balloon check reads paint, so it fails");
@@ -572,7 +572,7 @@ fn a_comment_draft_stays_with_its_document() {
     click_balloon(&mut h, id);
     type_in(&mut h, " stale");
     // An agent replaces the document while the balloon is still being typed in.
-    h.state_mut().session.set_document(wordcraft_doc::Document::new());
+    h.state_mut().session.set_document(writewaraq_doc::Document::new());
     let a = h.state_mut();
     a.run("text.insert", json!({"text": "Other words here"})).unwrap();
     a.run("select.text", json!({"text": "words"})).unwrap();
@@ -592,12 +592,12 @@ fn saving_writes_a_pending_comment_draft_first() {
     let (mut h, id) = comment_harness();
     click_balloon(&mut h, id);
     type_in(&mut h, "Typed ");
-    let path = std::env::temp_dir().join(format!("wordcraft-1348-save-{}.docx", std::process::id()));
+    let path = std::env::temp_dir().join(format!("writewaraq-1348-save-{}.docx", std::process::id()));
     h.state_mut().run("file.save", json!({"path": path.to_string_lossy()})).unwrap();
     let text = comment_text(h.state(), id);
     assert!(text.contains("Typed"), "the draft was written before saving: {text:?}");
     assert!(!h.state().session.dirty, "and saved");
-    let saved = wordcraft_engine::io::open_path(&path).unwrap();
+    let saved = writewaraq_engine::io::open_path(&path).unwrap();
     let _ = std::fs::remove_file(&path);
     let part = saved.comments.values().next().expect("the comment was saved").part;
     assert!(saved.plain_text(StoryRef::Part(part)).contains("Typed"), "the file has the typed text");
@@ -665,9 +665,9 @@ fn a_refused_comment_draft_stays_with_its_document_on_new() {
 fn saving_with_a_refused_comment_draft_saves_the_document() {
     let (mut h, _) = refused_draft();
     h.state_mut().session.dirty = true;
-    let path = std::env::temp_dir().join(format!("wordcraft-1348-refused-{}.docx", std::process::id()));
+    let path = std::env::temp_dir().join(format!("writewaraq-1348-refused-{}.docx", std::process::id()));
     let r = h.state_mut().run("file.save", json!({"path": path.to_string_lossy()}));
-    let saved = wordcraft_engine::io::open_path(&path);
+    let saved = writewaraq_engine::io::open_path(&path);
     let _ = std::fs::remove_file(&path);
     assert!(r.is_ok(), "{r:?}");
     assert!(saved.is_ok(), "the document was saved");
@@ -756,7 +756,7 @@ fn caret_point(h: &mut H, pos: &Pos) -> Pos2 {
 
 /// A document with a table of contents and one heading added after it, so the table is stale.
 fn toc_window() -> (H, usize) {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_engine::sample::report()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_engine::sample::report()), Default::default());
     a.run("caret.docStart", json!({})).unwrap();
     a.run("references.toc", json!({})).unwrap();
     let h = window(a);
@@ -767,7 +767,7 @@ fn toc_window() -> (H, usize) {
 
 /// Appends a Heading 1 paragraph named `name` to the body.
 fn add_heading(h: &mut H, name: &str) {
-    use wordcraft_doc::{Block, Paragraph, Path, props::CharProps};
+    use writewaraq_doc::{Block, Paragraph, Path, props::CharProps};
     let end = h.state().session.doc.body.len();
     let heading = Paragraph::with_text(name, CharProps::default()).styled("Heading1");
     h.state_mut().session.doc.insert_block(StoryRef::Body, &Path::top(end), Block::Para(heading)).unwrap();
@@ -777,11 +777,11 @@ fn add_heading(h: &mut H, name: &str) {
 
 /// A picture selected in a plain document, and where to right-click it.
 fn picture_target() -> (H, Pos2) {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Text before the picture "})).unwrap();
     a.run("insert.picture", picture_params(160)).unwrap();
-    let pos = wordcraft_engine::cmd::objects::selected(&a.session).unwrap().0;
-    a.session.sel = wordcraft_engine::Selection::caret(Pos::body(0, 0));
+    let pos = writewaraq_engine::cmd::objects::selected(&a.session).unwrap().0;
+    a.session.sel = writewaraq_engine::Selection::caret(Pos::body(0, 0));
     let mut h = window(a);
     let at = object_centre(&mut h, &pos);
     (h, at)
@@ -789,10 +789,10 @@ fn picture_target() -> (H, Pos2) {
 
 /// A rectangle shape selected in a plain document, and where to right-click it.
 fn shape_target() -> (H, Pos2) {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Text before the shape "})).unwrap();
     a.run("insert.shape", json!({"kind": "rectangle"})).unwrap();
-    let pos = wordcraft_engine::cmd::objects::selected(&a.session).unwrap().0;
+    let pos = writewaraq_engine::cmd::objects::selected(&a.session).unwrap().0;
     let mut h = window(a);
     let at = object_centre(&mut h, &pos);
     (h, at)
@@ -808,7 +808,7 @@ fn toc_target() -> (H, Pos2) {
 
 /// A second paragraph to paste into, with the first paragraph's word copied.
 fn paste_target() -> (H, Pos2) {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Bold\nTarget")), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Bold\nTarget")), Default::default());
     a.run("select.text", json!({"text": "Bold"})).unwrap();
     a.run("edit.copy", json!({})).unwrap();
     let mut h = window(a);
@@ -837,8 +837,8 @@ fn cell_picture_target() -> (H, Pos2, Pos) {
     let mut h = table_window();
     h.state_mut().run("caret.end", json!({})).unwrap();
     h.state_mut().run("insert.picture", picture_params(60)).unwrap();
-    let pos = wordcraft_engine::cmd::objects::selected(&h.state().session).unwrap().0;
-    h.state_mut().session.sel = wordcraft_engine::Selection::caret(Pos::body(1, 0));
+    let pos = writewaraq_engine::cmd::objects::selected(&h.state().session).unwrap().0;
+    h.state_mut().session.sel = writewaraq_engine::Selection::caret(Pos::body(1, 0));
     steps(&mut h, 4);
     let at = object_centre(&mut h, &pos);
     (h, at, pos)
@@ -861,7 +861,7 @@ fn nothing(_: &H) {}
 /// picked, and Shape Fill applies to the selected shape.
 fn shape_commands_ready(h: &H) {
     assert!(
-        craft::ui::runtime::commands::resolve(&h.ctx, craft::keymap::CommandRef::new("shape.fill")).enabled,
+        waraq::ui::runtime::commands::resolve(&h.ctx, waraq::keymap::CommandRef::new("shape.fill")).enabled,
         "Shape Fill applies to the selected shape"
     );
     assert!(!h.state().session.view.format_shape_pane, "the pane starts closed");
@@ -937,7 +937,7 @@ fn the_context_menu_rows_follow_the_target() {
     // under the picture in that cell.
     let (mut h, at, pos) = cell_picture_target();
     right_click(&mut h, at);
-    assert!(wordcraft_engine::cmd::objects::object_selection(&h.state().session).is_some(), "the right-click selected the picture");
+    assert!(writewaraq_engine::cmd::objects::object_selection(&h.state().session).is_some(), "the right-click selected the picture");
     assert_menu(&h, &["Insert Caption…", "Wrap Text"], true);
     pick(&mut h, &["Insert Caption…"]);
     let open = h.state().dialog_host.open_dialogs();
@@ -1003,7 +1003,7 @@ fn a_right_click_in_a_cell_deletes_the_table() {
 /// selection's ends in the text, and the menu is a cell's again.
 #[test]
 fn a_right_click_keeps_selected_cells_only_on_them() {
-    use wordcraft_doc::props::TextDirection;
+    use writewaraq_doc::props::TextDirection;
     let mut h = table_window();
     h.state_mut().run("table.selectColumn", json!({})).unwrap();
     assert_eq!(h.state().session.cell_range().map(|r| (r.rows, r.cols)), Some(((0, 1), (0, 0))));
@@ -1039,7 +1039,7 @@ fn a_right_click_keeps_selected_cells_only_on_them() {
 /// author and its time; beside the change, or with markup hidden, there is none.
 #[test]
 fn hovering_a_tracked_change_shows_its_author_and_time() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Plain words here")), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Plain words here")), Default::default());
     a.session.author = "Ada Reviewer".into();
     a.run("caret.docStart", json!({})).unwrap();
     a.run("review.trackChanges", json!({"value": true})).unwrap();
@@ -1051,7 +1051,7 @@ fn hovering_a_tracked_change_shows_its_author_and_time() {
     a.session.doc.revisions[0].date_utc = None;
     let mut h = window(a);
     let point_at = |h: &mut H, off: usize| {
-        let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off }).unwrap();
+        let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(0), off }).unwrap();
         let at = screen(h, c.x, c.top + c.height / 2.0);
         h.event(egui::Event::PointerMoved(at));
         super::rest_for_tip(h);
@@ -1071,14 +1071,14 @@ fn hovering_a_tracked_change_shows_its_author_and_time() {
 /// Formatted tip on its text, while the markup shows formatting.
 #[test]
 fn hovering_a_paragraph_with_tracked_formatting_shows_formatted() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("A centred line")), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("A centred line")), Default::default());
     a.session.author = "Ada Reviewer".into();
     a.run("review.trackChanges", json!({"value": true})).unwrap();
     a.run("para.alignCenter", json!({})).unwrap();
     assert!(a.session.doc.body[0].as_para().is_some_and(|p| p.props.fmt_change.is_some()), "the alignment is a tracked change");
     let mut h = window(a);
     let point_at = |h: &mut H| {
-        let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 4 }).unwrap();
+        let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: writewaraq_doc::Path::top(0), off: 4 }).unwrap();
         let at = screen(h, c.x, c.top + c.height / 2.0);
         h.event(egui::Event::PointerMoved(at));
         super::rest_for_tip(h);
@@ -1098,7 +1098,7 @@ fn hovering_a_paragraph_with_tracked_formatting_shows_formatted() {
 /// change tip there.
 #[test]
 fn a_footnote_link_shows_its_tip_with_the_caret_in_the_body() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Body text")), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Body text")), Default::default());
     a.run("caret.docEnd", json!({})).unwrap();
     a.run("review.trackChanges", json!({"value": true})).unwrap();
     a.run("references.footnote", json!({"text": "Note link"})).unwrap();
@@ -1111,7 +1111,7 @@ fn a_footnote_link_shows_its_tip_with_the_caret_in_the_body() {
     // The whole page in the window, footnote area and all.
     a.run("view.zoom", json!({"value": 40})).unwrap();
     let mut h = window(a);
-    let c = h.state_mut().session.layout().caret(&Pos { story: note, path: wordcraft_doc::Path::top(0), off: 7 }).unwrap();
+    let c = h.state_mut().session.layout().caret(&Pos { story: note, path: writewaraq_doc::Path::top(0), off: 7 }).unwrap();
     let at = screen(&mut h, c.x, c.top + c.height / 2.0);
     h.event(egui::Event::PointerMoved(at));
     super::rest_for_tip(&mut h);
@@ -1123,7 +1123,7 @@ fn a_footnote_link_shows_its_tip_with_the_caret_in_the_body() {
 /// directly without relying on a platform `RequestPaste` round-trip.
 #[test]
 fn context_menu_paste_inserts_system_clipboard_text() {
-    use craft::platform::clipboard::{Clipboard, Flavor, MemoryClipboard};
+    use waraq::platform::clipboard::{Clipboard, Flavor, MemoryClipboard};
     let mut clipboard = Clipboard::new(MemoryClipboard::default());
     let _ = clipboard.write(&[Flavor::text("pasted text")]).unwrap();
     let mut h = crate::test_harness::builder_with(move || crate::test_harness::install_spec().clipboard(clipboard))
@@ -1134,7 +1134,7 @@ fn context_menu_paste_inserts_system_clipboard_text() {
                 app.logic(&ctx);
                 app.ui(ui);
             },
-            WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello ")), Default::default()),
+            WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Hello ")), Default::default()),
         );
     steps(&mut h, 6);
     let at = caret_point(&mut h, &Pos::body(0, 6));
@@ -1263,9 +1263,9 @@ fn undoing_comment_reopen_keeps_the_draft_for_the_next_reopen() {
     h.state_mut().run("edit.undo", json!({})).unwrap();
     steps(&mut h, 3);
 
-    let path = std::env::temp_dir().join(format!("wordcraft-9446-draft-{}.docx", std::process::id()));
+    let path = std::env::temp_dir().join(format!("writewaraq-9446-draft-{}.docx", std::process::id()));
     h.state_mut().run("file.save", json!({"path": path.to_string_lossy()})).unwrap();
-    let saved = wordcraft_engine::io::open_path(&path).unwrap();
+    let saved = writewaraq_engine::io::open_path(&path).unwrap();
     let saved_comment = saved.comments.get(&id).unwrap();
     assert!(saved_comment.resolved);
     assert_eq!(saved.plain_text(StoryRef::Part(saved_comment.part)), "Original");
@@ -1281,7 +1281,7 @@ fn undoing_comment_reopen_keeps_the_draft_for_the_next_reopen() {
     assert!(!h.state().session.doc.comments[&id].resolved);
     let before_edit = h.state().session.undo_depth();
     h.state_mut().run("file.save", json!({"path": path.to_string_lossy()})).unwrap();
-    let saved = wordcraft_engine::io::open_path(&path).unwrap();
+    let saved = writewaraq_engine::io::open_path(&path).unwrap();
     let _ = std::fs::remove_file(&path);
     let saved_comment = saved.comments.get(&id).unwrap();
     assert!(!saved_comment.resolved);
@@ -1336,13 +1336,13 @@ fn saving_a_reply_draft_after_undo_keeps_its_original_reply() {
     assert_eq!(comment_text(h.state(), c), "Reply C");
     let ordinal = h.state().canvas.comments.editing.as_ref().unwrap().1;
 
-    let path = std::env::temp_dir().join(format!("wordcraft-9448-reply-draft-{}.docx", std::process::id()));
+    let path = std::env::temp_dir().join(format!("writewaraq-9448-reply-draft-{}.docx", std::process::id()));
     h.state_mut().run("file.save", json!({"path": path.to_string_lossy()})).unwrap();
     assert_eq!(comment_text(h.state(), root), "Original");
     assert_eq!(comment_text(h.state(), b), "Reply B");
     assert_eq!(comment_text(h.state(), c), draft);
     assert!(draft_text(h.state()).is_none());
-    let saved = wordcraft_engine::io::open_path(&path).unwrap();
+    let saved = writewaraq_engine::io::open_path(&path).unwrap();
     let _ = std::fs::remove_file(&path);
     let mut replies =
         saved.comments.values().filter(|comment| comment.parent.is_some()).map(|comment| saved.plain_text(StoryRef::Part(comment.part)));

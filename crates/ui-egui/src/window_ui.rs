@@ -42,19 +42,19 @@ pub(crate) struct WindowUi {
     pub(crate) equation_prev_tab: Option<String>,
     pub(crate) smart_art_item: Option<usize>,
     pub(crate) outline_prev_tab: Option<String>,
-    pub(crate) read_aloud_at: Option<wordcraft_engine::doc::Pos>,
+    pub(crate) read_aloud_at: Option<writewaraq_engine::doc::Pos>,
     pub(crate) file_dialog: Option<file_dialogs::PendingDialog>,
     pub(crate) info_editing: Option<(&'static str, u64)>,
     pub(crate) shown_document: u64,
     pub(crate) backstage_state: backstage::BackstageState,
     pub(crate) chrome: chrome::ChromeOpen,
-    pub(crate) dialog_host: craft::ui::dialog::DialogHost,
-    pub(crate) dialog_hooks: Vec<(craft::ui::dialog::DialogId, dialogs::host::DialogHooks)>,
-    pub(crate) dialog_answers: Vec<(craft::ui::dialog::DialogId, String, serde_json::Value)>,
-    pub(crate) edits: craft::ui::edit::GestureHost<WordApp>,
-    pub(crate) edits_gesture: Option<(craft::behavior::GestureId, bool)>,
+    pub(crate) dialog_host: waraq::ui::dialog::DialogHost,
+    pub(crate) dialog_hooks: Vec<(waraq::ui::dialog::DialogId, dialogs::host::DialogHooks)>,
+    pub(crate) dialog_answers: Vec<(waraq::ui::dialog::DialogId, String, serde_json::Value)>,
+    pub(crate) edits: waraq::ui::edit::GestureHost<WordApp>,
+    pub(crate) edits_gesture: Option<(waraq::behavior::GestureId, bool)>,
     pub(crate) keytips_active: bool,
-    pub(crate) options_state: craft::ui::patterns::preferences::PreferencesState,
+    pub(crate) options_state: waraq::ui::patterns::preferences::PreferencesState,
     pub(crate) print: print_page::PrintPage,
     pub(crate) shape_variation: Option<format_shape::Variation>,
     pub(crate) equation_symbol_set: usize,
@@ -64,7 +64,7 @@ pub(crate) struct WindowUi {
     pub(crate) tab: String,
     pub(crate) backstage: bool,
     pub(crate) backstage_page: String,
-    pub(crate) nav_collapsed: std::collections::HashSet<wordcraft_doc::Path>,
+    pub(crate) nav_collapsed: std::collections::HashSet<writewaraq_doc::Path>,
 }
 
 /// Status-bar counts that match no document revision, so the next frame counts.
@@ -101,7 +101,7 @@ impl WindowUi {
             shown_document: document,
             backstage_state: Default::default(),
             chrome: Default::default(),
-            dialog_host: craft::ui::dialog::DialogHost::new(),
+            dialog_host: waraq::ui::dialog::DialogHost::new(),
             dialog_hooks: Default::default(),
             dialog_answers: Default::default(),
             edits: Default::default(),
@@ -358,7 +358,7 @@ impl WordApp {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     use super::WindowUi;
     use crate::{Services, Status, WordApp};
@@ -368,7 +368,7 @@ mod tests {
     /// preferences stay put both ways.
     #[test]
     fn swap_window_round_trip() {
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+        let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
         a.run("text.insert", json!({"text": "Kept"})).unwrap();
         let doc = a.session.document_id();
         let rev = a.session.rev();
@@ -379,8 +379,8 @@ mod tests {
         assert!(is_tabs(&a), "the dialog is open before the swap");
         a.status = Some(Status {
             text: "Saved".into(),
-            until: craft::platform::clock::monotonic_ms() + 60_000.0,
-            tone: craft::theme::variant::Tone::Neutral,
+            until: waraq::platform::clock::monotonic_ms() + 60_000.0,
+            tone: waraq::theme::variant::Tone::Neutral,
         });
         a.canvas.ime_preedit = "ni".into();
         a.canvas.ime_preedit_range = Some(0..2);
@@ -404,6 +404,6 @@ mod tests {
         assert_eq!(a.ui.tab, "Insert");
         assert!(w.dialog_host.open_dialogs().is_empty() && w.tab == crate::DEFAULT_TAB);
         assert_eq!((a.session.document_id(), a.session.rev(), a.ui.recent_count), (doc, rev, 7));
-        assert_eq!(a.session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim(), "Kept");
+        assert_eq!(a.session.doc.plain_text(writewaraq_doc::StoryRef::Body).trim(), "Kept");
     }
 }

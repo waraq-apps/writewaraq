@@ -1,22 +1,22 @@
-use craft::behavior::{Mixed, Selection, SelectionChange, keyed};
+use waraq::behavior::{Mixed, Selection, SelectionChange, keyed};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::host::PickRequest;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::form::Field;
-use craft::ui::list::{List, ListRow};
+use waraq::host::PickRequest;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::form::Field;
+use waraq::ui::list::{List, ListRow};
 // PLAN: assumed FormButtons (dialogs-w5)
-use craft::ui::patterns::form_dialogs::{FormButtons, FormCx};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::TextField;
+use waraq::ui::patterns::form_dialogs::{FormButtons, FormCx};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::Source;
+use writewaraq_doc::Source;
 
 use crate::WordApp;
 use crate::dialogs::host::{Asks, DialogHooks, Filed, FormHost, WordForm, open_form, open_form_with};

@@ -1,15 +1,15 @@
-use craft::font_manager::picker::FontPickerSettings;
-use craft::text::ui::DocUnit;
-use craft::text::ui::columns::{ColumnsApply, TextColumns, TextColumnsDialog};
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{Bind, FieldLayout, Props as _, Show as _, ShowContainer as _, SideLabel};
-use craft::ui::dialog::DialogId;
-use craft::ui::form::Field;
-use craft::ui::layout_components::Stack;
-use craft::ui::patterns::form_dialogs::FormCx;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::GroupBox;
-use craft::ui::text::NumberField;
+use waraq::font_manager::picker::FontPickerSettings;
+use waraq::text::ui::DocUnit;
+use waraq::text::ui::columns::{ColumnsApply, TextColumns, TextColumnsDialog};
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{Bind, FieldLayout, Props as _, Show as _, ShowContainer as _, SideLabel};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::patterns::form_dialogs::FormCx;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::GroupBox;
+use waraq::ui::text::NumberField;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -46,7 +46,7 @@ pub struct DropCapForm {
     settings: FontPickerSettings,
     /// The interface length unit the distance shows in.
     #[serde(skip)]
-    unit: Option<wordcraft_geom::Unit>,
+    unit: Option<writewaraq_geom::Unit>,
 }
 
 impl DropCapForm {
@@ -55,7 +55,7 @@ impl DropCapForm {
         if !crate::app::command_board::command_enabled(app, "insert.dropCap") {
             return None;
         }
-        let st = wordcraft_engine::cmd::insert::drop_cap_state(&app.session);
+        let st = writewaraq_engine::cmd::insert::drop_cap_state(&app.session);
         Some(DropCapForm {
             position: st.position.into(),
             font: st.font.clone().unwrap_or_else(|| st.text_font.clone()),
@@ -157,11 +157,11 @@ impl WordForm for DropCapForm {
 /// The Columns dialog's opening state: the section's columns, the Apply to choices and the one
 /// chosen at first.
 pub(super) fn read(app: &WordApp) -> (TextColumns, Vec<ColumnsApply>, ColumnsApply, f32) {
-    let sp = wordcraft_engine::cmd::page::sect(&app.session);
+    let sp = writewaraq_engine::cmd::page::sect(&app.session);
     let c = &sp.columns;
     let count = c.count.clamp(1, 12);
     let sections = app.session.doc.sections().len() > 1;
-    let selection = wordcraft_engine::cmd::page::selection_sectionable(&app.session);
+    let selection = writewaraq_engine::cmd::page::selection_sectionable(&app.session);
     let unequal = c.widths.len() == count as usize && count > 1;
     let mut choices = vec![ColumnsApply::Document, ColumnsApply::Forward];
     if sections {
@@ -240,7 +240,7 @@ fn settle_columns(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Sett
             let mut params = columns_params(&cols, apply);
             // `layout.columns` sets every field the section has and takes a missing one as its default (36 pt
             // spacing, no separator), so what the dialog left alone is the section's own value, sent back.
-            let section = wordcraft_engine::cmd::page::sect(&app.session).columns;
+            let section = writewaraq_engine::cmd::page::sect(&app.session).columns;
             if let Some(m) = params.as_object_mut() {
                 m.entry("separator").or_insert(json!(section.separator));
                 if !m.contains_key("widths") {

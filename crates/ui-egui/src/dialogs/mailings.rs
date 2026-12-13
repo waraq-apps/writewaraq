@@ -1,26 +1,26 @@
 use std::cell::RefCell;
 
-use craft::behavior::{ColumnWidth, EditEvent, IconId, keyed};
-use craft::table::ui::{
+use waraq::behavior::{ColumnWidth, EditEvent, IconId, keyed};
+use waraq::table::ui::{
     Condition, ConditionBuilder, ConditionFields, ConditionGroup, ConditionItem, ConditionKind, ConditionLayout, ConditionValue, Join, Match,
 };
-use craft::ui::buttons::{Button, ToggleButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::ui::buttons::{Button, ToggleButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnEvent, ColumnKey, ColumnSpec, EditResponse, Entry, Props as _, Show as _, ShowCollection as _, ShowContainer as _,
 };
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog};
-use craft::ui::display::Text;
-use craft::ui::list::{ListRow, RowEvent, TrailingFace, TrailingPart};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::pickers::Select;
-use craft::ui::primitives::IconSpec;
-use craft::ui::sections::Section;
-use craft::ui::table::Table;
-use craft::ui::text::TextField;
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog};
+use waraq::ui::display::Text;
+use waraq::ui::list::{ListRow, RowEvent, TrailingFace, TrailingPart};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::sections::Section;
+use waraq::ui::table::Table;
+use waraq::ui::text::TextField;
 use serde::Serialize;
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::mailings::{FilterOp, FilterRule, SortKey};
+use writewaraq_engine::cmd::mailings::{FilterOp, FilterRule, SortKey};
 
 use super::host::{DialogHooks, Settle, labelled, open_with};
 use crate::WordApp;
@@ -127,7 +127,7 @@ fn known_field(fields: &[String], f: &str) -> bool {
 
 impl RecipientFilter {
     /// The session's current filter and sort.
-    pub fn from_session(m: &wordcraft_engine::cmd::mailings::MergeState) -> Self {
+    pub fn from_session(m: &writewaraq_engine::cmd::mailings::MergeState) -> Self {
         let mut sort: [(String, bool); 3] = Default::default();
         for (slot, k) in sort.iter_mut().zip(&m.sort) {
             *slot = (k.field.clone(), k.descending);
@@ -189,7 +189,7 @@ pub(crate) fn merge_order(fields: &[String], rows: &[Vec<String>], filter: &Reci
     (!filter.is_empty()).then(|| {
         let (rules, sort) = filter.engine(fields);
         let mut order = vec![None; rows.len()];
-        for (k, i) in wordcraft_engine::cmd::mailings::select_records(fields, rows, &rules, &sort).into_iter().enumerate() {
+        for (k, i) in writewaraq_engine::cmd::mailings::select_records(fields, rows, &rules, &sort).into_iter().enumerate() {
             if let Some(slot) = order.get_mut(i) {
                 *slot = Some(k + 1);
             }
@@ -427,7 +427,7 @@ fn recipient_body(ui: &mut egui::Ui, d: &mut RecipientDraft, editing: &mut bool,
                 row = row.cell_muted(ColumnKey::index(j as u32));
             }
         }
-        row.trailing_part(TrailingPart::new(0), TrailingFace::Icon(IconSpec::svg(IconId::new("wordcraft.close"))), tl!("Remove recipient"))
+        row.trailing_part(TrailingPart::new(0), TrailingFace::Icon(IconSpec::svg(IconId::new("writewaraq.close"))), tl!("Remove recipient"))
     });
     for event in response.events {
         match event {
@@ -549,7 +549,7 @@ impl StackDialog for RecipientListDialog {
     type Result = ();
 
     fn id(&self) -> DialogId {
-        craft::ui::dialog::dialog_id("recipientList")
+        waraq::ui::dialog::dialog_id("recipientList")
     }
 
     fn key(&self) -> Option<&str> {

@@ -6,7 +6,7 @@ use crate::WordApp;
 use crate::dialogs::host::{FormHost, open_form, testing};
 
 fn app() -> WordApp {
-    WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("one\ntwo")), Default::default())
+    WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("one\ntwo")), Default::default())
 }
 
 fn drop_cap_form(a: &mut WordApp) -> Option<DropCapForm> {
@@ -27,22 +27,22 @@ fn drop_cap_dialog_prefills_and_applies() {
     assert_eq!(f.params(), json!({"position": "none"}));
     f.position = "margin".into();
     f.lines = 4;
-    f.distance = wordcraft_geom::PT_PER_CM;
+    f.distance = writewaraq_geom::PT_PER_CM;
     a.run("insert.dropCap", f.params()).unwrap();
     let props = |a: &WordApp| a.session.doc.body.first().and_then(|b| b.as_para()).map(|p| p.props.clone()).unwrap_or_default();
     let p = props(&a);
     assert_eq!((p.drop_cap, p.drop_cap_margin, p.drop_cap_font.as_deref()), (Some(4), Some(true), None));
-    assert!((p.drop_cap_distance.unwrap_or_default() - wordcraft_geom::PT_PER_CM).abs() < 0.01, "1 cm: {:?}", p.drop_cap_distance);
+    assert!((p.drop_cap_distance.unwrap_or_default() - writewaraq_geom::PT_PER_CM).abs() < 0.01, "1 cm: {:?}", p.drop_cap_distance);
     let mut f = drop_cap_form(&mut a).expect("the dialog");
     assert_eq!((f.position.as_str(), f.lines), ("margin", 4));
-    assert!((f.distance - wordcraft_geom::PT_PER_CM).abs() < 0.01, "{} pt", f.distance);
+    assert!((f.distance - writewaraq_geom::PT_PER_CM).abs() < 0.01, "{} pt", f.distance);
     f.position = "dropped".into();
     f.font = "Liberation Mono".into();
     a.run("insert.dropCap", f.params()).unwrap();
     let p = props(&a);
     assert_eq!((p.drop_cap, p.drop_cap_margin, p.drop_cap_font.as_deref()), (Some(4), None, Some("Liberation Mono")));
     assert_eq!(drop_cap_form(&mut a).map(|f| f.font), Some("Liberation Mono".to_string()));
-    assert_eq!(wordcraft_engine::cmd::insert::drop_cap_state(&a.session).position, "dropped", "the menu checks Dropped");
+    assert_eq!(writewaraq_engine::cmd::insert::drop_cap_state(&a.session).position, "dropped", "the menu checks Dropped");
 
     // Where Word greys Drop Cap out, there is no dialog.
     a.run("caret.docEnd", json!({})).unwrap();
@@ -54,7 +54,7 @@ fn drop_cap_dialog_prefills_and_applies() {
 /// section's separator kept, and the dialog reopens unequal.
 #[test]
 fn columns_dialog_applies_unequal_columns_in_one_step() {
-    use craft::text::ui::columns::TextColumnsDialog;
+    use waraq::text::ui::columns::TextColumnsDialog;
     let mut a = app();
     a.run("layout.columns", json!({"count": 1, "separator": true})).unwrap();
     let mut h = testing::harness(a);
@@ -66,13 +66,13 @@ fn columns_dialog_applies_unequal_columns_in_one_step() {
         d.set_count(2);
         // Equal widths give a width change to the spacing, so the columns are made unequal first, as the
         // Left preset or unticking Equal column width does.
-        d.apply_preset(craft::text::ui::columns::ColumnsPreset::Left);
+        d.apply_preset(waraq::text::ui::columns::ColumnsPreset::Left);
         d.set_width(0, 300.0);
     }
     let undo_before = h.state().session.undo_depth();
     testing::confirm(&mut h, id);
     let a = h.state();
-    let c = wordcraft_engine::cmd::page::sect(&a.session).columns;
+    let c = writewaraq_engine::cmd::page::sect(&a.session).columns;
     assert_eq!((c.count, c.widths.len(), c.separator), (2, 2, true));
     assert_eq!(a.session.undo_depth(), undo_before + 1, "one undo step");
     assert!(a.dialog_host.get_dyn(id).is_none(), "the accepted dialog closed");
@@ -80,14 +80,14 @@ fn columns_dialog_applies_unequal_columns_in_one_step() {
     assert_eq!((again.equal_width, again.widths.len()), (Some(false), 2), "the dialog reopens unequal");
     let a = h.state_mut();
     a.run("edit.undo", json!({})).unwrap();
-    assert_eq!(wordcraft_engine::cmd::page::sect(&a.session).columns.count, 1);
+    assert_eq!(writewaraq_engine::cmd::page::sect(&a.session).columns.count, 1);
 }
 
 /// With text selected, More Columns applies to the selected text by default, as in Word
 /// (#2024): the other paragraphs keep one column.
 #[test]
 fn columns_dialog_applies_to_the_selected_text() {
-    use craft::text::ui::columns::ColumnsApply;
+    use waraq::text::ui::columns::ColumnsApply;
     let mut a = app();
     assert!(!columns::read(&a).1.contains(&ColumnsApply::Selection), "no selection, no Selected text");
     a.run("select.paragraph", json!({})).unwrap();
@@ -111,7 +111,7 @@ fn symbol_dialog_inserts_with_its_font() {
     assert_eq!(p, json!({"char": "\u{2665}", "font": "DejaVu Sans"}));
     a.run("insert.symbol", p).unwrap();
     remember_symbol(&mut a, "\u{2665}", "DejaVu Sans");
-    assert!(a.session.doc.plain_text(wordcraft_doc::StoryRef::Body).starts_with('\u{2665}'));
+    assert!(a.session.doc.plain_text(writewaraq_doc::StoryRef::Body).starts_with('\u{2665}'));
     assert_eq!(a.ui.recent_symbols.first().map(|r| r.font.as_str()), Some("DejaVu Sans"));
     assert_eq!(subset_of('\u{2665}'), Some("Miscellaneous Symbols"));
     // (normal text) inserts without a font.
@@ -169,7 +169,7 @@ fn insert_diagram_dialog_shows_every_layout() {
     // The tiles' heights settle over a few passes.
     h.run_steps(10);
     let grid = h.get_by_role_and_label(Role::ListBox, "Layouts").rect();
-    for layout in wordcraft_doc::smart_art::SmartArtLayout::ALL {
+    for layout in writewaraq_doc::smart_art::SmartArtLayout::ALL {
         let shown = h.query_all_by_label(layout.label()).any(|n| grid.contains(n.rect().center()));
         assert!(shown, "{} is shown in the grid", layout.label());
     }
@@ -205,7 +205,7 @@ fn double_click_recent_symbol(h: &mut egui_kittest::Harness<'static, WordApp>, c
 /// Double-clicking a recently used symbol in the Symbol dialog inserts it and keeps the dialog open.
 #[test]
 fn double_clicking_a_recent_symbol_inserts_it() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     // Put © second in the recent list so the dialog opens on Ω instead, proving activation picks and inserts ©.
     remember_symbol(&mut a, "©", "DejaVu Sans");
     remember_symbol(&mut a, "Ω", "DejaVu Sans");
@@ -215,7 +215,7 @@ fn double_clicking_a_recent_symbol_inserts_it() {
 
     double_click_recent_symbol(&mut h, "©");
 
-    let text = h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+    let text = h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body);
     assert!(text.starts_with('©'), "double-clicking a recent symbol inserts it: {text:?}");
     assert!(h.state().dialog_host.get_dyn(id).is_some(), "insert mode keeps the Symbol dialog open");
 }
@@ -224,7 +224,7 @@ fn double_clicking_a_recent_symbol_inserts_it() {
 /// lacks that glyph still inserts the clicked symbol (not the reloaded font's first character).
 #[test]
 fn cross_font_recent_symbol_inserts_clicked_character() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     // Use a PUA code point absent from the resolved fallback font so `form.load()` swaps `selected`
     // to the font's first glyph unless `recent_row` restores it after loading.
     remember_symbol(&mut a, "\u{E999}", "Missing Recent Font");
@@ -235,7 +235,7 @@ fn cross_font_recent_symbol_inserts_clicked_character() {
 
     double_click_recent_symbol(&mut h, "\u{E999}");
 
-    let text = h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+    let text = h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body);
     assert!(text.starts_with('\u{E999}'), "cross-font recent symbol must insert U+E999 rather than a fallback glyph: {text:?}");
     let para = h.state().session.doc.body.first().and_then(|b| b.as_para()).unwrap();
     assert_eq!(para.props_of_char(0).font.as_deref(), Some("Missing Recent Font"));
@@ -248,7 +248,7 @@ fn cross_font_recent_symbol_inserts_clicked_character() {
 fn enter_twice_on_recent_symbol_tile_inserts_same_symbol_and_font() {
     use egui::{Event, Key, Modifiers, PointerButton};
 
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     // Put © with Source Sans 3 at index 1 behind © with DejaVu Sans at index 0 so both character
     // identity and font identity are tested when the second tile moves to the front.
     remember_symbol(&mut a, "©", "Source Sans 3");
@@ -274,11 +274,11 @@ fn enter_twice_on_recent_symbol_tile_inserts_same_symbol_and_font() {
         h.step();
         h.event(Event::Key { key: Key::Enter, physical_key: Some(Key::Enter), pressed: false, repeat: false, modifiers: Modifiers::NONE });
         h.run_steps(3);
-        let text = h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+        let text = h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body);
         assert_eq!(text.chars().count(), press, "Enter #{press} inserts one symbol: {text:?}");
     }
 
-    let text = h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+    let text = h.state().session.doc.plain_text(writewaraq_doc::StoryRef::Body);
     assert!(text.starts_with("©©"), "both Enters insert ©: {text:?}");
     let para = h.state().session.doc.body.first().and_then(|b| b.as_para()).unwrap();
     assert_eq!(para.props_of_char(0).font.as_deref(), Some("Source Sans 3"), "first insert uses Source Sans 3");
@@ -322,8 +322,8 @@ fn field_dialog_builds_the_instruction() {
 #[test]
 fn field_dialog_date_and_time_defaults_follow_the_field_language_on_update() {
     use crate::dialogs::host::WordForm;
-    use wordcraft_doc::InlineObject;
-    use wordcraft_engine::cmd::{insert::format_date_at_in, local_offset_secs, now_unix};
+    use writewaraq_doc::InlineObject;
+    use writewaraq_engine::cmd::{insert::format_date_at_in, local_offset_secs, now_unix};
 
     let locales = [("de-DE", "HH:mm", "dd.MM.yyyy", "04.12.2026"), ("en-US", "h:mm am/pm", "M/d/yyyy", "12/4/2026")];
     for (lang, time, date, created) in locales {
@@ -374,7 +374,7 @@ fn field_dialog_date_and_time_defaults_follow_the_field_language_on_update() {
         };
         check(&a, start, now_unix());
 
-        let p = a.session.doc.para_mut(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let p = a.session.doc.para_mut(writewaraq_doc::StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
         for o in &mut p.objects {
             if let InlineObject::Field { result, .. } = o {
                 *result = "stale".into();
@@ -469,7 +469,7 @@ fn field_dialog_text_format_follows_the_typed_code() {
 /// shows what the typed code shows; choosing another Format writes that one switch only.
 #[test]
 fn field_dialog_text_format_keeps_every_typed_case_switch() {
-    use wordcraft_layout::fields::apply_case_switch;
+    use writewaraq_layout::fields::apply_case_switch;
     let a = app();
     let mut f = FieldForm::new(&a);
     f.select("SUBJECT");
@@ -524,7 +524,7 @@ fn field_dialog_reads_a_typed_merge_field_with_no_space_before_its_quote() {
 /// The Date & Time dialog uses the saved pt-BR editing language when present in UI preferences.
 #[test]
 fn date_time_dialog_uses_saved_pt_br_language() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.ui.date_time_language = "pt-BR".into();
     let mut f = DateTimeForm::new(&a);
     assert_eq!(f.format, "dd/MM/yyyy");
@@ -537,7 +537,7 @@ fn date_time_dialog_uses_saved_pt_br_language() {
 /// Language tags with primary subtag `pt` (such as `pt_BR` or `pt-PT`) are normalized to `pt-BR`.
 #[test]
 fn date_time_dialog_normalizes_portuguese_language_tags() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     a.ui.date_time_language = "pt_BR".into();
     let f = DateTimeForm::new(&a);
     assert_eq!(f.language, "pt-BR");
@@ -554,19 +554,19 @@ fn date_time_dialog_normalizes_portuguese_language_tags() {
 fn date_time_dialog_controls_insert_portuguese_fixed_text() {
     let picture = "d 'de' MMMM 'de' yyyy";
     for (language, update) in [("pt-BR", false), ("en-US", true)] {
-        let a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
         let form = DateTimeForm { format: if language == "pt-BR" { picture.into() } else { "M/d/yyyy".into() }, language: language.into(), update };
         let mut h = testing::harness(a);
         let id = open_form(h.state_mut(), None, form);
         h.run_steps(2);
         testing::confirm(&mut h, id);
         let doc = &h.state().session.doc;
-        let para = doc.para_at(&doc.start_of(wordcraft_doc::StoryRef::Body)).expect("inserted paragraph");
-        let has_field = para.objects.iter().any(|o| matches!(o, wordcraft_doc::para::InlineObject::Field { .. }));
+        let para = doc.para_at(&doc.start_of(writewaraq_doc::StoryRef::Body)).expect("inserted paragraph");
+        let has_field = para.objects.iter().any(|o| matches!(o, writewaraq_doc::para::InlineObject::Field { .. }));
         assert_eq!(has_field, update, "{language}: update gives a field");
         if !update {
-            let sample = wordcraft_engine::cmd::insert::format_date_in(picture, Some("pt-BR"));
-            assert_eq!(doc.plain_text(wordcraft_doc::StoryRef::Body), sample);
+            let sample = writewaraq_engine::cmd::insert::format_date_in(picture, Some("pt-BR"));
+            assert_eq!(doc.plain_text(writewaraq_doc::StoryRef::Body), sample);
             assert_eq!(para.props_of_char(0).lang.as_deref(), Some("pt-BR"));
         }
     }
@@ -576,7 +576,7 @@ fn date_time_dialog_controls_insert_portuguese_fixed_text() {
 /// is unchanged.
 #[test]
 fn date_time_dialog_keeps_open_and_displays_invalid_picture_error() {
-    let a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), Default::default());
     let form = DateTimeForm { format: "invalid\\picture".into(), language: "en-US".into(), update: false };
     let mut h = testing::harness(a);
     let id = open_form(h.state_mut(), None, form);
@@ -584,11 +584,11 @@ fn date_time_dialog_keeps_open_and_displays_invalid_picture_error() {
     testing::confirm(&mut h, id);
     let a = h.state();
     match a.dialog_host.held_state(id) {
-        Some(craft::ui::dialog::HeldOk::Refused(message)) => assert!(message.as_str().contains("invalid date picture"), "{message:?}"),
+        Some(waraq::ui::dialog::HeldOk::Refused(message)) => assert!(message.as_str().contains("invalid date picture"), "{message:?}"),
         other => panic!("expected a refusal, got {other:?}"),
     }
     assert!(a.dialog_host.get_dyn(id).is_some(), "the dialog stays open");
-    assert_eq!(a.session.doc.plain_text(wordcraft_doc::StoryRef::Body), "");
+    assert_eq!(a.session.doc.plain_text(writewaraq_doc::StoryRef::Body), "");
 }
 
 /// #4832: Document Information fields are offered and format instructions match the chosen

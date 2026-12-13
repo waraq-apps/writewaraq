@@ -1,25 +1,25 @@
 //! The Restrict Editing pane: formatting restrictions, editing restrictions and starting (or
 //! stopping) enforcement. Every action runs `review.restrict`.
 
-use craft::behavior::{ColumnKey, ColumnWidth, EditEvent, keyed};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, ColumnWidth, EditEvent, keyed};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnSpec, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, SpaceAction,
     ToggleColumn,
 };
-use craft::ui::display::Text;
-use craft::ui::layout_components::Row;
-use craft::ui::list::{List, ListRow, ToggleCell, ToggleState};
-use craft::ui::notices::Notice;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterBar, FooterButton, Section};
-use craft::ui::text::TextField;
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{List, ListRow, ToggleCell, ToggleState};
+use waraq::ui::notices::Notice;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterBar, FooterButton, Section};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde_json::json;
-use wordcraft_engine::Password;
+use writewaraq_engine::Password;
 
 use crate::WordApp;
 
@@ -60,7 +60,7 @@ pub(crate) const EDIT_MODES: [(&str, &str); 4] =
 
 /// The styles the formatting restriction lists: paragraph and character styles not hidden.
 fn listed_styles(app: &WordApp) -> Vec<(String, String)> {
-    use wordcraft_doc::StyleKind;
+    use writewaraq_doc::StyleKind;
     let mut v: Vec<(String, String)> = app
         .session
         .doc
@@ -244,8 +244,8 @@ fn enforced_ui(app: &mut WordApp, ui: &mut Ui, st: &mut RestrictPane, mode: &str
     let fields = app.session.doc.fillable_controls() as u64;
     if (regions > 0 || fields > 0) && Button::new(tl!("Find Next Editable Region")).show(ui).clicked() {
         let from = app.session.sel.ordered().1;
-        if let Some((a, b)) = wordcraft_engine::cmd::protect::next_region(&app.session, &from) {
-            app.session.set_selection(wordcraft_engine::Selection { anchor: a, focus: b });
+        if let Some((a, b)) = writewaraq_engine::cmd::protect::next_region(&app.session, &from) {
+            app.session.set_selection(writewaraq_engine::Selection { anchor: a, focus: b });
             app.canvas.focus_page(ui.ctx());
         }
     }
@@ -282,7 +282,7 @@ fn stop(app: &mut WordApp, st: &mut RestrictPane) {
             st.asking = false;
             st.message.clear();
         }
-        Err(e) if e.contains(wordcraft_engine::cmd::protect::UNSUPPORTED_PASSWORD) => {
+        Err(e) if e.contains(writewaraq_engine::cmd::protect::UNSUPPORTED_PASSWORD) => {
             st.message = tl!("This password type isn't supported.").to_string();
         }
         Err(e) => st.message = e,

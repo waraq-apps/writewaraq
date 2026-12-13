@@ -1,3 +1,3 @@
-//! Re-exports of `craft-flow` helpers used by `wordcraft-engine` and crate tests.
+//! Re-exports of `waraq-flow` helpers used by `writewaraq-engine` and crate tests.
 
-pub use craft_flow::*;
+pub use waraq_flow::*;

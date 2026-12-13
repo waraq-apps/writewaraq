@@ -4,24 +4,24 @@
 //! to install the download. "Don't show this again" turns the box off (File › Options › General
 //! turns it back on); the status bar's missing-fonts menu opens it by hand.
 //!
-//! The list is `font.missing`'s ([`wordcraft_engine::cmd::font::missing_fonts`]), so agents read
-//! the same fonts and pages without the box. WordCraft only links to the page: it never
+//! The list is `font.missing`'s ([`writewaraq_engine::cmd::font::missing_fonts`]), so agents read
+//! the same fonts and pages without the box. WriteWaraq only links to the page: it never
 //! downloads or bundles the fonts.
 
 use std::cell::Cell;
 
-use craft::behavior::IconId;
-use craft::theme::Variant;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Pad, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Badge, Elide, Icon, Shade, Text};
-use craft::ui::layout::RowAlign;
-use craft::ui::layout_components::{Row as Line, Stack};
-use craft::ui::primitives::IconSpec;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::{SurfaceKind, TypeRole};
+use waraq::behavior::IconId;
+use waraq::theme::Variant;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Pad, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Badge, Elide, Icon, Shade, Text};
+use waraq::ui::layout::RowAlign;
+use waraq::ui::layout_components::{Row as Line, Stack};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::style::{SurfaceKind, TypeRole};
 use egui::Ui;
 use serde::Serialize;
 
@@ -120,7 +120,7 @@ pub(crate) fn tick(app: &mut WordApp) {
         return;
     }
     remember(app, id);
-    // A new document has no file: its fonts are WordCraft's choice, not a document's from elsewhere.
+    // A new document has no file: its fonts are WriteWaraq's choice, not a document's from elsewhere.
     if !app.ui.font_download_notice || app.session.path.is_none() {
         return;
     }
@@ -132,7 +132,7 @@ pub(crate) fn tick(app: &mut WordApp) {
 /// What the box's clicks ask of the app, which the box cannot reach itself; [`settle`] applies them in the pass
 /// they were made in.
 enum Ask {
-    /// Open the publisher's page in the browser: WordCraft downloads nothing itself.
+    /// Open the publisher's page in the browser: WriteWaraq downloads nothing itself.
     Download(String),
     /// The opt-out was changed to this; kept at once, however the box is closed.
     OptOut(bool),
@@ -274,7 +274,7 @@ impl StackDialog for FontBox {
                 .shade(Shade::Faint)
                 .show(ui);
                 for (at, g) in groups(fonts).into_iter().enumerate() {
-                    // One row per download, as before the craft port: the names, what they are shown as and the licence
+                    // One row per download, as before the waraq port: the names, what they are shown as and the licence
                     // note stacked at the start edge, the button at the end. The names are the document's own words.
                     Stack::new().surface(SurfaceKind::Frame).pad(Pad::Regular).fill_width().id_salt(("download_group", at)).show(ui, |ui, _| {
                         Line::new().fill_width().align(RowAlign::SpaceBetween).id_salt(("download", at)).show(ui, |ui, _| {
@@ -296,7 +296,7 @@ impl StackDialog for FontBox {
                         });
                     });
                 }
-                // Whose part the licence is: WordCraft only points at the publisher's page.
+                // Whose part the licence is: WriteWaraq only points at the publisher's page.
                 Text::new(tl!("Fonts come with licence terms. Read the publisher's terms on the download page: following them is up to you."))
                     .shade(Shade::Faint)
                     .show(ui);

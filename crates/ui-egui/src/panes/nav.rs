@@ -1,18 +1,18 @@
 use std::borrow::Cow;
 
-use craft::behavior::{DisplayOrder, EditEvent, ItemSource, Selection, SelectionChange, keyed};
-use craft::ui::contract::{Bind, CollectionEvent, Props, SelectMode, Show, ShowCollection};
-use craft::ui::display::Text;
-use craft::ui::list::{List, ListRow, RowEvent};
-use craft::ui::primitives::Span;
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::tabs::{Tab, TabKind, TabStrip};
-use craft::ui::text::TextField;
+use waraq::behavior::{DisplayOrder, EditEvent, ItemSource, Selection, SelectionChange, keyed};
+use waraq::ui::contract::{Bind, CollectionEvent, Props, SelectMode, Show, ShowCollection};
+use waraq::ui::display::Text;
+use waraq::ui::list::{List, ListRow, RowEvent};
+use waraq::ui::primitives::Span;
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde_json::json;
-use wordcraft_doc::numbering::{Counters, LevelSuffix};
-use wordcraft_doc::section::NumFormat;
-use wordcraft_doc::{Document, Path, Pos, StoryRef};
+use writewaraq_doc::numbering::{Counters, LevelSuffix};
+use writewaraq_doc::section::NumFormat;
+use writewaraq_doc::{Document, Path, Pos, StoryRef};
 
 use super::WordApp;
 

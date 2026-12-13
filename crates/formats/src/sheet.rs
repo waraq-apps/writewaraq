@@ -1,8 +1,8 @@
-//! Spreadsheets as mail-merge recipient lists via `craft-ods`, `craft-xls`, and `craft-xlsx`.
+//! Spreadsheets as mail-merge recipient lists via `waraq-ods`, `waraq-xls`, and `waraq-xlsx`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use craft_sheet::{CellRef, Value};
+use waraq_sheet::{CellRef, Value};
 
 pub const EXTENSIONS: &[&str] = &["xlsx", "xlsm", "xls", "ods"];
 pub const MAX_ROWS: usize = 100_000;
@@ -28,16 +28,16 @@ pub fn is_extension(ext: &str) -> bool {
 }
 
 pub fn detect(bytes: &[u8]) -> Option<Kind> {
-    if craft_xls::is_xls(bytes) {
+    if waraq_xls::is_xls(bytes) {
         return Some(Kind::Xls);
     }
     if bytes.starts_with(b"PK") {
-        if let Ok(mut pkg) = craft_xlsx::Package::open(bytes, &craft_xlsx::Limits::default())
+        if let Ok(mut pkg) = waraq_xlsx::Package::open(bytes, &waraq_xlsx::Limits::default())
             && pkg.workbook().is_ok()
         {
             return Some(Kind::Xlsx);
         }
-        if craft_ods::read(bytes, &craft_ods::Options::default()).is_ok() {
+        if waraq_ods::read(bytes, &waraq_ods::Options::default()).is_ok() {
             return Some(Kind::Ods);
         }
     }
@@ -45,30 +45,30 @@ pub fn detect(bytes: &[u8]) -> Option<Kind> {
 }
 
 pub fn sheet_names(bytes: &[u8]) -> Result<Vec<String>, String> {
-    if craft_xls::is_xls(bytes) {
-        let read = craft_xls::read(bytes).map_err(|e| e.to_string())?;
+    if waraq_xls::is_xls(bytes) {
+        let read = waraq_xls::read(bytes).map_err(|e| e.to_string())?;
         return Ok(read.workbook.sheets.into_iter().map(|s| s.name).collect());
     }
-    if let Ok(mut pkg) = craft_xlsx::Package::open(bytes, &craft_xlsx::Limits::default())
+    if let Ok(mut pkg) = waraq_xlsx::Package::open(bytes, &waraq_xlsx::Limits::default())
         && let Ok(wb) = pkg.workbook()
     {
         return Ok(wb.sheets.into_iter().map(|s| s.name).collect());
     }
-    if let Ok(book) = craft_ods::read(bytes, &craft_ods::Options::default()) {
+    if let Ok(book) = waraq_ods::read(bytes, &waraq_ods::Options::default()) {
         return Ok(book.sheets.into_iter().map(|s| s.name).collect());
     }
     Err("not an Excel or OpenDocument spreadsheet".into())
 }
 
 pub fn read_rows(bytes: &[u8], pick: Pick<'_>) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
-    if craft_xls::is_xls(bytes) {
-        let read = craft_xls::read(bytes).map_err(|e| e.to_string())?;
+    if waraq_xls::is_xls(bytes) {
+        let read = waraq_xls::read(bytes).map_err(|e| e.to_string())?;
         let names: Vec<String> = read.workbook.sheets.iter().map(|s| s.name.clone()).collect();
         let i = resolve(&names, pick)?;
         let sheet = &read.workbook.sheets[i];
         return Ok((names, cells_to_rows(&sheet.cells, |c| format_value(&c.value))));
     }
-    if let Ok(mut pkg) = craft_xlsx::Package::open(bytes, &craft_xlsx::Limits::default())
+    if let Ok(mut pkg) = waraq_xlsx::Package::open(bytes, &waraq_xlsx::Limits::default())
         && let Ok(wb) = pkg.workbook()
     {
         let names: Vec<String> = wb.sheets.iter().map(|s| s.name.clone()).collect();
@@ -91,7 +91,7 @@ pub fn read_rows(bytes: &[u8], pick: Pick<'_>) -> Result<(Vec<String>, Vec<Vec<S
         .map_err(|e| e.to_string())?;
         return Ok((names, grid_to_rows(&grid)));
     }
-    if let Ok(book) = craft_ods::read(bytes, &craft_ods::Options::default()) {
+    if let Ok(book) = waraq_ods::read(bytes, &waraq_ods::Options::default()) {
         let names: Vec<String> = book.sheets.iter().map(|s| s.name.clone()).collect();
         let i = resolve(&names, pick)?;
         let sheet = &book.sheets[i];
@@ -104,7 +104,7 @@ pub fn read_rows(bytes: &[u8], pick: Pick<'_>) -> Result<(Vec<String>, Vec<Vec<S
 #[cfg(feature = "test-support")]
 #[doc(hidden)]
 pub fn xls_fixture(sheets: &[(&str, Vec<Vec<String>>)]) -> Result<Vec<u8>, String> {
-    craft_xls::testing::workbook(sheets).map_err(|e| e.to_string())
+    waraq_xls::testing::workbook(sheets).map_err(|e| e.to_string())
 }
 
 pub fn field_names(row: &[String]) -> Vec<String> {
@@ -179,8 +179,8 @@ fn format_value(v: &Value) -> String {
 /// A float merges its value, not the text its number format shows: a ZIP code `01234` shown
 /// through the format `00000` merges as `1234`, and `1,234` shown with a thousands separator
 /// merges as `1234`.
-fn ods_value(c: &craft_ods::Cell) -> String {
-    use craft_ods::ValueType as T;
+fn ods_value(c: &waraq_ods::Cell) -> String {
+    use waraq_ods::ValueType as T;
     if c.covered {
         return String::new();
     }
@@ -387,11 +387,11 @@ mod tests {
     use super::*;
 
     /// An `.ods` package whose body is `tables` (`table:table` elements).
-    fn spreadsheet(tables: &str) -> Result<Vec<u8>, craft_odf::Error> {
+    fn spreadsheet(tables: &str) -> Result<Vec<u8>, waraq_odf::Error> {
         let content = format!(
             r#"<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:spreadsheet>{tables}</office:spreadsheet></office:body></office:document-content>"#
         );
-        let mut w = craft_odf::PackageWriter::new(craft_odf::mime::SPREADSHEET);
+        let mut w = waraq_odf::PackageWriter::new(waraq_odf::mime::SPREADSHEET);
         w.file("content.xml", "text/xml", content.as_bytes());
         w.finish()
     }

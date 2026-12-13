@@ -1,18 +1,18 @@
-use craft::behavior::{EditEvent, IconId, keyed};
-use craft::menu::{CommandRef, RibbonGroup, RibbonRow};
-use craft::theme::variant::Tone;
-use craft::theme::{Emphasis, Variant};
-use craft::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
-use craft::ui::contract::{
+use waraq::behavior::{EditEvent, IconId, keyed};
+use waraq::menu::{CommandRef, RibbonGroup, RibbonRow};
+use waraq::theme::variant::Tone;
+use waraq::theme::{Emphasis, Variant};
+use waraq::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
+use waraq::ui::contract::{
     ActivateOn, Bind, BodyCx, CollectionEvent, Entry, Gap, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
 };
-use craft::ui::display::Divider;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::primitives::{HAlign, TextRun};
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
-use wordcraft_doc::props::Align;
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::primitives::{HAlign, TextRun};
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
+use writewaraq_doc::props::Align;
 
 use super::common::{centred_two_rows, icon_only, menu_button, painted_ibeam_over, two_rows};
 use super::underline::underline_menu;
@@ -35,12 +35,12 @@ struct WheelRun {
 
 /// Whether `edit` is a step in the box rather than an Enter commit or a list pick: the commit that ends a wheel run
 /// (`wheel_commit`), or a `Set` by Up, Down, or a hovered wheel on the box.
-fn stepped_in_box(ctx: &egui::Context, edit: &craft::ui::contract::EditResponse<String>, wheel_commit: bool) -> bool {
+fn stepped_in_box(ctx: &egui::Context, edit: &waraq::ui::contract::EditResponse<String>, wheel_commit: bool) -> bool {
     let is_set =
         matches!(edit.events.iter().rev().find(|e| matches!(e, EditEvent::Set { .. } | EditEvent::Commit { .. })), Some(EditEvent::Set { .. }));
     let wheel_set = is_set && edit.response.hovered() && ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::MouseWheel { .. })));
     let arrow_set = is_set
-        && craft::ui::runtime::focus::has(ctx, edit.response.id)
+        && waraq::ui::runtime::focus::has(ctx, edit.response.id)
         && ctx
             .input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key: egui::Key::ArrowUp | egui::Key::ArrowDown, pressed: true, .. })));
     wheel_commit || wheel_set || arrow_set
@@ -50,9 +50,9 @@ fn wheel_run_box<R>(
     ui: &mut Ui,
     key: egui::Id,
     current: &str,
-    show: impl FnOnce(&mut Ui, &mut String) -> (craft::ui::contract::EditResponse<String>, R),
+    show: impl FnOnce(&mut Ui, &mut String) -> (waraq::ui::contract::EditResponse<String>, R),
     applied: fn(&R) -> Option<String>,
-) -> (craft::ui::contract::EditResponse<String>, R, bool) {
+) -> (waraq::ui::contract::EditResponse<String>, R, bool) {
     let pass = ui.ctx().cumulative_pass_nr();
     let run = ui.data(|d| d.get_temp::<WheelRun>(key)).filter(|run| run.from == current && pass <= run.pass.saturating_add(1));
     let mut value = run.as_ref().map_or(current, |run| run.to.as_str()).to_string();
@@ -117,7 +117,7 @@ fn font_family_box(ui: &mut Ui, app: &mut WordApp, current: &str) {
         // Enter or a pick from the list hands the keyboard back to the document, as Word does (#9233).
         // Up, Down and the wheel step the font while keeping focus in the box (#9247).
         let held = ui.ctx().memory(|m| m.focused());
-        if !stepped_in_box(ui.ctx(), &edit, wheel_commit) && (held.is_none() || craft::ui::runtime::focus::has(ui.ctx(), edit.response.id)) {
+        if !stepped_in_box(ui.ctx(), &edit, wheel_commit) && (held.is_none() || waraq::ui::runtime::focus::has(ui.ctx(), edit.response.id)) {
             app.canvas.focus_page(ui.ctx());
         }
     }
@@ -131,7 +131,7 @@ fn font_size_box(ui: &mut Ui, app: &mut WordApp, current: &str) {
         key,
         current,
         |ui, size| {
-            let out = craft::ui::pickers::ComboBox::new(tl!("Font Size").to_string(), Bind::given(size.clone()), font_size_entries())
+            let out = waraq::ui::pickers::ComboBox::new(tl!("Font Size").to_string(), Bind::given(size.clone()), font_size_entries())
                 .tooltip(tl!("Font Size").to_string())
                 .show(ui);
             (out.edit, ())
@@ -148,7 +148,7 @@ fn font_size_box(ui: &mut Ui, app: &mut WordApp, current: &str) {
     let held = ui.ctx().memory(|m| m.focused());
     if edit.events.committed().is_some()
         && !stepped_in_box(ui.ctx(), &edit, wheel_commit)
-        && (held.is_none() || craft::ui::runtime::focus::has(ui.ctx(), edit.response.id))
+        && (held.is_none() || waraq::ui::runtime::focus::has(ui.ctx(), edit.response.id))
     {
         app.canvas.focus_page(ui.ctx());
     }
@@ -235,7 +235,7 @@ fn bullets_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
 }
 
 /// One Bullet Library tile. The interface fonts have no ➢, so its tile draws the arrowhead, scaled from the tile.
-fn paint_bullet(cx: &craft::ui::primitives::ContentPainterCx<'_>, r: egui::Rect, c: &str) {
+fn paint_bullet(cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect, c: &str) {
     let ink = cx.ink();
     if c == "➢" {
         let m = r.center();
@@ -245,7 +245,7 @@ fn paint_bullet(cx: &craft::ui::primitives::ContentPainterCx<'_>, r: egui::Rect,
         cx.painter.add(egui::Shape::convex_polygon(vec![pts[3], pts[1], pts[2]], ink, egui::Stroke::NONE));
     } else {
         cx.with_draw(|d| {
-            d.text(r, &TextRun::new(c).role(craft::theme::TypeRole::Body).align(HAlign::Center));
+            d.text(r, &TextRun::new(c).role(waraq::theme::TypeRole::Body).align(HAlign::Center));
         });
     }
 }
@@ -278,7 +278,7 @@ fn format_font_size(s: f64) -> String {
 fn font_size_entries() -> &'static [Entry<String>] {
     static ENTRIES: std::sync::OnceLock<Vec<Entry<String>>> = std::sync::OnceLock::new();
     ENTRIES.get_or_init(|| {
-        wordcraft_engine::cmd::format::SIZES
+        writewaraq_engine::cmd::format::SIZES
             .iter()
             .map(|s| {
                 let label = format_font_size(f64::from(*s));
@@ -291,13 +291,13 @@ fn font_size_entries() -> &'static [Entry<String>] {
 pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // Read directly, not as a command: every command consumes the engine's pending undo joins, and
     // the ribbon draws between an input method's deletion and the commit that replaces it.
-    let st = wordcraft_engine::cmd::format::cached_state(&app.session);
+    let st = writewaraq_engine::cmd::format::cached_state(&app.session);
     let flag = |k: &str| st.get(k).and_then(Value::as_bool).unwrap_or(false);
     row.group(ribbon_group("clipboard", "Clipboard", "paste", Some("edit.clipboardPane")), |ui| {
         // The face opens the menu and runs no command, so its tooltip adds Paste's key itself, as this
         // platform writes it ("Paste (Ctrl+V)", "Paste (⌘V)" on macOS). The name screen readers read is "Paste".
-        let paste_tip = match craft::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new("edit.paste")).chord {
-            Some(chord) => craft::ui::contract::tooltip::with_chord(tl!("Paste"), &chord, craft::ui::runtime::windows::os_of(ui.ctx())),
+        let paste_tip = match waraq::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new("edit.paste")).chord {
+            Some(chord) => waraq::ui::contract::tooltip::with_chord(tl!("Paste"), &chord, waraq::ui::runtime::windows::os_of(ui.ctx())),
             None => tl!("Paste").to_string(),
         };
         let face = Button::new(tl!("Paste").to_string()).icon(IconId::new("paste")).tooltip(paste_tip).arrangement(Arrangement::Stacked);
@@ -407,8 +407,8 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     row.group(ribbon_group("paragraph", "Paragraph", "paragraph", Some("para.dialog")), |ui| {
-        let rp = app.session.doc.para_at(&app.session.sel.focus).map(|_| wordcraft_engine::cmd::para::selection_para(&app.session));
-        let lists = wordcraft_engine::cmd::para::list_buttons(&app.session.doc, rp.as_ref().and_then(|r| r.numbering));
+        let rp = app.session.doc.para_at(&app.session.sel.focus).map(|_| writewaraq_engine::cmd::para::selection_para(&app.session));
+        let lists = writewaraq_engine::cmd::para::list_buttons(&app.session.doc, rp.as_ref().and_then(|r| r.numbering));
         // Alignment is shown as it reads on the page, so Left and Right swap in a right-to-left paragraph.
         let (align, rtl) = rp.as_ref().map_or((Align::Left, false), |r| (r.align.visual(r.bidi), r.bidi));
         let marks = app.session.view.marks;
@@ -645,7 +645,7 @@ mod tests {
     use egui::vec2;
     use egui_kittest::kittest::{By, Queryable};
     use serde_json::json;
-    use wordcraft_engine::Session;
+    use writewaraq_engine::Session;
 
     /// Unequal rows share the Paragraph body's horizontal centre, also in an RTL layout and in
     /// the collapsed group's popover. Centring must not stretch, shrink, overlap or drop controls.
@@ -667,7 +667,7 @@ mod tests {
         ];
         let mut original_sizes: Option<Vec<egui::Vec2>> = None;
         for (width, rtl, collapsed) in [(1440.0, false, false), (700.0, false, true), (1440.0, true, false), (700.0, true, true)] {
-            let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+            let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
             app.ui.language = "en".into();
             let mut h = crate::test_harness::builder().with_size(vec2(width, 900.0)).build_ui_state(
                 move |ui, app: &mut WordApp| {
@@ -675,8 +675,8 @@ mod tests {
                     app.logic(&ctx);
                     // Keep names in English: this fixture tests the layout direction, not translations.
                     ctx.global_style_mut(|style| style.right_to_left = rtl);
-                    let direction = if rtl { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr };
-                    craft::ui::runtime::env::with_env(ui, |overrides| overrides.direction = Some(direction), |ui| app.ui(ui));
+                    let direction = if rtl { waraq::i18n::Direction::Rtl } else { waraq::i18n::Direction::Ltr };
+                    waraq::ui::runtime::env::with_env(ui, |overrides| overrides.direction = Some(direction), |ui| app.ui(ui));
                     ctx.global_style_mut(|style| style.right_to_left = false);
                 },
                 app,
@@ -724,7 +724,7 @@ mod tests {
     /// after `tooltip::DELAY`, and hides it while a ribbon menu is open.
     #[test]
     fn keyboard_focus_shows_the_hint_after_a_delay_but_not_over_a_menu() {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample")), crate::Services::default());
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Sample")), crate::Services::default());
         app.ui.language = "en".into();
         app.run("ui.tab", json!({"tab": "Home"})).unwrap();
         let mut h = crate::test_harness::builder().with_size(vec2(2560.0, 900.0)).build_ui_state(
@@ -749,7 +749,7 @@ mod tests {
 
         let step_dt = f64::from(h.ctx.input(|i| i.predicted_dt));
         assert!(step_dt > 0.0, "harness step_dt must be positive, got {step_dt}");
-        let delay_frames = (craft::ui::contract::tooltip::DELAY / step_dt).ceil() as usize + 3;
+        let delay_frames = (waraq::ui::contract::tooltip::DELAY / step_dt).ceil() as usize + 3;
         for _ in 0..delay_frames {
             h.step();
         }
@@ -764,7 +764,7 @@ mod tests {
     /// #9732: a MouseWheel event while the pointer is not over the box must not start a wheel run.
     #[test]
     fn wheel_outside_box_does_not_start_wheel_run() {
-        use craft::ui::contract::{Bind, Show as _};
+        use waraq::ui::contract::{Bind, Show as _};
 
         #[derive(Default)]
         struct State {
@@ -772,7 +772,7 @@ mod tests {
             wheel_commits: Vec<bool>,
         }
 
-        let entries: Vec<craft::ui::contract::Entry<String>> = Vec::new();
+        let entries: Vec<waraq::ui::contract::Entry<String>> = Vec::new();
         let mut h = crate::test_harness::builder().with_size(vec2(320.0, 120.0)).build_ui_state(
             move |ui, state: &mut State| {
                 let key = egui::Id::unique("test.wheelRun");
@@ -781,7 +781,7 @@ mod tests {
                     key,
                     &state.size,
                     |ui, size| {
-                        let out = craft::ui::pickers::ComboBox::new("Size".to_owned(), Bind::given(size.clone()), &entries).show(ui);
+                        let out = waraq::ui::pickers::ComboBox::new("Size".to_owned(), Bind::given(size.clone()), &entries).show(ui);
                         (out.edit, ())
                     },
                     |_| None,

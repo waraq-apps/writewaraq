@@ -8,27 +8,27 @@
 //! Ink Replay (`draw.replay`) hides the ink on the pages and draws the strokes again here, one
 //! after another in the order they were drawn, with a bar of controls at the bottom.
 
-use craft::behavior::kurbo::{BezPath, Point};
-use craft::behavior::overlay::{Align, Side};
-use craft::behavior::{CancelReason, Cursor, CursorIcon, IconId, Metrics, Sense};
-use craft::pages::ui::{PageBody, PlacedPage};
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::buttons::IconButton;
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
-use craft::ui::canvas_controls::{Marquee, MarqueeLook, SelectionOutline};
-use craft::ui::contract::overlay::{Anchor, Overlay, Place};
-use craft::ui::contract::{
+use waraq::behavior::kurbo::{BezPath, Point};
+use waraq::behavior::overlay::{Align, Side};
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, IconId, Metrics, Sense};
+use waraq::pages::ui::{PageBody, PlacedPage};
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolClaims, ToolContext, ToolKey, ToolPath, ToolPointer};
+use waraq::ui::canvas_controls::{Marquee, MarqueeLook, SelectionOutline};
+use waraq::ui::contract::overlay::{Anchor, Overlay, Place};
+use waraq::ui::contract::{
     Common, Component, Container, ContainerProps, Cx, MeasureCx, Mount, NoValue, Outcome, Pad, PaintUi, Props, Role, Show as _, ShowContainer as _,
     Sizing,
 };
-use craft::ui::primitives::{DataStrokeWidth, DataWidth, Draw, PaintShape, StrokeColor};
-use craft::ui::runtime::motion::Animate;
-use craft::ui::style::{ComponentStyle, DataColor, StyleCx, SurfaceKind};
+use waraq::ui::primitives::{DataStrokeWidth, DataWidth, Draw, PaintShape, StrokeColor};
+use waraq::ui::runtime::motion::Animate;
+use waraq::ui::style::{ComponentStyle, DataColor, StyleCx, SurfaceKind};
 use egui::{Align2, Color32, Pos2, Response, Ui, Vec2};
 use serde_json::json;
-use wordcraft_doc::freeform::{InkTool, MAX_POINTS};
-use wordcraft_engine::cmd::draw::DrawMode;
-use wordcraft_layout::DocLayout;
+use writewaraq_doc::freeform::{InkTool, MAX_POINTS};
+use writewaraq_engine::cmd::draw::DrawMode;
+use writewaraq_layout::DocLayout;
 
 use crate::WordApp;
 
@@ -147,7 +147,7 @@ impl InkCanvasTool<'_> {
     /// the rest join it.
     fn erase_at(&mut self, page: usize, at: [f32; 2]) {
         let Some(erased) = self.app.canvas.erasing else { return };
-        if wordcraft_engine::cmd::draw::ink_at(&mut self.app.session, page, at[0], at[1]).is_none() {
+        if writewaraq_engine::cmd::draw::ink_at(&mut self.app.session, page, at[0], at[1]).is_none() {
             return;
         }
         if erased {
@@ -178,7 +178,7 @@ impl CanvasTool for InkCanvasTool<'_> {
             DrawMode::Lasso => {
                 // A press on the selection drags it; anywhere else starts a new loop.
                 let layout = self.app.session.layout();
-                let grab = wordcraft_engine::cmd::draw::lasso_bounds(&self.app.session, &layout).is_some_and(|(bp, r)| {
+                let grab = writewaraq_engine::cmd::draw::lasso_bounds(&self.app.session, &layout).is_some_and(|(bp, r)| {
                     bp == page
                         && at[0] >= r.x - GRAB_SLOP
                         && at[0] <= r.right() + GRAB_SLOP
@@ -261,7 +261,7 @@ impl CanvasTool for InkCanvasTool<'_> {
 
     fn claims(&self) -> ToolClaims {
         // Delete is the tool's only while a lasso selection exists to delete.
-        if wordcraft_engine::cmd::draw::lasso_selection(&self.app.session).is_some() {
+        if writewaraq_engine::cmd::draw::lasso_selection(&self.app.session).is_some() {
             ToolClaims::default().deletes()
         } else {
             ToolClaims::default()
@@ -269,7 +269,7 @@ impl CanvasTool for InkCanvasTool<'_> {
     }
 
     fn key(&mut self, key: &ToolKey, _cx: &mut ToolContext<'_>) -> bool {
-        let selected = wordcraft_engine::cmd::draw::lasso_selection(&self.app.session).is_some();
+        let selected = writewaraq_engine::cmd::draw::lasso_selection(&self.app.session).is_some();
         match key {
             ToolKey::Cancel if selected => {
                 let _ = self.app.run("draw.lasso", json!({"clear": true}));
@@ -313,9 +313,9 @@ impl CanvasTool for InkCanvasTool<'_> {
 
 /// The on-screen colour of ink: on a dark page (View > Switch Modes) it is mapped like every other
 /// document colour, so a stroke looks the same while it is drawn as after it is saved.
-fn screen_ink(dark: bool, c: wordcraft_doc::Rgb, alpha: u8) -> Color32 {
-    let opts = wordcraft_render::RenderOptions { dark, ..Default::default() };
-    let wordcraft_doc::Rgb(r, g, b) = opts.ink(c);
+fn screen_ink(dark: bool, c: writewaraq_doc::Rgb, alpha: u8) -> Color32 {
+    let opts = writewaraq_render::RenderOptions { dark, ..Default::default() };
+    let writewaraq_doc::Rgb(r, g, b) = opts.ink(c);
     Color32::from_rgba_unmultiplied(r, g, b, alpha)
 }
 
@@ -347,7 +347,7 @@ fn show_lasso(app: &WordApp, ui: &mut Ui, layout: &DocLayout, body: &PageBody) {
         let doc: Vec<Point> = pts.iter().map(|p| to_doc(pg, *p)).collect();
         let _ = Marquee::polygon(tl!("Lasso").to_string(), doc).look(MarqueeLook::Drawing).show(ui);
     }
-    let Some((page, r)) = wordcraft_engine::cmd::draw::lasso_bounds(&app.session, layout) else { return };
+    let Some((page, r)) = writewaraq_engine::cmd::draw::lasso_bounds(&app.session, layout) else { return };
     let Some(pg) = placed(body.pages, page) else { return };
     let (dx, dy) = match &app.canvas.ink_ui.lasso {
         Some(LassoDrag::Move { from, to, .. }) => (to[0] - from[0], to[1] - from[1]),
@@ -373,7 +373,7 @@ fn ensure_replay(app: &mut WordApp) -> bool {
         return true;
     }
     let mut start = 0.0;
-    let strokes: Vec<ReplayStroke> = wordcraft_engine::cmd::draw::strokes_in_drawing_order(&mut app.session)
+    let strokes: Vec<ReplayStroke> = writewaraq_engine::cmd::draw::strokes_in_drawing_order(&mut app.session)
         .into_iter()
         .map(|(page, k)| {
             let paths = k.paths();
@@ -510,8 +510,8 @@ fn show_replay(app: &mut WordApp, ui: &mut Ui, body: &PageBody) {
                     r.pause_at(next);
                 }
             }
-            let _ = craft::ui::display::Text::new(label.clone()).show(ui);
-            if IconButton::new(IconId::new("wordcraft.close")).label(tl!("Close").to_string()).show(ui).clicks > 0 {
+            let _ = waraq::ui::display::Text::new(label.clone()).show(ui);
+            if IconButton::new(IconId::new("writewaraq.close")).label(tl!("Close").to_string()).show(ui).clicks > 0 {
                 close = true;
             }
         });
@@ -586,7 +586,7 @@ fn paint_strokes(draw: &Draw<'_>, r: &Replay, pages: &[PlacedPage], t: f32, dark
         let frac = if k.dur > 0.0 { ((t - k.start) / k.dur).clamp(0.0, 1.0) } else { 1.0 };
         let total: f32 = k.paths.iter().map(|p| path_len(p)).sum();
         let [cr, cg, cb, ca] = k.color.to_srgba_unmultiplied();
-        let color = screen_ink(dark, wordcraft_doc::Rgb(cr, cg, cb), ca);
+        let color = screen_ink(dark, writewaraq_doc::Rgb(cr, cg, cb), ca);
         let mut left = total * frac;
         let width = (k.width * pg.scale as f32).max(1.0);
         for path in &k.paths {
@@ -691,7 +691,7 @@ mod tests {
 
     #[test]
     fn live_ink_follows_the_dark_page() {
-        let black = wordcraft_doc::Rgb(0, 0, 0);
+        let black = writewaraq_doc::Rgb(0, 0, 0);
         assert_eq!(screen_ink(false, black, 255), Color32::from_rgba_unmultiplied(0, 0, 0, 255));
         // Black pen on a dark page turns light, like the saved stroke.
         let dark = screen_ink(true, black, 128);

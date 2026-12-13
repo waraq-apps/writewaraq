@@ -3,21 +3,21 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::keyed;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{
+use waraq::behavior::keyed;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{
     ActivateOn, Bind, Gap, Props as _, Remember as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, clicked,
 };
-use craft::ui::layout_components::Stack;
-use craft::ui::list::ThumbAspect;
-use craft::ui::notices::Notice;
-use craft::ui::primitives::ContentPainterCx;
-use craft::ui::runtime::env::Label;
-use craft::ui::shell::{Template, ThumbKey};
-use craft::ui::style::DataColor;
-use craft::ui::text::TextField;
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::notices::Notice;
+use waraq::ui::primitives::ContentPainterCx;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::shell::{Template, ThumbKey};
+use waraq::ui::style::DataColor;
+use waraq::ui::text::TextField;
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use egui::{Color32, Rect, Shape, Ui, vec2};
 use serde_json::json;
 
@@ -49,7 +49,7 @@ fn read_listing(app: &WordApp) -> PersonalListing {
     let folder = app.user_templates_dir();
     let templates = match &folder {
         Some(f) if f.is_dir() => {
-            wordcraft_engine::cmd::user_templates::list_templates(&f.to_string_lossy()).map(|l| l.templates).unwrap_or_else(|e| {
+            writewaraq_engine::cmd::user_templates::list_templates(&f.to_string_lossy()).map(|l| l.templates).unwrap_or_else(|e| {
                 log::debug!("personal templates: {e}");
                 Vec::new()
             })

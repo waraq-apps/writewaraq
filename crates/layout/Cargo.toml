@@ -1,20 +1,20 @@
 [package]
-name = "wordcraft-layout"
+name = "writewaraq-layout"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "WordCraft layout: shaping, line breaking, tabs, lists, tables, pagination, headers/footers, hit testing"
+description = "WriteWaraq layout: shaping, line breaking, tabs, lists, tables, pagination, headers/footers, hit testing"
 
 [lints]
 workspace = true
 
 [dependencies]
-wordcraft-geom = { workspace = true, features = ["image"] }
-wordcraft-doc = { workspace = true }
-wordcraft-fonts = { workspace = true }
-wordcraft-proof = { workspace = true }
-craft-metafile = { workspace = true }
-craft-xml = { workspace = true }
+writewaraq-geom = { workspace = true, features = ["image"] }
+writewaraq-doc = { workspace = true }
+writewaraq-fonts = { workspace = true }
+writewaraq-proof = { workspace = true }
+waraq-metafile = { workspace = true }
+waraq-xml = { workspace = true }
 kurbo = { workspace = true }
 unicode-bidi = { workspace = true }
 unicode-linebreak = { workspace = true }
@@ -25,8 +25,8 @@ image = { workspace = true }
 log = { workspace = true }
 
 [dev-dependencies]
-wordcraft-doc = { workspace = true, features = ["test-support"] }
-wordcraft-fonts = { workspace = true, features = ["test-support"] }
+writewaraq-doc = { workspace = true, features = ["test-support"] }
+writewaraq-fonts = { workspace = true, features = ["test-support"] }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 # The browser clock (`SystemTime::now()`/`Instant::now()` panic on wasm32-unknown-unknown).

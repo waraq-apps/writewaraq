@@ -2,27 +2,27 @@
 
 use std::cell::RefCell;
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::menu::RibbonMenuRequest;
-use craft::review::ui::Avatar;
-use craft::theme::variant::Tone;
-use craft::theme::{ControlSize, CustomVariant, Emphasis, RadiusStep, Tokens, Variant, VariantLook};
-use craft::ui::buttons::button::ButtonStyleKey;
-use craft::ui::buttons::icon_button::IconButtonStyleKey;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::choice::Switch;
-use craft::ui::contract::{AfterInk, Bind, BodyCx, Props as _, Show as _, ShowCollection as _, ShowContainer as _, TooltipSpec, Trigger};
-use craft::ui::display::{Divider, Text};
-use craft::ui::list::{UndoList, UndoMark, UndoRows, UndoWords, footer_text, undo_count};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::popover::Popover;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::{Env, with_env};
-use craft::ui::runtime::inspect;
-use craft::ui::runtime::windows::{WindowAction, WindowHost};
-use craft::ui::shell::{Title, TitleBar};
-use craft::ui::style::GlyphRole;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::menu::RibbonMenuRequest;
+use waraq::review::ui::Avatar;
+use waraq::theme::variant::Tone;
+use waraq::theme::{ControlSize, CustomVariant, Emphasis, RadiusStep, Tokens, Variant, VariantLook};
+use waraq::ui::buttons::button::ButtonStyleKey;
+use waraq::ui::buttons::icon_button::IconButtonStyleKey;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::choice::Switch;
+use waraq::ui::contract::{AfterInk, Bind, BodyCx, Props as _, Show as _, ShowCollection as _, ShowContainer as _, TooltipSpec, Trigger};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::list::{UndoList, UndoMark, UndoRows, UndoWords, footer_text, undo_count};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::{Env, with_env};
+use waraq::ui::runtime::inspect;
+use waraq::ui::runtime::windows::{WindowAction, WindowHost};
+use waraq::ui::shell::{Title, TitleBar};
+use waraq::ui::style::GlyphRole;
 use egui::Ui;
 use serde_json::json;
 
@@ -39,7 +39,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
         } else {
             tl!("Not saved")
         };
-        Title::new(format!("{} — {state}", craft::i18n::file_name(&app.title_stem(), super::interface_direction())))
+        Title::new(format!("{} — {state}", waraq::i18n::file_name(&app.title_stem(), super::interface_direction())))
             .action(tl!("Rename Document").to_string())
     } else {
         // No document open (#1129): the app's name alone.
@@ -109,7 +109,7 @@ fn autosave(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     let on = app.autosaves() && block.is_none();
     let tip = block.as_ref().map_or_else(|| tl!("AutoSave saves every change to the file (needs a saved document)").to_string(), |b| b.reason());
     // The small switch, as the old title bar drew it.
-    // The label is muted while AutoSave is off (#7681); craft keeps the full ink where muted would fall below text contrast.
+    // The label is muted while AutoSave is off (#7681); waraq keeps the full ink where muted would fall below text contrast.
     let ink = if on { AfterInk::Normal } else { AfterInk::Muted };
     let out = with_env(
         ui,
@@ -232,7 +232,7 @@ fn undo_arrow(app: &mut WordApp, ui: &mut Ui, enabled: bool) -> egui::Rect {
 /// The menu button (…): common commands to show or hide, More Commands…, and Hide. Returns the button's rect.
 fn qat_menu(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     let out =
-        IconButton::new(IconId::new("wordcraft.more")).label(tl!("Customize Quick Access Toolbar").to_string()).glyphs(GlyphRole::Tool).show(ui);
+        IconButton::new(IconId::new("writewaraq.more")).label(tl!("Customize Quick Access Toolbar").to_string()).glyphs(GlyphRole::Tool).show(ui);
     // No `open` binding: with one the framework leaves the opening to the app, without it the opener opens the menu.
     Menu::new(tl!("Customize Quick Access Toolbar").to_string()).opened_by(&out.response, Trigger::Click).show(ui, |ui, _| {
         MenuItem::heading(tl!("Customize Quick Access Toolbar").to_string()).show(ui);
@@ -268,8 +268,8 @@ fn discord_icon_look(tokens: &Tokens) -> VariantLook {
     VariantLook::of(Emphasis::Solid, Tone::Accent, tokens)
 }
 
-const DISCORD_PILL: CustomVariant = CustomVariant::new::<ButtonStyleKey>("wordcraft.discord-pill", discord_pill_look);
-const DISCORD_ICON: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("wordcraft.discord-icon", discord_icon_look);
+const DISCORD_PILL: CustomVariant = CustomVariant::new::<ButtonStyleKey>("writewaraq.discord-pill", discord_pill_look);
+const DISCORD_ICON: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("writewaraq.discord-icon", discord_icon_look);
 
 /// Search, the community button and the account, at the end of the bar; returns the rect they took. In a narrow
 /// window they give way by `step` (#5886, as the old bar's fit): at 1 the Discord button drops its label, at 2 the

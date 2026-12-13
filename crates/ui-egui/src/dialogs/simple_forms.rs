@@ -5,10 +5,10 @@
 use egui::Context;
 use serde_json::{Value, json};
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::Label;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::Label;
 
 use super::host::{DialogHooks, Settle, open_with};
 use crate::WordApp;
@@ -25,7 +25,7 @@ pub(crate) fn open(app: &mut WordApp, name: &str, _params: &Value, parent: Optio
         "watermark" => Some(open_watermark(app, &ctx, parent)),
         "fieldCode" => Some(open_field_code(app, &ctx, parent, None)),
         "editFieldCode" => {
-            let field = wordcraft_engine::cmd::fields::selected(&app.session).into_iter().next()?;
+            let field = writewaraq_engine::cmd::fields::selected(&app.session).into_iter().next()?;
             Some(open_field_code(app, &ctx, parent, Some(field.instr.clone())))
         }
         "tableCellMargins" => open_cell_margins(app, &ctx, parent),

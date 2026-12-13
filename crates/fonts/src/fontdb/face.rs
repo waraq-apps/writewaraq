@@ -8,7 +8,7 @@ use super::{
 pub const FALLBACK_FAMILY: &str = "Source Sans 3";
 
 /// The bundled fonts (OFL), as font file bytes. Japanese fonts are not bundled: they come from
-/// the optional craft-fonts build input ([`crate::japanese_document_fonts`]).
+/// the optional waraq-fonts build input ([`crate::japanese_document_fonts`]).
 pub fn bundled() -> &'static [&'static [u8]] {
     BUNDLED
 }
@@ -80,7 +80,7 @@ pub struct FontFace {
     /// Average character width in font units (`OS/2.xAvgCharWidth`), half the em for an East
     /// Asian font, whose average a platform's text metrics report as its half-width cell rather
     /// than the full-width figure in the table. Word's automatic spacing between East Asian and
-    /// Latin text is half of it (see `wordcraft_layout::para::grid::auto_space`).
+    /// Latin text is half of it (see `writewaraq_layout::para::grid::auto_space`).
     pub avg_char_width: f64,
     /// The shaper's view of the face, at the named instance's location for variable fonts.
     pub hb: harfrust::Font,

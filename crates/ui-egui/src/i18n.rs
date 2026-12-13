@@ -1,27 +1,27 @@
 //! Interface languages (#8). Strings in the code stay English and are the lookup keys; the
-//! craft-i18n catalogs map them to display text when the UI is drawn. Command ids, document text,
+//! waraq-i18n catalogs map them to display text when the UI is drawn. Command ids, document text,
 //! file names, the control channel, the CLI and MCP never see translated text, so scripts and
 //! agents are unaffected. A string without a translation shows in English, so coverage can grow
 //! one entry at a time, and a missing translation never fails a build, a test or a release.
 //!
-//! The catalogs live in [storytold/craft-i18n](https://github.com/storytold/craft-i18n)
-//! (`locales/<locale>/common.tsv` and `wordcraft.tsv`), not in this repository. `build.rs` embeds
-//! them from `CRAFT_I18N_DIR` (CI and releases check out the SHA in `craft-i18n.rev`); without it
+//! The catalogs live in [waraq-apps/waraq-i18n](https://github.com/waraq-apps/waraq-i18n)
+//! (`locales/<locale>/common.tsv` and `wordwaraq.tsv`), not in this repository. `build.rs` embeds
+//! them from `WARAQ_I18N_DIR` (CI and releases check out the SHA in `waraq-i18n.rev`); without it
 //! the build is English only. Lookup, fallback (`pt-br` → `pt` → English, app rows over shared
-//! ones), plurals, language names and locale matching are the `craft-i18n` crate's (craft-libs).
+//! ones), plurals, language names and locale matching are the `waraq-i18n` crate's (waraq-libs).
 //!
 //! The `language` setting is `auto` by default: the UI follows the operating system's language
 //! (Windows display language, macOS preferred languages, `LANG`/`LC_*` elsewhere) when there is a
 //! catalog for it, and English otherwise. File ▸ Options ▸ Interface language picks one by hand.
 //!
 //! # Adding or changing a translation
-//! In craft-i18n: add rows to `locales/<locale>/wordcraft.tsv` (its `docs/integration.md`); they
-//! show here once `craft-i18n.rev` moves to a commit that has them. A feature PR here adds the
+//! In waraq-i18n: add rows to `locales/<locale>/wordwaraq.tsv` (its `docs/integration.md`); they
+//! show here once `waraq-i18n.rev` moves to a commit that has them. A feature PR here adds the
 //! English only.
 //!
 //! # Adding a language
-//! 1. craft-i18n gets `locales/<code>/wordcraft.tsv` and the language's `@id language.name` row.
-//! 2. Add one row to [`LANGUAGES`]. Set its `editing_lang` only when `wordcraft-proof` can proof
+//! 1. waraq-i18n gets `locales/<code>/wordwaraq.tsv` and the language's `@id language.name` row.
+//! 2. Add one row to [`LANGUAGES`]. Set its `editing_lang` only when `writewaraq-proof` can proof
 //!    the language (Polish: `pl-PL`): new documents are then written in it.
 //!
 //! The Options dropdown and the system-language match pick it up from there.
@@ -37,24 +37,24 @@
 use std::cell::Cell;
 use std::sync::{LazyLock, OnceLock};
 
-use craft::i18n::I18n;
+use waraq::i18n::I18n;
 
-pub use craft::i18n::{fmt, fmt_plain};
+pub use waraq::i18n::{fmt, fmt_plain};
 
-include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
+include!(concat!(env!("OUT_DIR"), "/waraq_i18n.rs"));
 
 /// The embedded catalogs, offering exactly the languages in [`LANGUAGES`]. Built on first use;
 /// a locale is parsed on its first lookup.
 static I18N: LazyLock<std::sync::Arc<I18n>> = LazyLock::new(|| {
     let offered: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
-    let (i18n, problems) = I18n::new(CRAFT_I18N, &offered);
+    let (i18n, problems) = I18n::new(WARAQ_I18N, &offered);
     problems.iter().for_each(|p| log::warn!("interface catalogs: {p}"));
     std::sync::Arc::new(i18n)
 });
 
 /// The embedded catalogs as the Host carries them: the framework's own words (dialogs, menus, panes) are looked up
 /// in the Host's catalogs, so a Host without them shows every framework word in English whatever the language.
-/// The same catalogs [`Lang`] resolves in, so a language's [`Lang::craft_lang`] names the same language there.
+/// The same catalogs [`Lang`] resolves in, so a language's [`Lang::waraq_lang`] names the same language there.
 pub fn catalogs() -> std::sync::Arc<I18n> {
     std::sync::Arc::clone(&I18N)
 }
@@ -62,20 +62,20 @@ pub fn catalogs() -> std::sync::Arc<I18n> {
 /// The `language` setting that follows the system.
 pub const AUTO: &str = "auto";
 
-/// One interface language WordCraft offers: what the app needs beyond the catalogs. Its name and
-/// translations come from craft-i18n.
+/// One interface language WriteWaraq offers: what the app needs beyond the catalogs. Its name and
+/// translations come from waraq-i18n.
 pub struct LangInfo {
     /// BCP 47 code, lowercase (`ja`, `zh-hans`). Also the `language` setting's value and the
-    /// craft-i18n locale.
+    /// waraq-i18n locale.
     pub code: &'static str,
     /// Which CJK interface face comes first (Chinese text wants the Chinese face).
     pub prefer_hans: bool,
     /// The language (BCP 47) new blank documents are written in with this interface, for
-    /// languages WordCraft can proof; `None` keeps WordCraft's default, US English.
+    /// languages WriteWaraq can proof; `None` keeps WriteWaraq's default, US English.
     pub editing_lang: Option<&'static str>,
 }
 
-/// The languages WordCraft offers, when their catalogs are embedded. English first: it is the
+/// The languages WriteWaraq offers, when their catalogs are embedded. English first: it is the
 /// fallback and the source language.
 pub static LANGUAGES: [LangInfo; 30] = [
     LangInfo { code: "en", prefer_hans: false, editing_lang: None },
@@ -99,7 +99,7 @@ pub static LANGUAGES: [LangInfo; 30] = [
     // Serbian, Latin script; `sr-Latn-*` resolves here; a script is never
     // crossed, so Latin Serbian never shows Cyrillic.
     LangInfo { code: "sr-latn", prefer_hans: false, editing_lang: None },
-    // Polish; `pl`, `pl-PL` and `pl_PL.UTF-8` resolve here. WordCraft proofs Polish (spelling,
+    // Polish; `pl`, `pl-PL` and `pl_PL.UTF-8` resolve here. WriteWaraq proofs Polish (spelling,
     // grammar, hyphenation), so new documents are written in Polish with this interface.
     LangInfo { code: "pl", prefer_hans: false, editing_lang: Some("pl-PL") },
     LangInfo { code: "cs", prefer_hans: false, editing_lang: Some("cs-CZ") },
@@ -111,7 +111,7 @@ pub static LANGUAGES: [LangInfo; 30] = [
     LangInfo { code: "ru", prefer_hans: false, editing_lang: None },
     LangInfo { code: "tr", prefer_hans: false, editing_lang: Some("tr-TR") },
     // Italian; `it-IT`, `it-CH` and `it-*` resolve here. New documents are written in
-    // Italian: `wordcraft-proof` checks it (`ProofLang::It`).
+    // Italian: `writewaraq-proof` checks it (`ProofLang::It`).
     LangInfo { code: "it", prefer_hans: false, editing_lang: Some("it-IT") },
     // Hungarian; `hu`, `hu-HU` and `hu_HU.UTF-8` resolve here.
     LangInfo { code: "hu", prefer_hans: false, editing_lang: None },
@@ -139,7 +139,7 @@ pub static LANGUAGES: [LangInfo; 30] = [
     // Bosnian, Latin script; `bs`, `bs-BA`, `bs_BA.UTF-8` and `bs-Latn-BA` resolve here. Cyrillic
     // Bosnian (`bs-Cyrl-*`) has no catalog, so it stays in English.
     LangInfo { code: "bs", prefer_hans: false, editing_lang: None },
-    // Hindi, Devanagari script; `hi`, `hi-IN` and `hi_IN.UTF-8` resolve here. WordCraft doesn't proof
+    // Hindi, Devanagari script; `hi`, `hi-IN` and `hi_IN.UTF-8` resolve here. WriteWaraq doesn't proof
     // Hindi yet, so it doesn't set the language of new documents.
     LangInfo { code: "hi", prefer_hans: false, editing_lang: None },
 ];
@@ -152,7 +152,7 @@ const RTL_LANGUAGES: [&str; 1] = ["ar"];
 /// A language the UI can be shown in: English, or an offered language whose catalogs are embedded.
 #[derive(Clone, Copy)]
 pub struct Lang {
-    lang: craft::i18n::Lang,
+    lang: waraq::i18n::Lang,
     /// The catalogs it is looked up in: the embedded ones ([`I18N`]), or a test fixture's.
     catalogs: Option<&'static I18n>,
 }
@@ -172,12 +172,12 @@ impl PartialEq for Lang {
 impl Eq for Lang {}
 
 impl Lang {
-    pub const EN: Lang = Lang { lang: craft::i18n::Lang::EN, catalogs: None };
+    pub const EN: Lang = Lang { lang: waraq::i18n::Lang::EN, catalogs: None };
 
     /// The pseudo locale: every looked-up string comes back marked `⟦…⟧`, so the audit can tell
     /// text that skipped translation. It resolves in the embedded catalogs ([`I18N`]).
     #[cfg(test)]
-    pub(crate) const PSEUDO: Lang = Lang { lang: craft::i18n::Lang::PSEUDO, catalogs: None };
+    pub(crate) const PSEUDO: Lang = Lang { lang: waraq::i18n::Lang::PSEUDO, catalogs: None };
 
     fn i18n(self) -> &'static I18n {
         self.catalogs.unwrap_or_else(|| &**LazyLock::force(&I18N))
@@ -189,7 +189,7 @@ impl Lang {
     }
 
     /// The framework language this one is bound as, for the host.
-    pub fn craft_lang(self) -> craft::i18n::Lang {
+    pub fn waraq_lang(self) -> waraq::i18n::Lang {
         self.lang
     }
 
@@ -250,7 +250,7 @@ impl Lang {
     }
 
     /// Every language the interface can be shown in: [`LANGUAGES`] in order, those with embedded
-    /// catalogs (English only in a build without craft-i18n).
+    /// catalogs (English only in a build without waraq-i18n).
     pub fn all() -> impl Iterator<Item = Lang> {
         LANGUAGES.iter().filter_map(|l| Lang::from_code(l.code))
     }
@@ -275,7 +275,7 @@ pub fn normalize_pref(pref: &str) -> Option<&'static str> {
     Lang::from_code(pref).map(Lang::code)
 }
 
-/// Portuguese other than Brazil's (`pt`, `pt-PT`, `pt_AO.UTF-8`): WordCraft has no catalog for
+/// Portuguese other than Brazil's (`pt`, `pt-PT`, `pt_AO.UTF-8`): WriteWaraq has no catalog for
 /// it (the European vocabulary differs), so it stays English rather than falling to `pt-br` as the
 /// crate's matching would.
 fn non_brazilian_portuguese(tag: &str) -> bool {
@@ -293,7 +293,7 @@ pub fn lang_from_tag(tag: &str) -> Option<Lang> {
     I18N.match_tag(tag).and_then(|lang| Lang::from_code(I18N.code(lang)))
 }
 
-/// The first of the system's preferred languages WordCraft has, in the user's order: someone
+/// The first of the system's preferred languages WriteWaraq has, in the user's order: someone
 /// who prefers French, then Japanese, gets Japanese rather than English.
 pub fn first_supported<'a>(tags: impl IntoIterator<Item = &'a str>) -> Option<Lang> {
     tags.into_iter().find_map(lang_from_tag)
@@ -312,7 +312,7 @@ pub fn system_lang() -> Lang {
 fn detect_system_lang() -> Lang {
     // An explicit override, then the platform's preferred UI languages (Windows display language,
     // macOS preferred languages, `LC_ALL`/`LC_MESSAGES`/`LANG` on Unix, the browser on the web).
-    if let Some(l) = std::env::var("WORDCRAFT_LANGUAGE").ok().and_then(|v| lang_from_tag(&v)) {
+    if let Some(l) = std::env::var("WRITEWARAQ_LANGUAGE").ok().and_then(|v| lang_from_tag(&v)) {
         return l;
     }
     let tags: Vec<String> = sys_locale::get_locales().take(16).collect();
@@ -322,16 +322,16 @@ fn detect_system_lang() -> Lang {
 /// The system region (#838): it picks the paper File › New starts on, the default measurement
 /// unit and the decimal separator, independently of the interface language (an English
 /// interface in Germany still gets A4 and centimetres). `en-US` in tests.
-pub fn system_region() -> wordcraft_engine::Region {
+pub fn system_region() -> writewaraq_engine::Region {
     if cfg!(test) {
-        return wordcraft_engine::Region::default();
+        return writewaraq_engine::Region::default();
     }
-    // craft-i18n reads the platform's own settings (locale variables, the OS's region and
+    // waraq-i18n reads the platform's own settings (locale variables, the OS's region and
     // paper); the engine's region carries the same answers.
-    let system = craft::i18n::Region::system();
-    let mut region = wordcraft_engine::Region::from_tag(&system.numbers);
-    region.letter = Some(system.paper == craft::i18n::Paper::Letter);
-    region.inches = Some(system.measurement == craft::i18n::Measurement::Us);
+    let system = waraq::i18n::Region::system();
+    let mut region = writewaraq_engine::Region::from_tag(&system.numbers);
+    region.letter = Some(system.paper == waraq::i18n::Paper::Letter);
+    region.inches = Some(system.measurement == waraq::i18n::Measurement::Us);
     region
 }
 
@@ -412,7 +412,7 @@ pub fn tr(lang: Lang, s: &str) -> &str {
 /// A style's name as the interface shows it: built-in styles (`Normal`, `Heading 2`, `TOC 3`) in
 /// the current language, styles the author made exactly as named. Display only: the document,
 /// commands and saved files keep the English name.
-pub fn style_name(style: &wordcraft_doc::Style) -> String {
+pub fn style_name(style: &writewaraq_doc::Style) -> String {
     if style.builtin { builtin_style_name(&style.name) } else { style.name.clone() }
 }
 
@@ -450,27 +450,27 @@ pub fn prefixed(prefix: &str, rest: &str) -> String {
     fmt(t(&format!("{prefix} {{action}}")), &[("action", t(rest))])
 }
 
-/// A test language whose WordCraft catalog is `source` (catalog format), so tests of lookup code
+/// A test language whose WriteWaraq catalog is `source` (catalog format), so tests of lookup code
 /// don't depend on the embedded catalogs' wording. `code` selects code-specific rules such as
 /// Turkish casing.
 #[cfg(test)]
 pub(crate) fn fixture_lang(code: &'static str, source: &'static str) -> Lang {
-    let embedded: &'static craft::i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
+    let embedded: &'static waraq::i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
     let (i18n, _) = I18n::new(embedded, &[code]);
     let i18n: &'static I18n = Box::leak(Box::new(i18n));
-    let lang = i18n.from_code(code).unwrap_or(craft::i18n::Lang::EN);
+    let lang = i18n.from_code(code).unwrap_or(waraq::i18n::Lang::EN);
     Lang { lang, catalogs: Some(i18n) }
 }
 
-/// Installs a Host over a one-locale catalog whose WordCraft rows are `source`, binds that
+/// Installs a Host over a one-locale catalog whose WriteWaraq rows are `source`, binds that
 /// language, and returns it. A fixture's language index belongs to its own `I18n`, so the Host
 /// the framework reads must be built over that same catalog.
 #[cfg(test)]
 pub(crate) fn fixture_host(ctx: &egui::Context, code: &'static str, source: &'static str) -> Lang {
-    let embedded: &'static craft::i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
+    let embedded: &'static waraq::i18n::Embedded = Box::leak(Box::new([(code, "", source)]));
     let (i18n, _) = I18n::new(embedded, &[code]);
     let shared: &'static std::sync::Arc<I18n> = Box::leak(Box::new(std::sync::Arc::new(i18n)));
-    let lang = shared.from_code(code).unwrap_or(craft::i18n::Lang::EN);
+    let lang = shared.from_code(code).unwrap_or(waraq::i18n::Lang::EN);
     install_test_host(ctx, std::sync::Arc::clone(shared), lang);
     let lang = Lang { lang, catalogs: Some(&**shared) };
     apply_language(lang);
@@ -481,22 +481,22 @@ pub(crate) fn fixture_host(ctx: &egui::Context, code: &'static str, source: &'st
 /// [`Lang::EN`], [`Lang::PSEUDO`] or an embedded language binds its language on.
 #[cfg(test)]
 pub(crate) fn embedded_host(ctx: &egui::Context) {
-    install_test_host(ctx, catalogs(), craft::i18n::Lang::EN);
+    install_test_host(ctx, catalogs(), waraq::i18n::Lang::EN);
 }
 
 #[cfg(test)]
-fn install_test_host(ctx: &egui::Context, i18n: std::sync::Arc<I18n>, lang: craft::i18n::Lang) {
-    craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft", name: "WriteWaraq", version: "0" }).i18n(i18n).lang(lang).install(ctx);
+fn install_test_host(ctx: &egui::Context, i18n: std::sync::Arc<I18n>, lang: waraq::i18n::Lang) {
+    waraq::host::Host::builder(waraq::host::AppInfo { id: "writewaraq", name: "WriteWaraq", version: "0" }).i18n(i18n).lang(lang).install(ctx);
 }
 
 /// For a test that needs the embedded catalogs: `false`, with a note, when none were embedded
-/// (`CRAFT_I18N_DIR` unset), so the test can skip; the interface is then English only.
+/// (`WARAQ_I18N_DIR` unset), so the test can skip; the interface is then English only.
 #[cfg(test)]
 pub(crate) fn catalogs_embedded() -> bool {
-    if CRAFT_I18N.is_empty() {
-        eprintln!("skipped: built without craft-i18n (CRAFT_I18N_DIR); the interface is English only");
+    if WARAQ_I18N.is_empty() {
+        eprintln!("skipped: built without waraq-i18n (WARAQ_I18N_DIR); the interface is English only");
     }
-    !CRAFT_I18N.is_empty()
+    !WARAQ_I18N.is_empty()
 }
 
 #[cfg(test)]

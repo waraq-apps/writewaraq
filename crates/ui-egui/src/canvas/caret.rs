@@ -2,18 +2,18 @@
 //! pass's press and keys have moved the caret before it is looked at. The marks are an app
 //! canvas control, so they paint through the pipeline's `Draw` with theme stroke widths.
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::motion::MotionMode;
-use craft::behavior::{Input, Metrics};
-use craft::pages::ui::{PageBody, PlacedPage};
-use craft::ui::canvas::ToolPass;
-use craft::ui::contract::{Access, Common, Component, Cx, MeasureCx, NoValue, Outcome, PaintUi, Props as _, Role, Show as _};
-use craft::ui::fonts::FaceBytes;
-use craft::ui::primitives::{FaceRun, PaintShape, StrokeWidth, TextRun};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::motion::MotionMode;
+use waraq::behavior::{Input, Metrics};
+use waraq::pages::ui::{PageBody, PlacedPage};
+use waraq::ui::canvas::ToolPass;
+use waraq::ui::contract::{Access, Common, Component, Cx, MeasureCx, NoValue, Outcome, PaintUi, Props as _, Role, Show as _};
+use waraq::ui::fonts::FaceBytes;
+use waraq::ui::primitives::{FaceRun, PaintShape, StrokeWidth, TextRun};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
 use egui::{Color32, Pos2, Rect, Response, Ui, pos2, vec2};
-use wordcraft_layout::DocLayout;
+use writewaraq_layout::DocLayout;
 
 use super::cursor::{caret_color_at, preedit_cursor_chars};
 use super::story::dims_body;
@@ -47,7 +47,7 @@ struct Placement {
 #[derive(Clone, Copy)]
 struct TypingFace {
     /// The face the run's font resolves to, not a fallback face that drew the character before the caret.
-    face: wordcraft_fonts::FaceRef,
+    face: writewaraq_fonts::FaceRef,
     /// The run's size times the page's scale on screen.
     size: f32,
     /// The run's baseline on screen.
@@ -155,14 +155,14 @@ pub(crate) fn paint_caret(app: &mut WordApp, ui: &mut Ui, pass: &ToolPass, body:
     let zoom_key = body.view.zoom.to_bits();
     // The glide runs in content space: where the document's origin lands on screen.
     let content_origin = body.view.to_screen(Point::ZERO);
-    let now = craft::ui::runtime::pointer::frame(&ctx).time;
-    let since_ms = app.canvas.glide.since_restart_ms(craft::platform::clock::monotonic_ms());
+    let now = waraq::ui::runtime::pointer::frame(&ctx).time;
+    let since_ms = app.canvas.glide.since_restart_ms(waraq::platform::clock::monotonic_ms());
     let on = ((since_ms / 530.0) as u64).is_multiple_of(2);
     let dim_body = dims_body(app, &doc);
     let frame_nr = ctx.cumulative_frame_nr();
     let keys = !pass.editor_input.is_empty();
     // PLAN: assumed `ToolPass::press.phase` readable here (`PressPhase::Idle` when no button is involved).
-    let pointer = !matches!(pass.press.phase, craft::behavior::press::PressPhase::Idle);
+    let pointer = !matches!(pass.press.phase, waraq::behavior::press::PressPhase::Idle);
     // The view this pass shows: the page view reports its view on every pass, changed or not, so the glide compares
     // where the document lies on screen and at what zoom with the last pass's.
     let view = {
@@ -258,7 +258,7 @@ pub(crate) struct CaretMarksStyle {
 }
 
 /// The caret bars and the composition underline, which contrast with the paper they lie on.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control)]
 pub(crate) struct CaretMarks {
     #[common]
@@ -292,13 +292,13 @@ impl Outcome for CaretMarksOutput {
 
 /// The key a document face is drawn under among the context's document faces: one per loaded face, whose id is unique
 /// in the process and stands for its file, index and variation setting.
-pub(crate) fn face_key(face: wordcraft_fonts::FaceRef) -> String {
-    format!("wordcraft-face:{}", face.id())
+pub(crate) fn face_key(face: writewaraq_fonts::FaceRef) -> String {
+    format!("writewaraq-face:{}", face.id())
 }
 
 /// The bytes, index and variation setting of `face`, read the first time it is drawn. The framework's document-face
 /// registry keeps the faces within its byte budget.
-fn face_bytes(face: wordcraft_fonts::FaceRef) -> Option<FaceBytes> {
+fn face_bytes(face: writewaraq_fonts::FaceRef) -> Option<FaceBytes> {
     let data = face.data();
     Some(FaceBytes::new(std::sync::Arc::from(data), face.index()).coords(face.coords.iter().copied()))
 }

@@ -1,7 +1,7 @@
 use serde_json::json;
-use wordcraft_doc::Document;
-use wordcraft_doc::para::PAGE_BREAK;
-use wordcraft_doc::props::CharProps;
+use writewaraq_doc::Document;
+use writewaraq_doc::para::PAGE_BREAK;
+use writewaraq_doc::props::CharProps;
 
 use crate::Session;
 
@@ -30,7 +30,7 @@ fn assert_fixture_font(s: &mut Session) {
     let mut runs = 0;
     for page in &layout.pages {
         for item in &page.items {
-            if let wordcraft_layout::Placed::Lines { story: wordcraft_doc::StoryRef::Body, para, .. } = item {
+            if let writewaraq_layout::Placed::Lines { story: writewaraq_doc::StoryRef::Body, para, .. } = item {
                 for style in &para.styles {
                     runs += 1;
                     assert_eq!(style.face.family, FIXTURE_FONT, "the fixture must not fall back to another family");
@@ -62,13 +62,13 @@ fn just_spilling(make: impl Fn(usize) -> Session) -> Session {
 /// brings back.
 fn spill_last_paragraph(s: &mut Session) {
     let mut before = match s.doc.body.last().map(|b| &**b) {
-        Some(wordcraft_doc::Block::Para(p)) => p.props.space_before.unwrap_or(0.0),
+        Some(writewaraq_doc::Block::Para(p)) => p.props.space_before.unwrap_or(0.0),
         _ => 0.0,
     };
     while s.layout().pages.len() < 2 {
         before += 0.5;
         assert!(before <= 200.0, "space before the last paragraph never moved it to page 2");
-        if let Some(wordcraft_doc::Block::Para(p)) = s.doc.body.last_mut().map(std::sync::Arc::make_mut) {
+        if let Some(writewaraq_doc::Block::Para(p)) = s.doc.body.last_mut().map(std::sync::Arc::make_mut) {
             p.props.space_before = Some(before);
         }
         s.touch();
@@ -103,7 +103,7 @@ fn fit_one_page_fails_on_hard_page_break() {
 fn fit_one_page_refuses_page_break_before_before_search() {
     let mut s = create_multiline_doc(26);
     assert_eq!(s.layout().pages.len(), 2);
-    if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[1]) {
+    if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[1]) {
         p.props.page_break_before = Some(true);
     }
     s.touch();
@@ -181,7 +181,7 @@ fn fit_one_page_respects_max_delta() {
 fn fit_one_page_respects_step_pt() {
     let set_size = |s: &mut Session, size_pt: f32| {
         for b in &mut s.doc.body {
-            if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
+            if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
                 p.mark.size = Some(size_pt);
                 for r in &mut p.runs {
                     r.props.size = Some(size_pt);
@@ -238,7 +238,7 @@ fn fit_one_page_allows_spacing_only_at_font_floor() {
     let mut s = create_multiline_doc(lines);
     let set_font = |s: &mut Session| {
         for b in &mut s.doc.body {
-            if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
+            if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
                 for r in &mut p.runs {
                     r.props = CharProps { size: Some(8.5), ..Default::default() };
                 }
@@ -269,7 +269,7 @@ fn fit_one_page_fails_when_body_font_already_at_minimum_readable_size() {
     let mut s = create_multiline_doc(lines);
     let set_font = |s: &mut Session| {
         for b in &mut s.doc.body {
-            if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
+            if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
                 for r in &mut p.runs {
                     r.props = CharProps { size: Some(8.0), ..Default::default() };
                 }
@@ -335,8 +335,8 @@ fn fit_one_page_anti_compound_guard_prevents_repeated_invocations() {
     let mut s = create_multiline_doc(lines);
     loop {
         for b in &mut s.doc.body {
-            if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
-                p.props.line_spacing = Some(wordcraft_doc::props::LineSpacing::Multiple(0.94));
+            if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
+                p.props.line_spacing = Some(writewaraq_doc::props::LineSpacing::Multiple(0.94));
                 for r in &mut p.runs {
                     r.props.size = Some(11.0);
                 }
@@ -353,11 +353,11 @@ fn fit_one_page_anti_compound_guard_prevents_repeated_invocations() {
     assert_eq!(s.layout().pages.len(), 2);
 
     // Simulate a document that already used the full 1.0 pt font and 0.94 spacing budgets.
-    s.doc.fit_state = Some(wordcraft_doc::FitState {
+    s.doc.fit_state = Some(writewaraq_doc::FitState {
         cum_delta: 1.0,
         cum_space: 0.94,
         original_font_sizes: vec![12.0],
-        original_line_spacings: vec![wordcraft_doc::props::LineSpacing::Multiple(1.0)],
+        original_line_spacings: vec![writewaraq_doc::props::LineSpacing::Multiple(1.0)],
         ..Default::default()
     });
     s.touch();
@@ -376,18 +376,18 @@ fn fit_one_page_already_fits_wins_over_exhausted_budget() {
     let mut s = create_multiline_doc(5);
     assert_eq!(s.layout().pages.len(), 1);
     for b in &mut s.doc.body {
-        if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
-            p.props.line_spacing = Some(wordcraft_doc::props::LineSpacing::Multiple(0.94));
+        if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
+            p.props.line_spacing = Some(writewaraq_doc::props::LineSpacing::Multiple(0.94));
             for r in &mut p.runs {
                 r.props.size = Some(11.0);
             }
         }
     }
-    s.doc.fit_state = Some(wordcraft_doc::FitState {
+    s.doc.fit_state = Some(writewaraq_doc::FitState {
         cum_delta: 1.0,
         cum_space: 0.94,
         original_font_sizes: vec![12.0],
-        original_line_spacings: vec![wordcraft_doc::props::LineSpacing::Multiple(1.0)],
+        original_line_spacings: vec![writewaraq_doc::props::LineSpacing::Multiple(1.0)],
         ..Default::default()
     });
     s.touch();
@@ -410,11 +410,11 @@ fn fit_one_page_checks_complex_script_font_floor() {
     assert_eq!(s.layout().pages.len(), 2);
 
     // Insert an Arabic run with size 12.0 pt but size_cs 9.0 pt
-    let arabic_p = wordcraft_doc::Paragraph::with_text(
+    let arabic_p = writewaraq_doc::Paragraph::with_text(
         "نص تجريبي باللغة العربية",
         CharProps { size: Some(12.0), size_cs: Some(9.0), cs: Some(true), ..Default::default() },
     );
-    s.doc.body.insert(0, wordcraft_doc::para_block(arabic_p));
+    s.doc.body.insert(0, writewaraq_doc::para_block(arabic_p));
     assert_eq!(s.layout().pages.len(), 2);
 
     // A 1.0 pt reduction would reduce size_cs from 9.0 to 8.0 (< 8.5 pt floor).
@@ -437,16 +437,16 @@ fn fit_one_page_checks_editable_text_box_font_floor() {
 
     // Add a body-anchored text box with 9.0 pt font
     let box_id = s.doc.add_part(
-        wordcraft_doc::PartKind::TextBox,
-        vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text(
+        writewaraq_doc::PartKind::TextBox,
+        vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text(
             "Text box body text",
             CharProps { size: Some(9.0), ..Default::default() },
         ))],
     );
     // Link it into body
-    let mut shape_p = wordcraft_doc::Paragraph::with_text("Before box ", CharProps::default());
-    let shape = wordcraft_doc::InlineObject::Shape {
-        kind: wordcraft_doc::para::ShapeKind::TextBox,
+    let mut shape_p = writewaraq_doc::Paragraph::with_text("Before box ", CharProps::default());
+    let shape = writewaraq_doc::InlineObject::Shape {
+        kind: writewaraq_doc::para::ShapeKind::TextBox,
         w: 100.0,
         h: 50.0,
         fill: None,
@@ -459,7 +459,7 @@ fn fit_one_page_checks_editable_text_box_font_floor() {
         extra: Default::default(),
     };
     shape_p.objects.push(shape);
-    s.doc.body.insert(0, wordcraft_doc::para_block(shape_p));
+    s.doc.body.insert(0, writewaraq_doc::para_block(shape_p));
     assert_eq!(s.layout().pages.len(), 2);
 
     // With maxDeltaPt = 1.0 and adjustSpacing = false, 9.0 pt would reduce to 8.0 pt.
@@ -494,16 +494,16 @@ fn fit_one_page_fails_when_overflow_exceeds_limits() {
 #[test]
 fn fit_one_page_validates_effective_font_in_tables_before_committing() {
     let mut s = Session::new(Document::new());
-    let mut table = wordcraft_doc::Table::new(1, 1, 400.0);
-    let cell_p = wordcraft_doc::Paragraph::with_text("Cell text", CharProps { size: Some(9.0), ..Default::default() });
-    table.rows[0].cells[0].blocks = vec![wordcraft_doc::para_block(cell_p)];
-    s.doc.body = vec![std::sync::Arc::new(wordcraft_doc::Block::Table(table))];
+    let mut table = writewaraq_doc::Table::new(1, 1, 400.0);
+    let cell_p = writewaraq_doc::Paragraph::with_text("Cell text", CharProps { size: Some(9.0), ..Default::default() });
+    table.rows[0].cells[0].blocks = vec![writewaraq_doc::para_block(cell_p)];
+    s.doc.body = vec![std::sync::Arc::new(writewaraq_doc::Block::Table(table))];
 
     let mut text = String::new();
     for i in 1..=45 {
         text.push_str(&format!("Line {i} following table: The quick brown fox jumps over the lazy dog.\n"));
     }
-    s.doc.body.push(wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text(&text, CharProps::default())));
+    s.doc.body.push(writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text(&text, CharProps::default())));
     assert_eq!(s.layout().pages.len(), 2);
 
     // If maxDeltaPt is 1.0, 9.0 pt would reduce to 8.0 pt (violating 8.5 pt floor).
@@ -520,27 +520,27 @@ fn fit_one_page_validates_effective_font_in_tables_before_committing() {
 fn fit_one_page_validates_effective_font_in_table_styles_before_committing() {
     let mut s = Session::new(Document::new());
     // Create a custom table style with 9.0 pt font
-    let st = wordcraft_doc::styles::Style {
+    let st = writewaraq_doc::styles::Style {
         id: "CustomTableStyle".into(),
         name: "CustomTableStyle".into(),
-        kind: wordcraft_doc::styles::StyleKind::Table,
+        kind: writewaraq_doc::styles::StyleKind::Table,
         chr: CharProps { size: Some(9.0), ..Default::default() },
-        table: Some(wordcraft_doc::styles::TableStyleParts::default()),
+        table: Some(writewaraq_doc::styles::TableStyleParts::default()),
         ..Default::default()
     };
     std::sync::Arc::make_mut(&mut s.doc.styles).upsert(st);
 
-    let mut table = wordcraft_doc::Table::new(1, 1, 400.0);
+    let mut table = writewaraq_doc::Table::new(1, 1, 400.0);
     table.props.style = Some("CustomTableStyle".to_string());
-    let cell_p = wordcraft_doc::Paragraph::with_text("Cell text inheriting table style", CharProps::default());
-    table.rows[0].cells[0].blocks = vec![wordcraft_doc::para_block(cell_p)];
-    s.doc.body = vec![std::sync::Arc::new(wordcraft_doc::Block::Table(table))];
+    let cell_p = writewaraq_doc::Paragraph::with_text("Cell text inheriting table style", CharProps::default());
+    table.rows[0].cells[0].blocks = vec![writewaraq_doc::para_block(cell_p)];
+    s.doc.body = vec![std::sync::Arc::new(writewaraq_doc::Block::Table(table))];
 
     let mut text = String::new();
     for i in 1..=45 {
         text.push_str(&format!("Line {i} following table: The quick brown fox jumps over the lazy dog.\n"));
     }
-    s.doc.body.push(wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text(&text, CharProps::default())));
+    s.doc.body.push(writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text(&text, CharProps::default())));
     assert_eq!(s.layout().pages.len(), 2);
 
     // If maxDeltaPt is 1.0, 9.0 pt in the table style would reduce to 8.0 pt (violating 8.5 pt floor).
@@ -558,7 +558,7 @@ fn fit_one_page_measures_only_final_page_placed_lines() {
     let mut reps = 20;
     loop {
         let text = words.repeat(reps);
-        s.doc.body = vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text(&text, CharProps::default()))];
+        s.doc.body = vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text(&text, CharProps::default()))];
         s.touch();
         s.relayout();
         if s.layout().pages.len() >= 2 {
@@ -577,11 +577,11 @@ fn fit_one_page_measures_only_final_page_placed_lines() {
 fn fit_one_page_exempts_style_inherited_superscript() {
     let mut s = Session::new(Document::new());
     // Create a Character style with Superscript alignment and 7.0 pt font
-    let st = wordcraft_doc::styles::Style {
+    let st = writewaraq_doc::styles::Style {
         id: "SuperStyle".into(),
         name: "SuperStyle".into(),
-        kind: wordcraft_doc::styles::StyleKind::Character,
-        chr: CharProps { vert_align: Some(wordcraft_doc::props::VertAlign::Superscript), size: Some(7.0), ..Default::default() },
+        kind: writewaraq_doc::styles::StyleKind::Character,
+        chr: CharProps { vert_align: Some(writewaraq_doc::props::VertAlign::Superscript), size: Some(7.0), ..Default::default() },
         ..Default::default()
     };
     std::sync::Arc::make_mut(&mut s.doc.styles).upsert(st);
@@ -589,11 +589,11 @@ fn fit_one_page_exempts_style_inherited_superscript() {
     let words = "Regular readable text that fills up lines in the document body. ";
     let mut reps = 20;
     loop {
-        let mut p = wordcraft_doc::Paragraph::with_text(&words.repeat(reps), CharProps { size: Some(11.0), ..Default::default() });
+        let mut p = writewaraq_doc::Paragraph::with_text(&words.repeat(reps), CharProps { size: Some(11.0), ..Default::default() });
         // Add a run with style-inherited superscript
-        p.runs.push(wordcraft_doc::Run { len: 3, props: CharProps { style: Some("SuperStyle".into()), ..Default::default() } });
+        p.runs.push(writewaraq_doc::Run { len: 3, props: CharProps { style: Some("SuperStyle".into()), ..Default::default() } });
         p.text.push_str("123");
-        s.doc.body = vec![wordcraft_doc::para_block(p)];
+        s.doc.body = vec![writewaraq_doc::para_block(p)];
         s.touch();
         s.relayout();
         if s.layout().pages.len() >= 2 {
@@ -628,7 +628,7 @@ fn fit_one_page_zero_max_delta_never_reduces_font() {
     loop {
         let text = words.repeat(reps);
         s.doc.body =
-            vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text(&text, CharProps { size: Some(10.3), ..Default::default() }))];
+            vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text(&text, CharProps { size: Some(10.3), ..Default::default() }))];
         s.touch();
         s.relayout();
         if s.layout().pages.len() >= 2 {
@@ -685,10 +685,10 @@ fn fit_one_page_allows_subsequent_fit_after_typography_reset() {
     // Reset styles back to Normal with 12 pt font and 1.15 line spacing
     if let Some(st) = Arc::make_mut(&mut s.doc.styles).styles.iter_mut().find(|st| st.id == "Normal") {
         st.chr.size = Some(12.0);
-        st.para.line_spacing = Some(wordcraft_doc::props::LineSpacing::Multiple(1.15));
+        st.para.line_spacing = Some(writewaraq_doc::props::LineSpacing::Multiple(1.15));
     }
     for b in &mut s.doc.body {
-        if let wordcraft_doc::Block::Para(p) = Arc::make_mut(b) {
+        if let writewaraq_doc::Block::Para(p) = Arc::make_mut(b) {
             p.props.line_spacing = None;
             for r in &mut p.runs {
                 r.props.size = None;
@@ -719,7 +719,7 @@ fn fit_one_page_small_paragraph_mark_with_runs_never_blocks_fit() {
         s = create_multiline_doc(lines);
     }
     // Set a 1.0 pt paragraph mark on a body paragraph that has normal 11 pt text runs
-    if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
+    if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
         p.mark.size = Some(1.0);
     }
     s.touch();
@@ -740,8 +740,8 @@ fn fit_one_page_small_comment_font_never_blocks_body_fit() {
         s = create_multiline_doc(lines);
     }
     // Add a comment part with 6.0 pt text
-    let comment_p = wordcraft_doc::Paragraph::with_text("Small comment text", CharProps { size: Some(6.0), ..Default::default() });
-    s.doc.add_part(wordcraft_doc::PartKind::Comment, vec![wordcraft_doc::para_block(comment_p)]);
+    let comment_p = writewaraq_doc::Paragraph::with_text("Small comment text", CharProps { size: Some(6.0), ..Default::default() });
+    s.doc.add_part(writewaraq_doc::PartKind::Comment, vec![writewaraq_doc::para_block(comment_p)]);
     s.touch();
     s.relayout();
     assert_eq!(s.layout().pages.len(), 2);
@@ -777,8 +777,8 @@ fn fit_one_page_anti_compound_caps_total_reduction_across_runs() {
 fn fit_one_page_tracks_reduced_text_provenance_without_global_minimum() {
     let mut s = create_multiline_doc(26);
     // Add a 9.0 pt run to the first paragraph alongside 11.0 pt runs
-    if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
-        p.runs.push(wordcraft_doc::para::Run { len: 5, props: CharProps { size: Some(9.0), ..Default::default() } });
+    if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
+        p.runs.push(writewaraq_doc::para::Run { len: 5, props: CharProps { size: Some(9.0), ..Default::default() } });
         p.text.push_str("extra");
     }
     s.touch();
@@ -792,7 +792,7 @@ fn fit_one_page_tracks_reduced_text_provenance_without_global_minimum() {
     assert_eq!(s.doc.fit_state.as_ref().map(|f| f.cum_delta), Some(0.5));
 
     // Reset only the 8.5 pt run back to 12.0 pt (so current global minimum font becomes 10.5 pt)
-    if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
+    if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
         p.runs.last_mut().unwrap().props.size = Some(12.0);
     }
     s.touch();
@@ -821,10 +821,10 @@ fn fit_one_page_allows_spill_with_bottom_placed_footnote() {
     assert_eq!(s.layout().pages.len(), 2);
 
     // Add a single-line footnote to the document (reference on page 1)
-    let note_p = wordcraft_doc::Paragraph::with_text("Short footnote text.", CharProps::default());
-    let note_id = s.doc.add_part(wordcraft_doc::PartKind::Footnote, vec![wordcraft_doc::para_block(note_p)]);
-    let noteref = wordcraft_doc::para::InlineObject::NoteRef { kind: wordcraft_doc::para::NoteKind::Footnote, id: note_id, custom: String::new() };
-    s.doc.insert_object(&wordcraft_doc::Pos::body(0, 5), noteref, &Default::default()).unwrap();
+    let note_p = writewaraq_doc::Paragraph::with_text("Short footnote text.", CharProps::default());
+    let note_id = s.doc.add_part(writewaraq_doc::PartKind::Footnote, vec![writewaraq_doc::para_block(note_p)]);
+    let noteref = writewaraq_doc::para::InlineObject::NoteRef { kind: writewaraq_doc::para::NoteKind::Footnote, id: note_id, custom: String::new() };
+    s.doc.insert_object(&writewaraq_doc::Pos::body(0, 5), noteref, &Default::default()).unwrap();
     s.touch();
     s.relayout();
     assert_eq!(s.layout().pages.len(), 2);
@@ -848,10 +848,10 @@ fn fit_one_page_with_final_page_footnote() {
 
     // Insert note reference into a paragraph on the final page (page 2)
     let last_para_idx = s.doc.body.len().saturating_sub(1);
-    let note_p = wordcraft_doc::Paragraph::with_text("Final page footnote text.", CharProps::default());
-    let note_id = s.doc.add_part(wordcraft_doc::PartKind::Footnote, vec![wordcraft_doc::para_block(note_p)]);
-    let noteref = wordcraft_doc::para::InlineObject::NoteRef { kind: wordcraft_doc::para::NoteKind::Footnote, id: note_id, custom: String::new() };
-    s.doc.insert_object(&wordcraft_doc::Pos::body(last_para_idx, 0), noteref, &Default::default()).unwrap();
+    let note_p = writewaraq_doc::Paragraph::with_text("Final page footnote text.", CharProps::default());
+    let note_id = s.doc.add_part(writewaraq_doc::PartKind::Footnote, vec![writewaraq_doc::para_block(note_p)]);
+    let noteref = writewaraq_doc::para::InlineObject::NoteRef { kind: writewaraq_doc::para::NoteKind::Footnote, id: note_id, custom: String::new() };
+    s.doc.insert_object(&writewaraq_doc::Pos::body(last_para_idx, 0), noteref, &Default::default()).unwrap();
     s.touch();
     s.relayout();
     assert_eq!(s.layout().pages.len(), 2);
@@ -860,7 +860,7 @@ fn fit_one_page_with_final_page_footnote() {
     let page2_has_footnote = s.layout().pages[1]
         .items
         .iter()
-        .any(|item| matches!(item, wordcraft_layout::Placed::Lines { story: wordcraft_doc::StoryRef::Part(id), .. } if *id == note_id));
+        .any(|item| matches!(item, writewaraq_layout::Placed::Lines { story: writewaraq_doc::StoryRef::Part(id), .. } if *id == note_id));
     assert!(page2_has_footnote, "footnote must be assigned to page 2");
 
     // With modest spill and small footnote within the 30% fill threshold, fitOnePage succeeds
@@ -875,10 +875,10 @@ fn fit_one_page_skips_deleted_text_when_markup_hidden() {
     assert_eq!(s.layout().pages.len(), 2);
 
     // Insert a deleted text run with small font (e.g. 6.0 pt, below the 8.5 pt floor)
-    if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
+    if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
         let mut del_props = CharProps { size: Some(6.0), ..Default::default() };
         del_props.del = Some(1);
-        p.runs.push(wordcraft_doc::para::Run { len: 8, props: del_props });
+        p.runs.push(writewaraq_doc::para::Run { len: 8, props: del_props });
         p.text.push_str("deleted!");
     }
     s.touch();
@@ -907,7 +907,7 @@ fn fit_one_page_tracks_reduced_complex_script_font_sizes() {
     let styles_before = s.doc.styles.clone();
 
     // Set complex script font size on body run while keeping standard font size default (12 pt)
-    if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
+    if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
         p.runs[0].props.size_cs = Some(14.0);
     }
     s.touch();
@@ -951,7 +951,7 @@ fn fit_one_page_preserves_budget_across_document_serialization() {
 
     // Serialize and deserialize document (e.g. saving and reopening)
     let json_bytes = serde_json::to_vec(&s.doc).expect("serialization must succeed");
-    let reopened_doc: wordcraft_doc::Document = serde_json::from_slice(&json_bytes).expect("deserialization must succeed");
+    let reopened_doc: writewaraq_doc::Document = serde_json::from_slice(&json_bytes).expect("deserialization must succeed");
 
     // Verify fit_state is preserved outside custom properties
     assert_eq!(reopened_doc.fit_state.as_ref().map(|f| f.cum_delta), Some(0.5));
@@ -977,7 +977,7 @@ fn fit_one_page_enforces_durable_limit_when_fit_state_missing() {
     // A document with body font already at 8.5 pt readability floor and fit_state == None
     let set_font = |s: &mut Session| {
         for b in &mut s.doc.body {
-            if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
+            if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
                 for r in &mut p.runs {
                     r.props.size = Some(8.5);
                 }
@@ -1014,10 +1014,10 @@ fn fit_one_page_skips_hidden_text_when_hidden_marks_off() {
     assert_eq!(s.layout().pages.len(), 2);
 
     // Insert a hidden text run with small font (6.0 pt, below the 8.5 pt floor) into an existing paragraph
-    if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
+    if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(&mut s.doc.body[0]) {
         let mut hidden_props = CharProps { size: Some(6.0), ..Default::default() };
         hidden_props.hidden = Some(true);
-        p.runs.push(wordcraft_doc::para::Run { len: 7, props: hidden_props });
+        p.runs.push(writewaraq_doc::para::Run { len: 7, props: hidden_props });
         p.text.push_str("secret!");
     }
     s.touch();
@@ -1045,11 +1045,11 @@ fn fit_one_page_skips_hidden_text_when_hidden_marks_off() {
 #[test]
 fn fit_one_page_accounts_for_vertical_alignment_padding() {
     let mut s = create_multiline_doc(25);
-    let extra_p = wordcraft_doc::Paragraph::with_text("Spill line on page 2.", CharProps::default());
-    s.doc.body.push(wordcraft_doc::para_block(extra_p));
+    let extra_p = writewaraq_doc::Paragraph::with_text("Spill line on page 2.", CharProps::default());
+    s.doc.body.push(writewaraq_doc::para_block(extra_p));
 
     // Set page vertical alignment to Bottom
-    s.doc.last_section.valign = wordcraft_doc::section::PageVAlign::Bottom;
+    s.doc.last_section.valign = writewaraq_doc::section::PageVAlign::Bottom;
     s.touch();
     s.relayout();
     assert_eq!(s.layout().pages.len(), 2);
@@ -1072,14 +1072,14 @@ fn fit_one_page_accounts_for_note_separator_decor_story() {
     assert_eq!(s.layout().pages.len(), 2);
 
     // Set custom footnote separator story so layout produces DECOR_STORY
-    s.doc.footnote_separators.separator = Some(vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text("---", CharProps::default()))]);
+    s.doc.footnote_separators.separator = Some(vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text("---", CharProps::default()))]);
 
     // Insert note reference into a paragraph on the final page (page 2)
     let last_para_idx = s.doc.body.len().saturating_sub(1);
-    let note_p = wordcraft_doc::Paragraph::with_text("Final page footnote text.", CharProps::default());
-    let note_id = s.doc.add_part(wordcraft_doc::PartKind::Footnote, vec![wordcraft_doc::para_block(note_p)]);
-    let noteref = wordcraft_doc::para::InlineObject::NoteRef { kind: wordcraft_doc::para::NoteKind::Footnote, id: note_id, custom: String::new() };
-    s.doc.insert_object(&wordcraft_doc::Pos::body(last_para_idx, 0), noteref, &Default::default()).unwrap();
+    let note_p = writewaraq_doc::Paragraph::with_text("Final page footnote text.", CharProps::default());
+    let note_id = s.doc.add_part(writewaraq_doc::PartKind::Footnote, vec![writewaraq_doc::para_block(note_p)]);
+    let noteref = writewaraq_doc::para::InlineObject::NoteRef { kind: writewaraq_doc::para::NoteKind::Footnote, id: note_id, custom: String::new() };
+    s.doc.insert_object(&writewaraq_doc::Pos::body(last_para_idx, 0), noteref, &Default::default()).unwrap();
     s.touch();
     s.relayout();
     assert_eq!(s.layout().pages.len(), 2);
@@ -1087,7 +1087,7 @@ fn fit_one_page_accounts_for_note_separator_decor_story() {
     // Verify layout produces DECOR_STORY on page 2
     let page2 = &s.layout().pages[1];
     let has_decor =
-        page2.items.iter().any(|item| matches!(item, wordcraft_layout::Placed::Lines { story, .. } if *story == wordcraft_layout::DECOR_STORY));
+        page2.items.iter().any(|item| matches!(item, writewaraq_layout::Placed::Lines { story, .. } if *story == writewaraq_layout::DECOR_STORY));
     assert!(has_decor, "footnote on page 2 must generate DECOR_STORY separator");
 
     // Fit must succeed without DECOR_STORY inflating body_max_y
@@ -1102,8 +1102,8 @@ fn fit_one_page_tracks_fixed_spacing_independent_of_paragraph_mark_size() {
     let mut s = create_multiline_doc(lines);
     let set_spacing = |s: &mut Session| {
         for b in &mut s.doc.body {
-            if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
-                p.props.line_spacing = Some(wordcraft_doc::props::LineSpacing::Exactly(16.0));
+            if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
+                p.props.line_spacing = Some(writewaraq_doc::props::LineSpacing::Exactly(16.0));
             }
         }
         s.touch();
@@ -1124,7 +1124,7 @@ fn fit_one_page_tracks_fixed_spacing_independent_of_paragraph_mark_size() {
 
     // Change paragraph mark font size on paragraphs (e.g. from 12 pt to 24 pt)
     for b in &mut s.doc.body {
-        if let wordcraft_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
+        if let writewaraq_doc::Block::Para(p) = std::sync::Arc::make_mut(b) {
             p.mark.size = Some(24.0);
         }
     }
@@ -1155,7 +1155,7 @@ fn fit_one_page_reports_search_exhaustion_when_candidates_cannot_remove_page() {
 #[test]
 fn fit_one_page_excludes_line_number_decorations_from_final_page_limits() {
     let mut s = create_multiline_doc(33);
-    s.doc.last_section.line_numbers = Some(wordcraft_doc::section::LineNumbering::default());
+    s.doc.last_section.line_numbers = Some(writewaraq_doc::section::LineNumbering::default());
     s.touch();
     s.relayout();
     assert_eq!(s.layout().pages.len(), 2);
@@ -1167,7 +1167,7 @@ fn fit_one_page_excludes_line_number_decorations_from_final_page_limits() {
         .items
         .iter()
         .map(|item| match item {
-            wordcraft_layout::Placed::Lines { story: wordcraft_doc::StoryRef::Body, l0, l1, .. } => l1 - l0,
+            writewaraq_layout::Placed::Lines { story: writewaraq_doc::StoryRef::Body, l0, l1, .. } => l1 - l0,
             _ => 0,
         })
         .sum();
@@ -1175,7 +1175,7 @@ fn fit_one_page_excludes_line_number_decorations_from_final_page_limits() {
     let decorated = s.layout().pages[1]
         .items
         .iter()
-        .filter(|item| matches!(item, wordcraft_layout::Placed::Lines { story, .. } if *story == wordcraft_layout::DECOR_STORY))
+        .filter(|item| matches!(item, writewaraq_layout::Placed::Lines { story, .. } if *story == writewaraq_layout::DECOR_STORY))
         .count();
     assert!(decorated > 0, "the final page must carry line-number decorations");
 
@@ -1191,18 +1191,18 @@ fn fit_one_page_counts_side_by_side_footnote_cells_once() {
 
     // A footnote table whose row's cells sit side by side: their text occupies one vertical
     // interval, so their heights must not be summed as if stacked.
-    let mut table = wordcraft_doc::Table::new(1, 3, 420.0);
+    let mut table = writewaraq_doc::Table::new(1, 3, 420.0);
     let cell_text = "The quick brown fox jumps over the lazy dog again and again.";
     for cell in &mut table.rows[0].cells {
         cell.blocks =
-            vec![wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text(cell_text, CharProps { size: Some(21.0), ..Default::default() }))];
+            vec![writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text(cell_text, CharProps { size: Some(21.0), ..Default::default() }))];
     }
-    let note_blocks: Vec<std::sync::Arc<wordcraft_doc::Block>> = vec![std::sync::Arc::new(wordcraft_doc::Block::Table(table))];
-    let note_id = s.doc.add_part(wordcraft_doc::PartKind::Footnote, note_blocks);
+    let note_blocks: Vec<std::sync::Arc<writewaraq_doc::Block>> = vec![std::sync::Arc::new(writewaraq_doc::Block::Table(table))];
+    let note_id = s.doc.add_part(writewaraq_doc::PartKind::Footnote, note_blocks);
 
     let last_para_idx = s.doc.body.len().saturating_sub(1);
-    let noteref = wordcraft_doc::para::InlineObject::NoteRef { kind: wordcraft_doc::para::NoteKind::Footnote, id: note_id, custom: String::new() };
-    s.doc.insert_object(&wordcraft_doc::Pos::body(last_para_idx, 0), noteref, &Default::default()).unwrap();
+    let noteref = writewaraq_doc::para::InlineObject::NoteRef { kind: writewaraq_doc::para::NoteKind::Footnote, id: note_id, custom: String::new() };
+    s.doc.insert_object(&writewaraq_doc::Pos::body(last_para_idx, 0), noteref, &Default::default()).unwrap();
     s.touch();
     s.relayout();
     assert_eq!(s.layout().pages.len(), 2);
@@ -1210,7 +1210,7 @@ fn fit_one_page_counts_side_by_side_footnote_cells_once() {
     let note_cells = s.layout().pages[1]
         .items
         .iter()
-        .filter(|item| matches!(item, wordcraft_layout::Placed::Cell { story: wordcraft_doc::StoryRef::Part(id), .. } if *id == note_id))
+        .filter(|item| matches!(item, writewaraq_layout::Placed::Cell { story: writewaraq_doc::StoryRef::Part(id), .. } if *id == note_id))
         .count();
     assert!(note_cells >= 2, "the footnote table must place its cells side by side on the final page");
 

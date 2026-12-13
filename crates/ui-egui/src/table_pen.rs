@@ -4,15 +4,15 @@
 //! `table.draw` / `table.eraser` with page coordinates (one undo step each). Esc or the button
 //! again turns it off. The geometry decisions are the engine's (`cmd::table_draw`).
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CancelReason, Cursor, IconId, PaintedCursor, PointerGlyph};
-use craft::pages::ui::{PageBody, PageRegion};
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolKey, ToolPath, ToolPointer};
-use craft::ui::primitives::{Draw, PaintShape, StrokeColor, StrokeWidth};
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CancelReason, Cursor, IconId, PaintedCursor, PointerGlyph};
+use waraq::pages::ui::{PageBody, PageRegion};
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolKey, ToolPath, ToolPointer};
+use waraq::ui::primitives::{Draw, PaintShape, StrokeColor, StrokeWidth};
 use egui::Pos2;
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::table_draw::{self, Stroke as Kind};
-use wordcraft_layout::DocLayout;
+use writewaraq_engine::cmd::table_draw::{self, Stroke as Kind};
+use writewaraq_layout::DocLayout;
 
 use crate::WordApp;
 use crate::ink::{page_under, page_xy, placed};
@@ -159,7 +159,7 @@ impl CanvasTool for TablePenCanvasTool<'_> {
     }
 
     fn paint(&self, draw: &Draw<'_>, cx: &ToolContext<'_>) {
-        use craft::theme::variant::Tone;
+        use waraq::theme::variant::Tone;
         let (Some(layout), Some(style), Some(tool)) = (&self.layout, cx.style(), self.app.canvas.table_tool) else { return };
         let accent = StrokeColor::Theme(style.tone(Tone::Accent));
         let screen =
@@ -211,7 +211,7 @@ impl CanvasTool for TablePenCanvasTool<'_> {
     /// A crosshair with the tool's icon riding beside it.
     fn cursor(&self, _cx: &ToolContext<'_>) -> Cursor {
         let icon =
-            if self.app.canvas.table_tool == Some(TableTool::Erase) { IconId::new("wordcraft.eraser") } else { IconId::new("wordcraft.pencil") };
+            if self.app.canvas.table_tool == Some(TableTool::Erase) { IconId::new("writewaraq.eraser") } else { IconId::new("writewaraq.pencil") };
         Cursor::Painted(PaintedCursor::pointer_tool(PointerGlyph::Crosshair, icon))
     }
 
@@ -227,7 +227,7 @@ mod tests {
     /// Deleting a table or removing its last cells turns off the eraser.
     #[test]
     fn deleting_table_turns_off_the_eraser() {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut a = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         a.run("insert.table", json!({"rows": 2, "cols": 2})).unwrap();
         a.run("table.eraser", json!({"on": true})).unwrap();
         assert_eq!(a.canvas.table_tool, Some(TableTool::Erase));

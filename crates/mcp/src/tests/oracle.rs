@@ -1,4 +1,4 @@
-//! The hand-written MCP server core WordCraft had before it moved to `craft_mcp_server`, kept
+//! The hand-written MCP server core WriteWaraq had before it moved to `waraq_mcp_server`, kept
 //! verbatim as the oracle the differential test compares the shared server against.
 
 use std::io::{BufRead, Write};
@@ -139,7 +139,7 @@ impl Server {
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {}, "resources": {}},
-                    "serverInfo": {"name": "wordcraft", "title": "WriteWaraq", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": "https://waraqapps.com"},
+                    "serverInfo": {"name": "writewaraq", "title": "WriteWaraq", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": "https://waraqapps.com"},
                     "instructions": format!(
                         "{INSTRUCTIONS} Backend: {}. Website: https://waraqapps.com",
                         self.backend.describe()

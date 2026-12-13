@@ -1,17 +1,17 @@
 //! The control channel's `doc`: methods addressed to an open document that isn't the active one.
 
 use serde_json::{Value, json};
-use wordcraft_engine::Session;
+use writewaraq_engine::Session;
 
-use craft::automation::control::{ControlRequest, Reply};
-use craft::behavior::Selection;
-use craft::review::ThreadId;
+use waraq::automation::control::{ControlRequest, Reply};
+use waraq::behavior::Selection;
+use waraq::review::ThreadId;
 
 use super::handle;
 use crate::{Services, WordApp};
 
 fn app() -> WordApp {
-    WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default())
+    WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default())
 }
 
 /// Send one request the way the control channel does and return the reply.
@@ -29,7 +29,7 @@ fn exec(a: &mut WordApp, command: &str, params: Value) -> Value {
 }
 
 fn body(a: &WordApp) -> String {
-    a.session.doc.plain_text(wordcraft_doc::StoryRef::Body)
+    a.session.doc.plain_text(writewaraq_doc::StoryRef::Body)
 }
 
 /// Two documents, the first typed in and parked behind the second: (first, second).
@@ -261,7 +261,7 @@ fn refused_resolve_comment_on_parked_document_leaves_drafts_alone() {
 
     let undo_before = a.session.with_document(first, |s| Ok::<_, String>(s.undo_depth())).unwrap().unwrap();
     let parked = a.parked.get_mut(&first).expect("first document parked");
-    let thread = craft::review::ThreadId(u64::from(id));
+    let thread = waraq::review::ThreadId(u64::from(id));
     parked.comments.editing = Some((thread, 0, "Edited draft.".into()));
     parked.comment_draft_id = Some(id);
     parked.comments.selected.lead = Some(thread);
@@ -279,7 +279,7 @@ fn refused_resolve_comment_on_parked_document_leaves_drafts_alone() {
         .session
         .with_document(first, |s| {
             let part = s.doc.comments[&id].part;
-            assert_eq!(s.doc.plain_text(wordcraft_doc::StoryRef::Part(part)), "Original.");
+            assert_eq!(s.doc.plain_text(writewaraq_doc::StoryRef::Part(part)), "Original.");
             assert_eq!(s.doc.comments.len(), 1);
             assert!(!s.doc.comments[&id].resolved);
             assert_eq!(s.undo_depth(), undo_before);

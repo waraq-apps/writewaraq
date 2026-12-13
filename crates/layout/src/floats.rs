@@ -62,7 +62,7 @@ pub(crate) fn floating(o: &InlineObject) -> Option<(f32, f32, &Float)> {
 /// to the box itself.
 pub(crate) fn float_rect(frame: Option<PageFrame>, col: (f32, f32), y0: f32, w: f32, h: f32, float: &Float) -> Rect {
     // The size it is drawn at ([`drawn_size`]), a share of the page or a margin already applied.
-    let (w, h) = (wordcraft_geom::finite(w).clamp(0.0, MAX_SHARE), wordcraft_geom::finite(h).clamp(0.0, MAX_SHARE));
+    let (w, h) = (writewaraq_geom::finite(w).clamp(0.0, MAX_SHARE), writewaraq_geom::finite(h).clamp(0.0, MAX_SHARE));
     // Each axis: the reference area's start and extent, in page coordinates. Across, as laid out
     // before an even page is mirrored (less the shift it then gets).
     let page_x = |f: &PageFrame| {
@@ -109,7 +109,7 @@ pub(crate) fn float_rect(frame: Option<PageFrame>, col: (f32, f32), y0: f32, w: 
 /// share past 100 % reaches past the page, past the 4000 pt an object's own size stops at too
 /// (Word for Windows: 600 % of an A4 page's margin height is 4185 pt), up to [`MAX_SHARE`].
 pub(crate) fn relative_size(f: &PageFrame, float: &Float, w: f32, h: f32) -> (f32, f32) {
-    let share = |len: Option<f32>| len.map(|l| wordcraft_geom::finite(l).clamp(0.0, MAX_SHARE));
+    let share = |len: Option<f32>| len.map(|l| writewaraq_geom::finite(l).clamp(0.0, MAX_SHARE));
     let w = share(float.rel_w.and_then(|r| r.of(share_base(f, r.from, true)))).unwrap_or(w);
     let h = share(float.rel_h.and_then(|r| r.of(share_base(f, r.from, false)))).unwrap_or(h);
     (w, h)
@@ -117,8 +117,8 @@ pub(crate) fn relative_size(f: &PageFrame, float: &Float, w: f32, h: f32) -> (f3
 
 /// What a share of `from` is a share of on the page `f`, across (`across`) or down: the page's
 /// width or height, the text area's, or a margin's, as [`relative_size`] describes.
-pub(crate) fn share_base(f: &PageFrame, from: wordcraft_doc::para::SizeFrom, across: bool) -> f32 {
-    use wordcraft_doc::para::SizeFrom;
+pub(crate) fn share_base(f: &PageFrame, from: writewaraq_doc::para::SizeFrom, across: bool) -> f32 {
+    use writewaraq_doc::para::SizeFrom;
     let s = f.sect;
     let even = f.even();
     // The margins as they are on this page: swapped on an even page with mirror margins.
@@ -147,8 +147,8 @@ pub(crate) fn share_base(f: &PageFrame, from: wordcraft_doc::para::SizeFrom, acr
     if across { wide(from) } else { tall(from) }
 }
 
-/// Longest side a share of the page or a margin gives an object ([`wordcraft_doc::para::MAX_SHARE_LEN`]).
-pub(crate) const MAX_SHARE: f32 = wordcraft_doc::para::MAX_SHARE_LEN;
+/// Longest side a share of the page or a margin gives an object ([`writewaraq_doc::para::MAX_SHARE_LEN`]).
+pub(crate) const MAX_SHARE: f32 = writewaraq_doc::para::MAX_SHARE_LEN;
 
 /// The size floating object `o`, `w` by `h` and placed as `float`, is drawn at on the page
 /// `frame` ([`float_rect`] places it at that size): its own, up to 4000 pt, or its share of the
@@ -157,7 +157,7 @@ pub(crate) const MAX_SHARE: f32 = wordcraft_doc::para::MAX_SHARE_LEN;
 /// lines 120.95 pt high where half the margin is 346.9 pt).
 pub(crate) fn drawn_size(ctx: &mut Ctx, frame: Option<&PageFrame>, o: &InlineObject, w: f32, h: f32, float: &Float) -> (f32, f32) {
     // Thinner than a point stays thin (a 0.25 pt rule, a flat line): Word keeps the size.
-    let own = |v: f32| wordcraft_geom::finite(v).clamp(0.0, 4000.0);
+    let own = |v: f32| writewaraq_geom::finite(v).clamp(0.0, 4000.0);
     let (w, h) = frame.map_or((own(w), own(h)), |f| relative_size(f, float, own(w), own(h)));
     let fitted = ctx.float_height(o, w, h);
     (w, if fitted == h { h } else { own(fitted) })
@@ -330,7 +330,7 @@ fn float_items(o: &InlineObject, rect: Rect, outer: (Spin, Point), story: StoryR
             vec![Placed::Image { rect, media: media.clone(), crop: *crop, story, path: Path(path.to_vec()), off, spin, fx: *fx }]
         }
         InlineObject::Shape { kind, fill, stroke, stroke_width, effects, freeform, extra, .. } => {
-            let object = wordcraft_doc::Pos { story, path: Path(path.to_vec()), off };
+            let object = writewaraq_doc::Pos { story, path: Path(path.to_vec()), off };
             vec![Placed::Shape {
                 rect,
                 kind: *kind,
@@ -362,7 +362,7 @@ fn float_items(o: &InlineObject, rect: Rect, outer: (Spin, Point), story: StoryR
                     vec![
                         Placed::Shape {
                             rect,
-                            kind: wordcraft_doc::para::ShapeKind::Rectangle,
+                            kind: writewaraq_doc::para::ShapeKind::Rectangle,
                             fill: c.fill.clone(),
                             stroke: c.stroke,
                             stroke_width: c.stroke_width,
@@ -370,7 +370,7 @@ fn float_items(o: &InlineObject, rect: Rect, outer: (Spin, Point), story: StoryR
                             freeform: None,
                             spin,
                             extra: Default::default(),
-                            object: Some(wordcraft_doc::Pos { story, path: Path(path.to_vec()), off }),
+                            object: Some(writewaraq_doc::Pos { story, path: Path(path.to_vec()), off }),
                             alt: String::new(),
                         },
                         Placed::Clip { rect, spin, items: members },
@@ -906,7 +906,7 @@ pub(crate) fn place_objects(ctx: &mut Ctx, req: &ObjectPlacement) -> (Vec<Placed
                 }
             } else {
                 let cx = x + line.cl_left(k).unwrap_or(0.0);
-                let modern = ctx.doc.settings.compat_mode >= wordcraft_doc::COMPAT_MODE_CURRENT;
+                let modern = ctx.doc.settings.compat_mode >= writewaraq_doc::COMPAT_MODE_CURRENT;
                 let r = display::inline_rect(Some(obj), cx, y + (line.baseline - fl.top), c.adv, (c.obj_h, c.obj_d), pl.rule_room(line, k), modern);
                 (r, at.para_y)
             };
@@ -917,7 +917,7 @@ pub(crate) fn place_objects(ctx: &mut Ctx, req: &ObjectPlacement) -> (Vec<Placed
                 layer.extend(float_items(obj, rect, (Spin::default(), Point::default()), story, path, c.start));
             }
             let text_box = match obj {
-                InlineObject::Shape { story: Some(id), .. } if ctx.doc.parts.get(id).is_some_and(|p| p.kind == wordcraft_doc::PartKind::TextBox) => {
+                InlineObject::Shape { story: Some(id), .. } if ctx.doc.parts.get(id).is_some_and(|p| p.kind == writewaraq_doc::PartKind::TextBox) => {
                     Some(*id)
                 }
                 _ => None,
@@ -933,7 +933,7 @@ pub(crate) fn place_objects(ctx: &mut Ctx, req: &ObjectPlacement) -> (Vec<Placed
                     .into_iter()
                     .filter_map(|(r, c)| {
                         c.text_box()
-                            .filter(|id| ctx.doc.parts.get(id).is_some_and(|p| p.kind == wordcraft_doc::PartKind::TextBox))
+                            .filter(|id| ctx.doc.parts.get(id).is_some_and(|p| p.kind == writewaraq_doc::PartKind::TextBox))
                             .map(|id| (id, carried(r, float.spin(), centre)))
                     })
                     .collect(),

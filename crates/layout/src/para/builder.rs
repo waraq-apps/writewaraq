@@ -7,7 +7,7 @@ use super::grid::east_asian;
 use super::model::{ClKind, Cluster, Enclosed, Glyph, ParaEnv, RubyLayout, StyleRun, SymbolRun};
 use super::{Arc, Document, FaceRef, NumeralMode, OBJ, ResolvedChar, RubyAlign, SOFT_HYPHEN};
 use crate::substituted::{MetricNoticeIndex, MetricNotices, metric_notices_at};
-use wordcraft_fonts::{ShapeContext, word};
+use writewaraq_fonts::{ShapeContext, word};
 
 pub(super) struct Builder<'a> {
     pub(super) env: &'a ParaEnv<'a>,
@@ -107,7 +107,7 @@ struct SegmentInput<'a> {
 /// The shaper composes a pair the face has a precomposed glyph for (`=` and U+0338 as `≠`), so a
 /// face without the mark itself can still draw the pair.
 pub(crate) fn draws_all(face: FaceRef, cluster: &str) -> bool {
-    let glyphs = wordcraft_fonts::shape_in(&face, cluster, &[], |c| c, ShapeContext::default());
+    let glyphs = writewaraq_fonts::shape_in(&face, cluster, &[], |c| c, ShapeContext::default());
     !glyphs.is_empty() && glyphs.iter().all(|g| g.gid != 0)
 }
 
@@ -126,7 +126,7 @@ pub(crate) fn cluster_face(
         return Some(f);
     }
     let chars: Vec<char> = cluster.chars().filter(|c| draws_something(*c)).collect();
-    wordcraft_fonts::FontDb::global().fallback_for_run(&chars, primary.id(), bold, italic).map(|f| FaceRef::of(&f))
+    writewaraq_fonts::FontDb::global().fallback_for_run(&chars, primary.id(), bold, italic).map(|f| FaceRef::of(&f))
 }
 
 impl<'a> Builder<'a> {
@@ -210,7 +210,7 @@ impl<'a> Builder<'a> {
                 _ if primary.covers(dc) || c.is_whitespace() || c.is_control() || c == SOFT_HYPHEN => None,
                 (None, Some(SegKey { face: Some(face), .. })) if face.covers(dc) => Some(face),
                 _ if !complex && ea_face.is_some() && crate::kinsoku::is_east_asian(c) => ea_face,
-                _ => wordcraft_fonts::FontDb::global().fallback_styled(dc, primary.id(), bold, italic).map(|f| FaceRef::of(&f)),
+                _ => writewaraq_fonts::FontDb::global().fallback_styled(dc, primary.id(), bold, italic).map(|f| FaceRef::of(&f)),
             };
             // A mark is set like the character it belongs to, as for `complex`: in small capitals at
             // that character's size, even when the run's font already draws the mark, so the two
@@ -241,7 +241,7 @@ impl<'a> Builder<'a> {
 
     /// Style index for a resolved char in `face` (caps-scaled `size` override for small caps).
     pub(super) fn style(&mut self, rc: &Arc<ResolvedChar>, face_override: Option<FaceRef>, small: bool) -> u32 {
-        let r = wordcraft_fonts::word::resolve(lookup_family(self.env.doc, &rc.font), rc.bold, rc.italic);
+        let r = writewaraq_fonts::word::resolve(lookup_family(self.env.doc, &rc.font), rc.bold, rc.italic);
         let face = face_override.unwrap_or(r.face);
         // The display list reads every run's format (link target, strike kind, underline colour,
         // baseline shift…) from its StyleRun, so runs share one only when their formats are equal.
@@ -271,18 +271,18 @@ impl<'a> Builder<'a> {
         let size = if small { (rc.draw_size() * 0.8 * 2.0).round() / 2.0 } else { rc.draw_size() };
         // A symbol font that isn't installed, or is installed one em tall (Apple's Symbol), takes
         // the height Word gives it.
-        let (a, d) = match wordcraft_fonts::word::symbol_line(&rc.font, &r) {
+        let (a, d) = match writewaraq_fonts::word::symbol_line(&rc.font, &r) {
             Some((a, d)) => (a * face.upem, d * face.upem),
             // A character Times New Roman or its metric twin lacks: the twin lacks more than
             // Times New Roman ("‒", "₽" in Liberation Serif), so the line is as tall as the run's
             // font, as with Times New Roman in Word, not as the taller fallback. East Asian text
             // keeps its face's height.
             None if face_override.is_some() && is_times_twin(&r.face.family) && !face.is_east_asian() => {
-                let (a, d) = wordcraft_fonts::word::line_metrics(&r.face);
+                let (a, d) = writewaraq_fonts::word::line_metrics(&r.face);
                 let k = face.upem / r.face.upem.max(1.0);
                 (a * k, d * k)
             }
-            None => wordcraft_fonts::word::line_metrics(&face),
+            None => writewaraq_fonts::word::line_metrics(&face),
         };
         // A small-caps piece is drawn at 80% but measured for the line at the full size: a Small
         // Caps line is as tall as without Small Caps, as in Word (#7063).
@@ -326,7 +326,7 @@ impl<'a> Builder<'a> {
     /// reporting (most Word bullets would be). A blank name (a file's `w:ascii=" "`) names no font
     /// to report.
     fn note_substituted(&mut self, font: &str, drawn: FaceRef) -> u64 {
-        if font.trim().is_empty() || wordcraft_doc::symbol_fonts::is_symbol_font(font) {
+        if font.trim().is_empty() || writewaraq_doc::symbol_fonts::is_symbol_font(font) {
             return 0;
         }
         let font = reported_font_name(font);
@@ -406,7 +406,7 @@ impl<'a> Builder<'a> {
         // bold and italic.
         let rc_cs: Option<Arc<ResolvedChar>> = text.chars().any(|c| rc.uses_complex(c)).then(|| Arc::new(rc.complex()));
         let family = lookup_family(self.env.doc, &rc.font);
-        let resolved = wordcraft_fonts::word::resolve(family, rc.bold, rc.italic);
+        let resolved = writewaraq_fonts::word::resolve(family, rc.bold, rc.italic);
         // The requested font is missing when it was substituted, or when another family stands in
         // for it: its font table alternate (#2702), which may itself be installed.
         let requested_missing = resolved.substituted || !family.eq_ignore_ascii_case(&rc.font);
@@ -418,7 +418,7 @@ impl<'a> Builder<'a> {
         // its font table alternate (#2702).
         let resolved_cs = rc_cs.as_ref().map(|r| {
             let family = lookup_script_family(self.env.doc, &r.font);
-            let resolved = wordcraft_fonts::word::resolve(family, r.bold, r.italic);
+            let resolved = writewaraq_fonts::word::resolve(family, r.bold, r.italic);
             let missing = resolved.substituted || !family.eq_ignore_ascii_case(&r.font);
             (resolved.face, missing, metric_notice(&r.font, family, resolved, missing))
         });
@@ -429,7 +429,7 @@ impl<'a> Builder<'a> {
         let wanted_ea =
             super::chars::east_asian_font(self.env.doc, rc).filter(|f| !f.eq_ignore_ascii_case(&rc.font) && text.chars().any(east_asian)).map(|f| {
                 let family = lookup_script_family(self.env.doc, f);
-                let resolved = wordcraft_fonts::word::resolve(family, rc.bold, rc.italic);
+                let resolved = writewaraq_fonts::word::resolve(family, rc.bold, rc.italic);
                 let missing = resolved.substituted || !family.eq_ignore_ascii_case(f);
                 (f, resolved, missing, metric_notice(f, family, resolved, missing))
             });
@@ -462,7 +462,7 @@ impl<'a> Builder<'a> {
             if ea.is_empty() {
                 None
             } else {
-                wordcraft_fonts::FontDb::global().fallback_for_run(&ea, primary.id(), rc.bold, rc.italic).map(|f| FaceRef::of(&f))
+                writewaraq_fonts::FontDb::global().fallback_for_run(&ea, primary.id(), rc.bold, rc.italic).map(|f| FaceRef::of(&f))
             }
         };
         let segs = self.segment_keys(SegmentInput {
@@ -493,7 +493,7 @@ impl<'a> Builder<'a> {
             names_east_asian: wanted_ea.is_some(),
         }
         .active();
-        let no_kern = [wordcraft_fonts::feature_value(b"kern", 0)];
+        let no_kern = [writewaraq_fonts::feature_value(b"kern", 0)];
         for (a, b, key) in segs {
             let Some(sub) = text.get(a..b) else { continue };
             let rc = match (&rc_cs, key.complex) {
@@ -564,23 +564,23 @@ impl<'a> Builder<'a> {
             };
             let from = usize::from(rc.kerned());
             let to = if ligatures.is_some() { all.len() } else { 1 };
-            let features: &[wordcraft_fonts::Feature] = all.get(from..to).unwrap_or_default();
+            let features: &[writewaraq_fonts::Feature] = all.get(from..to).unwrap_or_default();
             // Letters join across a change of font or direction inside the run too.
             let around = ShapeContext {
                 before: if a == 0 { around.before } else { text.get(..a).unwrap_or("") },
                 after: if b == text.len() { around.after } else { text.get(b..).unwrap_or("") },
             };
             let shaped = if use_levels {
-                wordcraft_fonts::shape_run_in(&st.face, shape_text, features, map, key.rtl, around)
+                writewaraq_fonts::shape_run_in(&st.face, shape_text, features, map, key.rtl, around)
             } else {
-                wordcraft_fonts::shape_in(&st.face, shape_text, features, map, around)
+                writewaraq_fonts::shape_in(&st.face, shape_text, features, map, around)
             };
             let k = st.size / st.face.upem.max(1.0) as f32;
             let hscale = rc.scale / 100.0;
             // Group glyphs by cluster byte offset; graphemes may span several shaper clusters.
             // Complex-script syllables the graphemes split (Myanmar vowel signs, stacked
             // consonants) stay one cluster: the caret never stops inside them.
-            let mut bounds: Vec<usize> = wordcraft_doc::cluster::cluster_starts(shape_text);
+            let mut bounds: Vec<usize> = writewaraq_doc::cluster::cluster_starts(shape_text);
             if expands {
                 // The capitals drawn for one character (the two S of ß) are one cluster: the
                 // caret, selection and line breaking never stop inside the character.
@@ -788,10 +788,10 @@ impl<'a> Builder<'a> {
         texts: &[&str],
         (start, end): (usize, usize),
         rc: &Arc<ResolvedChar>,
-        align: wordcraft_doc::eq::OAlign,
+        align: writewaraq_doc::eq::OAlign,
         (width, dy): (f32, f32),
     ) -> Option<usize> {
-        use wordcraft_doc::eq::OAlign;
+        use writewaraq_doc::eq::OAlign;
         let (c0, s0) = (self.clusters.len(), self.shown.len());
         for t in texts {
             self.shape_atomic(t, start, end, rc);
@@ -853,7 +853,7 @@ impl<'a> Builder<'a> {
 /// What kerning added to a glyph's advance (in font units) for its pair with the next glyph. An
 /// old-style `kern` table's pair is split between its two glyphs, the second's half in its advance
 /// and its offset alike: that half is the pair with the glyph before, which stays on the line.
-fn pair_with_next(g: &wordcraft_fonts::ShapedGlyph, plain_advance: f64) -> f32 {
+fn pair_with_next(g: &writewaraq_fonts::ShapedGlyph, plain_advance: f64) -> f32 {
     let added = g.x_advance as f32 - plain_advance as f32;
     let before = if added != 0.0 { g.x_offset as f32 } else { 0.0 };
     added - before
@@ -866,20 +866,20 @@ fn is_times_twin(family: &str) -> bool {
 
 /// Lay out an `EQ \o` field (ECMA-376 Part 1 §17.16.5.20): its arguments drawn on top of one
 /// another, as one cluster. An enclosure symbol among them (○ □ △ ◇, see
-/// [`wordcraft_doc::eq::EncloseShape`]) is drawn as a shape around the text rather than as a
+/// [`writewaraq_doc::eq::EncloseShape`]) is drawn as a shape around the text rather than as a
 /// glyph, so it never depends on the font: "shrink text" scales the text to fit inside a shape
 /// one em high, "enlarge symbol" grows the shape around text at its own size.
 pub(super) fn overstrike(
     b: &mut Builder,
-    o: &wordcraft_doc::eq::Overstrike,
+    o: &writewaraq_doc::eq::Overstrike,
     instr: &str,
     start: usize,
     end: usize,
     rc: &Arc<ResolvedChar>,
     enclosures: &mut Vec<(usize, Enclosed)>,
 ) {
-    use wordcraft_doc::eq::{EncloseShape, EncloseStyle, Enclosure};
-    use wordcraft_doc::para::ShapeKind;
+    use writewaraq_doc::eq::{EncloseShape, EncloseStyle, Enclosure};
+    use writewaraq_doc::para::ShapeKind;
     let shapes: Vec<EncloseShape> = o.args.iter().filter_map(|a| EncloseShape::from_symbol(a)).collect();
     let texts: Vec<&str> = o.args.iter().filter(|a| !a.is_empty() && EncloseShape::from_symbol(a).is_none()).map(String::as_str).collect();
     let Some(shape) = shapes.first().copied() else {

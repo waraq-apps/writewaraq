@@ -11,10 +11,10 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use wordcraft_doc::para::{Float, InlineObject, Wrap};
-use wordcraft_doc::props::{TextDirection, TextVert, VAlign};
-use wordcraft_doc::{Block, Blocks, Path, StoryRef, TextBody};
-use wordcraft_geom::Rect;
+use writewaraq_doc::para::{Float, InlineObject, Wrap};
+use writewaraq_doc::props::{TextDirection, TextVert, VAlign};
+use writewaraq_doc::{Block, Blocks, Path, StoryRef, TextBody};
+use writewaraq_geom::Rect;
 
 use crate::{BoxInput, Ctx, Placed, fit_box, layout_box};
 
@@ -38,7 +38,7 @@ impl Chains {
         Chains { even, ..Default::default() }
     }
 
-    fn build(&mut self, doc: &wordcraft_doc::Document) {
+    fn build(&mut self, doc: &writewaraq_doc::Document) {
         if self.built {
             return;
         }
@@ -67,7 +67,7 @@ pub(crate) fn shown_story(ctx: &mut Ctx, id: u32) -> u32 {
 /// Line length and the depth lines stack in, for a `w` × `h` box whose text runs as `body`
 /// says, inside its internal margins.
 fn frame(body: &TextBody, w: f32, h: f32) -> (f32, f32) {
-    let (w, h) = (wordcraft_geom::finite(w), wordcraft_geom::finite(h));
+    let (w, h) = (writewaraq_geom::finite(w), writewaraq_geom::finite(h));
     let [l, t, r, b] = body.insets_pt();
     let (along, across) = match body.vert.turn() {
         TextDirection::Horizontal => (w - l - r, h - t - b),
@@ -202,7 +202,7 @@ fn extent(items: &[Placed]) -> f32 {
 
 /// The boxes `ids` of the body sized as a share of the page or a margin (#6770), floating (one in
 /// line with text keeps its own size), each with its own size, placement and anchor block.
-fn shared_boxes<'d>(doc: &'d wordcraft_doc::Document, ids: Option<&BTreeSet<u32>>) -> Vec<(u32, f32, f32, &'d Float, usize)> {
+fn shared_boxes<'d>(doc: &'d writewaraq_doc::Document, ids: Option<&BTreeSet<u32>>) -> Vec<(u32, f32, f32, &'d Float, usize)> {
     let mut out = Vec::new();
     for (bi, b) in doc.body.iter().enumerate() {
         let Block::Para(p) = &**b else { continue };
@@ -240,7 +240,7 @@ pub(crate) const MAX_CHAIN_PASSES: usize = 2;
 
 /// The linked boxes sized as a share of the page or a margin that `pages` draw on an even page,
 /// for the next pass to split their chains' text at the size they have there ([`chain_sizes`]).
-pub(crate) fn chain_pages(doc: &wordcraft_doc::Document, pages: &[crate::Page]) -> BTreeSet<u32> {
+pub(crate) fn chain_pages(doc: &writewaraq_doc::Document, pages: &[crate::Page]) -> BTreeSet<u32> {
     let linked: BTreeSet<u32> = doc.text_box_chains().into_iter().flatten().collect();
     if linked.is_empty() {
         return BTreeSet::new();
@@ -285,7 +285,7 @@ struct Cut {
 /// deleted, very wide lines, or cut by a box inside) still costs what shaping it does. So the
 /// layouts of a chain shape at most about 64 MB of text, plus the one that crosses the cap and
 /// the first in each other direction. Within this every box of an ordinary story (even all
-/// [`wordcraft_doc::MAX_LINKED_BOXES`]) keeps its exact width; past it, a box whose length isn't
+/// [`writewaraq_doc::MAX_LINKED_BOXES`]) keeps its exact width; past it, a box whose length isn't
 /// among those laid out takes the nearest narrower one laid out in its text direction, so its
 /// lines still fit across it (they stop short of its far edge), else the narrowest, whose lines
 /// are longer than the box. Only a huge story gets there.

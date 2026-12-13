@@ -2,7 +2,7 @@
 //! the right (`tbRl`), or run up and stack from the left (`btLr`).
 
 use crate::*;
-use wordcraft_doc::Pos;
+use writewaraq_doc::Pos;
 
 fn lay(doc: &Document) -> DocLayout {
     let mut c = LayoutCache::new();
@@ -110,7 +110,7 @@ fn east_asian_characters_stand_upright_in_top_to_bottom_text() {
 #[test]
 fn headers_stay_horizontal_and_a_vertical_section_starts_a_page() {
     crate::test_fonts();
-    use wordcraft_doc::section::SectionStart;
+    use writewaraq_doc::section::SectionStart;
     let mut d = Document::from_text("Horizontal\nVertical");
     // Section 1 ends after paragraph 0 (continuous), section 2 is vertical.
     let first = SectionProps { start: SectionStart::Continuous, ..Default::default() };
@@ -127,11 +127,11 @@ fn headers_stay_horizontal_and_a_vertical_section_starts_a_page() {
 /// goes to the text beside or after it, not to a cell of the table nearer the click.
 #[test]
 fn a_click_outside_a_floating_table_in_a_vertical_section_skips_its_cells() {
-    use wordcraft_doc::para::Anchor;
-    use wordcraft_doc::props::TableFloat;
+    use writewaraq_doc::para::Anchor;
+    use writewaraq_doc::props::TableFloat;
     let mut d = Document::from_text("Text");
     d.last_section.text_direction = TextDirection::Down;
-    let mut t = wordcraft_doc::Table::new(3, 2, 200.0);
+    let mut t = writewaraq_doc::Table::new(3, 2, 200.0);
     t.props.float = Some(TableFloat {
         h_rel: Anchor::Column,
         v_rel: Anchor::Paragraph,
@@ -196,11 +196,11 @@ fn turned_line_steps_to_the_adjacent_column() {
 fn turned_line_stays_in_its_table_cell() {
     crate::test_fonts();
     let mut d = Document::from_text("before");
-    let mut t = wordcraft_doc::Table::new(1, 3, 468.0);
+    let mut t = writewaraq_doc::Table::new(1, 3, 468.0);
     for (i, c) in t.rows[0].cells.iter_mut().enumerate() {
         c.props.text_direction = TextDirection::Down;
         let paras = if i == 1 { ["abc", "def"].as_slice() } else { ["xyz"].as_slice() };
-        c.blocks = paras.iter().map(|s| wordcraft_doc::para_block(wordcraft_doc::Paragraph::with_text(s, Default::default()))).collect();
+        c.blocks = paras.iter().map(|s| writewaraq_doc::para_block(writewaraq_doc::Paragraph::with_text(s, Default::default()))).collect();
     }
     d.insert_block(StoryRef::Body, &Path::top(1), Block::Table(t)).unwrap();
     let l = lay(&d);
@@ -258,11 +258,11 @@ fn turned_line_crosses_page_boundary() {
 #[test]
 fn turned_line_does_not_wrap_to_a_repeated_table_heading() {
     let mut d = Document::from_text("Before table");
-    let mut t = wordcraft_doc::Table::new(80, 2, 468.0);
+    let mut t = writewaraq_doc::Table::new(80, 2, 468.0);
     t.rows[0].props.header = true;
     for cell in &mut t.rows[0].cells {
         cell.props.text_direction = TextDirection::Down;
-        cell.blocks = ["ab", "cd"].into_iter().map(|s| wordcraft_doc::para_block(Paragraph::with_text(s, Default::default()))).collect();
+        cell.blocks = ["ab", "cd"].into_iter().map(|s| writewaraq_doc::para_block(Paragraph::with_text(s, Default::default()))).collect();
     }
     d.insert_block(StoryRef::Body, &Path::top(1), Block::Table(t)).unwrap();
     let l = lay(&d);
@@ -289,10 +289,10 @@ fn turned_line_does_not_wrap_to_a_repeated_table_heading() {
 /// A continued paragraph keeps its path while the adjacent page advances the line index.
 #[test]
 fn turned_line_crosses_pages_inside_a_single_paragraph() {
-    let line_break = wordcraft_doc::para::LINE_BREAK.to_string();
+    let line_break = writewaraq_doc::para::LINE_BREAK.to_string();
     let text = ["column"; 110].join(&line_break);
     let mut d = Document::new();
-    d.body = vec![wordcraft_doc::para_block(Paragraph::with_text(&text, Default::default()))];
+    d.body = vec![writewaraq_doc::para_block(Paragraph::with_text(&text, Default::default()))];
     d.last_section.text_direction = TextDirection::Down;
     let l = lay(&d);
     let path = Path::top(0);
@@ -323,8 +323,8 @@ fn turned_line_crosses_pages_inside_a_single_paragraph() {
 /// the copy on the adjacent page.
 #[test]
 fn turned_line_does_not_cross_pages_in_a_header_text_box() {
-    use wordcraft_doc::props::TextVert;
-    use wordcraft_doc::{PartKind, TextBody, para_block};
+    use writewaraq_doc::props::TextVert;
+    use writewaraq_doc::{PartKind, TextBody, para_block};
     crate::test_fonts();
     let text = (0..200).map(|i| format!("line{i:03}")).collect::<Vec<_>>().join("\n");
     let mut d = Document::from_text(&text);
@@ -336,7 +336,7 @@ fn turned_line_does_not_cross_pages_in_a_header_text_box() {
         p.body = TextBody { vert: TextVert::Vert, ..Default::default() };
     }
     let shape = InlineObject::Shape {
-        kind: wordcraft_doc::para::ShapeKind::TextBox,
+        kind: writewaraq_doc::para::ShapeKind::TextBox,
         w: 100.0,
         h: 100.0,
         fill: None,

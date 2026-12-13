@@ -1,13 +1,13 @@
 use std::sync::Arc;
 
-use craft::automation::control::{ControlRequest, Reply};
+use waraq::automation::control::{ControlRequest, Reply};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::automation::dialogs;
-use craft::automation::synthetic::input_method;
-use craft::ui::runtime::commands::{ClipItem, ClipboardHandle};
-use craft::ui::runtime::windows::{WindowAction, WindowHost, windowless_root};
+use waraq::automation::dialogs;
+use waraq::automation::synthetic::input_method;
+use waraq::ui::runtime::commands::{ClipItem, ClipboardHandle};
+use waraq::ui::runtime::windows::{WindowAction, WindowHost, windowless_root};
 use serde_json::{Value, json};
-use wordcraft_engine::{CmdResult, Session};
+use writewaraq_engine::{CmdResult, Session};
 
 use super::screenshots::render_png;
 use crate::{WordApp, documents::Parked};
@@ -26,7 +26,7 @@ fn page_point_on_screen(canvas: &crate::canvas::CanvasState, page: usize, p: egu
     // The placed page's own scale: the page view draws a point at 96/72 screen points per point at 100%, so the
     // zoom alone put a page point short of where it shows.
     let placed = canvas.shown.pages.iter().find(|placed| placed.page == page)?;
-    Some(placed.to_screen(craft::behavior::kurbo::Point::new(f64::from(p.x), f64::from(p.y))))
+    Some(placed.to_screen(waraq::behavior::kurbo::Point::new(f64::from(p.x), f64::from(p.y))))
 }
 
 impl WordApp {
@@ -253,7 +253,7 @@ fn handle_in(app: &mut WordApp, doc: u64, method: &str, p: &Value) -> Reply {
 fn run_parked_command(session: &mut Session, parked: Option<&mut Parked>, command: &str, params: &Value) -> CmdResult {
     let Some(parked) = parked else { return session.run(command, params) };
     if command == "review.resolveComment"
-        && let Ok(target) = wordcraft_engine::cmd::review::resolve_comment_target(session, params)
+        && let Ok(target) = writewaraq_engine::cmd::review::resolve_comment_target(session, params)
     {
         crate::panes::flush_parked_comment_drafts(session, &mut parked.comments, &mut parked.comment_draft_id, target);
     }
@@ -354,8 +354,8 @@ fn clipboard(ctx: &egui::Context, p: &Value) -> Reply {
         offered.push("rtf");
     }
     if let Some(b) = text("png") {
-        // PLAN: assumed `wordcraft_engine::cmd::insert::base64_decode` is exported beside `base64_encode`
-        let Some(bytes) = wordcraft_engine::cmd::insert::base64_decode(b) else { return err("`png` is not base64") };
+        // PLAN: assumed `writewaraq_engine::cmd::insert::base64_decode` is exported beside `base64_encode`
+        let Some(bytes) = writewaraq_engine::cmd::insert::base64_decode(b) else { return err("`png` is not base64") };
         let Ok(img) = image::load_from_memory(&bytes) else { return err("`png` is not a picture") };
         let rgba = img.to_rgba8();
         let (Ok(w), Ok(h)) = (usize::try_from(rgba.width()), usize::try_from(rgba.height())) else { return err("`png` is too large") };
@@ -420,9 +420,9 @@ fn handle_request(app: &mut WordApp, ctx: &egui::Context, req: &ControlRequest) 
             Err(e) => err(e),
         },
         "ui.inspect" => ok(inspect(app, ctx)),
-        "ui.parity" => ok(wordcraft_engine::catalog::parity(&app.session.registry)),
+        "ui.parity" => ok(writewaraq_engine::catalog::parity(&app.session.registry)),
         "ui.clickText" => click_text(app, ctx, p),
-        "ui.screenshot" => match craft::automation::screenshot::ScreenshotParams::from_params(p) {
+        "ui.screenshot" => match waraq::automation::screenshot::ScreenshotParams::from_params(p) {
             Ok(params) => {
                 let token = app.next_capture_token();
                 Reply::screenshot(token, params, app.active_viewport())

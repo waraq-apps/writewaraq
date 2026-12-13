@@ -1,11 +1,11 @@
 //! The slim bar Focus and Immersive show in place of the chrome, filled into the shell's screen-bar slot.
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::theme::Variant;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{BodyCx, Gap, Props as _, Show as _, ShowContainer as _, TooltipSpec};
-use craft::ui::layout_components::Row;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::theme::Variant;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{BodyCx, Gap, Props as _, Show as _, ShowContainer as _, TooltipSpec};
+use waraq::ui::layout_components::Row;
 use egui::Ui;
 use serde_json::json;
 
@@ -18,7 +18,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
     match Screen::of(&app.session.view) {
         Screen::Focus => {
             let _ = Row::new().gap(Gap::Item).show(ui, |ui, _| {
-                let out = IconButton::new(IconId::new("wordcraft.more"))
+                let out = IconButton::new(IconId::new("writewaraq.more"))
                     .label(tl!("Show the ribbon").to_string())
                     .tooltip(TooltipSpec::new(tl!("Show the ribbon").to_string()))
                     .show(ui);

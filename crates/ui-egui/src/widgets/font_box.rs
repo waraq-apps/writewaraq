@@ -2,10 +2,10 @@
 
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use craft::font_manager::Catalog;
-use craft::font_manager::picker::{FontPicker, FontPickerKind, FontPickerOutput, FontPickerSettings, MissingAdvice};
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::runtime::env::Label;
+use waraq::font_manager::Catalog;
+use waraq::font_manager::picker::{FontPicker, FontPickerKind, FontPickerOutput, FontPickerSettings, MissingAdvice};
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::runtime::env::Label;
 use egui::Ui;
 use serde_json::json;
 

@@ -11,7 +11,7 @@ pub(crate) fn glyph_id(g: u32) -> GlyphId {
 
 /// The outlines of `glyphs` (glyph id, pen position) at `size`, as one path in page coordinates.
 pub(crate) fn glyph_outlines(face: &FaceRef, size: f32, glyphs: &[(u32, f32, f32)]) -> Option<Path> {
-    let db = wordcraft_fonts::FontDb::global();
+    let db = writewaraq_fonts::FontDb::global();
     let scale = f64::from(size) / face.upem.max(1.0);
     let mut pb = PathBuilder::new();
     for &(g, x, y) in glyphs {
@@ -75,7 +75,7 @@ pub(crate) fn split_clusters_with_actual<'a>(
             let chars: Vec<(usize, char)> =
                 text.get(r.clone()).map(|t| t.char_indices().map(|(k, c)| (r.start + k, c)).collect()).unwrap_or_default();
             let viewer_splits =
-                text.get(r.clone()).is_some_and(|t| t.chars().any(|c| wordcraft_fonts::is_rtl(c) || matches!(c, '\u{0E00}'..='\u{0EFF}')));
+                text.get(r.clone()).is_some_and(|t| t.chars().any(|c| writewaraq_fonts::is_rtl(c) || matches!(c, '\u{0E00}'..='\u{0EFF}')));
             if n > 1 && chars.len() == n && viewer_splits {
                 let cluster_glyphs = glyphs.get(i..i + n).unwrap_or(&[]);
                 if let Some(cluster_out) = out.get_mut(i..i + n) {
@@ -124,7 +124,7 @@ pub(crate) fn split_clusters_with_actual<'a>(
         }
 
         let chars_mapped: Vec<(usize, char)> = chars.iter().map(|(k, c)| (cluster_start + k, *c)).collect();
-        let viewer_splits = sub.chars().any(|c| wordcraft_fonts::is_rtl(c) || matches!(c, '\u{0E00}'..='\u{0EFF}'));
+        let viewer_splits = sub.chars().any(|c| writewaraq_fonts::is_rtl(c) || matches!(c, '\u{0E00}'..='\u{0EFF}'));
         if n > 1 && chars_mapped.len() == n && viewer_splits {
             let cluster_glyphs = glyphs.get(i..i + n).unwrap_or(&[]);
             if let Some(cluster_out) = out.get_mut(i..i + n) {
@@ -295,14 +295,14 @@ pub(crate) fn visual_order(
     let tie = |idx: &[usize]| -> i64 {
         let Some(r) = idx.first().and_then(|&g| clusters.get(g)) else { return 0 };
         let start = i64::try_from(r.start).unwrap_or(i64::MAX);
-        if text.get(r.clone()).is_some_and(|t| t.chars().any(wordcraft_fonts::is_rtl)) { -start } else { start }
+        if text.get(r.clone()).is_some_and(|t| t.chars().any(writewaraq_fonts::is_rtl)) { -start } else { start }
     };
     groups.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| tie(&a.1).cmp(&tie(&b.1))));
     groups
         .into_iter()
         .flat_map(|(_, mut idx)| {
             let cluster_text = idx.first().and_then(|&g| text.get(clusters.get(g)?.clone()));
-            if cluster_text.is_some_and(|t| t.chars().any(wordcraft_fonts::is_rtl)) {
+            if cluster_text.is_some_and(|t| t.chars().any(writewaraq_fonts::is_rtl)) {
                 idx.sort_by_key(|&g| std::cmp::Reverse(parts.get(g).map_or(0, |r| r.start)));
             } else if cluster_text.is_some_and(|t| t.chars().any(|c| matches!(c, '\u{0E00}'..='\u{0EFF}'))) {
                 idx.sort_by_key(|&g| parts.get(g).map_or(usize::MAX, |r| r.start));
