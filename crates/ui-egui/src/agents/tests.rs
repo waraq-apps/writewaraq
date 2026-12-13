@@ -179,7 +179,7 @@ fn an_agents_shortcut_saves_only_inside_its_folder() {
 fn the_agents_page_shows_waraq_words_not_the_launchers() {
     let dir = Folder::new("page");
     let mut a = linked(&dir, AgentSwitch::fixed(true, false));
-    a.run("ui.backstage", json!({"value": true, "page": "options", "pane": super::PAGE})).unwrap();
+    a.run("ui.backstage", json!({"value": true, "page": "options", "pane": "agents"})).unwrap();
     let mut h = crate::test_harness::builder().build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
