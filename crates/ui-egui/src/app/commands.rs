@@ -41,7 +41,10 @@ impl WordApp {
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
         #[cfg(not(target_arch = "wasm32"))]
         if crate::licence::refuses(self, id) {
-            return Err(tl!("Read only: the licence has ended. Sign in or renew it in Help › Licence.").to_string());
+            // A key's command that is refused is otherwise a silent no-op (the loop logs it at debug level only).
+            let why = tl!("Read only: the licence has ended. Sign in or renew it in Help › Licence.").to_string();
+            self.status_long(why.clone());
+            return Err(why);
         }
         if id == "file.close"
             && let Some(result) = self.raise_closing()

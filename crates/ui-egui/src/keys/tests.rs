@@ -1539,17 +1539,15 @@ fn typing_and_backspace_work_in_the_plain_app() {
     assert_eq!(type_ab_then_backspace(&mut h), ("ab".to_string(), "a".to_string()));
 }
 
-/// The gate in both states, one after the other (the test mode is the process's, so one test owns it): not signed in the
-/// program is read-only and a refused edit says why; with a full plan typing and Backspace reach the document.
+/// Not signed in, the program is read-only; a refused edit does not vanish silently: the status bar says why.
 #[test]
-fn the_licence_gate_blocks_edits_only_when_unsigned() {
-    let app = new_app().with_licence();
-    let mut h = app_harness(app);
-    crate::test_harness::frame(&mut h);
-    assert!(!h.state().licence_can_edit(), "not signed in");
-    let refused = h.state_mut().run("text.insert", json!({"text": "x"}));
+fn a_refused_edit_in_a_read_only_program_says_so() {
+    let mut app = new_app().with_licence();
+    assert!(!app.licence_can_edit(), "not signed in");
+    let refused = app.run("text.insert", json!({"text": "x"}));
     assert!(refused.is_err(), "read-only refuses edits: {refused:?}");
-    assert_eq!(body(h.state()), "");
+    assert_eq!(body(&app), "");
+    assert!(app.status_message().is_some(), "the refusal is shown in the status bar");
 }
 
 #[test]
