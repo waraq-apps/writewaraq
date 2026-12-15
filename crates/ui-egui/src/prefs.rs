@@ -205,7 +205,7 @@ impl Default for Prefs {
             nav_collapsed: Default::default(),
             show_discord: false,
             author: None,
-            language: i18n::AUTO.into(),
+            language: "ar".into(),
             editing: writewaraq_engine::Prefs::default(),
             read_aloud_rate: 1.0,
             read_aloud_skip_citations: true,

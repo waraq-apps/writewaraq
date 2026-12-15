@@ -7,6 +7,7 @@ use waraq::keymap::CommandRef;
 use waraq::menu::RibbonMenuRequest;
 use waraq::review::ui::Avatar;
 use waraq::theme::ControlSize;
+use waraq::theme::variant::Variant;
 use waraq::ui::buttons::{Button, IconButton};
 use waraq::ui::choice::Switch;
 use waraq::ui::contract::{AfterInk, Bind, BodyCx, Props as _, Show as _, ShowCollection as _, ShowContainer as _, TooltipSpec, Trigger};
@@ -92,10 +93,21 @@ const TITLE_FIT_GAP: f32 = 16.0;
 
 /// AutoSave and the Quick Access Toolbar, at the start of the bar; returns the rect they took.
 fn leading(app: &mut WordApp, ui: &mut Ui) -> Option<egui::Rect> {
+    let brand = brand(ui);
     let switch = autosave(app, ui);
     // Hidden (#1945): neither the buttons nor the … menu; the title centres as before.
     let toolbar = if app.ui.quick_access_toolbar { quick_access(app, ui) } else { None };
-    super::union([Some(switch), toolbar].into_iter().flatten())
+    super::union([Some(brand), Some(switch), toolbar].into_iter().flatten())
+}
+
+/// The program's mark: the blue tile with its letter and the program's name, first in the bar. Returns the tile's rect.
+fn brand(ui: &mut Ui) -> egui::Rect {
+    let rtl = super::interface_direction().is_rtl();
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(22.0, 22.0), egui::Sense::hover());
+    ui.painter().rect_filled(rect, 5.0, egui::Color32::from_rgb(0x3B, 0x5B, 0xDB));
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, if rtl { "و" } else { "W" }, egui::FontId::proportional(14.0), egui::Color32::WHITE);
+    Text::new(tl!("WriteWaraq").to_string()).show(ui);
+    rect
 }
 
 /// The AutoSave switch: off and with the reason as its tooltip when AutoSave can't cover the document (#196,
@@ -255,10 +267,23 @@ fn qat_menu(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     out.response.rect
 }
 
+/// The one-click language switch: shows the other language's name and changes the whole interface, direction
+/// included, at the next frame. It is saved with the settings like the Options choice.
+fn language_switch(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
+    let arabic = crate::i18n::Lang::from_pref(&app.ui.language).code() == "ar";
+    let (label, to) = if arabic { ("English", "en") } else { ("العربية", "ar") };
+    let out = Button::new(label.to_string()).variant(Variant::GHOST).tooltip(TooltipSpec::new(tl!("Interface language").to_string())).show(ui);
+    if out.clicked() {
+        let _ = app.run("ui.language", json!({"value": to}));
+    }
+    out.response.rect
+}
+
 /// Search and the account, at the end of the bar; returns the rect they took. In a narrow window the search gives
 /// way by `step` (#5886, as the old bar's fit): at 2 it shows its magnifier alone.
 fn trailing(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
     let mut rects = vec![super::search::show(app, ui, step >= 2)];
+    rects.push(language_switch(app, ui));
     let initials: String = app.session.user_initials().chars().take(2).collect();
     let out = Avatar::new(app.session.author.clone())
         .initials(initials)
