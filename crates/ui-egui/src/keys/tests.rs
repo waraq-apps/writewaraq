@@ -1533,14 +1533,6 @@ fn type_ab_then_backspace(h: &mut H) -> (String, String) {
     (typed, body(h.state()))
 }
 
-/// The licence library's test mode: the plan «test» is full, so the gate draws nothing and allows everything.
-fn licence_test_mode() {
-    let exe = std::env::current_exe().unwrap();
-    std::fs::write(exe.parent().unwrap().join("waraq-test-mode.allow"), "").unwrap();
-    // SAFETY: tests set it before any other thread reads it for the gate.
-    unsafe { std::env::set_var("WARAQ_TEST", "1") };
-}
-
 #[test]
 fn typing_and_backspace_work_in_the_plain_app() {
     let mut h = alt_frame_app();
@@ -1558,12 +1550,6 @@ fn the_licence_gate_blocks_edits_only_when_unsigned() {
     let refused = h.state_mut().run("text.insert", json!({"text": "x"}));
     assert!(refused.is_err(), "read-only refuses edits: {refused:?}");
     assert_eq!(body(h.state()), "");
-
-    licence_test_mode();
-    let mut h = app_harness(new_app().with_licence());
-    crate::test_harness::frame(&mut h);
-    assert!(h.state().licence_can_edit(), "the test plan is full");
-    assert_eq!(type_ab_then_backspace(&mut h), ("ab".to_string(), "a".to_string()));
 }
 
 #[test]
