@@ -138,7 +138,7 @@ jobs:
         # A fast subset that needs no GPU: the runner has only a software adapter.
         run: >
           cargo test --locked -p writewaraq-ui-egui --lib --
-          agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows::
+          agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows:: keys::tests::typing_ keys::tests::the_licence_gate
           --skip gpu
       - name: Agent and MCP text tests
         if: ${{ !cancelled() }}
