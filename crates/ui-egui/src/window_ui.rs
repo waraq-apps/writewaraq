@@ -172,6 +172,9 @@ impl WordApp {
                 agents: _,
             #[cfg(not(target_arch = "wasm32"))]
                 licence: _,
+            // The update bar belongs to the program, not to a window.
+            #[cfg(not(target_arch = "wasm32"))]
+                update_bar: _,
             pass_roots: _,
             capture_token: _,
             fallback_chooser: _,
