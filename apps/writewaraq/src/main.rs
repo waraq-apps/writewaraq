@@ -702,6 +702,14 @@ fn main() -> eframe::Result {
     if report.has_problems() {
         log::warn!("preferences: {report:?}");
     }
+    // The window is named in the saved interface language from its first frame (the taskbar, Alt-Tab, the dock).
+    if writewaraq_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language).code() == "ar" {
+        let name = match writewaraq_ui_egui::os_window::identity() {
+            writewaraq_ui_egui::os_window::LaunchIdentity::Stable => "مستندات ورق",
+            writewaraq_ui_egui::os_window::LaunchIdentity::NightlyV1 => "مستندات ورق Nightly",
+        };
+        options.viewport = options.viewport.clone().with_title(name);
+    }
     let placement = Arc::new(Mutex::new(placement));
     #[cfg(all(unix, not(target_os = "macos")))]
     let x11 = {
