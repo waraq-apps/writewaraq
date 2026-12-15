@@ -39,10 +39,6 @@ impl WordApp {
     /// Close, Envelopes, Labels and Finish & Merge on a document with unsaved changes first ask
     /// Save / Don't Save / Cancel, and the command runs once that is answered (`ui.saveChanges`).
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
-        #[cfg(not(target_arch = "wasm32"))]
-        if crate::licence::refuses(self, id) {
-            return Err(tl!("Read only: the licence has ended. Sign in or renew it in Help › Licence.").to_string());
-        }
         if id == "file.close"
             && let Some(result) = self.raise_closing()
         {
@@ -957,11 +953,6 @@ impl WordApp {
                         .into(),
                 ));
             }
-            "ui.licence" => {
-                #[cfg(not(target_arch = "wasm32"))]
-                self.open_licence_account();
-                json!({})
-            }
             "ui.discord" => {
                 self.canvas.open_url = Some("https://waraqapps.com".into());
                 json!({})
@@ -1381,7 +1372,6 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.fileBrowser"
             | "ui.makeDefaultApp"
             | "ui.discord"
-            | "ui.licence"
             | "ui.caretAnimation"
             | "ui.startScreen"
             | "ui.citations.provider"

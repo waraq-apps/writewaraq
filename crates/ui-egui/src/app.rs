@@ -122,8 +122,6 @@ impl WordApp {
             control: None,
             #[cfg(not(target_arch = "wasm32"))]
             agents: None,
-            #[cfg(not(target_arch = "wasm32"))]
-            licence: None,
             pass_roots: None,
             capture_token: 0,
             native_scale: 1.0,
@@ -447,11 +445,6 @@ impl WordApp {
     /// ([`windows`]), on the web the one window.
     /// A frame that plays input an agent sent runs inside the agent's folders ([`crate::agents`]).
     pub fn ui(&mut self, ui: &mut egui::Ui) {
-        // The licence screen (sign in, code, waiting, expired) fills the window until the person may use the program.
-        #[cfg(not(target_arch = "wasm32"))]
-        if self.licence_blocks_frame(ui) {
-            return;
-        }
         let roots = self.frame_roots(ui.ctx()).or_else(|| self.pass_roots.clone());
         self.pass_roots = roots.clone();
         writewaraq_engine::file_access::confine(roots.as_ref(), || self.frame_ui(ui));
