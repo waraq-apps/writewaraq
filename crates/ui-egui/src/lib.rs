@@ -23,6 +23,14 @@ pub const UPDATE_APP: waraq::update::app::App = waraq::update::app::App {
 /// takes that type, which carries the icon and accent this one has no place for.
 pub const APP: waraq::host::AppInfo = waraq::host::AppInfo { id: "writewaraq", name: "WriteWaraq", version: env!("CARGO_PKG_VERSION") };
 
+/// [`APP`] under the Arabic interface: the program's own name is «مستندات ورق» wherever the framework names it.
+pub const APP_AR: waraq::host::AppInfo = waraq::host::AppInfo { id: "writewaraq", name: "مستندات ورق", version: env!("CARGO_PKG_VERSION") };
+
+/// The app identity the host carries for the interface language `lang`.
+pub fn app_for(lang: &i18n::Lang) -> waraq::host::AppInfo {
+    if lang.code() == "ar" { APP_AR } else { APP }
+}
+
 /// An English UI string in the current interface language ([`i18n::t`]).
 #[macro_export]
 macro_rules! tl {

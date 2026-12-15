@@ -777,7 +777,7 @@ fn main() -> eframe::Result {
         let lang = writewaraq_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
         let (file_service, panels) = FileService::new(Wake::new(wake.clone()));
         let host = Arc::new(
-            Host::builder(writewaraq_ui_egui::APP)
+            Host::builder(writewaraq_ui_egui::app_for(&lang))
                 .i18n(writewaraq_ui_egui::i18n::catalogs())
                 .files(Arc::new(file_service))
                 .settings(Arc::new(settings.clone()))
@@ -1121,7 +1121,7 @@ mod smoke {
             let (settings, _) = prefs::open(false, &mut Store::in_memory());
             let lang = writewaraq_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
             let host = Arc::new(
-                Host::builder(writewaraq_ui_egui::APP)
+                Host::builder(writewaraq_ui_egui::app_for(&lang))
                     .i18n(writewaraq_ui_egui::i18n::catalogs())
                     .files(Arc::new(files))
                     .settings(Arc::new(settings.clone()))
