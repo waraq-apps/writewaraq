@@ -54,7 +54,7 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 # The licence lock of the Waraq apps (private repository; CI fetches it with a read-only deploy key).
 waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.0.0" }
 # The in-app notice of a newer version (waraq-libs crates/update-notice); the Waraq Hub installs it.
-waraq-update-notice = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-update-notice" }
+waraq-update-notice = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-update-notice" }
 # The native file dialogs (rfd) and the self-updater (ureq, ring) do not build for wasm32.
 waraq = { workspace = true, features = ["dialogs", "update"] }
 
