@@ -8457,6 +8457,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "waraq-update-notice"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.0-update-notice#290cb2488575976513fc6e4607cd4b881b8c8677"
+dependencies = [
+ "egui",
+ "serde_json",
+ "ureq",
+ "waraq-egui-kit",
+]
+
+[[package]]
 name = "waraq-web-api"
 version = "0.1.0"
 source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.2-writewaraq#96bd0bbc6f8cdcbe3947d7a20843de2ad71af568"
@@ -9721,6 +9732,7 @@ dependencies = [
  "waraq-html",
  "waraq-licence",
  "waraq-ui-test-kit",
+ "waraq-update-notice",
  "waraq-zip",
  "web-time",
  "writewaraq-doc",
