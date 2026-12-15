@@ -13,7 +13,7 @@ release: 1
 section: graphics
 priority: optional
 maintainer: ${WRITEWARAQ_MAINTAINER}
-vendor: Learning Machines LLC
+vendor: Waraq
 homepage: https://waraqapps.com/apps/writewaraq
 license: MIT OR Apache-2.0
 description: |-

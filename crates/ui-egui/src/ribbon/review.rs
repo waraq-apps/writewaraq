@@ -235,8 +235,13 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
             .icon(IconId::new("update"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
+        Button::command(CommandRef::new("ui.licence"))
+            .label(tl!("Licence").to_string())
+            .icon(crate::icons::spec("help"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
         Button::command(CommandRef::new("ui.discord"))
-            .label(tl!("Community\nDiscord").to_string())
+            .label(tl!("Waraq\nApps").to_string())
             .icon(IconId::new("discord"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
@@ -244,6 +249,12 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
     row.group(RibbonGroup::new("help.agents", tl!("Agents").to_string(), IconId::new("macros").into()), |ui| {
         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "commands"})))
             .label(tl!("Commands").to_string())
+            .icon(IconId::new("macros"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
+        // Every command with its keys, as the Customize Keyboard dialog lists them.
+        Button::command(CommandRef::with_params("ui.dialog", json!({"name": "customizeKeyboard"})))
+            .label(tl!("Keyboard\nShortcuts").to_string())
             .icon(IconId::new("macros"))
             .arrangement(Arrangement::Stacked)
             .show(ui);

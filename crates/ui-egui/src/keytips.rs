@@ -425,7 +425,7 @@ fn controls(tab: &str) -> Vec<Control> {
             c("Full Screen", "view.fullScreen"),
             c("Macros", "tools.macros"),
         ],
-        "Help" => vec![d("Help", "about"), c("Waraq Apps", "ui.discord"), d("Commands", "commands")],
+        "Help" => vec![d("Help", "about"), c("Licence", "ui.licence"), c("Waraq Apps", "ui.discord"), d("Commands", "commands"), d("Keyboard Shortcuts", "customizeKeyboard")],
         "Table Design" => {
             vec![m("Shading", "table.shading"), m("Borders", "table.borders"), c("Border Painter", "table.borderPainter")]
         }

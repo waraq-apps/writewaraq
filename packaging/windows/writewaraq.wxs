@@ -3,8 +3,8 @@
   <?ifndef HasWaraqFontLicences ?>
   <?define HasWaraqFontLicences=0 ?>
   <?endif?>
-  <Package Name="WriteWaraq" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="075497F9-E861-45D0-9C7F-A74F8C34E6BA" Scope="perUserOrMachine" Compressed="yes" Language="1033">
-    <SummaryInformation Description="WriteWaraq word processor" Manufacturer="Learning Machines LLC" />
+  <Package Name="WriteWaraq" Manufacturer="Waraq" Version="$(var.Version)" UpgradeCode="075497F9-E861-45D0-9C7F-A74F8C34E6BA" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="WriteWaraq word processor" Manufacturer="Waraq" />
     <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
     <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
          (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->

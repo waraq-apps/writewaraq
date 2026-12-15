@@ -10,3 +10,583 @@ ar		Source code: github.com/waraq-apps/writewaraq	الشيفرة المصدري�
 ar		A free word processor for Arabic and English.\nPart of the Waraq apps.	معالج نصوص مجاني للعربية والإنجليزية.\nجزء من تطبيقات ورق.
 ar		AI apps such as Claude can open, edit and save documents in this window while Let AI agents use this window is on. Only programs on this computer can connect.	يمكن لتطبيقات الذكاء الاصطناعي مثل Claude فتح المستندات وتحريرها وحفظها في هذه النافذة ما دام خيار «السماح لوكلاء الذكاء الاصطناعي باستخدام هذه النافذة» مفعّلًا. لا يمكن الاتصال إلا من البرامج الموجودة على هذا الحاسوب.
 ar		Off: turn on Let AI agents use this window.	متوقف: فعّل «السماح لوكلاء الذكاء الاصطناعي باستخدام هذه النافذة».
+ar		0 picks a free port; AI apps find it by themselves	0 يختار منفذًا حرًا؛ وتجده تطبيقات الذكاء الاصطناعي من تلقاء نفسها
+ar		1.5 lines	1.5 سطر
+ar		3D Models	نماذج ثلاثية الأبعاد
+ar		A ( needs a closing )	القوس ( يحتاج إلى قوس إغلاق )
+ar		A ) has no ( before it	القوس ) ليس قبله قوس فتح (
+ar		A [ needs a closing ]	القوس [ يحتاج إلى قوس إغلاق ]
+ar		A \\ must be followed by a character it can escape	يجب أن يتبع الرمز \\ حرفٌ يمكن تخطيه
+ar		A custom-word dictionary file (.dic or plain text) used in conjunction with the main dictionary. Empty uses custom-dictionary.txt.	ملف قاموس كلمات مخصصة (‎.dic أو نص عادي) يُستخدم مع القاموس الرئيسي. إن ترك فارغًا يُستخدم custom-dictionary.txt.
+ar		A group name must be a word, used once	يجب أن يكون اسم المجموعة كلمة واحدة وأن يُستخدم مرة واحدة
+ar		A number between {low} and {high} is required. Closest value inserted.	المطلوب رقم بين {low} و{high}. أُدرجت أقرب قيمة.
+ar		A range of a [ ] class must go up, as in [a-z]	يجب أن يكون النطاق داخل [ ] تصاعديًا، مثل [a-z]
+ar		A repeat count is a number, a number and a comma, or two numbers with the first not above the second	عدد التكرار رقم، أو رقم وفاصلة، أو رقمان لا يزيد أولهما على الثاني
+ar		A value between {low} and {high} is required. Closest value inserted.	المطلوب قيمة بين {low} و{high}. أُدرجت أقرب قيمة.
+ar		About {app}	حول {app}
+ar		Accessibility findings	نتائج إمكانية الوصول
+ar		Add Blank Paragraphs Between	إضافة فقرات فارغة بين
+ar		Add Note	إضافة ملاحظة
+ar		Add/Edit Bibliography	إضافة/تحرير قائمة المراجع
+ar		Add/Edit Citation	إضافة/تحرير الاستشهاد
+ar		After	بعد
+ar		After text	بعد النص
+ar		Agents can connect on 127.0.0.1:{port}.	يمكن للوكلاء الاتصال عبر 127.0.0.1:{port}.
+ar		Agents can't connect: Allow Agent Control is off in the preferences file.	لا يمكن للوكلاء الاتصال: خيار «السماح بتحكم الوكلاء» متوقف في ملف التفضيلات.
+ar		Agents can't connect: the control port {port} is outside 0 to 65535.	لا يمكن للوكلاء الاتصال: منفذ التحكم {port} خارج النطاق من 0 إلى 65535.
+ar		Agents can't connect: the token file could not be written: {error}	لا يمكن للوكلاء الاتصال: تعذّرت كتابة ملف الرمز: {error}
+ar		Agents can't connect: {app} has no settings folder (no home folder).	لا يمكن للوكلاء الاتصال: ليس لدى {app} مجلد إعدادات (لا يوجد مجلد منزلي).
+ar		All Classes	كل الفئات
+ar		All Scripts	كل الكتابات
+ar		All done. We made {n} replacements.	تم كل شيء. أجرينا {n} عملية استبدال.
+ar		All releases are listed at	جميع الإصدارات مدرجة في
+ar		Allow Agent Control	السماح بتحكم الوكلاء
+ar		An integer between {low} and {high} is required. Closest value inserted.	المطلوب عدد صحيح بين {low} و{high}. أُدرجت أقرب قيمة.
+ar		An opening brace needs a closing brace	القوس المعقوف المفتوح يحتاج إلى قوس إغلاق
+ar		An opening bracket needs a closing bracket	القوس المفتوح يحتاج إلى قوس إغلاق
+ar		Any Kind	أي نوع
+ar		Any Number of Characters	أي عدد من الأحرف
+ar		Any Single Character	أي حرف واحد
+ar		Around	حول
+ar		Arrange All	ترتيب الكل
+ar		Ask to open {app}	اسأل قبل فتح {app}
+ar		At	عند
+ar		Auto-Collapse Iconic Panels	طيّ اللوحات الأيقونية تلقائيًا
+ar		B4 (JIS)	B4 (JIS)
+ar		B5 (JIS)	B5 (JIS)
+ar		Back	رجوع
+ar		Back-references (\\1) work in Replace with, not in Find what	تعمل المراجع الخلفية (\\1) في «استبدال بـ» ولا تعمل في «البحث عن»
+ar		Back-references and look-around are not supported	المراجع الخلفية والتحقق المسبق غير مدعومين
+ar		Before	قبل
+ar		Before text	قبل النص
+ar		Bengali	البنغالية
+ar		Blackletter	قوطي
+ar		Block Authors	حجب المؤلفين
+ar		Bookmark:	الإشارة المرجعية:
+ar		Borders:	الحدود:
+ar		Bottom left	أسفل اليسار
+ar		Bottom right	أسفل اليمين
+ar		By	بواسطة
+ar		Cannot auto-update this installation type. Please download manually.	لا يمكن التحديث التلقائي لهذا النوع من التثبيت. يرجى التنزيل يدويًا.
+ar		Caps Only	أحرف كبيرة فقط
+ar		Case	حالة الأحرف
+ar		Case-sensitive	مطابقة حالة الأحرف
+ar		Centimetres	سنتيمترات
+ar		Centre	الوسط
+ar		Change view	تغيير العرض
+ar		Characters per line	عدد الأحرف في السطر
+ar		Chart data	بيانات المخطط
+ar		Chart types	أنواع المخططات
+ar		Check Again	فحص مرة أخرى
+ar		Check Now	فحص الآن
+ar		Checking for updates…	جارٍ البحث عن تحديثات…
+ar		Choose a workspace	اختيار مساحة عمل
+ar		Citation Provider	مزوّد الاستشهادات
+ar		Clear Highlighting	مسح التمييز
+ar		Clear Similar Fonts	مسح الخطوط المشابهة
+ar		Clear search	مسح البحث
+ar		Click to sort.	انقر للترتيب.
+ar		Clipped to the layer below	مقصوص على الطبقة السفلية
+ar		Close\nOutline View	إغلاق\nعرض المخطط التفصيلي
+ar		Close panel window	إغلاق نافذة اللوحة
+ar		Close {name}	إغلاق {name}
+ar		Close {tab}	إغلاق {tab}
+ar		Collapse (Alt-click: all groups)	طيّ (Alt + نقرة: كل المجموعات)
+ar		Collapse Class and Tag List	طيّ قائمة الفئات والوسوم
+ar		Collapse column to icons	طيّ العمود إلى أيقونات
+ar		Collapse the Ribbon	طيّ الشريط
+ar		Collapse to Icons	طيّ إلى أيقونات
+ar		Collapse {row}	طيّ {row}
+ar		Content controls	عناصر تحكم المحتوى
+ar		Context Menu	قائمة السياق
+ar		Contrast	التباين
+ar		Control Port	منفذ التحكم
+ar		Convert Indents to Spaces	تحويل المسافات البادئة إلى مسافات
+ar		Convert Line Breaks to Paragraphs	تحويل فواصل الأسطر إلى فقرات
+ar		Convert Spaces to Indentation	تحويل المسافات إلى مسافة بادئة
+ar		Couldn't listen on 127.0.0.1:{port}: {error}	تعذّر الاستماع على 127.0.0.1:{port}: {error}
+ar		Couldn't publish the agent connection: {error}	تعذّر نشر اتصال الوكيل: {error}
+ar		Couldn't save preferences: {error}. Retrying…	تعذّر حفظ التفضيلات: {error}. تجري إعادة المحاولة…
+ar		Counts go up to {max}	تصل الأعداد إلى {max}
+ar		Create New Document from Current State	إنشاء مستند جديد من الحالة الحالية
+ar		Create New Snapshot	إنشاء لقطة جديدة
+ar		Created	تاريخ الإنشاء
+ar		Cross-reference text:	نص الإسناد المرجعي:
+ar		Decorative	زخرفي
+ar		Default font	الخط الافتراضي
+ar		Degrees	درجات
+ar		Delete Blank Paragraphs	حذف الفقرات الفارغة
+ar		Delete Blank Paragraphs in the Whole Document	حذف الفقرات الفارغة في المستند كله
+ar		Delete Current State	حذف الحالة الحالية
+ar		Delete Previous Sentence	حذف الجملة السابقة
+ar		Density:	الكثافة:
+ar		Devanagari	الديفاناغارية
+ar		Diameter:	القطر:
+ar		Dictionary file:	ملف القاموس:
+ar		Document Fonts	خطوط المستند
+ar		Document Preferences	تفضيلات المستند
+ar		Document Setup	إعداد المستند
+ar		Document Tabs	علامات تبويب المستندات
+ar		Document background	خلفية المستند
+ar		Document fitted to 1 page (font: -1.0 pt, spacing: 90%).	ضُبط المستند ليتسع في صفحة واحدة (الخط: ‎-1.0 نقطة، التباعد: 90%).
+ar		Don't Replace	عدم الاستبدال
+ar		Don't show again	عدم الإظهار مرة أخرى
+ar		Don't show this again	عدم إظهار هذا مرة أخرى
+ar		Download the font. If it comes as a .zip file, unpack it.	نزّل الخط. وإن جاء ملف ‎.zip فافتحه واستخرج محتوياته.
+ar		Drag its edge to resize it.	اسحب حافته لتغيير حجمه.
+ar		Drag to move the column.	اسحب لنقل العمود.
+ar		E-mail Address	عنوان البريد الإلكتروني
+ar		E-mail address:	عنوان البريد الإلكتروني:
+ar		East Asian	شرق آسيوي
+ar		Edit Hyperlink	تحرير الارتباط التشعبي
+ar		Emphasis Mark	علامة التوكيد
+ar		Enable	تفعيل
+ar		End	النهاية
+ar		Endnote Mark	علامة التعليق الختامي
+ar		Equation frame	إطار المعادلة
+ar		Error! Bookmark not defined.	خطأ! الإشارة المرجعية غير معرّفة.
+ar		Error! Reference source not found.	خطأ! لم يُعثر على مصدر الإسناد.
+ar		Escape	Esc
+ar		Executive	Executive
+ar		Exit Focus	الخروج من التركيز
+ar		Exit Focus (Esc)	الخروج من التركيز (Esc)
+ar		Expand (Alt-click: all groups)	توسيع (Alt + نقرة: كل المجموعات)
+ar		Expand Panels	توسيع اللوحات
+ar		Expand column	توسيع العمود
+ar		Expand {row}	توسيع {row}
+ar		Eyedropper	القطّارة
+ar		Facing Pages	صفحات متقابلة
+ar		Fast	سريع
+ar		Favorite {row}	تفضيل {row}
+ar		Feet	أقدام
+ar		Feet & Inches	أقدام وبوصات
+ar		Figures	أرقام
+ar		Files you open show here.	تظهر هنا الملفات التي تفتحها.
+ar		Filter by class	التصفية حسب الفئة
+ar		Find options	خيارات البحث
+ar		Find text	نص البحث
+ar		Find whole words only	البحث عن كلمات كاملة فقط
+ar		Fit\nOne Page	ملاءمة\nصفحة واحدة
+ar		Fit One Page	ملاءمة صفحة واحدة
+ar		Flat OpenDocument Text (*.fodt)	نص OpenDocument مسطّح (‎*.fodt)
+ar		Folder agents can open from	المجلد الذي يمكن للوكلاء الفتح منه
+ar		Folder agents can save to	المجلد الذي يمكن للوكلاء الحفظ فيه
+ar		Folder unavailable	المجلد غير متاح
+ar		Font Preview Size	حجم معاينة الخط
+ar		Font Technology	تقنية الخط
+ar		Font information is loading.	تُحمَّل معلومات الخط.
+ar		Font preview: {family}	معاينة الخط: {family}
+ar		Fonts come with licence terms. Read the publisher's terms on the download page: following them is up to you.	للخطوط شروط ترخيص. اقرأ شروط الناشر في صفحة التنزيل؛ والالتزام بها مسؤوليتك.
+ar		Footer Margin	هامش التذييل
+ar		Footnote Mark	علامة الحاشية
+ar		Fuchsia	فوشيا
+ar		Get Add-ins	الحصول على الإضافات
+ar		Get the Missing Fonts	الحصول على الخطوط المفقودة
+ar		GitHub's request limit was reached. Try again later.	بلغ GitHub حدّ الطلبات. حاول مرة أخرى لاحقًا.
+ar		Grid	الشبكة
+ar		Gujarati	الغوجاراتية
+ar		Gurmukhi	الغورموخية
+ar		Gutter	هامش التجليد
+ar		Handwritten	خط يدوي
+ar		Hanging	معلّق
+ar		Hardness:	الصلابة:
+ar		Header Margin	هامش الترويسة
+ar		Heavy	ثقيل
+ar		Hex color	لون سداسي عشري
+ar		Hide Font Classes	إخفاء فئات الخطوط
+ar		Hide bar	إخفاء الشريط
+ar		Hide styles	إخفاء الأنماط
+ar		Highlight All	تمييز الكل
+ar		Highlight click	تمييز النقرة
+ar		History Brush Source	مصدر فرشاة السجل
+ar		Hold {chord}	اضغط مع الاستمرار على {chord}
+ar		Horizontal guide	دليل أفقي
+ar		Hunspell .aff and .dic files here (pl_PL, pt_BR, it_IT, hr_HR, tr_TR) are used before the system's.\nAn installed Language pack is used after this folder.	تُستخدم ملفات Hunspell ‏.aff و.dic الموضوعة هنا (pl_PL وpt_BR وit_IT وhr_HR وtr_TR) قبل ملفات النظام.\nوتُستخدم حزمة اللغة المثبّتة بعد هذا المجلد.
+ar		Hyphens	الواصلات
+ar		If you have the font file, add it with Add Font… at the end of this list.	إن كان لديك ملف الخط فأضفه بـ «إضافة خط…» في نهاية هذه القائمة.
+ar		Ignore Once	تجاهل مرة واحدة
+ar		Indent Leading Spaces	إضافة مسافة بادئة للمسافات الأولى
+ar		Indent from left	مسافة بادئة من اليسار
+ar		Indents to Leading Spaces	تحويل المسافات البادئة إلى مسافات أولى
+ar		Indigo	نيلي
+ar		Ink Equation	معادلة بالحبر
+ar		Ink to Math	الحبر إلى رياضيات
+ar		Insert Blank Paragraphs Between	إدراج فقرات فارغة بين
+ar		Inside	الداخل
+ar		Installed	مثبّت
+ar		Installing…	جارٍ التثبيت…
+ar		Inverse	عكسي
+ar		Item Color	لون العنصر
+ar		Join Lines	دمج الأسطر
+ar		Justify low	ضبط منخفض
+ar		Kannada	الكانادية
+ar		Language packs aren't available in the browser	حزم اللغة غير متاحة في المتصفح
+ar		Language packs need the font store folder, and there is none on this computer.	تحتاج حزم اللغة إلى مجلد مخزن الخطوط، ولا يوجد مجلد منه على هذا الحاسوب.
+ar		Larger Thumbnails	مصغرات أكبر
+ar		Last Opened	آخر فتح
+ar		Latin	اللاتينية
+ar		Legal - Half	Legal - نصف
+ar		Letter - Half	Letter - نصف
+ar		License	الترخيص
+ar		Licenses	التراخيص
+ar		Lines per page	عدد الأسطر في الصفحة
+ar		Lines/Centimetre	أسطر/سنتيمتر
+ar		Lines/Inch	أسطر/بوصة
+ar		Lining	أرقام موحّدة الارتفاع
+ar		Link Text Box	ربط مربع النص
+ar		Loading fonts…	جارٍ تحميل الخطوط…
+ar		Lock {row}	قفل {row}
+ar		Looking for files…	جارٍ البحث عن الملفات…
+ar		Malayalam	المالايالامية
+ar		Managed by the launch options (--control).	تُدار بخيارات التشغيل (‎--control).
+ar		Markdown	Markdown
+ar		Markdown Source	مصدر Markdown
+ar		Markdown Source Text	نص مصدر Markdown
+ar		Menu	القائمة
+ar		Menu bar	شريط القوائم
+ar		Merge to New Document	دمج في مستند جديد
+ar		Merge to Printer	دمج إلى الطابعة
+ar		Metres	أمتار
+ar		Millimetres	مليمترات
+ar		Milliseconds	أجزاء من الثانية
+ar		Minutes	دقائق
+ar		Missing	مفقود
+ar		Missing Fonts	الخطوط المفقودة
+ar		Missing fonts	الخطوط المفقودة
+ar		Mixed	مختلط
+ar		Monospace	أحادي المسافة
+ar		More ({row})	المزيد ({row})
+ar		More actions	مزيد من الإجراءات
+ar		More options	مزيد من الخيارات
+ar		Mouse wheel scroll speed:	سرعة التمرير بعجلة الفأرة:
+ar		Move Panel To	نقل اللوحة إلى
+ar		Move bar	نقل الشريط
+ar		Move panel column	نقل عمود اللوحات
+ar		Move panel window	نقل نافذة اللوحة
+ar		Move tab group	نقل مجموعة علامات التبويب
+ar		Multiple	متعدد
+ar		Navigation views	عروض التنقل
+ar		Next Screen	الشاشة التالية
+ar		Next row	الصف التالي
+ar		No errors	لا أخطاء
+ar		No favorite fonts yet: click the star beside a font to add it.	لا توجد خطوط مفضلة بعد: انقر النجمة بجانب الخط لإضافته.
+ar		No files	لا ملفات
+ar		No findings	لا نتائج
+ar		No history	لا سجل
+ar		No matches	لا مطابقات
+ar		No matches found.	لم يُعثر على مطابقات.
+ar		No matching settings	لا إعدادات مطابقة
+ar		No properties	لا خصائص
+ar		No similar fonts: the current font doesn't say what it looks like.	لا خطوط مشابهة: الخط الحالي لا يحدد مظهره.
+ar		Not in Dictionary	غير موجودة في القاموس
+ar		Not installed	غير مثبّت
+ar		Note	ملاحظة
+ar		Nothing before the repeat (*, +, ? or a count)	لا شيء قبل التكرار (*، +، ؟ أو عدد)
+ar		Number of Pages	عدد الصفحات
+ar		Number of columns	عدد الأعمدة
+ar		Number of rows	عدد الصفوف
+ar		Object frame	إطار الكائن
+ar		Odia	الأوديا
+ar		Offline	غير متصل
+ar		Oldstyle	أرقام قديمة النمط
+ar		Online Pictures	صور من الإنترنت
+ar		Online Video	فيديو من الإنترنت
+ar		Open path	فتح المسار
+ar		Open {app}	فتح {app}
+ar		OpenDocument Text Template (*.ott)	قالب نص OpenDocument (‎*.ott)
+ar		OpenType	OpenType
+ar		Opening {name}…	جارٍ فتح {name}…
+ar		Or install it for every app: select the font files, right-click and choose Install, then restart WriteWaraq.	أو ثبّته لكل التطبيقات: حدّد ملفات الخط، وانقر بزر الفأرة الأيمن واختر «تثبيت»، ثم أعد تشغيل مستندات ورق.
+ar		Order	الترتيب
+ar		Outline edges	حواف المخطط
+ar		Outside	الخارج
+ar		Own name and code	الاسم والرمز الخاصان
+ar		Page text	نص الصفحة
+ar		Page {page} of {count}	الصفحة {page} من {count}
+ar		Pane options	خيارات الجزء
+ar		Panel Menu	قائمة اللوحة
+ar		Paper size	حجم الورق
+ar		Paragraph\nTools	أدوات\nالفقرة
+ar		Paragraph Tools	أدوات الفقرة
+ar		Part of	جزء من
+ar		Paste as Nested Table	لصق كجدول متداخل
+ar		Pasteboard	لوحة اللصق
+ar		Per Inch	لكل بوصة
+ar		Pick a date	اختيار تاريخ
+ar		Pick a template on the desktop app	اختر قالبًا في تطبيق سطح المكتب
+ar		Pick by	الاختيار حسب
+ar		Pick the font files:	اختر ملفات الخط:
+ar		Pin Folder…	تثبيت مجلد…
+ar		Pin bar position	تثبيت موضع الشريط
+ar		Pin the folders you open often.	ثبّت المجلدات التي تفتحها كثيرًا.
+ar		Pinned Folders	المجلدات المثبّتة
+ar		Pinned folder	مجلد مثبّت
+ar		Pixels	بكسلات
+ar		Pixels/Centimetre	بكسل/سنتيمتر
+ar		Pixels/Inch	بكسل/بوصة
+ar		Preferences can't be saved	لا يمكن حفظ التفضيلات
+ar		Preferences saved	حُفظت التفضيلات
+ar		Preferences were reset; the unreadable file was kept as {path}.	أُعيد تعيين التفضيلات؛ وحُفظ الملف غير المقروء باسم {path}.
+ar		Preferences won't be saved: {reason}	لن تُحفظ التفضيلات: {reason}
+ar		Preferred width	العرض المفضل
+ar		Preset	إعداد مسبق
+ar		Prev	السابق
+ar		Preview failed	فشلت المعاينة
+ar		Previous Screen	الشاشة السابقة
+ar		Previous row	الصف السابق
+ar		Provider	المزوّد
+ar		Random	عشوائي
+ar		Rating of {name}	تقييم {name}
+ar		Recent file	ملف حديث
+ar		Record	سجل
+ar		Records	السجلات
+ar		Regular	عادي
+ar		Release Notes	ملاحظات الإصدار
+ar		Remove Extra Spaces	إزالة المسافات الزائدة
+ar		Remove Extra Spaces in the Whole Document	إزالة المسافات الزائدة في المستند كله
+ar		Remove Leading Spaces	إزالة المسافات الأولى
+ar		Remove Leading Spaces in the Whole Document	إزالة المسافات الأولى في المستند كله
+ar		Remove Line Breaks	إزالة فواصل الأسطر
+ar		Remove Link	إزالة الارتباط
+ar		Remove {name} from Recent	إزالة {name} من الأخيرة
+ar		Rendering…	جارٍ العرض…
+ar		Replace & Find	استبدال والبحث
+ar		Replace Fonts	استبدال الخطوط
+ar		Replace With	استبدال بـ
+ar		Replace…	استبدال…
+ar		Reset Interface Size	إعادة تعيين حجم الواجهة
+ar		Reset Section	إعادة تعيين القسم
+ar		Reset bar position	إعادة تعيين موضع الشريط
+ar		Reset to default	إعادة التعيين إلى الافتراضي
+ar		Reset to default: {value}	إعادة التعيين إلى الافتراضي: {value}
+ar		Restart to Update	إعادة التشغيل للتحديث
+ar		Ribbon menu	قائمة الشريط
+ar		Row height is	ارتفاع الصف
+ar		Rulers	المساطر
+ar		Sample	نموذج
+ar		Sample Text	نص تجريبي
+ar		Sans Serif	بلا زوائد
+ar		Save and Update	حفظ وتحديث
+ar		Saving your work…	جارٍ حفظ عملك…
+ar		Screen Mode	وضع الشاشة
+ar		Screen Paper Color	لون ورق الشاشة
+ar		Screen Text Smoothing	تنعيم النص على الشاشة
+ar		Screen only. Document backgrounds, printing and exports keep their colours. Dark page and explicit Read Mode colours take precedence.	للشاشة فقط. تحتفظ خلفيات المستند والطباعة والتصدير بألوانها. وللصفحة الداكنة وألوان وضع القراءة الصريحة الأسبقية.
+ar		Screen only. Subpixel smoothing makes the edges of page text finer sideways, with faint colour in them, and takes longer to draw. Printing and exports are unchanged.	للشاشة فقط. يجعل التنعيم دون البكسل حواف نص الصفحة أدق عرضًا مع لون خافت فيها، ويستغرق رسمًا أطول. الطباعة والتصدير بلا تغيير.
+ar		Screen paper color:	لون ورق الشاشة:
+ar		Screen text smoothing:	تنعيم النص على الشاشة:
+ar		ScreenTip:	تلميح الشاشة:
+ar		Screenshot	لقطة شاشة
+ar		Scroll bars	أشرطة التمرير
+ar		Scrolling	التمرير
+ar		Seafoam	أخضر بحري
+ar		Search and select fonts	البحث عن الخطوط وتحديدها
+ar		Search commands	البحث في الأوامر
+ar		Search commands, tools and panels…	البحث في الأوامر والأدوات واللوحات…
+ar		Search menus	البحث في القوائم
+ar		Search settings	البحث في الإعدادات
+ar		Searching… {s}/{p}	جارٍ البحث… {s}/{p}
+ar		Section direction	اتجاه القسم
+ar		Select Canvas Member	تحديد عنصر في اللوحة
+ar		Select a shape, text box or drawing canvas to format it.	حدّد شكلًا أو مربع نص أو لوحة رسم لتنسيقه.
+ar		Select {name}	تحديد {name}
+ar		Separate Paragraphs	فصل الفقرات
+ar		Serif	بزوائد
+ar		Set the colors in the Text Pane to use custom colors.	اضبط الألوان في جزء النص لاستخدام ألوان مخصصة.
+ar		Set {row} as History Brush Source	تعيين {row} مصدرًا لفرشاة السجل
+ar		Shape color	لون الشكل
+ar		Show Font Classes	إظهار فئات الخطوط
+ar		Show Variable Fonts	إظهار الخطوط المتغيرة
+ar		Show favorite fonts	إظهار الخطوط المفضلة
+ar		Show fonts similar to {row}	إظهار الخطوط المشابهة لـ {row}
+ar		Show in one column	إظهار في عمود واحد
+ar		Show in two columns	إظهار في عمودين
+ar		Show less	إظهار أقل
+ar		Show more	إظهار المزيد
+ar		Show replace	إظهار الاستبدال
+ar		Show similar fonts	إظهار الخطوط المشابهة
+ar		Show styles	إظهار الأنماط
+ar		Show variable fonts	إظهار الخطوط المتغيرة
+ar		Shown as {fonts} · {publisher}	معروض بـ {fonts} · {publisher}
+ar		Shown in substitute fonts. Click for details.	معروض بخطوط بديلة. انقر للتفاصيل.
+ar		Skip Tour	تخطي الجولة
+ar		Slab Serif	بزوائد سميكة
+ar		Slider	شريط تمرير
+ar		Slow	بطيء
+ar		Small	صغير
+ar		Smaller Thumbnails	مصغرات أصغر
+ar		Soft gray	رمادي هادئ
+ar		Soft green	أخضر هادئ
+ar		Some preferences were reset	أُعيد تعيين بعض التفضيلات
+ar		Spacing after	التباعد بعد
+ar		Spacing before	التباعد قبل
+ar		Specify height	تحديد الارتفاع
+ar		Split Lines into Paragraphs	تقسيم الأسطر إلى فقرات
+ar		Statement	Statement
+ar		Status bar	شريط الحالة
+ar		Status bar count:	عدّاد شريط الحالة:
+ar		Status count	عدّاد الحالة
+ar		Still rendering…	لا يزال العرض جاريًا…
+ar		Strict Export Report	تقرير التصدير الصارم
+ar		Studio handbook	دليل الاستوديو
+ar		Style Color	لون النمط
+ar		Style Sets	مجموعات الأنماط
+ar		Subject:	الموضوع:
+ar		Subpixel (LCD)	دون البكسل (LCD)
+ar		Success	نجاح
+ar		Suggestions	الاقتراحات
+ar		Synchronous Scrolling	التمرير المتزامن
+ar		Table Row Border	حد صف الجدول
+ar		Table direction	اتجاه الجدول
+ar		Table style preview	معاينة نمط الجدول
+ar		Task Panes	أجزاء المهام
+ar		Tell me when a document's missing fonts can be downloaded	أخبرني عند إمكان تنزيل الخطوط المفقودة في المستند
+ar		Telugu	التيلوغوية
+ar		Text box frame	إطار مربع النص
+ar		Text cursor	مؤشر النص
+ar		Text in a missing font is shown in another font, so it may not look as it was written. The downloads are free of charge.	يُعرض النص بالخط المفقود بخط آخر، فقد لا يظهر كما كُتب. والتنزيلات مجانية.
+ar		Text wrapping	التفاف النص
+ar		The Find what text is longer than {max} characters	نص «البحث عن» أطول من {max} حرفًا
+ar		The app	التطبيق
+ar		The expression is too big	التعبير كبير جدًا
+ar		The file is missing	الملف مفقود
+ar		The font list is ready.	قائمة الخطوط جاهزة.
+ar		The newest {shown} of {total}	أحدث {shown} من {total}
+ar		The picture could not be made	تعذّر إنشاء الصورة
+ar		The picture could not be read	تعذّرت قراءة الصورة
+ar		The preferences file held values {app} can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.	احتوى ملف التفضيلات على قيم لا يستطيع {app} قراءتها في {paths}. عادت هذه الإعدادات إلى قيمها الافتراضية، وحُمّل باقي تفضيلاتك.
+ar		The spelling and hyphenation data WriteWaraq uses, and their licences.	بيانات الإملاء والتقطيع التي يستخدمها مستندات ورق، وتراخيصها.
+ar		The thumbnail could not be made	تعذّر إنشاء المصغّرة
+ar		The update check failed.	فشل البحث عن التحديثات.
+ar		The update could not be installed: {reason}	تعذّر تثبيت التحديث: {reason}
+ar		The update is installed. Close {app} to finish; it restarts by itself.	ثُبّت التحديث. أغلق {app} لإكماله؛ وسيعاد تشغيله تلقائيًا.
+ar		Then add it to WriteWaraq	ثم أضفه إلى مستندات ورق
+ar		These settings aren't available yet.	هذه الإعدادات غير متاحة بعد.
+ar		These settings can't be applied yet.	لا يمكن تطبيق هذه الإعدادات بعد.
+ar		This flag is not supported	هذا الخيار غير مدعوم
+ar		This is not a valid regular expression	هذا ليس تعبيرًا نمطيًا صالحًا
+ar		This wildcard pattern can't be searched for	لا يمكن البحث عن نمط الأحرف البديلة هذا
+ar		Times	Times
+ar		Top left	أعلى اليسار
+ar		Top right	أعلى اليمين
+ar		TrueType	TrueType
+ar		Type a size in any unit, such as 3 cm or 300 px.	اكتب حجمًا بأي وحدة، مثل 3 سم أو 300 بكسل.
+ar		US Business Card	بطاقة أعمال أمريكية
+ar		Unit	الوحدة
+ar		Unlink Citations	فك ارتباط الاستشهادات
+ar		Unpin	إلغاء التثبيت
+ar		Unpin {name}	إلغاء تثبيت {name}
+ar		Unreadable	غير مقروء
+ar		Unsaved changes	تغييرات غير محفوظة
+ar		Update and Restart	تحديث وإعادة تشغيل
+ar		Update automatically	التحديث تلقائيًا
+ar		Update available	يتوفر تحديث
+ar		Update checks are turned off in {app}.	البحث عن التحديثات متوقف في {app}.
+ar		Update ready. Close {app} to install it.	التحديث جاهز. أغلق {app} لتثبيته.
+ar		Updates have not been checked yet.	لم يُبحث عن التحديثات بعد.
+ar		Variable	متغيّر
+ar		Vertical alignment	المحاذاة الرأسية
+ar		Vertical guide	دليل رأسي
+ar		View Side by Side	عرض جنبًا إلى جنب
+ar		Violet	بنفسجي
+ar		Visibility {row}	ظهور {row}
+ar		Warm cream	كريمي دافئ
+ar		What's New	الجديد
+ar		When {app} is closed	عند إغلاق {app}
+ar		Whole words only	كلمات كاملة فقط
+ar		Work without a window	العمل دون نافذة
+ar		Workspace	مساحة العمل
+ar		Yards	ياردات
+ar		You can also right-click the count in the status bar to change it.	يمكنك أيضًا النقر بزر الفأرة الأيمن على العدّاد في شريط الحالة لتغييره.
+ar		[ ] needs at least one character	[ ] تحتاج إلى حرف واحد على الأقل
+ar		[{from}-{to}] is not in ascending order	[{from}-{to}] ليست بترتيب تصاعدي
+ar		a shape inside a drawing canvas is placed by the canvas	يحدد لوحةُ الرسم موضعَ الشكل الموجود داخلها
+ar		artboard, canvas	لوح الرسم، اللوحة
+ar		background, bg	خلفية، الخلفية
+ar		by {developer}	من {developer}
+ar		center, centre	توسيط، المركز، الوسط
+ar		color, colour	لون، الألوان
+ar		duplicate, clone	تكرار، استنساخ، نسخ
+ar		eyedropper, dropper	قطارة، التقاط اللون
+ar		font '{family}' is not installed; text may render using a fallback face	الخط ‹{family}› غير مثبّت؛ وقد يُعرض النص بخط بديل
+ar		font, typeface	خط، الخطوط، نوع الخط
+ar		gray, grey	رمادي، الرمادي
+ar		grayscale, greyscale	تدرج رمادي، تدرجات الرمادي
+ar		image, picture, photo, img, bitmap	صورة، الصور، صورة فوتوغرافية، خريطة بتات
+ar		not in Read Mode	ليس في وضع القراءة
+ar		not in a protected document	ليس في مستند محمي
+ar		not with tracked changes	ليس مع التغييرات المتتبَّعة
+ar		only floating connectors in the body text can be glued	لا يمكن لصق إلا الموصلات العائمة في نص المتن
+ar		only for Markdown (.md) files	لملفات Markdown (‎.md) فقط
+ar		only in Markdown Source	في مصدر Markdown فقط
+ar		only the desktop app has several windows	تطبيق سطح المكتب وحده يتعدد نوافذه
+ar		opacity, transparency	عتامة، شفافية
+ar		picked	محدّد
+ar		preferences, settings, prefs	تفضيلات، إعدادات، خيارات
+ar		reflect, flip	عكس، قلب
+ar		rejected	مرفوض
+ar		remove, delete, erase, clear	إزالة، حذف، محو، مسح
+ar		rotate, turn, spin	تدوير، لفّ
+ar		scale, resize	تحجيم، تغيير الحجم
+ar		set your name in File › Options	اضبط اسمك من ملف ◂ خيارات
+ar		swatch, palette	عينة ألوان، لوحة الألوان
+ar		text, type	نص، كتابة
+ar		trace, vectorize	تتبّع، تحويل إلى متجهات
+ar		turn on View Side by Side first	فعّل «عرض جنبًا إلى جنب» أولًا
+ar		unite, combine	توحيد، دمج
+ar		zoom, magnify	تكبير، تصغير
+ar		{app} can't find “{text}”.	لا يجد {app} «{text}».
+ar		{app} keeps retrying; until a save succeeds, preference changes are lost when it closes.	يواصل {app} المحاولة؛ وإلى أن ينجح الحفظ ستضيع تغييرات التفضيلات عند الإغلاق.
+ar		{app} updated to {version}.	حُدّث {app} إلى {version}.
+ar		{app} {running} follows the version chosen in the launcher, so it does not update itself.	يتبع {app} {running} الإصدار المختار في المشغّل، لذلك لا يحدّث نفسه.
+ar		{app} {running} is the newest version.	{app} {running} هو أحدث إصدار.
+ar		{app} {version} is available with the latest features and bug fixes.	يتوفر {app} {version} بأحدث الميزات وإصلاحات الأخطاء.
+ar		{columns}x{rows} Table	جدول {columns}×{rows}
+ar		{count} is not a valid count	{count} ليس عددًا صالحًا
+ar		{c} of {n}{more}	{c} من {n}{more}
+ar		{distance} above centre	{distance} فوق المركز
+ar		{distance} below centre	{distance} تحت المركز
+ar		{distance} left of centre	{distance} يسار المركز
+ar		{distance} right of centre	{distance} يمين المركز
+ar		{family} isn't installed on this computer, so its text is shown in {face}. Line breaks and page count can differ from where the document was made.	الخط {family} غير مثبّت على هذا الحاسوب، لذا يُعرض نصه بالخط {face}. وقد تختلف فواصل الأسطر وعدد الصفحات عمّا هو في المكان الذي أُنشئ فيه المستند.
+ar		{field} must be from {min} to {max}	يجب أن يكون {field} من {min} إلى {max}
+ar		{label} label	تسمية {label}
+ar		{label} options	خيارات {label}
+ar		{name}  {size} all	{name}  {size} الكل
+ar		{name} in degrees	{name} بالدرجات
+ar		{name} margins	هوامش {name}
+ar		{name} opacity	عتامة {name}
+ar		{name} vertical	{name} رأسي
+ar		{n} cm	{n} سم
+ar		{n} col	{n} عمود
+ar		{n} ft	{n} قدم
+ar		{n} hyphens	{n} واصلة
+ar		{n} in	{n} بوصة
+ar		{n} letters	{n} حرفًا
+ar		{n} lpcm	{n} سطر/سم
+ar		{n} lpi	{n} سطر/بوصة
+ar		{n} match	{n} مطابقة
+ar		{n} matches	{n} مطابقات
+ar		{n} min	{n} د
+ar		{n} mm	{n} مم
+ar		{n} ms	{n} م.ث
+ar		{n} of {total}	{n} من {total}
+ar		{n} pica	{n} بيكا
+ar		{n} ppcm	{n} بكسل/سم
+ar		{n} ppi	{n} بكسل/بوصة
+ar		{n} px	{n} بكسل
+ar		{n} yd	{n} ياردة
+ar		{n}/in	{n}/بوصة
+ar		{shown} of {n} results. Keep typing to narrow them.	{shown} من {n} نتيجة. واصل الكتابة لتضييقها.
+ar		{tab}, modified	{tab}، معدَّل
+ar		{title} settings	إعدادات {title}
+ar		{title} — Edited	{title} — معدَّل
+ar		{width} × {height} at {x}, {y}	{width} × {height} عند {x}، {y}
+ar		…and {n} more	…و{n} أخرى
+ar		Report a problem	الإبلاغ عن مشكلة
+ar		Send feedback	إرسال ملاحظات
+ar		Keyboard\nShortcuts	اختصارات\nلوحة المفاتيح
+ar		Licence	الترخيص
+ar		Read only: the licence has ended. Sign in or renew it in Help › Licence.	للقراءة فقط: انتهى الترخيص. سجّل الدخول أو جدّده من مساعدة ◂ الترخيص.
+ar		Copyright © 2026 عارف أبورويس — ورق. MIT OR Apache-2.0.	حقوق النشر © 2026 عارف أبورويس — ورق. ترخيص MIT أو Apache-2.0.
+ar		Zoom to	تكبير إلى

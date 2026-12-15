@@ -86,7 +86,7 @@ if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
   # the bundle must install both. The launcher keeps the profile under XDG_DATA_HOME, which inside
   # the sandbox is this app's own persistent data directory
   # (~/.var/app/com.waraqapps.writewaraq.nightly/data), not the throwaway sandbox home.
-  sed -e "s|ai\.storyteller\.writewaraq|$FLATPAK_ID|g" \
+  sed -e "s|com\.waraqapps\.writewaraq|$FLATPAK_ID|g" \
       -e 's|^\(      - install -Dm755 bin/writewaraq /app/bin/writewaraq\)$|\1\n      - install -Dm755 lib/writewaraq-nightly/writewaraq /app/lib/writewaraq-nightly/writewaraq|' \
       "$HERE/flatpak/$APP_ID.bundle.yml" >"$WORK/$FLATPAK_ID.yml"
   grep -qx '      - install -Dm755 lib/writewaraq-nightly/writewaraq /app/lib/writewaraq-nightly/writewaraq' \
