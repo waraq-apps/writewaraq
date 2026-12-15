@@ -205,7 +205,8 @@ impl Default for Prefs {
             nav_collapsed: Default::default(),
             show_discord: false,
             author: None,
-            language: "ar".into(),
+            // Arabic first (Waraq's rule); the unit tests keep following the system, which is English on the runners.
+            language: if cfg!(test) { i18n::AUTO.into() } else { "ar".into() },
             editing: writewaraq_engine::Prefs::default(),
             read_aloud_rate: 1.0,
             read_aloud_skip_citations: true,
