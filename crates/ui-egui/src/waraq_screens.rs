@@ -7,6 +7,11 @@ use crate::i18n::Lang;
 /// One picture of the whole window: `code` the interface language, `dark` the theme, `tab` the ribbon tab and
 /// `dialog` a dialog to open before drawing, saved as `<name>.png`.
 fn picture(code: &str, dark: bool, tab: &str, dialog: Option<&str>, name: &str, dir: &std::path::Path) {
+    picture_with(code, dark, tab, dialog, None, name, dir);
+}
+
+/// [`picture`], with the update bar showing `update` (a newer version) when given.
+fn picture_with(code: &str, dark: bool, tab: &str, dialog: Option<&str>, update: Option<&str>, name: &str, dir: &std::path::Path) {
     let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
     crate::i18n::apply_language(lang);
     let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
@@ -14,6 +19,11 @@ fn picture(code: &str, dark: bool, tab: &str, dialog: Option<&str>, name: &str, 
     let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
     app.ui.language = code.into();
     app.stub_update_check();
+    if let Some(v) = update {
+        let mut cfg = waraq_update_notice::Config::new("write", "0.20.3");
+        cfg.data_dir = std::env::temp_dir().join("writewaraq-screens-update-notice");
+        app.update_bar = Some(waraq_update_notice::ui::UpdateBar::with_notice(cfg, Some(waraq_update_notice::Notice { version: v.into() })));
+    }
     let _ = app.run("ui.theme", serde_json::json!({"value": if dark { "dark" } else { "light" }}));
     let _ = app.run("ui.tab", serde_json::json!({"tab": tab}));
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
@@ -46,4 +56,7 @@ fn interface_screens() {
     picture("ar", true, "Home", None, "ar-dark-home", &dir);
     picture("ar", true, "Insert", None, "ar-dark-insert", &dir);
     picture("ar", false, "Home", Some("customizeKeyboard"), "ar-shortcuts", &dir);
+    picture_with("ar", false, "Home", None, Some("0.20.4"), "ar-update-bar", &dir);
+    picture_with("ar", true, "Home", None, Some("0.20.4"), "ar-dark-update-bar", &dir);
+    picture_with("en", false, "Home", None, Some("0.20.4"), "en-update-bar", &dir);
 }
