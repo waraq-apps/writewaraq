@@ -4,14 +4,18 @@
 use crate::WordApp;
 use crate::i18n::Lang;
 
-fn picture(code: &str, dir: &std::path::Path) {
+/// One picture of the whole window: `code` the interface language, `dark` the theme, `tab` the ribbon tab and
+/// `dialog` a dialog to open before drawing, saved as `<name>.png`.
+fn picture(code: &str, dark: bool, tab: &str, dialog: Option<&str>, name: &str, dir: &std::path::Path) {
     let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
     crate::i18n::apply_language(lang);
     let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
-    let host = waraq::host::Host::builder(crate::APP).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+    let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
     let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
     app.ui.language = code.into();
     app.stub_update_check();
+    let _ = app.run("ui.theme", serde_json::json!({"value": if dark { "dark" } else { "light" }}));
+    let _ = app.run("ui.tab", serde_json::json!({"tab": tab}));
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
         .with_size(egui::vec2(1440.0, 900.0))
         .build_eframe(|_| app);
@@ -20,8 +24,15 @@ fn picture(code: &str, dir: &std::path::Path) {
         h.step();
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
+    if let Some(dialog) = dialog {
+        let _ = h.state_mut().run("ui.dialog", serde_json::json!({"name": dialog}));
+        for _ in 0..20 {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
     let image = h.render().expect("the window renders");
-    image.save(dir.join(format!("interface-{code}.png"))).expect("the picture is saved");
+    image.save(dir.join(format!("{name}.png"))).expect("the picture is saved");
 }
 
 #[test]
@@ -29,6 +40,10 @@ fn picture(code: &str, dir: &std::path::Path) {
 fn interface_screens() {
     let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
     std::fs::create_dir_all(&dir).expect("the folder");
-    picture("ar", &dir);
-    picture("en", &dir);
+    picture("ar", false, "Home", None, "interface-ar", &dir);
+    picture("en", false, "Home", None, "interface-en", &dir);
+    picture("ar", false, "Insert", None, "ar-light-insert", &dir);
+    picture("ar", true, "Home", None, "ar-dark-home", &dir);
+    picture("ar", true, "Insert", None, "ar-dark-insert", &dir);
+    picture("ar", false, "Home", Some("customizeKeyboard"), "ar-shortcuts", &dir);
 }
