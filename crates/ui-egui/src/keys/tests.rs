@@ -1521,3 +1521,65 @@ fn typing_with_smart_art_selected_types_into_an_item() {
     let g = writewaraq_engine::cmd::smart_art::selected_smart_art(&h.state().session).expect("still there");
     assert_eq!(g.items[0].text, "Ada", "one undo step for the typing");
 }
+
+// ---- Typing and Backspace in the desktop app's own set-up (the licence gate, the language switch) ----
+
+/// Types "ab" and presses Backspace once; returns the body after each step.
+fn type_ab_then_backspace(h: &mut H) -> (String, String) {
+    alt_frame(h, vec![egui::Event::Text("a".into())]);
+    alt_frame(h, vec![key_event(Key::B, true, Modifiers::NONE), egui::Event::Text("b".into()), key_event(Key::B, false, Modifiers::NONE)]);
+    let typed = body(h.state());
+    alt_frame(h, vec![key_event(Key::Backspace, true, Modifiers::NONE), key_event(Key::Backspace, false, Modifiers::NONE)]);
+    (typed, body(h.state()))
+}
+
+/// The licence library's test mode: the plan «test» is full, so the gate draws nothing and allows everything.
+fn licence_test_mode() {
+    let exe = std::env::current_exe().unwrap();
+    std::fs::write(exe.parent().unwrap().join("waraq-test-mode.allow"), "").unwrap();
+    // SAFETY: tests set it before any other thread reads it for the gate.
+    unsafe { std::env::set_var("WARAQ_TEST", "1") };
+}
+
+#[test]
+fn typing_and_backspace_work_in_the_plain_app() {
+    let mut h = alt_frame_app();
+    assert_eq!(type_ab_then_backspace(&mut h), ("ab".to_string(), "a".to_string()));
+}
+
+/// The gate in both states, one after the other (the test mode is the process's, so one test owns it): not signed in the
+/// program is read-only and a refused edit says why; with a full plan typing and Backspace reach the document.
+#[test]
+fn the_licence_gate_blocks_edits_only_when_unsigned() {
+    let app = new_app().with_licence();
+    let mut h = app_harness(app);
+    crate::test_harness::frame(&mut h);
+    assert!(!h.state().licence_can_edit(), "not signed in");
+    let refused = h.state_mut().run("text.insert", json!({"text": "x"}));
+    assert!(refused.is_err(), "read-only refuses edits: {refused:?}");
+    assert_eq!(body(h.state()), "");
+
+    licence_test_mode();
+    let mut h = app_harness(new_app().with_licence());
+    crate::test_harness::frame(&mut h);
+    assert!(h.state().licence_can_edit(), "the test plan is full");
+    assert_eq!(type_ab_then_backspace(&mut h), ("ab".to_string(), "a".to_string()));
+}
+
+#[test]
+fn typing_and_backspace_work_in_arabic_with_the_desktop_prefs() {
+    let mut app = new_app();
+    app.ui.language = "ar".into();
+    let mut h = app_harness(app);
+    assert_eq!(type_ab_then_backspace(&mut h), ("ab".to_string(), "a".to_string()));
+}
+
+#[test]
+fn typing_still_works_after_the_language_switch_is_clicked() {
+    use egui_kittest::kittest::Queryable;
+    let mut h = alt_frame_app();
+    h.get_by_label("العربية").click();
+    crate::test_harness::frame(&mut h);
+    assert_eq!(h.state().ui.language, "ar");
+    assert_eq!(type_ab_then_backspace(&mut h), ("ab".to_string(), "a".to_string()), "the switch leaves the keyboard with the page");
+}
