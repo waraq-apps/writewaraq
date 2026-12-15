@@ -19,6 +19,10 @@ on:
         description: Release the zip an earlier run built (skips the build; the tests still run)
         type: string
         default: ''
+      i18n_report:
+        description: Only list the interface strings that have no Arabic translation
+        type: boolean
+        default: false
       upload_only:
         description: With from_run, only add that zip to a release that already exists (no tests)
         type: boolean
@@ -55,9 +59,43 @@ jobs:
           path: Cargo.lock
           retention-days: 1
 
+  report:
+    name: Missing translations
+    if: ${{ inputs.i18n_report }}
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Interface catalogs
+        shell: pwsh
+        run: |
+          $rev = (Get-Content waraq-i18n.rev -TotalCount 1).Trim()
+          git clone --quiet https://github.com/waraq-apps/waraq-i18n.git "$env:RUNNER_TEMP/i18n"
+          git -C "$env:RUNNER_TEMP/i18n" checkout --quiet $rev
+          python packaging/waraq/patch_i18n.py "$env:RUNNER_TEMP/i18n"
+          "WARAQ_I18N_DIR=$env:RUNNER_TEMP/i18n" >> $env:GITHUB_ENV
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: writewaraq-tests
+          cache-on-failure: true
+      - name: Report
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force report | Out-Null
+          cargo test --locked -p writewaraq-ui-egui --lib -- --nocapture --exact i18n::audit::untranslated_interface_text *> report\audit.txt
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: i18n-report
+          path: report
+          retention-days: 3
+
   tests:
     name: UI tests
-    if: ${{ !inputs.lock && !inputs.upload_only }}
+    if: ${{ !inputs.lock && !inputs.upload_only && !inputs.i18n_report }}
     runs-on: windows-latest
     timeout-minutes: 150
     steps:
@@ -105,7 +143,7 @@ jobs:
 
   build:
     name: Windows x64 portable
-    if: ${{ !inputs.lock && !inputs.from_run }}
+    if: ${{ !inputs.lock && !inputs.from_run && !inputs.i18n_report }}
     runs-on: windows-latest
     timeout-minutes: 180
     outputs:
