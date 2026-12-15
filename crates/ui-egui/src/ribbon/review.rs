@@ -235,6 +235,11 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
             .icon(IconId::new("update"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
+        Button::command(CommandRef::new("ui.licence"))
+            .label(tl!("Licence").to_string())
+            .icon(crate::icons::spec("help"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
         Button::command(CommandRef::new("ui.discord"))
             .label(tl!("Waraq\nApps").to_string())
             .icon(IconId::new("discord"))

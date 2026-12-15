@@ -33,6 +33,8 @@ macro_rules! tl {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod waraq_screens;
+#[cfg(not(target_arch = "wasm32"))]
+mod licence;
 pub mod a11y;
 pub mod a11y_pane;
 pub mod backstage;
@@ -469,6 +471,9 @@ pub struct WordApp {
     /// requests are confined to ([`agents`]); `None` in a window without them (tests, the web).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) agents: Option<agents::Agents>,
+    /// The Waraq licence lock ([`licence`]); `None` in a window without it (tests, the web).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) licence: Option<waraq_licence::ui::Gate>,
     /// The agent's folders while this pass plays input an agent sent ([`WordApp::logic`]); the
     /// commands its keys fired run inside them at the next `frame_input`.
     pub(crate) pass_roots: Option<std::sync::Arc<writewaraq_engine::file_access::AutomationRoots>>,
