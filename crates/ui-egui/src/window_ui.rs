@@ -170,6 +170,8 @@ impl WordApp {
             control: _,
             #[cfg(not(target_arch = "wasm32"))]
                 agents: _,
+            #[cfg(not(target_arch = "wasm32"))]
+                licence: _,
             pass_roots: _,
             capture_token: _,
             fallback_chooser: _,
