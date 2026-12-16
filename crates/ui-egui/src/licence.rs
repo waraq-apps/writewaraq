@@ -71,9 +71,16 @@ impl WordApp {
     }
 
     pub(crate) fn licence_bar(&mut self, ui: &mut egui::Ui) {
-        if let Some(gate) = self.licence.as_mut() {
-            gate.notice_bar(ui, ui_lang());
-        }
+        let Some(gate) = self.licence.as_mut() else { return };
+        // The shell may lay a slot out twice in one pass (to size it, then to draw it). The bar is made of
+        // plain egui widgets, so each call of a pass gets its own id, or egui reports a clash.
+        let (slot, pass) = (egui::Id::unique("licenceBar-calls"), ui.ctx().cumulative_pass_nr());
+        let nth = ui.ctx().data_mut(|d| {
+            let calls: &mut (u64, u32) = d.get_temp_mut_or_default(slot);
+            *calls = if calls.0 == pass { (pass, calls.1 + 1) } else { (pass, 0) };
+            calls.1
+        });
+        ui.push_id(("licenceBar", nth), |ui| gate.notice_bar(ui, ui_lang()));
     }
 
     /// The same lock with a gate made by the caller (tests force an ended licence this way).
