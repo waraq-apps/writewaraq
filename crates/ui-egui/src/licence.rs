@@ -51,7 +51,7 @@ impl WordApp {
     /// file to write now; a Save that only asks for a file name does not use the last save up. A refusal
     /// shows the licence card again.
     pub(crate) fn licence_allows_save(&mut self, writes: bool) -> bool {
-        let doc = format!("window-{}", self.windows.shown);
+        let doc = format!("window-{:?}", self.windows.shown);
         let Some(gate) = self.licence.as_mut() else { return true };
         let allowed = if writes { gate.may_save(&doc) } else { !gate.last_save_used(&doc) };
         if !allowed {
