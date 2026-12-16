@@ -127,6 +127,8 @@ impl WordApp {
             // As tall as the bar: a failure's line under the message puts Install below the first line, and a slot of
             // the default size (one options bar high) clips it, so a press on it reached nothing.
             .top(Slot::new("languagePack").size(SlotSize::Content).visible(language_packs::bar_offer(self)), |_| None, language_packs::pack_bar)
+            // «يتوفر إصدار جديد»: a newer version on waraqapps.com; the Waraq Hub installs it.
+            .top(Slot::new("updateBar").size(SlotSize::Content).visible(self.update_bar_shown()), |_| None, update_bar_slot)
             .status(true, WordApp::status_bar_slot_version, chrome::status_bar::show)
             .body(|ui, _cx, app: &mut WordApp| {
                 if stale(app) {
@@ -227,5 +229,23 @@ impl WordApp {
         if let Some(url) = self.canvas.open_url.take() {
             ctx.open_url(egui::OpenUrl::new_tab(url));
         }
+    }
+}
+
+/// The update bar's slot in every document window ([`WordApp::with_update_notice`]).
+fn update_bar_slot(ui: &mut egui::Ui, _cx: &mut waraq::ui::contract::BodyCx<'_>, app: &mut WordApp) {
+    #[cfg(not(target_arch = "wasm32"))]
+    app.update_bar_ui(ui);
+    #[cfg(target_arch = "wasm32")]
+    let _ = (ui, app);
+}
+
+impl WordApp {
+    /// True while a newer version is known and the bar was not closed.
+    fn update_bar_shown(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.update_bar.as_ref().is_some_and(|b| b.notice().is_some());
+        #[cfg(target_arch = "wasm32")]
+        false
     }
 }

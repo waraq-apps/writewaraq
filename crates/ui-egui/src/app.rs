@@ -454,8 +454,6 @@ impl WordApp {
         if self.licence_blocks_frame(ui) {
             return;
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        self.update_bar_ui(ui);
         let roots = self.frame_roots(ui.ctx()).or_else(|| self.pass_roots.clone());
         self.pass_roots = roots.clone();
         writewaraq_engine::file_access::confine(roots.as_ref(), || self.frame_ui(ui));

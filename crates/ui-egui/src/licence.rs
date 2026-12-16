@@ -36,11 +36,11 @@ impl WordApp {
         self
     }
 
-    /// The update bar at the top of the window, when a newer version is known.
+    /// The update bar in its slot under the ribbon, when a newer version is known.
     pub(crate) fn update_bar_ui(&mut self, ui: &mut egui::Ui) {
         let lang = if crate::i18n::current().code() == "ar" { Lang::Ar } else { Lang::En };
         if let Some(bar) = self.update_bar.as_mut() {
-            let _ = bar.show(ui, lang);
+            let _ = bar.show_inline(ui, lang);
         }
     }
 
