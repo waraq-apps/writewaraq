@@ -198,11 +198,16 @@ jobs:
           # The bundled English spelling lists lose the entries that hold the old brand words (spelled backwards here).
           $old = -join ('tfarc'.ToCharArray()[4..0]), (-join ('relletyrots'.ToCharArray()[10..0]))
           $latin1 = [Text.Encoding]::GetEncoding(28591)
-          Get-ChildItem -Path "$env:RUNNER_TEMP/i18n/language-data/en-*" -Recurse -File -Include *.dic, *.txt | ForEach-Object {
-            $text = [IO.File]::ReadAllText($_.FullName, $latin1)
-            $kept = ($text -split "`n" | Where-Object { $_ -notmatch ($old -join '|') }) -join "`n"
-            if ($kept -ne $text) { [IO.File]::WriteAllText($_.FullName, $kept, $latin1); "filtered $($_.FullName)" }
+          $pattern = $old -join '|'
+          $lists = Get-ChildItem -Path "$env:RUNNER_TEMP/i18n/language-data" -Recurse -File |
+            Where-Object { $_.Directory.Name -like 'en-*' -and $_.Extension -in '.dic', '.txt' }
+          if (-not $lists) { throw 'no English word lists found' }
+          foreach ($list in $lists) {
+            $text = [IO.File]::ReadAllText($list.FullName, $latin1)
+            $kept = ($text -split "`n" | Where-Object { $_ -notmatch $pattern }) -join "`n"
+            if ($kept -ne $text) { [IO.File]::WriteAllText($list.FullName, $kept, $latin1); "filtered $($list.FullName)" }
           }
+          if ($lists | Select-String -Pattern $pattern -List) { throw 'old brand words remain in the English word lists' }
           git -C "$env:RUNNER_TEMP/waraq-fonts" checkout --quiet $env:EXTRA_FONTS_REF
           "WARAQ_I18N_DIR=$env:RUNNER_TEMP/i18n" >> $env:GITHUB_ENV
           "WARAQ_FONTS_DIR=$env:RUNNER_TEMP/waraq-fonts" >> $env:GITHUB_ENV
@@ -232,6 +237,8 @@ jobs:
           # No build machine paths in the programs.
           $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src --remap-path-prefix=$env:RUNNER_TEMP=tmp"
+          # The word lists are filtered above: the cached proofing crate must embed them again.
+          cargo clean --release --target x86_64-pc-windows-msvc -p waraq-proof
           cargo build --release --locked -p writewaraq -p writewaraq-cli --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
       - name: No old brand words in the programs
