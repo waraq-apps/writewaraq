@@ -107,7 +107,7 @@ pub struct Windows {
     /// The entry the root OS window shows.
     root: WindowId,
     /// The window whose state is in [`WordApp`]'s fields.
-    shown: WindowId,
+    pub(crate) shown: WindowId,
     /// View › Window: Side by Side and Synchronous Scrolling (#322).
     arranged: arrange::State,
     /// Whether the root OS window had focus in the last pass; a [`DocumentWindow`] reports its own gain

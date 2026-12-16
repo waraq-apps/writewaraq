@@ -242,7 +242,7 @@ pub(super) fn account(ui: &mut Ui, app: &mut WordApp) {
                 let days = days_left_text(status.owner, status.days_left, status.end.as_deref());
                 for (name, value) in [("Name", status.name.clone()), ("Email", status.email.clone()), ("Plan", status.plan.clone()), ("Days left", days)] {
                     let value = if value.is_empty() { "—".to_string() } else { value };
-                    let _ = Row::new().gap(Gap::Regular).show(ui, |ui, _| {
+                    let _ = Row::new().gap(Gap::Item).show(ui, |ui, _| {
                         let _ = Text::new(label(name)).shade(Shade::Muted).show(ui);
                         let _ = Text::new(Label::from(value.clone())).show(ui);
                     });

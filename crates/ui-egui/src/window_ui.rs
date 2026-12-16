@@ -251,6 +251,7 @@ impl WordApp {
             ribbon_collapsed: _,
             quick_access_toolbar: _,
             recent: _,
+            pinned: _,
             recent_symbols: _,
             date_time_format: _,
             date_time_language: _,
