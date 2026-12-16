@@ -239,11 +239,7 @@ pub(super) fn account(ui: &mut Ui, app: &mut WordApp) {
         let status = app.licence.as_ref().map(|gate| gate.status().clone());
         match status {
             Some(status) => {
-                let days = if status.owner {
-                    tl!("Unlimited").to_string()
-                } else {
-                    status.days_left.map_or_else(|| "—".to_string(), |d| d.max(0).to_string())
-                };
+                let days = days_left_text(status.owner, status.days_left, status.end.as_deref());
                 for (name, value) in [("Name", status.name.clone()), ("Email", status.email.clone()), ("Plan", status.plan.clone()), ("Days left", days)] {
                     let value = if value.is_empty() { "—".to_string() } else { value };
                     let _ = Row::new().gap(Gap::Regular).show(ui, |ui, _| {
@@ -251,7 +247,9 @@ pub(super) fn account(ui: &mut Ui, app: &mut WordApp) {
                         let _ = Text::new(Label::from(value.clone())).show(ui);
                     });
                 }
-                if clicked(&Button::new(label("Sign in or manage account…")).id_salt("account-manage").show(ui)) {
+                // The licence window signs in, and asks before it signs out.
+                let sign = if status.email.is_empty() { "Sign in" } else { "Sign out" };
+                if clicked(&Button::new(label(sign)).id_salt("account-manage").show(ui)) {
                     app.open_licence_account();
                 }
             }
@@ -260,8 +258,31 @@ pub(super) fn account(ui: &mut Ui, app: &mut WordApp) {
             }
         }
     }
-    let _ = Text::new(label("Version")).shade(Shade::Muted).show(ui);
-    let _ = Text::new(Label::from(env!("CARGO_PKG_VERSION").to_string())).show(ui);
+    #[cfg(not(target_arch = "wasm32"))]
+    waraq_licence::ui::footer(ui, crate::licence::ui_lang(), env!("CARGO_PKG_VERSION"));
+}
+
+/// The days left, with the end date in brackets; the owner plan has no end.
+fn days_left_text(owner: bool, days: Option<i64>, end: Option<&str>) -> String {
+    if owner {
+        return tl!("Unlimited").to_string();
+    }
+    match (days, end) {
+        (Some(days), Some(end)) => format!("{} ({end})", days.max(0)),
+        (Some(days), None) => days.max(0).to_string(),
+        (None, _) => "—".to_string(),
+    }
+}
+
+#[cfg(test)]
+mod licence_text_tests {
+    #[test]
+    fn the_owner_plan_shows_unlimited() {
+        let unlimited = tl!("Unlimited").to_string();
+        assert_eq!(super::days_left_text(true, Some(3), Some("2026-12-31")), unlimited);
+        assert_eq!(super::days_left_text(false, Some(3), Some("2026-12-31")), "3 (2026-12-31)");
+        assert_eq!(super::days_left_text(false, None, None), "—");
+    }
 }
 
 /// Open: Browse for a file, then the recent documents.

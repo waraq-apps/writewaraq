@@ -7,7 +7,7 @@ use waraq_licence::ui::{Access, AppName, Gate, Lang};
 
 use crate::WordApp;
 
-fn ui_lang() -> Lang {
+pub(crate) fn ui_lang() -> Lang {
     if crate::i18n::current().code() == "ar" { Lang::Ar } else { Lang::En }
 }
 
