@@ -1,4 +1,4 @@
-//! Optional waraq-fonts build input (https://github.com/storytold/craft-fonts, recipe from its
+//! Optional waraq-fonts build input (the extra fonts repository, recipe from its
 //! `docs/integration.md`). With `WARAQ_FONTS_DIR=<checkout>` the fonts in its
 //! `fonts/manifest.txt` are embedded as `WARAQ_FONTS`; unset, `WARAQ_FONTS` is empty. Web
 //! (wasm32) builds embed only the Georgian interface face (about 230 KB), to stay within the web

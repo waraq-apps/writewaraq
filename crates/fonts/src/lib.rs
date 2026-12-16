@@ -27,7 +27,7 @@ use skrifa::MetadataProvider;
 use skrifa::instance::Size;
 pub use ui_fallback::is_cjk;
 
-/// A font from the optional waraq-fonts build input (https://github.com/storytold/craft-fonts;
+/// A font from the optional waraq-fonts build input (the extra fonts repository;
 /// empty unless built with `WARAQ_FONTS_DIR`, see `build.rs`).
 pub struct WaraqFont {
     pub family: &'static str,

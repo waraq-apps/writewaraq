@@ -1225,7 +1225,7 @@ Immutable or primary sources used for the API and behavior statements above:
   §6 (E4/P2b, E21b) and `winit/docs/egui-037-migration-plan.md` §5.2-5.3 in the planning
   workspace.
 - Pinned font fixtures (waraq-fonts `2481a8a...`, Noto Color Emoji v2.047):
-  <https://github.com/storytold/craft-fonts/blob/2481a8a324b986a45954e90045ed1f8f2efaaf3c/fonts/manifest.txt>
+  the extra fonts repository
   and <https://github.com/googlefonts/noto-emoji/blob/22e564626297b4df0a40570ad81d6c05cc7c38bd/fonts/NotoColorEmoji.ttf>.
 - Upstream reports used as risk hypotheses, not reproduced WriteWaraq results:
   <https://github.com/emilk/egui/issues/8731>,
