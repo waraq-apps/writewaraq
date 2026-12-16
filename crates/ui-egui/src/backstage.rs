@@ -41,7 +41,7 @@ const PAGES: [(&str, &str, &str); 12] = [
     ("print", "Print", "print"),
     ("export", "Export", "export"),
     ("close", "Close", "close"),
-    ("account", "Account", "info"),
+    ("account", "Account", "user"),
     ("options", "Options", "options"),
 ];
 
@@ -385,10 +385,10 @@ fn works_without_document(page: &str) -> bool {
 /// The built-in templates in gallery order: display label and the `file.new` template id.
 const TEMPLATES: [(&str, &str); 6] = [
     ("Blank document", "blank"),
-    ("Letter", "letter"),
+    ("Formal letter", "letter"),
     ("Résumé", "resume"),
     ("Report", "report"),
-    ("Memo", "memo"),
+    ("Internal memo", "memo"),
     ("Studio handbook", "sample"),
 ];
 

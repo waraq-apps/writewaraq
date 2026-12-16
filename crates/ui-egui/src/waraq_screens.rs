@@ -28,11 +28,7 @@ fn ended_licence(app: &mut WordApp) {
     cfg.data_dir = std::env::temp_dir().join("writewaraq-screens-licence");
     std::fs::create_dir_all(&cfg.data_dir).expect("the folder");
     let lic = waraq_licence::Licence::with_transport(cfg, std::sync::Arc::new(waraq_licence::net::NoNetwork));
-    let mut gate = waraq_licence::ui::Gate::with_licence(std::sync::Arc::new(lic), waraq_licence::ui::AppName::new("WriteWaraq", "مستندات ورق"));
-    // The card is a screen of its own; the picture is of the program behind it.
-    let ctx = egui::Context::default();
-    let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| drop(gate.show(ui, waraq_licence::ui::Lang::Ar)));
-    frame.textures_delta.clear();
+    let gate = waraq_licence::ui::Gate::with_licence(std::sync::Arc::new(lic), waraq_licence::ui::AppName::new("WriteWaraq", "مستندات ورق"));
     app.licence = Some(gate);
 }
 

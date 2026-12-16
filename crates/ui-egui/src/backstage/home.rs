@@ -11,13 +11,22 @@ use waraq::ui::display::{Shade, Text};
 use waraq::ui::layout_components::Row;
 use waraq::ui::primitives::HAlign;
 use waraq::ui::runtime::env::Label;
+use waraq::ui::tile_grid::TileGrid;
+use waraq::ui::tile_grid::Tile;
+use waraq::ui::contract::SelectMode;
+use waraq::ui::contract::ActivateOn;
+use waraq::ui::tile_grid::CaptionPlace;
+use waraq::ui::contract::Sizing;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::tile_grid::GridZoom;
+use waraq::behavior::keyed;
 use waraq::ui::text::TextField;
-use waraq::ui::shell::{RecentFile, RecentList, RecentSort, RecentView, StartAction, StartLayout, StartPlace, StartScreen, Template};
-use waraq::ui::style::DataColor;
-use egui::{Color32, Ui};
+use waraq::ui::shell::{RecentFile, RecentList, StartAction, Template, ThumbKey};
+use egui::Ui;
+use std::borrow::Cow;
 use serde_json::json;
 
-use super::{HOME_TEMPLATES, TEMPLATES, TemplateThumbs, error_line, heading, label, open_recent, thumbs};
+use super::{HOME_TEMPLATES, TEMPLATES, TemplateThumbs, activated, error_line, heading, label, open_recent, subheading, thumbs};
 use crate::WordApp;
 
 /// The recent documents as the framework lists them: the app's paths, each named by its file name.
@@ -119,38 +128,43 @@ fn age(modified: u64) -> String {
     }
 }
 
-/// Home: Blank and the templates, then the recent or pinned documents with a search box.
+/// Home: Blank and the templates on the plain page, then the recent or pinned documents with a search box.
 pub(super) fn home(ui: &mut Ui, app: &mut WordApp) {
     let ctx = ui.ctx().clone();
+    heading(ui, "Home");
     if let Some(error) = app.backstage_state.open_error.clone() {
         error_line(ui, &error);
     }
+    subheading(ui, "New");
     let cards = template_cards(&TEMPLATES[..HOME_TEMPLATES.min(TEMPLATES.len())]);
     let store = thumbs::store(&ctx);
     let region = app.session.region();
     let (wide, high) = thumbs::page_aspect(&region);
     let source = TemplateThumbs { region };
-    let (mut view, mut sort) = (RecentView::List, RecentSort::Opened);
-    let out = StartScreen::new(Bind::bound(&mut view), Bind::bound(&mut sort), &[])
-        // A Column page with no recent files of its own draws only the templates and our sections.
-        .layout(StartLayout::Column)
-        .offers_new(false)
-        .offers_open(false)
-        .templates_title(label("New"))
-        .templates(&cards)
-        .picture_aspect(wide, high)
-        .card_zoom(1.0)
-        .page_paper(DataColor::new(Color32::WHITE))
-        .thumbnails(&store, &source)
-        .section(StartPlace::BeforeRecent, |ui, _| heading(ui, "Home"))
-        .section(StartPlace::AfterSections, |ui, _| {
-            if clicked(&Button::new(label("More templates →")).id_salt("home-more-templates").variant(Variant::GHOST).show(ui)) {
-                app.ui.backstage_page = "new".into();
-            }
-            recent_section(ui, app);
-        })
-        .show(ui);
-    run_actions(app, out.actions);
+    let (store, source) = (&store, &source);
+    let items = keyed(&cards, |t: &Template| t.id.clone()).with_text(|t| Cow::Borrowed(t.name.as_str()));
+    let grid = TileGrid::<String>::new(label("Templates"))
+        .select(SelectMode::Single)
+        .activate(ActivateOn::Click)
+        .caption(CaptionPlace::Below)
+        .card()
+        .aspect(f32::from(wide) / f32::from(high))
+        .zoom(GridZoom::Fixed(1.0))
+        .sizing(Sizing::FillWidth)
+        .natural_height(true);
+    let out = grid.show_items(ui, &items, &mut |id, _| {
+        let Some(card) = cards.iter().find(|c| &c.id == id) else { return Tile::new(Label::Empty) };
+        let thumb = ThumbKey::Template(card.id.clone());
+        Tile::new(Label::from(card.name.clone()))
+            .thumb(ThumbAspect::new(wide, high), move |cx, rect| thumbs::paint(cx, rect, store, source, &thumb))
+    });
+    for id in activated(out.response.events) {
+        run_actions(app, vec![StartAction::UseTemplate(id)]);
+    }
+    if clicked(&Button::new(label("More templates →")).id_salt("home-more-templates").variant(Variant::GHOST).show(ui)) {
+        app.ui.backstage_page = "new".into();
+    }
+    recent_section(ui, app);
 }
 
 /// Recent / Pinned tabs, the search box, and a row per document: name, folder, when it was changed, a pin and ×.

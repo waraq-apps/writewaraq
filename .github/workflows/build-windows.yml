@@ -151,6 +151,7 @@ jobs:
         shell: pwsh
         run: |
           $env:WARAQ_SCREENS_DIR = "$env:GITHUB_WORKSPACE\screens"
+          $env:RUST_BACKTRACE = "1"
           cargo test --locked -p writewaraq-ui-egui --lib -- --ignored --exact waraq_screens::interface_screens
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
