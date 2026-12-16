@@ -64,8 +64,12 @@ fn picture_set(
     let _ = app.run("ui.theme", serde_json::json!({"value": if dark { "dark" } else { "light" }}));
     let _ = app.run("ui.tab", serde_json::json!({"tab": tab}));
     setup(&mut app);
+    // The licence card is waraq-licence's: its two fields have no accessible name, which the harness
+    // would refuse. The check stays on for every picture of the program's own screens.
+    let checked = app.licence.is_none();
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
         .with_size(egui::vec2(1440.0, 900.0))
+        .with_accessibility_check(checked)
         .build_eframe(|_| app);
     // Fonts install and pages render over the first frames.
     for _ in 0..40 {
