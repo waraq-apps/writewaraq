@@ -120,12 +120,28 @@ fn site_check() -> waraq::update::updater::CheckSource {
 
 impl WordApp {
     /// The update bar in its slot under the ribbon (`app/frame.rs`), when a newer version is known.
+    /// Drawn with the shell's own notice (as the language-pack bar is), in the shared bar's words; a press does
+    /// what the shared bar's buttons do (`UpdateBar::act`).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn update_bar_ui(&mut self, ui: &mut egui::Ui) {
-        let lang = if crate::i18n::current().code() == "ar" { waraq_update_notice::ui::Lang::Ar } else { waraq_update_notice::ui::Lang::En };
-        if let Some(bar) = self.update_bar.as_mut() {
-            let _ = bar.show_inline(ui, lang);
-        }
+        use waraq::ui::contract::{Props as _, Show as _};
+        use waraq::ui::notices::{Notice, NoticeAction};
+        use waraq_update_notice::ui::{BarAction, Lang};
+        let lang = if crate::i18n::current().code() == "ar" { Lang::Ar } else { Lang::En };
+        let Some(bar) = self.update_bar.as_mut() else { return };
+        let Some(n) = bar.notice() else { return };
+        let (message, update, later) = waraq_update_notice::ui::text(lang, &n.version);
+        // The slot's body can run twice in a pass (measuring, then drawing): the notice is built each time.
+        let out = Notice::new(waraq::theme::variant::Tone::Info, message)
+            .action(NoticeAction::new(update).default_action())
+            .action(NoticeAction::new(later))
+            .id_salt("updateBar")
+            .show(ui);
+        bar.act(match out.action {
+            Some(0) => BarAction::UpdateNow,
+            Some(1) => BarAction::Later,
+            _ => BarAction::None,
+        });
     }
 }
 
