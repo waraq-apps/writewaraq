@@ -123,6 +123,7 @@ impl App {
         }
         if !launch_profile::current().is_nightly() {
             self.app.start_pending_update();
+            self.app.hand_update_to_hub();
         }
         if let Some(exit) = self.exit.take() {
             exit();

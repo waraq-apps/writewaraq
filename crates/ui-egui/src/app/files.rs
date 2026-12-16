@@ -237,6 +237,8 @@ impl WordApp {
 
     /// End the operation without running anything; its owning window's prompt closes with it.
     fn cancel_closing(&mut self) {
+        // Cancel also calls off a restart for an update.
+        self.restarting_for_update = false;
         if let Some(closing) = self.closing.take()
             && let Some(id) = closing.prompt
         {

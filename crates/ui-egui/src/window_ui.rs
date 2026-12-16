@@ -175,6 +175,7 @@ impl WordApp {
             // The update bar belongs to the program, not to a window.
             #[cfg(not(target_arch = "wasm32"))]
                 update_bar: _,
+                restarting_for_update: _,
             pass_roots: _,
             capture_token: _,
             fallback_chooser: _,

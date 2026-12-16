@@ -126,6 +126,7 @@ impl WordApp {
             licence: None,
             #[cfg(not(target_arch = "wasm32"))]
             update_bar: None,
+            restarting_for_update: false,
             pass_roots: None,
             capture_token: 0,
             native_scale: 1.0,

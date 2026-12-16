@@ -130,18 +130,41 @@ impl WordApp {
         let lang = if crate::i18n::current().code() == "ar" { Lang::Ar } else { Lang::En };
         let Some(bar) = self.update_bar.as_mut() else { return };
         let Some(n) = bar.notice() else { return };
-        let (message, update, later) = waraq_update_notice::ui::text(lang, &n.version);
+        // With the Hub installed the words ask for a restart; without it, to open the download page.
+        let (message, update, later) = bar.words(lang, &n);
         // The slot's body can run twice in a pass (measuring, then drawing): the notice is built each time.
         let out = Notice::new(waraq::theme::variant::Tone::Info, message)
             .action(NoticeAction::new(update).default_action())
             .action(NoticeAction::new(later))
             .id_salt("updateBar")
             .show(ui);
-        bar.act(match out.action {
-            Some(0) => BarAction::UpdateNow,
-            Some(1) => BarAction::Later,
-            _ => BarAction::None,
-        });
+        match out.action {
+            Some(0) if bar.primary_action() == BarAction::Restart => self.restart_for_update(ui.ctx()),
+            Some(0) => bar.act(BarAction::UpdateNow),
+            Some(1) => bar.act(BarAction::Later),
+            _ => {}
+        }
+    }
+
+    /// Restart now: quit as usual, so unsaved work is asked about (Cancel stays), and hand over to the
+    /// Waraq Hub once the program is closing.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn restart_for_update(&mut self, ctx: &egui::Context) {
+        self.restarting_for_update = true;
+        if self.quit() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
+    /// At exit: after Restart now, the Hub installs the update and opens the program again.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn hand_update_to_hub(&mut self) {
+        if !std::mem::take(&mut self.restarting_for_update) {
+            return;
+        }
+        if let Some(bar) = self.update_bar.as_ref() {
+            waraq_update_notice::hand_to_hub(bar.config());
+        }
     }
 }
 

@@ -485,6 +485,8 @@ pub struct WordApp {
     /// «يتوفر إصدار جديد»: a newer version on waraqapps.com (started by `updates_ui::tick` in the desktop app); `None` in tests and the web.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) update_bar: Option<waraq_update_notice::ui::UpdateBar>,
+    /// Restart now was pressed on the update bar; the Hub takes over when the program closes.
+    pub(crate) restarting_for_update: bool,
     /// The agent's folders while this pass plays input an agent sent ([`WordApp::logic`]); the
     /// commands its keys fired run inside them at the next `frame_input`.
     pub(crate) pass_roots: Option<std::sync::Arc<writewaraq_engine::file_access::AutomationRoots>>,
