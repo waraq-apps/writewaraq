@@ -246,7 +246,10 @@ impl WordApp {
     /// True while a newer version is known and the bar was not closed.
     fn update_bar_shown(&self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
-        return self.update_bar.as_ref().is_some_and(|b| b.notice().is_some());
+        return self
+            .update_bar
+            .as_ref()
+            .is_some_and(|b| b.notice().is_some() || b.status() != waraq_update_notice::ui::CheckStatus::Idle);
         #[cfg(target_arch = "wasm32")]
         false
     }

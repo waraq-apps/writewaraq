@@ -136,7 +136,19 @@ impl WordApp {
         use waraq_update_notice::ui::{BarAction, Lang};
         let lang = if crate::i18n::current().code() == "ar" { Lang::Ar } else { Lang::En };
         let Some(bar) = self.update_bar.as_mut() else { return };
-        let Some(n) = bar.notice() else { return };
+        let Some(n) = bar.notice() else {
+            // A Help ▸ Check for Updates running through the Hub: searching, up to date, or why not.
+            if let Some((message, ok)) = waraq_update_notice::ui::status_words(lang, &bar.status()) {
+                let mut notice = Notice::new(waraq::theme::variant::Tone::Info, message.to_string()).id_salt("updateCheck");
+                if let Some(ok) = ok {
+                    notice = notice.action(NoticeAction::new(ok).default_action());
+                }
+                if notice.show(ui).action == Some(0) {
+                    bar.act(BarAction::Dismiss);
+                }
+            }
+            return;
+        };
         // With the Hub installed the words ask for a restart; without it, to open the download page.
         let (message, update, later) = bar.words(lang, &n);
         // The slot's body can run twice in a pass (measuring, then drawing): the notice is built each time.
@@ -193,8 +205,18 @@ fn launcher_check() -> waraq::update::updater::CheckSource {
 
 /// Help ▸ Check for Updates. The result dialog opens from [`run`] while the updater has a status.
 pub(crate) fn check(app: &mut WordApp) {
+    // With the Hub installed it does the looking, and the bar says what it found. A check that is turned
+    // off (Nightly, a refused self-update) has no bar and says why in the dialog, as before.
     #[cfg(not(target_arch = "wasm32"))]
-    app.updates_rt.updater.check_now();
+    {
+        let hub_checks = match (app.update_bar.as_mut(), app.ctx.as_ref()) {
+            (Some(bar), Some(ctx)) => bar.check_now(ctx),
+            _ => false,
+        };
+        if !hub_checks {
+            app.updates_rt.updater.check_now();
+        }
+    }
     #[cfg(target_arch = "wasm32")]
     {
         let alert =
