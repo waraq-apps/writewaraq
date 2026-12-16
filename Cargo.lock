@@ -8459,7 +8459,7 @@ dependencies = [
 [[package]]
 name = "waraq-update-notice"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.2-update-notice#44f9b59d4243e0a31a1c8356c03541fc3c768fb2"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.3-update-notice#6f5135a2ebcc0221fa33538cdb56e4dc4373da8c"
 dependencies = [
  "egui",
  "serde_json",
