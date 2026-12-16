@@ -482,7 +482,7 @@ pub struct WordApp {
     /// The Waraq licence lock ([`licence`]); `None` in a window without it (tests, the web).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) licence: Option<waraq_licence::ui::Gate>,
-    /// «يتوفر إصدار جديد»: a newer version on waraqapps.com ([`WordApp::with_update_notice`]); `None` in tests and the web.
+    /// «يتوفر إصدار جديد»: a newer version on waraqapps.com (started by `updates_ui::tick` in the desktop app); `None` in tests and the web.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) update_bar: Option<waraq_update_notice::ui::UpdateBar>,
     /// The agent's folders while this pass plays input an agent sent ([`WordApp::logic`]); the

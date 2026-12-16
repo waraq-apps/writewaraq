@@ -1,4 +1,6 @@
-//! Software updates, background check at startup, and the update dialogs on the dialog host.
+//! Software updates: the in-app update bar at start-up and Help ▸ Check for Updates with its dialogs on the
+//! dialog host. Both ask waraqapps.com (with the Waraq Hub's identity, through `waraq-update-notice`), not
+//! GitHub, and the Hub installs the update.
 
 use crate::WordApp;
 
@@ -25,7 +27,7 @@ impl Default for Runtime {
     fn default() -> Self {
         Self {
             #[cfg(not(target_arch = "wasm32"))]
-            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate),
+            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate).with_source(site_check()),
             #[cfg(not(target_arch = "wasm32"))]
             startup_check: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -91,6 +93,42 @@ impl WordApp {
     }
 }
 
+/// The settings the site check, the update bar and the Hub link share.
+#[cfg(not(target_arch = "wasm32"))]
+fn site_config() -> waraq_update_notice::Config {
+    waraq_update_notice::Config::new("write", env!("CARGO_PKG_VERSION"))
+}
+
+/// Help ▸ Check for Updates asks waraqapps.com now (the bar's daily rule does not hold it back) and gets what
+/// the Hub would install. The release has no files: WriteWaraq never downloads the site's files itself; its
+/// page is the site's, which [`run`] opens through the Hub.
+#[cfg(not(target_arch = "wasm32"))]
+fn site_check() -> waraq::update::updater::CheckSource {
+    let cfg = site_config();
+    std::sync::Arc::new(move || {
+        let found = waraq_update_notice::ask_now(&cfg).map_err(waraq::update::CheckError::Failed)?;
+        Ok(found.map(|u| waraq::update::Release {
+            tag: format!("v{}", u.version),
+            version: waraq::update::parse_version(&u.version),
+            name: format!("WriteWaraq {}", u.version),
+            html_url: waraq_update_notice::update_page(&cfg),
+            notes: u.notes,
+            ..Default::default()
+        }))
+    })
+}
+
+impl WordApp {
+    /// The update bar in its slot under the ribbon (`app/frame.rs`), when a newer version is known.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn update_bar_ui(&mut self, ui: &mut egui::Ui) {
+        let lang = if crate::i18n::current().code() == "ar" { waraq_update_notice::ui::Lang::Ar } else { waraq_update_notice::ui::Lang::En };
+        if let Some(bar) = self.update_bar.as_mut() {
+            let _ = bar.show_inline(ui, lang);
+        }
+    }
+}
+
 /// A check for updates that never finds one and gives the reason as its error, which Help ▸ Check
 /// for Updates shows.
 #[cfg(not(target_arch = "wasm32"))]
@@ -119,15 +157,16 @@ pub(crate) fn check(app: &mut WordApp) {
     }
 }
 
-/// Once per frame, before the UI: the check at start, and the updater's own work.
+/// Once per frame, before the UI: the check at start, and the updater's own work. The check at start is the
+/// update bar's (once a day, in the background, silent offline): «حدّث الآن» opens the Waraq Hub, which installs
+/// the update; «لاحقاً» hides the bar until the next version. The updater itself checks only when Help asks.
 pub(crate) fn tick(app: &mut WordApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let rt = &mut app.updates_rt;
-        if rt.startup_check {
-            rt.updater.check_at_start();
+        if std::mem::take(&mut app.updates_rt.startup_check) && app.update_bar.is_none() {
+            app.update_bar = Some(waraq_update_notice::ui::UpdateBar::start(site_config(), ctx));
         }
-        rt.updater.tick(ctx);
+        app.updates_rt.updater.tick(ctx);
     }
     #[cfg(target_arch = "wasm32")]
     let _ = (app, ctx);
@@ -141,6 +180,8 @@ pub(crate) fn run(app: &mut WordApp) {
         let can_start = !(app.session.dirty || app.save_unconfirmed() || app.printing.busy() || crate::panes::has_comment_drafts(app));
         let action = app.updates_rt.updater.run(&mut app.dialog_host, can_start);
         match action {
+            // The site's update page opens the Waraq Hub, which installs the update.
+            Action::OpenUrl(url) if waraq_update_notice::open_update(&site_config(), &url) => {}
             Action::OpenUrl(url) => {
                 if let Some(ctx) = &app.ctx {
                     ctx.open_url(egui::OpenUrl::new_tab(url));

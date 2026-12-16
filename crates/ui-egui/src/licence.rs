@@ -28,22 +28,6 @@ impl WordApp {
         self
     }
 
-    /// Starts the once-a-day check for a newer version (background, silent offline). When there is one, a thin bar
-    /// says so: «حدّث الآن» opens the Waraq Hub, which installs it; «لاحقاً» hides it until the next version.
-    #[must_use]
-    pub fn with_update_notice(mut self, ctx: &egui::Context) -> Self {
-        self.update_bar = Some(waraq_update_notice::ui::UpdateBar::for_program("write", env!("CARGO_PKG_VERSION"), ctx));
-        self
-    }
-
-    /// The update bar in its slot under the ribbon, when a newer version is known.
-    pub(crate) fn update_bar_ui(&mut self, ui: &mut egui::Ui) {
-        let lang = if crate::i18n::current().code() == "ar" { Lang::Ar } else { Lang::En };
-        if let Some(bar) = self.update_bar.as_mut() {
-            let _ = bar.show_inline(ui, lang);
-        }
-    }
-
     /// True when the licence screen drew this frame in place of the program.
     pub(crate) fn licence_blocks_frame(&mut self, ui: &mut egui::Ui) -> bool {
         let lang = if crate::i18n::current().code() == "ar" { Lang::Ar } else { Lang::En };

@@ -232,7 +232,7 @@ impl WordApp {
     }
 }
 
-/// The update bar's slot in every document window ([`WordApp::with_update_notice`]).
+/// The update bar's slot in every document window (`updates_ui::tick`).
 fn update_bar_slot(ui: &mut egui::Ui, _cx: &mut waraq::ui::contract::BodyCx<'_>, app: &mut WordApp) {
     #[cfg(not(target_arch = "wasm32"))]
     app.update_bar_ui(ui);
