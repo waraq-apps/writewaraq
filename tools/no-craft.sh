@@ -13,8 +13,7 @@ words=("cr""aft" "story""teller")
 self="no-${words[0]}"   # allowed: this script's own name
 # For the first word, also allowed: the full word "air…", which sits in Brotli's built-in RFC 7932 dictionary
 # (JPEG XL pulls it into binaries, where dictionary words are run together). Any other hit fails.
-# For the second word, also allowed: the plain English word as an entry of the English spelling dictionary (word/flags).
-allowed_for() { if [ "$1" = "${words[0]}" ]; then printf 'air%s' "$1"; else printf '%s\\/MS' "$1"; fi; }
+allowed_for() { if [ "$1" = "${words[0]}" ]; then printf 'air%s' "$1"; else printf '@@no-such-text@@'; fi; }
 
 if [ "${1:-}" = "--bin" ]; then
   shift

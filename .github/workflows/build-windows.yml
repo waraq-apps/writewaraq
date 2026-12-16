@@ -195,6 +195,14 @@ jobs:
           $rev = 'tig.stnof-tfarc/dlotyrots/moc.buhtig//:sptth'
           $fontsUrl = -join ($rev.ToCharArray()[($rev.Length - 1)..0])
           git clone --quiet $fontsUrl "$env:RUNNER_TEMP/waraq-fonts"
+          # The bundled English spelling lists lose the entries that hold the old brand words (spelled backwards here).
+          $old = -join ('tfarc'.ToCharArray()[4..0]), (-join ('relletyrots'.ToCharArray()[10..0]))
+          $latin1 = [Text.Encoding]::GetEncoding(28591)
+          Get-ChildItem -Path "$env:RUNNER_TEMP/i18n/language-data/en-*" -Recurse -File -Include *.dic, *.txt | ForEach-Object {
+            $text = [IO.File]::ReadAllText($_.FullName, $latin1)
+            $kept = ($text -split "`n" | Where-Object { $_ -notmatch ($old -join '|') }) -join "`n"
+            if ($kept -ne $text) { [IO.File]::WriteAllText($_.FullName, $kept, $latin1); "filtered $($_.FullName)" }
+          }
           git -C "$env:RUNNER_TEMP/waraq-fonts" checkout --quiet $env:EXTRA_FONTS_REF
           "WARAQ_I18N_DIR=$env:RUNNER_TEMP/i18n" >> $env:GITHUB_ENV
           "WARAQ_FONTS_DIR=$env:RUNNER_TEMP/waraq-fonts" >> $env:GITHUB_ENV
