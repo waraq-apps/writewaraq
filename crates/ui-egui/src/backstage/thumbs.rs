@@ -13,6 +13,11 @@ pub(crate) fn page_aspect(region: &writewaraq_geom::Region) -> (u16, u16) {
     if region.uses_letter() { (17, 22) } else { (70, 99) }
 }
 
+/// The language the built-in templates are written in: the interface's, Arabic or English.
+pub(super) fn template_lang() -> &'static str {
+    if crate::i18n::current().code() == "ar" { "ar" } else { "en" }
+}
+
 /// The salt every reader of the File page's thumbnails asks the store with, so New, Home and the
 /// recent rows share one loader and one set of pictures.
 const SALT: &str = "writewaraq.templates";
@@ -44,7 +49,7 @@ pub(crate) struct TemplateThumbs {
 impl ThumbSource<ThumbKey> for TemplateThumbs {
     fn revision(&self, key: &ThumbKey, _request: &ThumbRequest) -> Revision {
         match key {
-            ThumbKey::Template(id) => Revision::of(&(id, format!("{:?}", self.region))),
+            ThumbKey::Template(id) => Revision::of(&(id, format!("{:?}", self.region), template_lang())),
             _ => Revision::new(0),
         }
     }
@@ -53,7 +58,7 @@ impl ThumbSource<ThumbKey> for TemplateThumbs {
         let ThumbKey::Template(id) = key else { return ThumbRender::Blank };
         let mut session = writewaraq_engine::Session::new(writewaraq_doc::Document::new());
         session.system_region = self.region.clone();
-        if session.run("file.new", &json!({"template": id})).is_err() {
+        if session.run("file.new", &json!({"template": id, "lang": template_lang()})).is_err() {
             return ThumbRender::Blank;
         }
         let layout = session.export_layout();

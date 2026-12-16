@@ -46,6 +46,15 @@ impl WordApp {
             self.status_long(why.clone());
             return Err(why);
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if matches!(id, "file.save" | "file.saveAs") && !self.licence_can_edit() {
+            let has_path = params.get("path").and_then(Value::as_str).is_some() || (id == "file.save" && self.session.path.is_some());
+            if !self.licence_allows_save(has_path) {
+                let why = tl!("Read only: the last save of this document has been used. Sign in or renew in Help › Licence.").to_string();
+                self.status_long(why.clone());
+                return Err(why);
+            }
+        }
         if id == "file.close"
             && let Some(result) = self.raise_closing()
         {

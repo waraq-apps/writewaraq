@@ -130,6 +130,15 @@ impl App {
     }
 }
 
+/// When `main` began, for the start-up trace.
+static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
+/// Start-up trace: how long after `main` began each step was reached, to find what delays the first window.
+fn trace(step: &str) {
+    let ms = STARTED.get_or_init(std::time::Instant::now).elapsed().as_millis();
+    log::warn!("start-up: {step} at {ms} ms");
+}
+
 impl eframe::App for App {
     /// Hands the app what the runtime gathered since the last frame (fired commands) and the
     /// runtime the input the app gives back, before any pass of the frame runs.
@@ -145,6 +154,8 @@ impl eframe::App for App {
         self.logic_pass(ctx, Some(frame));
     }
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        static FIRST: std::sync::Once = std::sync::Once::new();
+        FIRST.call_once(|| trace("first frame"));
         self.ui_pass(ui, Some(frame));
     }
     fn on_exit(&mut self) {
@@ -522,6 +533,7 @@ fn run_with_visible_root_fallback(
 /// geometry, opens requested documents or the Start screen, starts the control server when
 /// asked, and runs the eframe event loop.
 fn main() -> eframe::Result {
+    STARTED.get_or_init(std::time::Instant::now);
     // Windows: the print helper is a copy of this program that runs one job in its own process.
     // It reads only its own job folder, so it runs before the launch profile is parsed: a Nightly
     // wants a profile on every start, and the helper must print without one.
@@ -554,6 +566,7 @@ fn main() -> eframe::Result {
     // folder) and every start-up warning are recorded.
     let logger = logs::install(LogNames::new("writewaraq"));
     crash::install("WriteWaraq", env!("CARGO_PKG_VERSION"), None);
+    trace("logger ready");
     #[cfg(target_os = "linux")]
     if let Some(e) = start_over_failed {
         log::error!("couldn't start again without another program's AppImage variables, so the self-update is off in this window: {e}");
@@ -691,7 +704,9 @@ fn main() -> eframe::Result {
     if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup {
         waraq::gpu::configure(setup);
     }
+    trace("window options ready");
     prefs::load_user_fonts();
+    trace("user fonts loaded");
     // Where the root window was last, kept beside the settings; in memory when preferences are off.
     // The settings open with it: a first run imports the old `ui.json`'s window place into it.
     let mut placement = match settings_dir.as_ref().filter(|_| prefs::enabled()) {
@@ -775,6 +790,7 @@ fn main() -> eframe::Result {
     let windowless = Arc::new(std::sync::atomic::AtomicBool::new(!x11));
     let windowless_in_app = windowless.clone();
     let creator: eframe::AppCreator<'static> = Box::new(move |cc| {
+        trace("window and graphics adapter ready");
         let ctx = cc.egui_ctx.clone();
         let _ = repaint.set(ctx.clone());
         let wake = {
@@ -806,6 +822,7 @@ fn main() -> eframe::Result {
         embed::install(&ctx, spec, &writewaraq_ui_egui::ui_fonts(lang)).map_err(|e| format!("the runtime could not be installed: {e}"))?;
         // The system region picks the new document's paper, the units and the decimal
         // separator (#838).
+        trace("catalogs and runtime installed");
         let region = region::system();
         let doc = if sample { writewaraq_engine::sample::sample_document() } else { writewaraq_engine::blank_document(&region) };
         let mut session = Session::new(doc);
@@ -816,8 +833,10 @@ fn main() -> eframe::Result {
         {
             prefs::load_user_dictionary(&mut session, &settings, path);
         }
+        trace("session ready");
         let spool = Spool::new(host.jobs_shared().clone());
-        let mut app = WordApp::new(session, services(spool.clone(), intake, nightly)).with_host(host).with_settings(settings.clone()).with_licence();
+        let mut app = WordApp::new(session, services(spool.clone(), intake, nightly)).with_host(host).with_settings(settings.clone()).with_licence(app_icon().map(|icon| (icon.rgba, icon.width, icon.height)));
+        trace("app and licence gate ready");
         // Drawn by the processor (WARP, llvmpipe; #2221), animations that follow the system stop.
         if let Some(state) = &cc.wgpu_render_state {
             let info = state.adapter.get_info();

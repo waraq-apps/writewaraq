@@ -127,6 +127,8 @@ impl WordApp {
             // As tall as the bar: a failure's line under the message puts Install below the first line, and a slot of
             // the default size (one options bar high) clips it, so a press on it reached nothing.
             .top(Slot::new("languagePack").size(SlotSize::Content).visible(language_packs::bar_offer(self)), |_| None, language_packs::pack_bar)
+            // An ended licence: the soft red bar with «تفعيل», right under the ribbon.
+            .top(Slot::new("licenceBar").size(SlotSize::Content).visible(licence_bar_shown(self)), |_| None, licence_bar_slot)
             // «يتوفر إصدار جديد»: a newer version on waraqapps.com; the Waraq Hub installs it.
             .top(Slot::new("updateBar").size(SlotSize::Content).visible(self.update_bar_shown()), |_| None, update_bar_slot)
             .status(true, WordApp::status_bar_slot_version, chrome::status_bar::show)
@@ -248,4 +250,21 @@ impl WordApp {
         #[cfg(target_arch = "wasm32")]
         false
     }
+}
+
+fn licence_bar_shown(app: &WordApp) -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    return app.licence_bar_shown();
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = app;
+        false
+    }
+}
+
+fn licence_bar_slot(ui: &mut egui::Ui, _cx: &mut waraq::ui::contract::BodyCx<'_>, app: &mut WordApp) {
+    #[cfg(not(target_arch = "wasm32"))]
+    app.licence_bar(ui);
+    #[cfg(target_arch = "wasm32")]
+    let _ = (ui, app);
 }

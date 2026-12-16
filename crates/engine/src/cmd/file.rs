@@ -220,11 +220,17 @@ fn privacy(s: &Session) -> Value {
 /// Open a new document beside the open ones and make it active: a blank one in the saved
 /// proofing language, or the requested template.
 fn new(s: &mut Session, v: &Value) -> CmdResult {
+    let arabic = p::str(v, "lang") == Some("ar");
     let doc = match p::str(v, "template").unwrap_or("blank") {
         "sample" => crate::sample::sample_document(),
+        "letter" if arabic => crate::sample::letter_ar(),
+        "resume" if arabic => crate::sample::resume_ar(),
+        "report" if arabic => crate::sample::report_ar(),
+        "memo" if arabic => crate::sample::memo_ar(),
         "letter" => crate::sample::letter(),
         "resume" => crate::sample::resume(),
         "report" => crate::sample::report(),
+        "memo" => crate::sample::memo(),
         _ => normal_document(s),
     };
     s.add_document(doc);

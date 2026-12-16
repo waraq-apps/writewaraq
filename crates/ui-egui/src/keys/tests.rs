@@ -1542,7 +1542,7 @@ fn typing_and_backspace_work_in_the_plain_app() {
 /// Not signed in, the program is read-only; a refused edit does not vanish silently: the status bar says why.
 #[test]
 fn a_refused_edit_in_a_read_only_program_says_so() {
-    let mut app = new_app().with_licence();
+    let mut app = new_app().with_licence(None);
     assert!(!app.licence_can_edit(), "not signed in");
     let refused = app.run("text.insert", json!({"text": "x"}));
     assert!(refused.is_err(), "read-only refuses edits: {refused:?}");
@@ -1566,4 +1566,45 @@ fn typing_still_works_after_the_language_switch_is_clicked() {
     crate::test_harness::frame(&mut h);
     assert_eq!(h.state().ui.language, "ar");
     assert_eq!(type_ab_then_backspace(&mut h), ("ab".to_string(), "a".to_string()), "the switch leaves the keyboard with the page");
+}
+
+/// A gate with no licence on this computer and no network: what an ended licence leaves. `owner` stands for
+/// the owner plan, which never locks.
+fn forced_gate(owner: bool) -> waraq_licence::ui::Gate {
+    let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+    let dir = std::env::temp_dir().join(format!("write-licence-{}-{n}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut cfg = waraq_licence::Config::new("write", "0.0.0").policy(waraq_licence::LockPolicy::ReadOnly);
+    cfg.data_dir = dir;
+    cfg.bypass = owner;
+    let lic = waraq_licence::Licence::with_transport(cfg, std::sync::Arc::new(waraq_licence::net::NoNetwork));
+    waraq_licence::ui::Gate::with_licence(std::sync::Arc::new(lic), waraq_licence::ui::AppName::new("WriteWaraq", "مستندات ورق"))
+}
+
+#[test]
+fn an_ended_licence_keeps_open_print_and_pdf_and_allows_one_last_save() {
+    let mut app = new_app().with_gate(forced_gate(false));
+    assert!(!app.licence_can_edit());
+    for id in ["file.open", "file.print", "file.exportPdf", "file.save", "file.saveAs"] {
+        assert!(!crate::licence::refuses(&app, id), "{id} stays");
+    }
+    for id in ["edit.cut", "file.exportPng", "file.saveTemplate"] {
+        assert!(crate::licence::refuses(&app, id), "{id} is off");
+    }
+    assert!(app.licence_allows_save(false), "asking for a file name uses nothing up");
+    assert!(app.licence_allows_save(true), "the one last save");
+    assert!(!app.licence_allows_save(true), "then no more");
+    assert!(app.window_title().ends_with("(غير مرخّص)") || app.window_title().ends_with("(Unlicensed)"), "{}", app.window_title());
+    assert!(app.licence_bar_shown());
+}
+
+#[test]
+fn the_owner_plan_never_locks() {
+    let mut app = new_app().with_gate(forced_gate(true));
+    assert!(app.licence_can_edit());
+    assert!(!crate::licence::refuses(&app, "edit.cut"));
+    assert!(app.licence_allows_save(true));
+    assert!(app.licence_allows_save(true));
+    assert!(!app.licence_bar_shown());
+    assert!(!app.window_title().contains("Unlicensed"));
 }

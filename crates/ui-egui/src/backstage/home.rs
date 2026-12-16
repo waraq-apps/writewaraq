@@ -2,8 +2,17 @@
 //! page's Browse buttons over the same recent list.
 
 use waraq::ui::buttons::Button;
-use waraq::ui::contract::{Bind, Props as _, Show as _, clicked};
-use waraq::ui::shell::{RecentFile, RecentList, RecentSort, RecentView, StartAction, StartLayout, StartScreen, Template};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use waraq::theme::Variant;
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::Row;
+use waraq::ui::primitives::HAlign;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
+use waraq::ui::shell::{RecentFile, RecentList, RecentSort, RecentView, StartAction, StartLayout, StartPlace, StartScreen, Template};
 use waraq::ui::style::DataColor;
 use egui::{Color32, Ui};
 use serde_json::json;
@@ -51,7 +60,7 @@ fn run_actions(app: &mut WordApp, actions: Vec<StartAction>) {
                 let _ = app.run("ui.recentClear", json!({}));
             }
             StartAction::UseTemplate(id) => {
-                let _ = app.run("file.new", json!({"template": id}));
+                let _ = app.run("file.new", json!({"template": id, "lang": thumbs::template_lang()}));
                 app.ui.backstage = false;
                 app.canvas.focus_page_after_pass();
             }
@@ -61,42 +70,198 @@ fn run_actions(app: &mut WordApp, actions: Vec<StartAction>) {
     }
 }
 
-/// Home: a greeting, Blank plus a short row of templates with a link to New, then Recent.
+/// When each listed document was last changed: `None` for a file that is not there. Read on a thread, so a
+/// network folder that is slow to answer never stalls the window.
+#[derive(Default)]
+pub(crate) struct Modified {
+    asked: Vec<String>,
+    known: Arc<Mutex<HashMap<String, Option<u64>>>>,
+}
+
+impl Modified {
+    fn ask(&mut self, ctx: &egui::Context, paths: &[String]) {
+        let new: Vec<String> = paths.iter().filter(|p| !self.asked.contains(p)).cloned().collect();
+        if new.is_empty() || cfg!(target_arch = "wasm32") {
+            return;
+        }
+        self.asked.extend(new.iter().cloned());
+        let (known, ctx) = (self.known.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            for path in new {
+                let at = std::fs::metadata(crate::prefs::expand_recent_path(&path))
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|d| d.as_secs());
+                if let Ok(mut known) = known.lock() {
+                    known.insert(path, at);
+                }
+                ctx.request_repaint();
+            }
+        });
+    }
+
+    fn get(&self, path: &str) -> Option<Option<u64>> {
+        self.known.lock().ok().and_then(|known| known.get(path).copied())
+    }
+}
+
+fn age(modified: u64) -> String {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(modified, |d| d.as_secs());
+    let days = now.saturating_sub(modified) / 86_400;
+    let n = |count: u64| count.to_string();
+    match days {
+        0 => tl!("Today").to_string(),
+        1 => tl!("Yesterday").to_string(),
+        2..=30 => crate::i18n::fmt(tl!("{n} days ago"), &[("n", &n(days))]),
+        31..=364 => crate::i18n::fmt(tl!("{n} months ago"), &[("n", &n(days / 30))]),
+        _ => crate::i18n::fmt(tl!("{n} years ago"), &[("n", &n(days / 365))]),
+    }
+}
+
+/// Home: Blank and the templates, then the recent or pinned documents with a search box.
 pub(super) fn home(ui: &mut Ui, app: &mut WordApp) {
     let ctx = ui.ctx().clone();
-    let hour = writewaraq_engine::cmd::local_now().3.0;
-    let greeting = if hour < 12 {
-        "Good morning"
-    } else if hour < 18 {
-        "Good afternoon"
-    } else {
-        "Good evening"
-    };
     if let Some(error) = app.backstage_state.open_error.clone() {
         error_line(ui, &error);
     }
-    let recent = recent_files(app);
     let cards = template_cards(&TEMPLATES[..HOME_TEMPLATES.min(TEMPLATES.len())]);
     let store = thumbs::store(&ctx);
     let region = app.session.region();
     let (wide, high) = thumbs::page_aspect(&region);
     let source = TemplateThumbs { region };
     let (mut view, mut sort) = (RecentView::List, RecentSort::Opened);
-    let out = StartScreen::new(Bind::bound(&mut view), Bind::bound(&mut sort), &recent)
-        .layout(StartLayout::Greeting)
-        // The File rail beside the page has New and Open; production's Home had no second pair.
+    let out = StartScreen::new(Bind::bound(&mut view), Bind::bound(&mut sort), &[])
+        // A Column page with no recent files of its own draws only the templates and our sections.
+        .layout(StartLayout::Column)
         .offers_new(false)
         .offers_open(false)
-        .title(label(greeting))
+        .templates_title(label("New"))
         .templates(&cards)
-        .more_templates(label("More templates →"))
-        .max_recent(app.ui.recent_shown())
         .picture_aspect(wide, high)
         .card_zoom(1.0)
         .page_paper(DataColor::new(Color32::WHITE))
         .thumbnails(&store, &source)
+        .section(StartPlace::BeforeRecent, |ui, _| heading(ui, "Home"))
+        .section(StartPlace::AfterSections, |ui, _| {
+            if clicked(&Button::new(label("More templates →")).id_salt("home-more-templates").variant(Variant::GHOST).show(ui)) {
+                app.ui.backstage_page = "new".into();
+            }
+            recent_section(ui, app);
+        })
         .show(ui);
     run_actions(app, out.actions);
+}
+
+/// Recent / Pinned tabs, the search box, and a row per document: name, folder, when it was changed, a pin and ×.
+fn recent_section(ui: &mut Ui, app: &mut WordApp) {
+    let ctx = ui.ctx().clone();
+    let pinned_tab = app.backstage_state.pinned_tab;
+    let _ = Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+        for (pinned, name) in [(false, "Recent"), (true, "Pinned")] {
+            let tab = Button::new(label(name)).id_salt(("home-tab", name)).variant(Variant::GHOST).selected(pinned_tab == pinned);
+            if clicked(&tab.show(ui)) {
+                app.backstage_state.pinned_tab = pinned;
+            }
+        }
+    });
+    let mut query = app.backstage_state.recent_query.clone();
+    let _ = TextField::search(label("Search"), Bind::bound(&mut query)).placeholder(label("Search")).show(ui);
+    let needle = query.trim().to_lowercase();
+    app.backstage_state.recent_query = query;
+    let list = if pinned_tab { app.ui.pinned.clone() } else { app.ui.recent.iter().take(app.ui.recent_shown()).cloned().collect() };
+    app.backstage_state.modified.ask(&ctx, &list);
+    let file_name = |path: &str| std::path::Path::new(path).file_name().map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned());
+    let shown: Vec<String> = list.into_iter().filter(|p| needle.is_empty() || file_name(p).to_lowercase().contains(&needle)).collect();
+    if shown.is_empty() {
+        let text = if !needle.is_empty() {
+            "No document matches the search."
+        } else if pinned_tab {
+            "No pinned documents yet."
+        } else {
+            "Documents you open will show up here."
+        };
+        let _ = Text::new(label(text)).shade(Shade::Muted).show(ui);
+        return;
+    }
+    for path in shown {
+        let name = file_name(&path);
+        let folder = std::path::Path::new(&path).parent().map(|f| f.display().to_string()).unwrap_or_default();
+        let known = app.backstage_state.modified.get(&path);
+        let missing = known == Some(None);
+        let when = match known {
+            Some(Some(at)) => age(at),
+            Some(None) => tl!("Not found").to_string(),
+            None => String::new(),
+        };
+        let pinned = app.ui.pinned.contains(&path);
+        let _ = Row::new().gap(Gap::Tight).fill_width().show(ui, |ui, _| {
+            let open = Button::new(Label::from(name.clone()))
+                .id_salt(("home-open", path.as_str()))
+                .icon(crate::icons::spec("blankPage"))
+                .variant(Variant::GHOST)
+                .align(HAlign::Start)
+                .enabled(!missing)
+                .tooltip(path.clone())
+                .show(ui);
+            let _ = Text::new(Label::from(folder.clone())).shade(Shade::Muted).show(ui);
+            let _ = Text::new(Label::from(when.clone())).shade(Shade::Muted).show(ui);
+            let pin = Button::new(label(if pinned { "Unpin" } else { "Pin" })).id_salt(("home-pin", path.as_str())).variant(Variant::GHOST);
+            let toggled = clicked(&pin.show(ui));
+            let remove = Button::new(Label::from("×".to_string())).id_salt(("home-remove", path.as_str())).variant(Variant::GHOST);
+            let removed = clicked(&remove.tooltip(tl!("Remove from list").to_string()).show(ui));
+            if toggled {
+                if pinned {
+                    app.ui.pinned.retain(|p| p != &path);
+                } else {
+                    app.ui.pinned.insert(0, path.clone());
+                }
+                let _ = app.flush_prefs();
+            } else if removed {
+                if pinned_tab {
+                    app.ui.pinned.retain(|p| p != &path);
+                    let _ = app.flush_prefs();
+                } else {
+                    let _ = app.run("ui.recentRemove", json!({"path": path}));
+                }
+            } else if clicked(&open) {
+                run_actions(app, vec![StartAction::OpenRecent(path.clone().into())]);
+            }
+        });
+    }
+}
+
+/// Account: who is signed in, the plan and the days left, with sign in and out in the licence window.
+pub(super) fn account(ui: &mut Ui, app: &mut WordApp) {
+    heading(ui, "Account");
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let status = app.licence.as_ref().map(|gate| gate.status().clone());
+        match status {
+            Some(status) => {
+                let days = if status.owner {
+                    tl!("Unlimited").to_string()
+                } else {
+                    status.days_left.map_or_else(|| "—".to_string(), |d| d.max(0).to_string())
+                };
+                for (name, value) in [("Name", status.name.clone()), ("Email", status.email.clone()), ("Plan", status.plan.clone()), ("Days left", days)] {
+                    let value = if value.is_empty() { "—".to_string() } else { value };
+                    let _ = Row::new().gap(Gap::Regular).show(ui, |ui, _| {
+                        let _ = Text::new(label(name)).shade(Shade::Muted).show(ui);
+                        let _ = Text::new(Label::from(value.clone())).show(ui);
+                    });
+                }
+                if clicked(&Button::new(label("Sign in or manage account…")).id_salt("account-manage").show(ui)) {
+                    app.open_licence_account();
+                }
+            }
+            None => {
+                let _ = Text::new(label("This copy has no account.")).shade(Shade::Muted).show(ui);
+            }
+        }
+    }
+    let _ = Text::new(label("Version")).shade(Shade::Muted).show(ui);
+    let _ = Text::new(Label::from(env!("CARGO_PKG_VERSION").to_string())).show(ui);
 }
 
 /// Open: Browse for a file, then the recent documents.

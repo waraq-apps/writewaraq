@@ -594,3 +594,30 @@ ar	@plural	{n} font not installed|{n} fonts not installed	{n} خط غير مثب
 ar	@plural	{n} missing font can be downloaded|{n} missing fonts can be downloaded	{n} خط مفقود يمكن تنزيله|{n} خط مفقود يمكن تنزيله|{n} خطان مفقودان يمكن تنزيلهما|{n} خطوط مفقودة يمكن تنزيلها|{n} خطاً مفقوداً يمكن تنزيله|{n} خط مفقود يمكن تنزيله
 ar	@plural	…and {n} more|…and {n} more	…و{n} أخرى|…و{n} أخرى|…وواحد آخر|…و{n} أخرى|…و{n} أخرى|…و{n} أخرى
 ar		WriteWaraq	مستندات ورق
+ar		Account	الحساب
+ar		Pinned	المثبتة
+ar		Pin	تثبيت
+ar		Today	اليوم
+ar		Yesterday	أمس
+ar		{n} days ago	قبل {n} يومًا
+ar		{n} months ago	قبل {n} شهرًا
+ar		{n} years ago	قبل {n} سنة
+ar		Not found	غير موجود
+ar		Remove from list	إزالة من القائمة
+ar		No document matches the search.	لا يوجد مستند يطابق البحث.
+ar		No pinned documents yet.	لا توجد مستندات مثبتة بعد.
+ar		Unlimited	غير محدود
+ar		Days left	الأيام المتبقية
+ar		Plan	الخطة
+ar		Email	البريد الإلكتروني
+ar		Name	الاسم
+ar		Sign in or manage account…	تسجيل الدخول أو إدارة الحساب…
+ar		This copy has no account.	لا يوجد حساب لهذه النسخة.
+ar		Version	الإصدار
+ar		More templates →	المزيد من القوالب ←
+ar		Home	الرئيسية
+ar		New	جديد
+ar		Search	بحث
+ar		Memo	مذكرة داخلية
+ar	template	Memo	مذكرة داخلية
+ar		Read only: the last save of this document has been used. Sign in or renew in Help › Licence.	للقراءة فقط: استُخدم الحفظ الأخير لهذا المستند. سجّل الدخول أو جدّد من مساعدة ◂ الترخيص.

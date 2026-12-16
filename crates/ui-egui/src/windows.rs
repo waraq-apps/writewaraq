@@ -539,6 +539,9 @@ impl WordApp {
             return crate::os_window::name_for(crate::os_window::identity()).to_string();
         }
         let name = self.window_menu().title(self.windows.shown).map(str::to_string).unwrap_or_else(|| self.title_stem());
+        #[cfg(not(target_arch = "wasm32"))]
+        return format!("{}{}", title(&name, self.session.dirty), self.licence_title_suffix());
+        #[cfg(target_arch = "wasm32")]
         title(&name, self.session.dirty)
     }
 

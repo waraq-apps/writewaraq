@@ -10,8 +10,49 @@ fn picture(code: &str, dark: bool, tab: &str, dialog: Option<&str>, name: &str, 
     picture_with(code, dark, tab, dialog, None, name, dir);
 }
 
+/// File › Home with two recent documents, one pinned and one that is no longer there.
+fn home_page(app: &mut WordApp) {
+    let folder = std::env::temp_dir().join("writewaraq-screens-recent");
+    std::fs::create_dir_all(&folder).expect("the folder");
+    let there = folder.join("تقرير المشروع.docx");
+    std::fs::write(&there, b"x").expect("the file");
+    let gone = folder.join("خطاب رسمي.docx");
+    app.ui.recent = vec![there.to_string_lossy().into_owned(), gone.to_string_lossy().into_owned()];
+    app.ui.pinned = vec![there.to_string_lossy().into_owned()];
+    let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "home"}));
+}
+
+/// The window as an ended licence leaves it.
+fn ended_licence(app: &mut WordApp) {
+    let mut cfg = waraq_licence::Config::new("write", "0.0.0").policy(waraq_licence::LockPolicy::ReadOnly);
+    cfg.data_dir = std::env::temp_dir().join("writewaraq-screens-licence");
+    std::fs::create_dir_all(&cfg.data_dir).expect("the folder");
+    let lic = waraq_licence::Licence::with_transport(cfg, std::sync::Arc::new(waraq_licence::net::NoNetwork));
+    let mut gate = waraq_licence::ui::Gate::with_licence(std::sync::Arc::new(lic), waraq_licence::ui::AppName::new("WriteWaraq", "مستندات ورق"));
+    // The card is a screen of its own; the picture is of the program behind it.
+    let ctx = egui::Context::default();
+    let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| drop(gate.show(ui, waraq_licence::ui::Lang::Ar)));
+    frame.textures_delta.clear();
+    app.licence = Some(gate);
+}
+
 /// [`picture`], with the update bar showing `update` (a newer version) when given.
 fn picture_with(code: &str, dark: bool, tab: &str, dialog: Option<&str>, update: Option<&str>, name: &str, dir: &std::path::Path) {
+    picture_set(code, dark, tab, dialog, update, |_| {}, name, dir);
+}
+
+/// [`picture_with`], after `setup` has put the window in the state to picture.
+#[allow(clippy::too_many_arguments)]
+fn picture_set(
+    code: &str,
+    dark: bool,
+    tab: &str,
+    dialog: Option<&str>,
+    update: Option<&str>,
+    setup: impl FnOnce(&mut WordApp),
+    name: &str,
+    dir: &std::path::Path,
+) {
     let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
     crate::i18n::apply_language(lang);
     let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
@@ -26,6 +67,7 @@ fn picture_with(code: &str, dark: bool, tab: &str, dialog: Option<&str>, update:
     }
     let _ = app.run("ui.theme", serde_json::json!({"value": if dark { "dark" } else { "light" }}));
     let _ = app.run("ui.tab", serde_json::json!({"tab": tab}));
+    setup(&mut app);
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
         .with_size(egui::vec2(1440.0, 900.0))
         .build_eframe(|_| app);
@@ -59,4 +101,8 @@ fn interface_screens() {
     picture_with("ar", false, "Home", None, Some("0.20.4"), "ar-update-bar", &dir);
     picture_with("ar", true, "Home", None, Some("0.20.4"), "ar-dark-update-bar", &dir);
     picture_with("en", false, "Home", None, Some("0.20.4"), "en-update-bar", &dir);
+    picture_set("ar", false, "Home", None, None, home_page, "ar-home-screen", &dir);
+    picture_set("ar", true, "Home", None, None, home_page, "ar-dark-home-screen", &dir);
+    picture_set("en", false, "Home", None, None, home_page, "en-home-screen", &dir);
+    picture_set("ar", false, "Home", None, None, ended_licence, "ar-licence-ended", &dir);
 }

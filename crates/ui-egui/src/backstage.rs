@@ -30,7 +30,7 @@ use crate::WordApp;
 pub(crate) use thumbs::TemplateThumbs;
 
 /// The side menu: page id, label and icon (#1714).
-const PAGES: [(&str, &str, &str); 11] = [
+const PAGES: [(&str, &str, &str); 12] = [
     ("home", "Home", "homeFolder"),
     ("new", "New", "blankPage"),
     ("open", "Open", "open"),
@@ -41,6 +41,7 @@ const PAGES: [(&str, &str, &str); 11] = [
     ("print", "Print", "print"),
     ("export", "Export", "export"),
     ("close", "Close", "close"),
+    ("account", "Account", "info"),
     ("options", "Options", "options"),
 ];
 
@@ -109,6 +110,12 @@ pub(crate) struct BackstageState {
     personal: Option<PersonalListing>,
     /// The New page's search text.
     pub(crate) query: String,
+    /// Home's search over the recent documents.
+    pub(crate) recent_query: String,
+    /// Home shows the pinned documents instead of the recent ones.
+    pub(crate) pinned_tab: bool,
+    /// When each listed document was last changed, filled off the UI thread.
+    pub(crate) modified: home::Modified,
 }
 
 impl BackstageState {
@@ -198,7 +205,7 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
         // Stacked rows' spacing between a page's controls, as production's (Browse… over Browse in WriteWaraq…).
         // The page stands on the window's background (production's `t.ribbon`, #f9f9f9 light), not the white panel,
         // a page's margin off the window and the side menu (production's 40 pt sides, 30 pt top).
-        let mut body = Stack::new().fill().pad(Pad::Page).gap(Gap::Stack).surface(SurfaceKind::Background);
+        let mut body = Stack::new().fill().pad(Pad::Page).gap(Gap::Stack).surface(SurfaceKind::Panel);
         // The Print page fills the pane and scrolls its settings and its preview itself (#1156).
         if !print {
             body = body.scroll(Scroll::vertical());
@@ -228,6 +235,7 @@ fn page_body(ui: &mut Ui, app: &mut WordApp, page: &str) {
     }
     match page {
         "home" => home::home(ui, app),
+        "account" => home::account(ui, app),
         "new" => new_page::show(ui, app),
         "open" => home::open(ui, app),
         "saveAs" => pages::save_as(ui, app),
@@ -315,8 +323,11 @@ fn footer_links(ui: &mut Ui, show_discord: bool, choice: &MenuChoice) {
 /// The side menu's page rows, one full-width button per page.
 fn page_rows(ui: &mut Ui, current: &str, has_document: bool, choice: &MenuChoice) {
     for (id, name, icon) in PAGES {
-        // No document open (#1129): Info, Save, Save As, Print and Export are greyed out.
-        let on = has_document || works_without_document(id);
+        // No document open (#1129): what needs one is left out.
+        let on = has_document || works_without_document(id) || id == "close";
+        if !on {
+            continue;
+        }
         let row = Button::new(label(name))
             .id_salt(("backstage-page", id))
             .icon(crate::icons::spec(icon))
@@ -325,7 +336,6 @@ fn page_rows(ui: &mut Ui, current: &str, has_document: bool, choice: &MenuChoice
             // Icon and name at the reading start of the full-width row, as production's menu.
             .align(HAlign::Start)
             .selected(current == id)
-            .enabled(on)
             .show(ui);
         if clicked(&row) {
             *choice.page.borrow_mut() = Some(id);
@@ -369,15 +379,21 @@ pub(crate) fn go_to_page(app: &mut WordApp, id: &str) {
 
 /// The Backstage pages that work while no document is open (#1129).
 fn works_without_document(page: &str) -> bool {
-    matches!(page, "home" | "new" | "open" | "options")
+    matches!(page, "home" | "new" | "open" | "account" | "options")
 }
 
 /// The built-in templates in gallery order: display label and the `file.new` template id.
-const TEMPLATES: [(&str, &str); 5] =
-    [("Blank document", "blank"), ("Studio handbook", "sample"), ("Letter", "letter"), ("Résumé", "resume"), ("Report", "report")];
+const TEMPLATES: [(&str, &str); 6] = [
+    ("Blank document", "blank"),
+    ("Letter", "letter"),
+    ("Résumé", "resume"),
+    ("Report", "report"),
+    ("Memo", "memo"),
+    ("Studio handbook", "sample"),
+];
 
 /// How many templates Home shows before "More templates" (the rest are on New).
-const HOME_TEMPLATES: usize = 4;
+const HOME_TEMPLATES: usize = 5;
 
 /// The templates whose English or translated label, or id, contains `query` (case-insensitive;
 /// the id lets "resume" find "Résumé"); all of them for an empty query.

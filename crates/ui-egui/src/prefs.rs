@@ -41,6 +41,8 @@ pub struct Prefs {
     /// Ribbon › Quick Access Toolbar) brings it back. Kept between runs.
     pub quick_access_toolbar: bool,
     pub recent: Vec<String>,
+    /// Documents pinned on File › Home, newest pin first.
+    pub pinned: Vec<String>,
     /// Symbols inserted from the Symbol dialog, most recent first (#321).
     pub recent_symbols: Vec<dialogs_insert::RecentSymbol>,
     /// Saved choices in Insert > Date & Time: format picture.
@@ -184,6 +186,7 @@ impl Default for Prefs {
             ribbon_collapsed: false,
             quick_access_toolbar: true,
             recent: Vec::new(),
+            pinned: Vec::new(),
             recent_symbols: Vec::new(),
             date_time_format: String::new(),
             date_time_language: String::new(),

@@ -138,7 +138,7 @@ jobs:
         # A fast subset that needs no GPU: the runner has only a software adapter.
         run: >
           cargo test --locked -p writewaraq-ui-egui --lib --
-          agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows:: keys::tests::typing_ keys::tests::a_refused_edit
+          agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows:: keytips:: keys::tests::typing_ keys::tests::a_refused_edit keys::tests::an_ended_licence keys::tests::the_owner_plan
           --skip gpu
       - name: Agent and MCP text tests
         if: ${{ !cancelled() }}
@@ -169,6 +169,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: Source check (fails on any hit outside the licence files)
         run: bash tools/no-craft.sh
+
+  arabic-check:
+    name: Arabic rendering
+    if: ${{ !inputs.lock && !inputs.i18n_report && !inputs.upload_only }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: waraq-apps/waraq-libs
+          ref: arabic-check-v1
+          path: .waraq-libs
+      - name: Arabic letters join and read right to left
+        shell: bash
+        run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
 
   build:
     name: Windows x64 portable

@@ -138,6 +138,110 @@ pub fn sample_document() -> Document {
     d
 }
 
+/// A right-to-left paragraph in `style` (empty for Normal).
+fn ar(text: &str, style: &str) -> Block {
+    let mut p = Paragraph::with_text(text, CharProps { rtl: Some(true), ..Default::default() });
+    if !style.is_empty() {
+        p = p.styled(style);
+    }
+    p.props.bidi = Some(true);
+    Block::Para(p)
+}
+
+fn arabic(lines: &[(&str, &str)]) -> Document {
+    let mut d = Document::new();
+    d.body = lines.iter().map(|(text, style)| Arc::new(ar(text, style))).collect();
+    d
+}
+
+/// «خطاب رسمي».
+pub fn letter_ar() -> Document {
+    arabic(&[
+        ("خطاب رسمي", "Title"),
+        ("الاسم · العنوان · البريد الإلكتروني", ""),
+        ("التاريخ:", ""),
+        ("السادة / الجهة المرسل إليها", ""),
+        ("الموضوع:", ""),
+        ("السلام عليكم ورحمة الله وبركاته،", ""),
+        ("اكتب في الجملة الأولى سبب الخطاب، ثم فقرات قصيرة ومحددة، واختم بما تنتظره من المرسل إليه.", ""),
+        ("وتفضلوا بقبول فائق الاحترام والتقدير.", ""),
+        ("الاسم والتوقيع", ""),
+    ])
+}
+
+/// «سيرة ذاتية».
+pub fn resume_ar() -> Document {
+    arabic(&[
+        ("الاسم الكامل", "Title"),
+        ("المسمى الوظيفي · البريد الإلكتروني · رقم الهاتف", ""),
+        ("نبذة", "Heading1"),
+        ("سطران يصفان خبرتك وما تبحث عنه.", ""),
+        ("الخبرات", "Heading1"),
+        ("المسمى الوظيفي، جهة العمل (من – إلى)", ""),
+        ("أهم المهام والإنجازات.", ""),
+        ("التعليم", "Heading1"),
+        ("المؤهل، الجامعة، سنة التخرج", ""),
+        ("المهارات", "Heading1"),
+        ("المهارة الأولى · المهارة الثانية · المهارة الثالثة", ""),
+    ])
+}
+
+/// «تقرير».
+pub fn report_ar() -> Document {
+    arabic(&[
+        ("عنوان التقرير", "Title"),
+        ("العنوان الفرعي أو التاريخ", "Subtitle"),
+        ("الملخص", "Heading1"),
+        ("لخّص النتائج في جملتين أو ثلاث.", ""),
+        ("الخلفية", "Heading1"),
+        ("صف السياق والسؤال الذي يجيب عنه التقرير.", ""),
+        ("النتائج", "Heading1"),
+        ("اشرح الأدلة.", ""),
+        ("التوصيات", "Heading1"),
+        ("اذكر الخطوات التالية.", ""),
+    ])
+}
+
+/// «مذكرة داخلية».
+pub fn memo_ar() -> Document {
+    arabic(&[
+        ("مذكرة داخلية", "Title"),
+        ("إلى:", ""),
+        ("من:", ""),
+        ("التاريخ:", ""),
+        ("الموضوع:", ""),
+        ("الغرض", "Heading1"),
+        ("اذكر سبب المذكرة في جملة واحدة.", ""),
+        ("التفاصيل", "Heading1"),
+        ("اعرض المعلومات التي يحتاجها القارئ.", ""),
+        ("المطلوب", "Heading1"),
+        ("حدّد الإجراء المطلوب وموعده.", ""),
+    ])
+}
+
+/// An internal memo.
+pub fn memo() -> Document {
+    let mut d = Document::new();
+    let b: Vec<Block> = [
+        ("Memo", "Title"),
+        ("To:", ""),
+        ("From:", ""),
+        ("Date:", ""),
+        ("Subject:", ""),
+        ("Purpose", "Heading1"),
+        ("State why you are writing in one sentence.", ""),
+        ("Details", "Heading1"),
+        ("Give the reader what they need to know.", ""),
+        ("Action needed", "Heading1"),
+        ("Say what should happen, and by when.", ""),
+    ]
+    .iter()
+    .map(|(text, style)| Block::Para(if style.is_empty() { para(text) } else { styled(text, style) }))
+    .collect();
+    d.body = b.into_iter().map(Arc::new).collect();
+    d
+}
+
 /// A block-style letter.
 pub fn letter() -> Document {
     let mut d = Document::new();
