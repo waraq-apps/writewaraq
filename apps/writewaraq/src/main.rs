@@ -551,6 +551,10 @@ fn main() -> eframe::Result {
     {
         std::process::exit(i32::from(result.is_err()));
     }
+    // An update the Waraq Hub has already downloaded installs now. A start that opens a file runs as asked.
+    if !launch_profile::current().is_nightly() && std::env::args_os().len() == 1 && writewaraq_ui_egui::restart_into_staged_update() {
+        return Ok(());
+    }
     // Linux: before anything reads another program's AppImage variables, or a thread starts (#5653).
     #[cfg(target_os = "linux")]
     let start_over_failed = appimage_env::drop_inherited();

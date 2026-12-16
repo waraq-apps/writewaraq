@@ -118,6 +118,13 @@ fn site_check() -> waraq::update::updater::CheckSource {
     })
 }
 
+/// At start-up: when the Waraq Hub has already downloaded a newer version, hand over to it and exit, so the
+/// person opens the new one. `true`: exit now.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn restart_into_staged_update() -> bool {
+    waraq_update_notice::restart_into_staged_update(&site_config())
+}
+
 impl WordApp {
     /// The update bar in its slot under the ribbon (`app/frame.rs`), when a newer version is known.
     /// Drawn with the shell's own notice (as the language-pack bar is), in the shared bar's words; a press does
@@ -223,7 +230,17 @@ pub(crate) fn run(app: &mut WordApp) {
         let can_start = !(app.session.dirty || app.save_unconfirmed() || app.printing.busy() || crate::panes::has_comment_drafts(app));
         let action = app.updates_rt.updater.run(&mut app.dialog_host, can_start);
         match action {
-            // The site's update page opens the Waraq Hub, which installs the update.
+            // With the Hub the person is never sent to it or to the site: a downloaded update restarts into it,
+            // else the Hub installs it by itself. Without the Hub the download page opens.
+            Action::OpenUrl(url) if url == waraq_update_notice::update_page(&site_config()) && site_config().hub_installed() => {
+                if waraq_update_notice::staged_update(&site_config()).is_some() {
+                    if let Some(ctx) = app.ctx.clone() {
+                        app.restart_for_update(&ctx);
+                    }
+                } else {
+                    app.status_long(tl!("The Waraq Hub will download the update; it installs when you next open the program.").to_string());
+                }
+            }
             Action::OpenUrl(url) if waraq_update_notice::open_update(&site_config(), &url) => {}
             Action::OpenUrl(url) => {
                 if let Some(ctx) = &app.ctx {

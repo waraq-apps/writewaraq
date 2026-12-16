@@ -96,6 +96,8 @@ pub mod table_resize;
 pub mod theme;
 mod undo_marks;
 pub mod updates_ui;
+#[cfg(not(target_arch = "wasm32"))]
+pub use updates_ui::restart_into_staged_update;
 pub mod widgets;
 pub mod window_geometry;
 mod window_ui;
