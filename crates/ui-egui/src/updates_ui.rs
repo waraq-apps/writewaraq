@@ -163,8 +163,12 @@ pub(crate) fn check(app: &mut WordApp) {
 pub(crate) fn tick(app: &mut WordApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        if std::mem::take(&mut app.updates_rt.startup_check) && app.update_bar.is_none() {
-            app.update_bar = Some(waraq_update_notice::ui::UpdateBar::start(site_config(), ctx));
+        if std::mem::take(&mut app.updates_rt.startup_check) {
+            // What the last self-update came to (the result window shows it); no network.
+            app.updates_rt.updater.read_last_update();
+            if app.update_bar.is_none() {
+                app.update_bar = Some(waraq_update_notice::ui::UpdateBar::start(site_config(), ctx));
+            }
         }
         app.updates_rt.updater.tick(ctx);
     }
