@@ -7765,8 +7765,8 @@ dependencies = [
 
 [[package]]
 name = "waraq-licence"
-version = "1.0.0"
-source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.0.0#9e0efc8e0ffe3bf616299810ffe21eef246cdaef"
+version = "1.0.1"
+source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.0.1#c92cccd9ff56b2ee9b5fe38346d198d86dd75880"
 dependencies = [
  "base64 0.22.1",
  "egui",
