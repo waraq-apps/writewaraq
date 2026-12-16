@@ -160,6 +160,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
+  no-craft:
+    name: No old brand words in the source
+    if: ${{ !inputs.lock && !inputs.upload_only && !inputs.i18n_report }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Source check (fails on any hit outside the licence files)
+        run: bash tools/no-craft.sh
+
   build:
     name: Windows x64 portable
     if: ${{ !inputs.lock && !inputs.from_run && !inputs.i18n_report }}
@@ -213,6 +223,9 @@ jobs:
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src --remap-path-prefix=$env:RUNNER_TEMP=tmp"
           cargo build --release --locked -p writewaraq -p writewaraq-cli --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: No old brand words in the programs
+        shell: bash
+        run: bash tools/no-craft.sh --bin target/x86_64-pc-windows-msvc/release/writewaraq.exe target/x86_64-pc-windows-msvc/release/writewaraq-cli.exe
       - name: Package portable zip
         id: pack
         shell: pwsh
