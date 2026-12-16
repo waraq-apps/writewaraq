@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use waraq::theme::Variant;
-use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowCollection as _, ShowContainer as _, clicked};
 use waraq::ui::display::{Shade, Text};
 use waraq::ui::layout_components::Row;
 use waraq::ui::primitives::HAlign;
