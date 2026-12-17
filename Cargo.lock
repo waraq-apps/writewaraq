@@ -7195,6 +7195,7 @@ dependencies = [
  "waraq-quit",
  "waraq-review",
  "waraq-settings",
+ "waraq-svg",
  "waraq-table",
  "waraq-text",
  "waraq-theme",

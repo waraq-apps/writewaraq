@@ -15,7 +15,6 @@ use egui::{Color32, ColorImage, Context, Painter, Rect, TextureHandle, TextureOp
 /// One shared icon, by id.
 #[derive(waraq::ui::contract::MemoProps)]
 pub(crate) struct Shared {
-    #[memo_props(address = "shared icons are items of the static `SHARED`")]
     id: &'static str,
 }
 

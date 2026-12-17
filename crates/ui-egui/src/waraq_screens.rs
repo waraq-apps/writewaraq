@@ -49,6 +49,23 @@ fn picture_set(
     name: &str,
     dir: &std::path::Path,
 ) {
+    shoot(code, dark, tab, dialog, update, setup, (egui::vec2(1440.0, 900.0), 1.0), name, dir);
+}
+
+/// One picture at `screen` = (the window's size in points, the display scale). The review set uses a
+/// 1920 × 1080 screen at 100% and at 150%.
+#[allow(clippy::too_many_arguments)]
+fn shoot(
+    code: &str,
+    dark: bool,
+    tab: &str,
+    dialog: Option<&str>,
+    update: Option<&str>,
+    setup: impl FnOnce(&mut WordApp),
+    screen: (egui::Vec2, f32),
+    name: &str,
+    dir: &std::path::Path,
+) {
     let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
     crate::i18n::apply_language(lang);
     let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
@@ -68,7 +85,8 @@ fn picture_set(
     // would refuse. The check stays on for every picture of the program's own screens.
     let checked = app.licence.is_none();
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
-        .with_size(egui::vec2(1440.0, 900.0))
+        .with_size(screen.0)
+        .with_pixels_per_point(screen.1)
         .with_accessibility_check(checked)
         .build_eframe(|_| app);
     // Fonts install and pages render over the first frames.
@@ -105,4 +123,57 @@ fn interface_screens() {
     picture_set("ar", true, "Home", None, None, home_page, "ar-dark-home-screen", &dir);
     picture_set("en", false, "Home", None, None, home_page, "en-home-screen", &dir);
     picture_set("ar", false, "Home", None, None, ended_licence, "ar-licence-ended", &dir);
+}
+
+/// File › Options.
+fn settings_page(app: &mut WordApp) {
+    let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "options"}));
+}
+
+/// File › Account.
+fn account_page(app: &mut WordApp) {
+    let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "account"}));
+}
+
+/// The window as it opens.
+fn nothing(_: &mut WordApp) {}
+
+/// The Save Changes prompt a modified document raises on Close.
+fn save_prompt(app: &mut WordApp) {
+    let _ = app.run("text.insert", serde_json::json!({"text": "Draft"}));
+    let _ = app.run("file.close", serde_json::json!({}));
+}
+
+/// The review set of the design gate: home, settings, account, About, the save prompt, the update control and the
+/// ribbon with a document, each in Arabic and English, light and dark, at 100% and at 150%, on a 1920 × 1080 screen.
+#[test]
+#[ignore = "writes pictures for review"]
+fn gate_screens() {
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR")).join("gate");
+    std::fs::create_dir_all(&dir).expect("the folder");
+    type Setup = fn(&mut WordApp);
+    let scenes: [(&str, Option<&str>, Option<&str>, Setup); 7] = [
+        ("home", None, None, home_page),
+        ("settings", None, None, settings_page),
+        ("account", None, None, account_page),
+        ("about", Some("about"), None, nothing),
+        ("save", None, None, save_prompt),
+        ("update", None, Some("0.20.8"), nothing),
+        ("ribbon", None, None, nothing),
+    ];
+    for (code, dark, (percent, screen)) in [
+        ("ar", false, (100, (egui::vec2(1920.0, 1080.0), 1.0))),
+        ("ar", false, (150, (egui::vec2(1280.0, 720.0), 1.5))),
+        ("ar", true, (100, (egui::vec2(1920.0, 1080.0), 1.0))),
+        ("ar", true, (150, (egui::vec2(1280.0, 720.0), 1.5))),
+        ("en", false, (100, (egui::vec2(1920.0, 1080.0), 1.0))),
+        ("en", false, (150, (egui::vec2(1280.0, 720.0), 1.5))),
+        ("en", true, (100, (egui::vec2(1920.0, 1080.0), 1.0))),
+        ("en", true, (150, (egui::vec2(1280.0, 720.0), 1.5))),
+    ] {
+        for (scene, dialog, update, setup) in scenes {
+            let name = format!("{scene}-{code}-{}-{percent}", if dark { "dark" } else { "light" });
+            shoot(code, dark, "Home", dialog, update, setup, screen, &name, &dir);
+        }
+    }
 }

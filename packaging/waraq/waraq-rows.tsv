@@ -628,3 +628,7 @@ ar		Formal letter	خطاب رسمي
 ar	template	Formal letter	خطاب رسمي
 ar		Internal memo	مذكرة داخلية
 ar	template	Internal memo	مذكرة داخلية
+ar		Do you want to save the changes you made to “{name}” before closing?	هل تريد حفظ التغييرات التي أجريتها على «{name}» قبل الإغلاق؟
+ar		Do you want to save the changes you made to “{name}” before quitting?	هل تريد حفظ التغييرات التي أجريتها على «{name}» قبل الخروج؟
+ar		Revert “{name}” to the last saved version? Your changes will be lost.	هل تريد استرجاع «{name}» إلى آخر نسخة محفوظة؟ ستفقد تغييراتك.
+ar		Apply to All	تطبيق على الكل
