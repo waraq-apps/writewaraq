@@ -5,6 +5,7 @@ use std::borrow::Cow;
 
 use waraq::behavior::IconId;
 mod glyphs;
+mod shared;
 
 use waraq::ui::primitives::{AppIcons, Glyph, IconSpec, register_app_icons};
 use waraq::ui::style::UiTokens;
@@ -410,6 +411,9 @@ pub fn id(name: &'static str) -> IconId {
 /// The icon `name` shows in a ribbon button or group: the icon is drawn as text in the interface font
 /// when it shows a letter or a symbol (see `glyphs`), else it is the SVG document of [`id`].
 pub fn spec(name: &'static str) -> IconSpec<'static> {
+    if let Some(shared) = shared::find(name) {
+        return IconSpec::glyph(shared);
+    }
     match glyphs::ICONS.iter().find(|icon| icon.0 == name) {
         Some(icon) => IconSpec::glyph(icon),
         None => IconSpec::svg(id(name)),
@@ -447,6 +451,9 @@ pub fn for_command(id: &str) -> IconSpec<'static> {
         Some((_, icon)) => Cow::Borrowed(icon),
         None => Cow::Owned(id.rsplit('.').next().unwrap_or(id).to_owned()),
     };
+    if let Some(shared) = shared::find(&name) {
+        return IconSpec::glyph(shared);
+    }
     // A text glyph is found by the plain name (`pilcrow`); the app's own SVG of a catalog name
     // (`writewaraq.pilcrow`) applies only to the SVG fallback.
     if let Some(icon) = glyphs::ICONS.iter().find(|icon| icon.0 == name) {
@@ -498,13 +505,13 @@ impl Glyph for LibraryGlyph {
 mod tests {
     use super::*;
 
-    /// #7694: Bold, Italic and Underline draw their filled SVGs while the other letter icons beside them are
-    /// drawn as text.
+    /// #7694: Bold, Italic and Underline draw the shared set's picture while the other letter icons beside
+    /// them are drawn as text.
     #[test]
-    fn bold_italic_and_underline_are_svgs_beside_the_text_letters() {
+    fn bold_italic_and_underline_are_the_shared_pictures_beside_the_text_letters() {
         use waraq::ui::primitives::IconSource;
         for name in ["bold", "italic", "underline"] {
-            assert!(matches!(spec(name).source, IconSource::Svg(_)), "{name} should draw its SVG");
+            assert!(matches!(spec(name).source, IconSource::Glyph(_)), "{name} should draw the shared icon");
         }
         assert!(matches!(spec("strike").source, IconSource::Glyph(_)));
     }

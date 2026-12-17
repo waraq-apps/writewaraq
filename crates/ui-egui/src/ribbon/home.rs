@@ -300,7 +300,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Some(chord) => waraq::ui::contract::tooltip::with_chord(tl!("Paste"), &chord, waraq::ui::runtime::windows::os_of(ui.ctx())),
             None => tl!("Paste").to_string(),
         };
-        let face = Button::new(tl!("Paste").to_string()).icon(IconId::new("paste")).tooltip(paste_tip).arrangement(Arrangement::Stacked);
+        let face = Button::new(tl!("Paste").to_string()).icon(crate::icons::spec("paste")).tooltip(paste_tip).arrangement(Arrangement::Stacked);
         menu_button(ui, face, tl!("Paste").to_string(), Some("edit.paste"), |ui, _| {
             crate::canvas::context_menu::paste_menu_item(app, ui);
             for (label, id) in [
@@ -419,7 +419,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         CommandRef::with_params("para.bullets", json!({})),
                         SplitMenu::Body(Box::new(|ui, cx| bullets_menu(ui, cx, app))),
                     )
-                    .icon(IconId::new("bullets"))
+                    .icon(crate::icons::spec("bullets"))
                     .selected(lists.bullets)
                     .tooltip(tl!("Bullets").to_string())
                     .show(ui);
@@ -597,7 +597,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(ribbon_group("editing", "Editing", "find", None), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            let face = Button::new(tl!("Find").to_string()).icon(IconId::new("find")).tooltip(tl!("Find").to_string());
+            let face = Button::new(tl!("Find").to_string()).icon(crate::icons::spec("find")).tooltip(tl!("Find").to_string());
             menu_button(ui, face, tl!("Find").to_string(), Some("edit.find"), |ui, _| {
                 // As in Word: Find searches in the Navigation pane; Advanced Find is the dialog (#712).
                 for (label, id, params) in [
