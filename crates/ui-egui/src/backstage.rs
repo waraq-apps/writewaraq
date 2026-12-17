@@ -314,7 +314,7 @@ fn footer_links(ui: &mut Ui, show_discord: bool, choice: &MenuChoice) {
         choice.discord.set(true);
     }
     if clicked(
-        &Button::new(label("About")).id_salt("backstage-about").variant(Variant::GHOST).sizing(Sizing::FillWidth).align(HAlign::Start).show(ui),
+        &Button::new(label("About")).icon(crate::icons::spec("help")).id_salt("backstage-about").variant(Variant::GHOST).sizing(Sizing::FillWidth).align(HAlign::Start).show(ui),
     ) {
         choice.about.set(true);
     }
