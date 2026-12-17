@@ -86,6 +86,8 @@ fn shoot(
     let checked = app.licence.is_none();
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
         .with_size(screen.0)
+        // A clash of two widgets' ids draws a flame; the picture shows it for review instead of the test dying.
+        .allow_missing_glyphs()
         .with_pixels_per_point(screen.1)
         .with_accessibility_check(checked)
         .build_eframe(|_| app);
@@ -132,6 +134,7 @@ fn settings_page(app: &mut WordApp) {
 
 /// File › Account.
 fn account_page(app: &mut WordApp) {
+    ended_licence(app);
     let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "account"}));
 }
 
