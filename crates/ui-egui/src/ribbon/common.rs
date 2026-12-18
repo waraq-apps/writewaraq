@@ -44,7 +44,16 @@ pub(crate) fn menu_button(
     if !ui.is_sizing_pass() {
         crate::keytips::note_menu_button(ui.ctx(), opener.response.id, about.filter(|id| !id.is_empty()));
     }
+    one_popup(ui, &opener.response);
     Menu::new(name).opened_by(&opener.response, Trigger::Click).show(ui, body).output
+}
+
+/// One dropdown at a time, as in Word: a click on a dropdown's button closes whichever other one is open. (The library
+/// keeps a click on another opener from closing the first.) The one opened by this click is not yet shown, so stays.
+pub(crate) fn one_popup(ui: &Ui, opener: &egui::Response) {
+    if opener.clicked() {
+        waraq::ui::runtime::overlay::close_popups(ui.ctx());
+    }
 }
 
 /// Shows `add` with its inline buttons as icons alone (the compact group level): buttons the old

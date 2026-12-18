@@ -2166,3 +2166,40 @@ fn the_wheel_in_the_font_size_box_steps_the_size_and_keeps_focus() {
     assert_ne!(size(&h), first, "a second notch steps again");
     assert!(!waraq::ui::runtime::focus::has(&ctx, page), "the box keeps the keyboard after the second notch");
 }
+
+/// The owner's picture: Size and Columns open one over the other. One dropdown at a time, and Escape, a click on the
+/// page and another tab each close it.
+#[test]
+fn only_one_ribbon_dropdown_is_open() {
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
+    let mut h = tab_harness(app, "Layout");
+    let size_open = |h: &Harness| h.query_all(menu_row("Letter")).next().is_some();
+    let columns_open = |h: &Harness| h.query_all(menu_row("Three")).next().is_some();
+
+    click_button(&mut h, "Size");
+    assert!(size_open(&h), "Size opens");
+    click_button(&mut h, "Columns");
+    assert!(columns_open(&h), "Columns opens");
+    assert!(!size_open(&h), "and Size closes");
+
+    h.key_press(egui::Key::Escape);
+    crate::test_harness::frames(&mut h, 3);
+    assert!(!columns_open(&h), "Escape closes it");
+
+    click_button(&mut h, "Size");
+    let at = egui::pos2(1280.0, 600.0);
+    let before = h.state().session.sel.clone();
+    for pressed in [true, false] {
+        h.event(egui::Event::PointerMoved(at));
+        h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+        h.step();
+    }
+    crate::test_harness::frames(&mut h, 3);
+    assert!(!size_open(&h), "a click on the page closes it");
+    assert_eq!(h.state().session.sel, before, "without moving the caret");
+
+    click_button(&mut h, "Size");
+    h.state_mut().run("ui.tab", json!({"tab": "Home"})).unwrap();
+    crate::test_harness::frames(&mut h, 3);
+    assert!(!size_open(&h), "another tab closes it");
+}

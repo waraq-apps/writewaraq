@@ -395,7 +395,10 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     IconButton::command(crate::icons::spec("enclose"), CommandRef::new("format.enclose"))
                         .label(tl!("Enclose Characters").to_string())
                         .tooltip(tl!("Enclose Characters").to_string())
-                        .show(ui);
+                        .show(ui)
+                        .response
+                        .clicked()
+                        .then(|| waraq::ui::runtime::overlay::close_popups(ui.ctx()));
                     let face = Button::new(tl!("Text Effects and Typography").to_string())
                         .icon(crate::icons::spec("effects"))
                         .tooltip(tl!("Text Effects and Typography").to_string());
@@ -498,7 +501,10 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         .icon_only()
                         .selected(marks)
                         .tooltip(tl!("Show/Hide ¶").to_string())
-                        .show(ui);
+                        .show(ui)
+                        .response
+                        .clicked()
+                        .then(|| waraq::ui::runtime::overlay::close_popups(ui.ctx()));
                 } else {
                     for (icon, tip, id, on) in [
                         ("alignLeft", "Align Left", "para.alignLeft", align == Align::Left),
