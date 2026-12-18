@@ -71,7 +71,8 @@ fn shoot(
     setup(&mut app);
     // The licence card is waraq-licence's: its two fields have no accessible name, which the harness
     // would refuse. The check stays on for every picture of the program's own screens.
-    let checked = app.licence.is_none();
+    // The dialogs are the shared library's, and some of their fields have no accessible name yet.
+    let checked = app.licence.is_none() && !name.starts_with("dialog-");
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
         .with_size(screen.0)
         // A clash of two widgets' ids draws a flame; the picture shows it for review instead of the test dying.
@@ -135,6 +136,34 @@ fn account_page(app: &mut WordApp) {
 }
 
 /// The window as it opens.
+const DIALOGS: [&str; 20] = [
+    "font",
+    "paragraph",
+    "tabs",
+    "borders",
+    "columns",
+    "pageSetup",
+    "insertTable",
+    "tableProperties",
+    "find",
+    "replace",
+    "goto",
+    "bookmark",
+    "link",
+    "symbol",
+    "wordCount",
+    "manageStyles",
+    "newStyle",
+    "defineBullet",
+    "pageNumbers",
+    "trackChangesOptions",
+];
+
+/// The caret in a table cell, for Table Properties.
+fn select_cell(app: &mut WordApp) {
+    let _ = app.run("select.text", serde_json::json!({"text": "Etching press"}));
+}
+
 /// A few words of body text selected, for the right-click menu.
 fn select_body(app: &mut WordApp) {
     let _ = app.run("select.text", serde_json::json!({"text": "print shop"}));
@@ -185,6 +214,12 @@ fn gate_screens() {
         for (scene, tab, dialog, setup) in scenes {
             let name = format!("{scene}-{code}-{}-{percent}", if dark { "dark" } else { "light" });
             shoot(code, dark, tab, dialog, None, setup, screen, &name, &dir);
+        }
+        // Every main dialog, to set beside Word's.
+        for dialog in DIALOGS {
+            let setup: Setup = if dialog == "tableProperties" { select_cell } else { select_body };
+            let name = format!("dialog-{dialog}-{code}-{}-{percent}", if dark { "dark" } else { "light" });
+            shoot(code, dark, "Home", Some(dialog), None, setup, screen, &name, &dir);
         }
     }
 }
