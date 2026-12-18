@@ -167,6 +167,28 @@ impl WordApp {
         }
     }
 
+    /// The files a later launch of the program handed over: a file that is open comes to the front, another opens,
+    /// and the window is restored and focused.
+    pub fn open_forwarded(&mut self, files: &[std::path::PathBuf]) {
+        for file in files {
+            let open: Vec<(u64, std::path::PathBuf)> = self.session.documents().into_iter().filter_map(|d| Some((d.id, d.path?))).collect();
+            let name = file.to_string_lossy().into_owned();
+            let result = match waraq_single_instance::position_of(open.iter().map(|(_, path)| path), file) {
+                Some(at) => self.show_document(open[at].0),
+                None => self.open_from_platform(&name, None).map(drop),
+            };
+            match result {
+                Ok(()) => log::info!("opened for a later launch: {name}"),
+                Err(e) => self.report_open_failure(&name, &e),
+            }
+        }
+        if let Some(ctx) = self.ctx.clone() {
+            let window = self.active_viewport();
+            ctx.send_viewport_cmd_to(window, egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd_to(window, egui::ViewportCommand::Focus);
+        }
+    }
+
     /// Show open document `id` in the window (View › Window › Switch Windows, quitting).
     pub(crate) fn show_document(&mut self, id: u64) -> Result<(), String> {
         self.session.activate(id).map_err(|e| e.to_string())?;
@@ -472,5 +494,28 @@ mod tests {
         h.event(egui::Event::Text("QQ".into()));
         crate::test_harness::frames(&mut h, 3);
         assert!(text(h.state()).contains("QQ"), "the typing reached the page");
+    }
+}
+
+#[cfg(test)]
+mod forwarded_tests {
+    use super::*;
+
+    #[test]
+    fn a_later_launch_opens_each_file_once() {
+        let dir = std::env::temp_dir().join(format!("ww-forwarded-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (a, b) = (dir.join("a.txt"), dir.join("b.txt"));
+        std::fs::write(&a, "one").unwrap();
+        std::fs::write(&b, "two").unwrap();
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("")), crate::Services::default());
+        let named = |app: &WordApp| app.session.documents().iter().filter(|d| d.path.is_some()).count();
+        for _ in 0..3 {
+            app.open_forwarded(std::slice::from_ref(&a));
+        }
+        assert_eq!(named(&app), 1, "the same file three times is one document");
+        app.open_forwarded(std::slice::from_ref(&b));
+        assert_eq!(named(&app), 2, "another file opens in the running program");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

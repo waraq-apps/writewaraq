@@ -45,6 +45,7 @@ waraq = { workspace = true, features = [
     "platform-clipboard-system",
 ] }
 waraq-nightly = { workspace = true }
+waraq-single-instance = { workspace = true }
 
 [dev-dependencies]
 # Temporary settings folders for the `prefs` tests.

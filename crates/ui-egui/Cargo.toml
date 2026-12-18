@@ -9,6 +9,7 @@ description = "WriteWaraq egui front end (Word-style ribbon UI); swappable: noth
 workspace = true
 
 [dependencies]
+waraq-single-instance = { workspace = true }
 # The waraq libraries through their one facade (`waraq::ui`, `waraq::i18n`, `waraq::window`, `waraq::update`, ...),
 # at the workspace's one waraq-libs pin.
 waraq = { workspace = true, features = [

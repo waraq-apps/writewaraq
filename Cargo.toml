@@ -50,6 +50,7 @@ writewaraq-validate = { path = "crates/validate" }
 waraq-codepage = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-writewaraq", version = "=0.1.0" }
 waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-writewaraq", version = "=0.1.0", default-features = false }
 waraq-ui-test-kit = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-writewaraq", version = "=0.1.0" }
+waraq-single-instance = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-singleinstancewaraq", version = "=0.1.0" }
 waraq-keymap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-writewaraq", version = "=0.1.0" }
 waraq-metafile = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-writewaraq", version = "=0.1.0" }
 waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-writewaraq" }

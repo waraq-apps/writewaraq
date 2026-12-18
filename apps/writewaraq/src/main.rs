@@ -69,6 +69,8 @@ struct App {
     spool: Spool,
     /// The token file `--control` wrote, removed at exit; its server runs in the agent link.
     control: Option<control_server::TokenFile>,
+    /// Later launches hand their files to this one (`None`: Nightly, `--control`, or no lock).
+    instance: Option<waraq_single_instance::Instance>,
     /// The app binary's last step as the app leaves, run once at the end of `finish` (a Nightly
     /// quit ends the process inside AppKit's terminate, after eframe's `on_exit`).
     exit: Option<Box<dyn FnOnce()>>,
@@ -87,6 +89,9 @@ impl App {
     /// path. Without `frame` (a test over no window) the dialogs have no parent window.
     fn logic_pass(&mut self, ctx: &egui::Context, frame: Option<&eframe::Frame>) {
         self.app.logic(ctx);
+        for files in self.instance.iter().flat_map(|i| i.poll()) {
+            self.app.open_forwarded(&files);
+        }
         #[cfg(target_os = "macos")]
         if let Some(menu) = &mut self.native_menu {
             native_menu::update(menu, &mut self.app, ctx);
@@ -665,6 +670,18 @@ fn main() -> eframe::Result {
         std::process::exit(2);
     }
     let nightly = launch_profile::current().is_nightly();
+    // One running window per user, as Word: a later launch hands its files over and exits. Agent runs and Nightly
+    // keep a process of their own.
+    let instance = if nightly || sample || control.port.is_some() {
+        None
+    } else {
+        let handed: Vec<PathBuf> = files.iter().map(PathBuf::from).chain(other_files.iter().cloned()).collect();
+        match waraq_single_instance::claim("write", &handed) {
+            waraq_single_instance::Launch::Forwarded => return Ok(()),
+            waraq_single_instance::Launch::Primary(instance) => Some(instance),
+            waraq_single_instance::Launch::Alone => None,
+        }
+    };
     let settings_dir = writewaraq_control_key::settings_dir();
     // The log file lives in the settings directory, next to the preferences; opened after the
     // arguments, so `--version` leaves no file behind. Records logged until now are written to it
@@ -797,6 +814,10 @@ fn main() -> eframe::Result {
     let creator: eframe::AppCreator<'static> = Box::new(move |cc| {
         trace("window and graphics adapter ready");
         let ctx = cc.egui_ctx.clone();
+        if let Some(instance) = &instance {
+            let ctx = ctx.clone();
+            instance.set_waker(move || ctx.request_repaint());
+        }
         let _ = repaint.set(ctx.clone());
         let wake = {
             let ctx = ctx.clone();
@@ -961,6 +982,7 @@ fn main() -> eframe::Result {
             settings,
             spool,
             control: control_server,
+            instance,
             exit: Some(Box::new(move || {
                 nightly_session::finish_once(&session_for_exit, noticed_for_exit.load(std::sync::atomic::Ordering::Relaxed));
             })),

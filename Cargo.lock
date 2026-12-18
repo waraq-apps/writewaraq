@@ -8132,6 +8132,14 @@ version = "0.1.0"
 source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.3-writewaraq#3b0711a0d78f2142ed03cb4b758781535f01a4b1"
 
 [[package]]
+name = "waraq-single-instance"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.0-singleinstancewaraq#6d88627cd58bcf08ba46f0904b5cc0a18479a55d"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "waraq-ssip"
 version = "0.1.0"
 source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.3-writewaraq#3b0711a0d78f2142ed03cb4b758781535f01a4b1"
@@ -9469,6 +9477,7 @@ dependencies = [
  "waraq",
  "waraq-nightly",
  "waraq-proof",
+ "waraq-single-instance",
  "winit",
  "winresource",
  "winsafe",
@@ -9738,6 +9747,7 @@ dependencies = [
  "waraq-html",
  "waraq-icons",
  "waraq-licence",
+ "waraq-single-instance",
  "waraq-ui-test-kit",
  "waraq-update-notice",
  "waraq-zip",
