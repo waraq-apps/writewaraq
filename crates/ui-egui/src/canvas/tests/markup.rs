@@ -1140,7 +1140,10 @@ fn context_menu_paste_inserts_system_clipboard_text() {
     let at = caret_point(&mut h, &Pos::body(0, 6));
     right_click(&mut h, at);
     assert!(h.state().canvas.context_menu_open, "menu open");
-    pick(&mut h, &["Paste"]);
+    // The Paste icon of Paste Options: its name exactly, not the heading over it.
+    let top = h.state().canvas.page_rects().next().map_or(0.0, |(_, r)| r.min.y);
+    let paste = h.query_all_by_label("Paste").map(|n| n.rect()).find(|r| r.min.y >= top).expect("the Paste icon").center();
+    click_at(&mut h, paste);
     steps(&mut h, 3);
     assert_eq!(h.state().session.doc.body[0].as_para().unwrap().plain_text(), "Hello pasted text");
 }

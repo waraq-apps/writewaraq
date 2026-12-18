@@ -840,7 +840,7 @@ fn main() -> eframe::Result {
         }
         trace("session ready");
         let spool = Spool::new(host.jobs_shared().clone());
-        let mut app = WordApp::new(session, services(spool.clone(), intake, nightly)).with_host(host).with_settings(settings.clone()).with_licence(app_icon().map(|icon| (icon.rgba, icon.width, icon.height)));
+        let mut app = WordApp::new(session, services(spool.clone(), intake, nightly)).with_host(host).with_settings(settings.clone()).apply_word_tab_set().with_licence(app_icon().map(|icon| (icon.rgba, icon.width, icon.height)));
         trace("app and licence gate ready");
         // Drawn by the processor (WARP, llvmpipe; #2221), animations that follow the system stop.
         if let Some(state) = &cc.wgpu_render_state {

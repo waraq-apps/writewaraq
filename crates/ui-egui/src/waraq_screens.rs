@@ -1,16 +1,4 @@
-//! Two pictures of the whole window, Arabic and English, drawn headless on CI for review.
-//! Ignored by default: run with `--ignored` and `WARAQ_SCREENS_DIR` set.
-
-use crate::WordApp;
-use crate::i18n::Lang;
-
-/// One picture of the whole window: `code` the interface language, `dark` the theme, `tab` the ribbon tab and
-/// `dialog` a dialog to open before drawing, saved as `<name>.png`.
-fn picture(code: &str, dark: bool, tab: &str, dialog: Option<&str>, name: &str, dir: &std::path::Path) {
-    picture_with(code, dark, tab, dialog, None, name, dir);
-}
-
-/// File › Home with two recent documents, one pinned and one that is no longer there.
+//// File › Home with two recent documents, one pinned and one that is no longer there.
 fn home_page(app: &mut WordApp) {
     let folder = std::env::temp_dir().join("writewaraq-screens-recent");
     std::fs::create_dir_all(&folder).expect("the folder");
@@ -103,6 +91,14 @@ fn shoot(
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
     }
+    // The right-click menu opens at the caret once the page is laid out.
+    if name.starts_with("menu-") {
+        let _ = h.state_mut().run("ui.contextMenu", serde_json::json!({}));
+        for _ in 0..20 {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
     let image = h.render().expect("the window renders");
     image.save(dir.join(format!("{name}.png"))).expect("the picture is saved");
 }
@@ -139,30 +135,42 @@ fn account_page(app: &mut WordApp) {
 }
 
 /// The window as it opens.
-fn nothing(_: &mut WordApp) {}
-
-/// The Save Changes prompt a modified document raises on Close.
-fn save_prompt(app: &mut WordApp) {
-    let _ = app.run("text.insert", serde_json::json!({"text": "Draft"}));
-    let _ = app.run("file.close", serde_json::json!({}));
+/// A few words of body text selected, for the right-click menu.
+fn select_body(app: &mut WordApp) {
+    let _ = app.run("select.text", serde_json::json!({"text": "print shop"}));
 }
 
-/// The review set of the design gate: home, settings, account, About, the save prompt, the update control and the
-/// ribbon with a document, each in Arabic and English, light and dark, at 100% and at 150%, on a 1920 × 1080 screen.
+/// The same inside a bulleted paragraph.
+fn select_list(app: &mut WordApp) {
+    let _ = app.run("select.text", serde_json::json!({"text": "Clean as you go"}));
+}
+
+fn nothing(_: &mut WordApp) {}
+
+/// The review set of the design gate: home, settings, About, every
+/// ribbon tab and the right-click menu (body text and a list), each in Arabic and English, light and dark, at 100% and at 150%, on a 1920 × 1080 screen.
 #[test]
 #[ignore = "writes pictures for review"]
 fn gate_screens() {
     let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR")).join("gate");
     std::fs::create_dir_all(&dir).expect("the folder");
     type Setup = fn(&mut WordApp);
-    let scenes: [(&str, Option<&str>, Option<&str>, Setup); 7] = [
-        ("home", None, None, home_page),
-        ("settings", None, None, settings_page),
-        ("account", None, None, account_page),
-        ("about", Some("about"), None, nothing),
-        ("save", None, None, save_prompt),
-        ("update", None, Some("0.20.8"), nothing),
-        ("ribbon", None, None, nothing),
+    // (scene, ribbon tab, dialog, set-up)
+    let scenes: [(&str, &str, Option<&str>, Setup); 14] = [
+        ("home", "Home", None, home_page),
+        ("settings", "Home", None, settings_page),
+        ("about", "Home", Some("about"), nothing),
+        ("ribbon", "Home", None, nothing),
+        ("ribbon-insert", "Insert", None, nothing),
+        ("ribbon-design", "Design", None, nothing),
+        ("ribbon-layout", "Layout", None, nothing),
+        ("ribbon-references", "References", None, nothing),
+        ("ribbon-mailings", "Mailings", None, nothing),
+        ("ribbon-review", "Review", None, nothing),
+        ("ribbon-view", "View", None, nothing),
+        ("ribbon-help", "Help", None, nothing),
+        ("menu-body", "Home", None, select_body),
+        ("menu-list", "Home", None, select_list),
     ];
     for (code, dark, (percent, screen)) in [
         ("ar", false, (100, (egui::vec2(1920.0, 1080.0), 1.0))),
@@ -174,9 +182,9 @@ fn gate_screens() {
         ("en", true, (100, (egui::vec2(1920.0, 1080.0), 1.0))),
         ("en", true, (150, (egui::vec2(1280.0, 720.0), 1.5))),
     ] {
-        for (scene, dialog, update, setup) in scenes {
+        for (scene, tab, dialog, setup) in scenes {
             let name = format!("{scene}-{code}-{}-{percent}", if dark { "dark" } else { "light" });
-            shoot(code, dark, "Home", dialog, update, setup, screen, &name, &dir);
+            shoot(code, dark, tab, dialog, None, setup, screen, &name, &dir);
         }
     }
 }

@@ -123,6 +123,9 @@ pub struct Prefs {
     /// Custom ribbon tabs and groups, hidden tabs and the Quick Access Toolbar (Customize Ribbon,
     /// #379); the session owns them while running.
     pub ribbon: writewaraq_engine::RibbonLayout,
+    /// Whether the Word tab set was applied once (Draw, Developer and Citations start hidden; the user can show
+    /// them again in Customize Ribbon).
+    pub word_tab_set: bool,
     /// Caption labels the user added (References › Insert Caption › New Label), kept between
     /// runs like Word keeps them in its Normal template (#402).
     pub caption_labels: Vec<String>,
@@ -225,6 +228,7 @@ impl Default for Prefs {
             initials: String::new(),
             options_pane: "general".into(),
             recent_count: 12,
+            word_tab_set: false,
             mini_toolbar: true,
             alignment_guides: true,
             start_screen: true,

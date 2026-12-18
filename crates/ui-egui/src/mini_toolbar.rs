@@ -278,6 +278,19 @@ pub(crate) fn members(app: &mut WordApp, ui: &mut Ui, preview: bool) {
                     ] {
                         toggle(ui, app, id, icon, align == a, preview);
                     }
+
+                    // The copy beside the context menu has Word's lists, Styles and New Comment too.
+                    if !preview {
+                        let _ = Divider::vertical().show(ui);
+                        for (id, icon, tip) in [
+                            ("para.bullets", "bullets", tl!("Bullets")),
+                            ("para.numbering", "numbering", tl!("Numbering")),
+                            ("view.stylesPane", "styles", tl!("Styles")),
+                            ("review.newComment", "newComment", tl!("New Comment")),
+                        ] {
+                            let _ = Button::command(CommandRef::new(id)).icon(crate::icons::spec(icon)).tooltip(tip.to_string()).show(ui);
+                        }
+                    }
                 });
             });
         },

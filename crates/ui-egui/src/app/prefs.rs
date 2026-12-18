@@ -90,6 +90,17 @@ impl WordApp {
         self.session.view.draw.pens = std::mem::take(&mut self.ui.ink_pens);
     }
 
+    /// Starts the ribbon with Word's tab set, once: Draw, Developer and Citations hidden.
+    pub fn apply_word_tab_set(mut self) -> Self {
+        if !self.ui.word_tab_set {
+            self.ui.word_tab_set = true;
+            for tab in ["Draw", "Developer", "Citations"] {
+                let _ = self.run("tools.customizeRibbon", serde_json::json!({"hide": tab}));
+            }
+        }
+        self
+    }
+
     /// Keeps the app's preferences in `settings` and applies what it holds. Changes are saved
     /// through the store by [`WordApp::save_prefs_step`].
     #[must_use]

@@ -4,7 +4,7 @@ use waraq::keymap::CommandRef;
 use waraq::ui::contract::overlay::Anchor;
 use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Trigger};
 use waraq::ui::display::Divider;
-use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::menu::{Menu, MenuIcon, MenuIconRow, MenuItem};
 use egui::{Pos2, Response, Ui, vec2};
 use serde_json::{Value, json};
 
@@ -141,12 +141,43 @@ fn item(app: &mut WordApp, ui: &mut Ui, label: &str, id: &str, params: Value) {
     }
 }
 
+/// [`item`] with an icon in the menu's icon column, for a command that names none.
+fn icon_item(app: &mut WordApp, ui: &mut Ui, icon: &'static str, label: &str, id: &str, params: Value) {
+    let row = MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).icon(crate::icons::spec(icon));
+    if row.show(ui).ran && !id.starts_with("ui.") {
+        refocus_canvas(app, ui);
+    }
+}
+
+/// Word's Paste Options: a heading over one row of icons (paste, merge formatting, text only).
+fn paste_options(app: &mut WordApp, ui: &mut Ui) {
+    let _ = MenuItem::heading(tl!("Paste Options:").to_string()).show(ui);
+    let commands = ["edit.paste", "edit.pasteMerge", "edit.pasteText"];
+    let enabled = commands.map(|id| waraq::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new(id)).enabled);
+    let icons = [
+        MenuIcon::new(crate::icons::spec("paste"), tl!("Paste").to_string()).enabled(enabled[0]),
+        MenuIcon::new(crate::icons::spec("painter"), tl!("Merge Formatting").to_string()).enabled(enabled[1]),
+        MenuIcon::new(crate::icons::spec("fontdialog"), tl!("Keep Text Only").to_string()).enabled(enabled[2]),
+    ];
+    let picked = MenuIconRow::new(tl!("Paste Options:").to_string(), &icons).show(ui).picked;
+    if let Some(id) = picked.and_then(|at| commands.get(at)) {
+        // `app.run`, not the row's command binding: see [`paste_menu_item`] (#8849).
+        let _ = app.run(id, json!({}));
+        refocus_canvas(app, ui);
+    }
+}
+
 fn rule(ui: &mut Ui) {
     let _ = Divider::horizontal().show(ui);
 }
 
 /// The text menu's rows.
 fn rows(app: &mut WordApp, ui: &mut Ui) {
+    // Word's "Search the menus": it opens the title bar's search of every command.
+    if MenuItem::new(tl!("Search the menus").to_string()).icon(crate::icons::spec("search")).show(ui).ran {
+        crate::chrome::search::open(app);
+    }
+    rule(ui);
     if let Some(issue) = app.canvas.context_issue.clone() {
         let sugg: Vec<String> = issue
             .get("suggestions")
@@ -171,12 +202,21 @@ fn rows(app: &mut WordApp, ui: &mut Ui) {
     }
     item(app, ui, "Cut", "edit.cut", json!({}));
     item(app, ui, "Copy", "edit.copy", json!({}));
-    // How to paste, chosen before pasting (#2583): the ribbon's Paste menu, item for item. Paste
-    // keeps the clipboard's formatting (Word's Keep Source Formatting).
-    paste_menu_item(app, ui);
-    item(app, ui, "Keep Text Only", "edit.pasteText", json!({}));
-    item(app, ui, "Merge Formatting", "edit.pasteMerge", json!({}));
+    rule(ui);
+    // How to paste, chosen before pasting (#2583).
+    paste_options(app, ui);
     item(app, ui, "Paste Special…", "edit.pasteSpecial", json!({}));
+    rule(ui);
+    icon_item(app, ui, "fontdialog", "Font…", "ui.dialog", json!({"name": "font"}));
+    icon_item(app, ui, "pilcrow", "Paragraph…", "ui.dialog", json!({"name": "paragraph"}));
+    // A list paragraph's own rows, as in Word.
+    if writewaraq_engine::cmd::para::selection_para(&app.session).numbering.is_some() {
+        rule(ui);
+        icon_item(app, ui, "indent", "Adjust List Indents…", "ui.dialog", json!({"name": "paragraph"}));
+        icon_item(app, ui, "numbering", "Restart at 1", "para.restartNumbering", json!({}));
+        item(app, ui, "Increase Indent", "para.indent", json!({}));
+        item(app, ui, "Decrease Indent", "para.outdent", json!({}));
+    }
     rule(ui);
     if let Some(syn) = app.canvas.context_synonyms.clone().and_then(|v| v.as_array().cloned()).filter(|a| !a.is_empty()) {
         let _ = Menu::submenu_row(ui, tl!("Synonyms").to_string(), |ui, _cx| {
@@ -192,10 +232,10 @@ fn rows(app: &mut WordApp, ui: &mut Ui) {
             }
         });
     }
-    item(app, ui, "Font…", "ui.dialog", json!({"name": "font"}));
-    item(app, ui, "Paragraph…", "ui.dialog", json!({"name": "paragraph"}));
-    item(app, ui, "Link…", "ui.dialog", json!({"name": "link"}));
-    item(app, ui, "New Comment", "review.newComment", json!({}));
+    icon_item(app, ui, "translate", "Translate", "review.translate", json!({}));
+    rule(ui);
+    icon_item(app, ui, "link", "Link…", "ui.dialog", json!({"name": "link"}));
+    icon_item(app, ui, "newComment", "New Comment", "review.newComment", json!({}));
     if !writewaraq_engine::cmd::fields::selected(&app.session).is_empty() {
         rule(ui);
         item(app, ui, "Update Field", "references.updateFields", json!({}));

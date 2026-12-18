@@ -632,3 +632,6 @@ ar		Do you want to save the changes you made to “{name}” before closing?	ه�
 ar		Do you want to save the changes you made to “{name}” before quitting?	هل تريد حفظ التغييرات التي أجريتها على «{name}» قبل الخروج؟
 ar		Revert “{name}” to the last saved version? Your changes will be lost.	هل تريد استرجاع «{name}» إلى آخر نسخة محفوظة؟ ستفقد تغييراتك.
 ar		Apply to All	تطبيق على الكل
+ar		Search the menus	البحث في القوائم
+ar		Paste Options:	خيارات اللصق:
+ar		Adjust List Indents…	ضبط المسافات البادئة للقائمة…
