@@ -3073,3 +3073,13 @@ fn manage_styles_opens_on_caret_style() {
     open_named(&mut h, "manageStyles", json!({"style": "Heading1"}));
     assert_eq!(fields_of(h.state(), "manageStyles")["selected"], "Heading1", "explicit style param still overrides caret style");
 }
+
+/// The dialog shows the outline level: body text, then the headings.
+#[test]
+fn the_paragraph_dialog_reads_the_outline_level() {
+    let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
+    let level = |app: &WordApp| crate::dialogs::paragraph::read(app).unwrap().outline_level;
+    assert_eq!(level(&app), Some(Some(0)), "body text");
+    app.run("para.outlineLevel", serde_json::json!({"level": 2})).unwrap();
+    assert!(level(&app).flatten().is_some_and(|l| l > 0), "a heading level");
+}

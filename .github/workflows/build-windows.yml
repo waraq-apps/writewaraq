@@ -152,7 +152,7 @@ jobs:
           cargo test --locked -p writewaraq-engine --lib -- cmd::para cmd::insert cmd::edit ribbon::
           cargo test --locked -p writewaraq-fonts --lib -- word::
           cargo test --locked -p writewaraq-layout --lib -- a_paragraph_that_flows
-          cargo test --locked -p writewaraq-ui-egui --lib -- ribbon:: canvas:: customize_keyboard:: documents::forwarded_tests --skip gpu
+          cargo test --locked -p writewaraq-ui-egui --lib -- ribbon:: canvas:: customize_keyboard:: documents::forwarded_tests dialogs:: --skip gpu
 
       # Two pictures of the window (Arabic, English) for review.
       - name: Interface pictures

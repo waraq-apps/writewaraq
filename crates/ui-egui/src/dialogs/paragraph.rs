@@ -35,7 +35,7 @@ pub(crate) fn open(app: &mut WordApp, name: &str, _params: &Value, parent: Optio
     let format = read(app)?;
     // Only pixel units read the resolution, and WriteWaraq never shows pixels.
     let unit = DocUnit::new(unit_kind(app.session.units()), 96.0);
-    let dialog = ParagraphDialog::new(format).word(true).tab(tab).unit(unit).held_ok();
+    let dialog = ParagraphDialog::new(format).word(true).set_as_default(true).tab(tab).unit(unit).held_ok();
     Some(open_with(app, parent, Keyed::new(key, dialog), DialogHooks { prepare: None, settle }))
 }
 
@@ -47,7 +47,10 @@ fn settle(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle {
         return Settle::Keep;
     };
     let start = read(app).unwrap_or_default();
-    let result = apply_paragraph(app, &answer.format, &start);
+    let mut result = apply_paragraph(app, &answer.format, &start);
+    if result.is_ok() && answer.set_default {
+        result = set_as_default(app);
+    }
     let applied = result.is_ok();
     if let Some(host) = app.dialog_host.get_mut_by_id::<ParagraphHost>(id) {
         host.inner_mut().answer_ok(result.map_err(Label::from));
@@ -103,6 +106,8 @@ fn format_of(rp: &ResolvedPara) -> ParagraphFormat {
     });
     f.direction = Some(Some(if rp.bidi { ParagraphDirection::RightToLeft } else { ParagraphDirection::LeftToRight }));
     f.mirror_indents = Some(Some(rp.mirror_indents));
+    // The dialog counts 0 as body text and 1 to 9 as the headings; the model counts headings from 0.
+    f.outline_level = Some(Some(rp.outline_level.filter(|l| *l < 9).map_or(0, |l| l + 1)));
     // PLAN: assumed ParagraphFormat::contextual_spacing (dialogs-w3, S-L289)
     f.contextual_spacing = Some(Some(rp.contextual_spacing));
     f.breaks = Some(LineBreakOptions {
@@ -143,6 +148,7 @@ fn intersect(mut a: ParagraphFormat, b: &ParagraphFormat) -> ParagraphFormat {
     a.line_spacing = same(a.line_spacing, b.line_spacing);
     a.direction = Some(same(a.direction.flatten(), b.direction.flatten()));
     a.mirror_indents = Some(same(a.mirror_indents.flatten(), b.mirror_indents.flatten()));
+    a.outline_level = Some(same(a.outline_level.flatten(), b.outline_level.flatten()));
     a.contextual_spacing = Some(same(a.contextual_spacing.flatten(), b.contextual_spacing.flatten()));
     if let (Some(x), Some(y)) = (a.breaks.as_mut(), b.breaks.as_ref()) {
         x.widow_control = same(x.widow_control, y.widow_control);
@@ -219,6 +225,7 @@ fn fields(f: &ParagraphFormat) -> Map<String, Value> {
         }),
     );
     put("mirrorIndents", f.mirror_indents.flatten().map(|v| json!(v)));
+    put("outlineLevel", f.outline_level.flatten().map(|v| json!(if v == 0 { 9 } else { v - 1 })));
     put("contextualSpacing", f.contextual_spacing.flatten().map(|v| json!(v)));
     if let Some(b) = &f.breaks {
         put("widowControl", b.widow_control.map(|v| json!(v)));
@@ -237,6 +244,32 @@ fn fields(f: &ParagraphFormat) -> Map<String, Value> {
         put("autoSpaceDN", a.auto_space_dn.map(|v| json!(v)));
     }
     m
+}
+
+/// Set As Default: the Normal style takes the spacing, indents and breaks of the paragraph at the caret, so every
+/// paragraph of the document that keeps the style follows. The outline level stays each style's own.
+fn set_as_default(app: &mut WordApp) -> Result<(), String> {
+    let s = &app.session;
+    let Some(rp) = s.doc.para_at(&s.sel.focus).map(|p| s.doc.styles.resolve_para(&p.props)) else { return Ok(()) };
+    let para = ParaProps {
+        align: Some(rp.align),
+        indent_left: Some(rp.indent_left),
+        indent_right: Some(rp.indent_right),
+        indent_first: Some(rp.indent_first),
+        space_before: Some(rp.space_before),
+        space_after: Some(rp.space_after),
+        space_before_auto: Some(false),
+        space_after_auto: Some(false),
+        line_spacing: Some(rp.line_spacing),
+        contextual_spacing: Some(rp.contextual_spacing),
+        mirror_indents: Some(rp.mirror_indents),
+        keep_next: Some(rp.keep_next),
+        keep_lines: Some(rp.keep_lines),
+        page_break_before: Some(rp.page_break_before),
+        widow_control: Some(rp.widow_control),
+        ..ParaProps::default()
+    };
+    app.run("styles.modify", json!({"style": "Normal", "para": para})).map(|_| ())
 }
 
 /// OK as one `para.set`, so one undo step: the fields that differ from what every selected paragraph had when the

@@ -234,6 +234,8 @@ impl WordApp {
             .set(ComponentSet::Productivity);
         env.motion = self.ui.animations.motion_drawn(self.software_drawing);
         env.sizes = std::sync::Arc::clone(&APP_SIZES);
+        // Units sit inside the number boxes, as in Word.
+        env.values.set(waraq::ui::text::NumberLook::Inline);
         env
     }
 
