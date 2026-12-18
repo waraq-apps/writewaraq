@@ -164,10 +164,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .label(tl!("View Side by Side").to_string())
                     .icon(IconId::new("sideBySide"))
                     .selected(w.side_by_side.is_some())
-                    .show(ui)
-                    .response
-                    .clicked()
-                    .then(|| waraq::ui::runtime::overlay::close_popups(ui.ctx()));
+                    .show(ui);
             }
             ToggleButton::command(CommandRef::new("view.syncScroll"))
                 .label(tl!("Synchronous Scrolling").to_string())
@@ -189,10 +186,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("fullScreen"))
             .arrangement(Arrangement::Stacked)
             .selected(v.full_screen)
-            .show(ui)
-            .response
-            .clicked()
-            .then(|| waraq::ui::runtime::overlay::close_popups(ui.ctx()));
+            .show(ui);
     });
     row.group(RibbonGroup::new("view.macros", tl!("Macros").to_string(), IconId::new("macros").into()), |ui| {
         Button::command(CommandRef::new("tools.macros"))

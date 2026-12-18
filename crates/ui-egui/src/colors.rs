@@ -498,7 +498,6 @@ fn split_with(
     .arrow_label(arrow_name)
     .icon(icon)
     .show(ui);
-    crate::ribbon::common::one_popup(ui, &out.response);
     let open = inner.is_some();
     let (picked, swatch_preview, empty_hovered) = inner.unwrap_or((None, waraq::behavior::Preview::Unchanged, false));
     let empty_preview = item_preview(ui.ctx(), out.response.id.with("empty_hover"), empty_hovered, open);

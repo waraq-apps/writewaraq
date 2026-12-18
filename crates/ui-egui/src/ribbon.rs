@@ -84,15 +84,15 @@ pub(crate) fn no_ribbon() -> RibbonOutput<String> {
 /// underline; the body on its own lighter fill, ruled above and below.
 pub(crate) const RIBBON_LOOK: RibbonLook = RibbonLook::new(36, 17).arrow(10).row(24).tabs(3).body(waraq::menu::ribbon::RibbonBody::Band);
 
-/// An open dropdown belongs to the window as it was: another ribbon tab, another size or losing the focus closes it.
-fn close_popups_on_change(app: &WordApp, ctx: &egui::Context) {
+/// An open dropdown belongs to its ribbon tab: a change of tab that no click made closes it too. (The framework
+/// closes popups on an outside click, Escape, a window resize or a focus loss.)
+fn close_popups_on_tab_change(app: &WordApp, ctx: &egui::Context) {
     let key = egui::Id::new("writewaraq.popupsBelongTo");
-    let now = (app.ui.tab.clone(), ctx.content_rect().size(), ctx.input(|i| i.focused));
-    let before = ctx.data(|d| d.get_temp::<(String, egui::Vec2, bool)>(key));
-    if before.as_ref().is_some_and(|b| *b != now) {
+    let before = ctx.data(|d| d.get_temp::<String>(key));
+    if before.as_ref().is_some_and(|tab| *tab != app.ui.tab) {
         waraq::ui::runtime::overlay::close_popups(ctx);
     }
-    ctx.data_mut(|d| d.insert_temp(key, now));
+    ctx.data_mut(|d| d.insert_temp(key, app.ui.tab.clone()));
 }
 
 /// Draws the Read toolbar or the full ribbon, switching to and from the contextual Equation and
@@ -106,7 +106,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         reading_toolbar(app, ui);
         return no_ribbon();
     }
-    close_popups_on_change(app, ui.ctx());
+    close_popups_on_tab_change(app, ui.ctx());
     // Editing an equation brings up the Equation tab; leaving it goes back.
     if app.session.math.is_some() {
         if app.equation_prev_tab.is_none() {

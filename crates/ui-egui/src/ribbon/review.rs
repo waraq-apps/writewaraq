@@ -76,10 +76,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .label(tl!("Previous").to_string())
                 .tooltip(tl!("Previous Comment").to_string())
                 .icon(IconId::new("prevComment"))
-                .show(ui)
-                .response
-                .clicked()
-                .then(|| waraq::ui::runtime::overlay::close_popups(ui.ctx()));
+                .show(ui);
             Button::command(CommandRef::new("review.nextComment"))
                 .label(tl!("Next").to_string())
                 .tooltip(tl!("Next Comment").to_string())
@@ -171,20 +168,14 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .label(tl!("Compare").to_string())
             .icon(IconId::new("compare"))
             .arrangement(Arrangement::Stacked)
-            .show(ui)
-            .response
-            .clicked()
-            .then(|| waraq::ui::runtime::overlay::close_popups(ui.ctx()));
+            .show(ui);
     });
     row.group(RibbonGroup::new("review.protect", tl!("Protect").to_string(), IconId::new("restrict").into()), |ui| {
         Button::command(CommandRef::new("review.blockAuthors"))
             .label(tl!("Block\nAuthors").to_string())
             .icon(IconId::new("blockAuthors"))
             .arrangement(Arrangement::Stacked)
-            .show(ui)
-            .response
-            .clicked()
-            .then(|| waraq::ui::runtime::overlay::close_popups(ui.ctx()));
+            .show(ui);
         Button::command(CommandRef::new("review.restrict"))
             .label(tl!("Restrict\nEditing").to_string())
             .icon(IconId::new("restrict"))
