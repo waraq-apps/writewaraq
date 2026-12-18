@@ -45,6 +45,9 @@ pub(crate) fn menu_button(
         crate::keytips::note_menu_button(ui.ctx(), opener.response.id, about.filter(|id| !id.is_empty()));
     }
     one_popup(ui, &opener.response);
+    // Where the dropdown buttons are, for the test that walks them.
+    #[cfg(test)]
+    ui.ctx().data_mut(|d| d.get_temp_mut_or_default::<Vec<egui::Rect>>(egui::Id::new("writewaraq.testOpeners")).push(opener.response.rect));
     Menu::new(name).opened_by(&opener.response, Trigger::Click).show(ui, body).output
 }
 

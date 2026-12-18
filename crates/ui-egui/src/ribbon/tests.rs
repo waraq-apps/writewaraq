@@ -2203,3 +2203,58 @@ fn only_one_ribbon_dropdown_is_open() {
     crate::test_harness::frames(&mut h, 3);
     assert!(!size_open(&h), "another tab closes it");
 }
+
+fn pointer_click(h: &mut Harness, at: egui::Pos2, button: egui::PointerButton) {
+    for pressed in [true, false] {
+        h.event(egui::Event::PointerMoved(at));
+        h.event(egui::Event::PointerButton { pos: at, button, pressed, modifiers: Default::default() });
+        h.step();
+    }
+    crate::test_harness::frames(h, 3);
+}
+
+/// The popups drawn over the window.
+fn popups(h: &Harness) -> usize {
+    h.ctx.memory(|m| m.areas().visible_layer_ids().into_iter().filter(|l| l.order == egui::Order::Foreground).count())
+}
+
+/// Every ribbon tab: open each dropdown, then the next without closing the first. Never two at once.
+#[test]
+fn every_ribbon_dropdown_closes_the_one_before() {
+    let openers = egui::Id::new("writewaraq.testOpeners");
+    let mut failures = Vec::new();
+    for tab in ["Home", "Insert", "Draw", "Design", "Layout", "References", "Mailings", "Review", "View", "Developer", "Help"] {
+        let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
+        let mut h = tab_harness(app, tab);
+        h.ctx.data_mut(|d| d.remove::<Vec<egui::Rect>>(openers));
+        h.step();
+        let rects = h.ctx.data(|d| d.get_temp::<Vec<egui::Rect>>(openers)).unwrap_or_default();
+        for (n, rect) in rects.iter().enumerate() {
+            let at = rect.center();
+            // A button under the open dropdown can't be clicked, as in Word.
+            if h.ctx.layer_id_at(at).is_some_and(|l| l.order == egui::Order::Foreground) {
+                continue;
+            }
+            pointer_click(&mut h, at, egui::PointerButton::Primary);
+            let open = popups(&h);
+            if open > 1 {
+                failures.push(format!("{tab}, dropdown {n}: {open} popups open"));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("; "));
+}
+
+/// Right-click, then right-click elsewhere: one menu. A click outside then closes it.
+#[test]
+fn only_one_context_menu_is_open() {
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Some text to right-click")), crate::Services::default());
+    let mut h = tab_harness(app, "Home");
+    let menus = |h: &Harness| h.query_all(menu_row("Paragraph")).count();
+    pointer_click(&mut h, egui::pos2(1100.0, 500.0), egui::PointerButton::Secondary);
+    assert_eq!(menus(&h), 1, "the menu opens");
+    pointer_click(&mut h, egui::pos2(1500.0, 750.0), egui::PointerButton::Secondary);
+    assert_eq!(menus(&h), 1, "one menu after a second right-click");
+    pointer_click(&mut h, egui::pos2(100.0, 850.0), egui::PointerButton::Primary);
+    assert_eq!(menus(&h), 0, "a click outside closes it");
+}
