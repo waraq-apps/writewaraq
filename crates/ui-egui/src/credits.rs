@@ -119,7 +119,7 @@ fn about_info_for(identity: crate::os_window::LaunchIdentity, commit: Option<&st
             AboutLink::new(tl!("Report a problem").to_string(), "https://waraqapps.com/contact?product=write&topic=problem"),
             AboutLink::new(tl!("Send feedback").to_string(), "https://waraqapps.com/contact?product=write"),
         ])
-        .built_with(tl!("Copyright © 2026 عارف أبورويس — ورق. MIT OR Apache-2.0.").to_string())
+        .built_with(tl!("Copyright © 2026 Waraq Software. MIT OR Apache-2.0.").to_string())
 }
 
 /// The About dialog opened on `tab`, with the Language data tab after Models (`AboutTab::App(0)`). The name

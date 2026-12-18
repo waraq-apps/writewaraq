@@ -25,7 +25,7 @@ pub(crate) fn refuses(app: &WordApp, id: &str) -> bool {
 }
 
 impl WordApp {
-    /// Locks this window the way PDFWaraq is locked: sign-in by e-mail code, the plan Aaref set on waraqapps.com.
+    /// Locks this window the way PDFWaraq is locked: sign-in by e-mail code, the plan set on waraqapps.com.
     #[must_use]
     pub fn with_licence(mut self, icon: Option<(Vec<u8>, u32, u32)>) -> Self {
         let mut name = AppName::new("WriteWaraq", "كتابة ورق");
