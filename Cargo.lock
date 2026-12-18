@@ -7548,7 +7548,7 @@ dependencies = [
  "waraq-behavior",
  "waraq-font-catalog",
  "waraq-font-store",
- "waraq-fonts-build",
+ "waraq-fonts-build 0.1.0 (git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-writewaraq)",
  "waraq-host",
  "waraq-i18n",
  "waraq-theme",
@@ -7590,7 +7590,7 @@ dependencies = [
 [[package]]
 name = "waraq-font-subset"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-writewaraq#ef7fda1542954ee262889ed9136dc9f4d16df28d"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.3-writewaraq#3b0711a0d78f2142ed03cb4b758781535f01a4b1"
 dependencies = [
  "brotli 9.1.3",
  "harfbuzz-subset-sys",
@@ -7603,10 +7603,15 @@ dependencies = [
 [[package]]
 name = "waraq-fonts-build"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-writewaraq#ef7fda1542954ee262889ed9136dc9f4d16df28d"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.3-writewaraq#3b0711a0d78f2142ed03cb4b758781535f01a4b1"
 dependencies = [
  "waraq-font-subset",
 ]
+
+[[package]]
+name = "waraq-fonts-build"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-writewaraq#ef7fda1542954ee262889ed9136dc9f4d16df28d"
 
 [[package]]
 name = "waraq-geom"
@@ -8319,7 +8324,7 @@ dependencies = [
  "waraq-behavior",
  "waraq-codepage",
  "waraq-font-catalog",
- "waraq-fonts-build",
+ "waraq-fonts-build 0.1.0 (git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.7-writewaraq)",
  "waraq-host",
  "waraq-i18n",
  "waraq-keymap",
@@ -9743,7 +9748,7 @@ dependencies = [
  "toml",
  "toml_edit",
  "waraq",
- "waraq-fonts-build",
+ "waraq-fonts-build 0.1.0 (git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.3-writewaraq)",
  "waraq-html",
  "waraq-icons",
  "waraq-licence",
