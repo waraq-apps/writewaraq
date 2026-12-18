@@ -7494,6 +7494,16 @@ dependencies = [
 [[package]]
 name = "waraq-egui-kit"
 version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-egui-kit?rev=c8e6188be54ce12b427668b6e450d6016642507c#c8e6188be54ce12b427668b6e450d6016642507c"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "waraq-egui-kit"
+version = "0.1.0"
 source = "git+https://github.com/waraq-apps/waraq-egui-kit?rev=ee46aaace97a0520428c9b96bcc2a8e6d7c18556#ee46aaace97a0520428c9b96bcc2a8e6d7c18556"
 dependencies = [
  "egui",
@@ -7776,8 +7786,8 @@ dependencies = [
 
 [[package]]
 name = "waraq-licence"
-version = "1.1.0"
-source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.1.0#dc3e78eba51dc0097ac3a8ad55a1885c2af6aecc"
+version = "1.2.2"
+source = "git+https://github.com/waraq-apps/waraq-licence?tag=v1.2.2#d099b80727d5cf6187a7f76594cb3d2e4c8b708f"
 dependencies = [
  "base64 0.22.1",
  "egui",
@@ -7788,7 +7798,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "ureq",
- "waraq-egui-kit",
+ "waraq-egui-kit 0.1.0 (git+https://github.com/waraq-apps/waraq-egui-kit?rev=c8e6188be54ce12b427668b6e450d6016642507c)",
  "windows-sys 0.61.2",
 ]
 
@@ -8483,7 +8493,7 @@ dependencies = [
  "egui",
  "serde_json",
  "ureq",
- "waraq-egui-kit",
+ "waraq-egui-kit 0.1.0 (git+https://github.com/waraq-apps/waraq-egui-kit?rev=ee46aaace97a0520428c9b96bcc2a8e6d7c18556)",
 ]
 
 [[package]]
