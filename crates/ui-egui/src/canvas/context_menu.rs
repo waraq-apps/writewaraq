@@ -45,6 +45,14 @@ pub(crate) fn issue_heading(issue: &serde_json::Value) -> String {
     tl!(issue.get("message").and_then(|m| m.as_str()).unwrap_or("")).to_string()
 }
 
+/// `page` as the owner of a menu opened by hand: it keeps the menu's focus return, but is not one of the framework's
+/// openers. A press on an opener is left to reach it, so a click on the page would not close the menu.
+pub(crate) fn not_a_button(page: &Response) -> Response {
+    let mut page = page.clone();
+    page.interact_rect = egui::Rect::from_min_size(Pos2::new(-1.0e6, -1.0e6), egui::Vec2::ZERO);
+    page
+}
+
 /// Shows the canvas context menu, opened from `opener` (the page view's canvas) by `ask`; `None`
 /// opens nothing new and keeps an open menu up. The open state is `CanvasState::context_menu_open`
 /// and its point `CanvasState::context_menu_at`: the framework keeps an anchor only for a context
@@ -80,7 +88,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, opener: &Response, ask: Optio
         return;
     }
     let at = app.canvas.context_menu_at.unwrap_or(opener.rect.left_top());
-    let menu = Menu::new(tl!("Context Menu").to_string()).opened_by(opener, Trigger::Manual).anchor(Anchor::Point(at)).open(Bind::bound(&mut open));
+    let menu = Menu::new(tl!("Context Menu").to_string()).opened_by(&not_a_button(opener), Trigger::Manual).anchor(Anchor::Point(at)).open(Bind::bound(&mut open));
 
     if app.session.math.is_some() {
         let rows = super::equation_frame::equation_menu_rows(app);

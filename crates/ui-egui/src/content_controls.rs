@@ -329,7 +329,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
             let entries: Vec<Entry<usize>> = items.iter().enumerate().map(|(i, item)| Entry::new(i, item.display.clone())).collect();
             let shown = Menu::new(tl!("Choose item").to_string())
                 .open(Bind::bound(&mut open))
-                .opened_by(&out.response, Trigger::Manual)
+                .opened_by(&crate::canvas::context_menu::not_a_button(&out.response), Trigger::Manual)
                 .anchor(Anchor::Rect(anchor))
                 .pick(ui, &entries);
             if let Some(index) = shown.picked {
@@ -345,7 +345,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
             let mut view = popup.view.unwrap_or_else(|| CalendarView::open(value, Some(now), &[DatePrecision::Day], &dates));
             let mut picked = None;
             Popover::new(tl!("Choose date").to_string(), Bind::bound(&mut open))
-                .opened_by(&out.response)
+                .opened_by(&crate::canvas::context_menu::not_a_button(&out.response))
                 .overlay(|overlay| overlay.opener_anchor(Anchor::Rect(anchor)))
                 .show(ui, |ui, _| {
                     let shown = Calendar::new(tl!("Calendar").to_string(), view, value).today(now).show(ui);
