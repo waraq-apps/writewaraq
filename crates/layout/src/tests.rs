@@ -22025,3 +22025,40 @@ fn a_paragraph_that_flows_onto_the_next_page_starts_at_the_top_margin() {
         assert!((one - two).abs() < 0.5, "space before {space_before}: page 1 starts at {one}, page 2 at {two}");
     }
 }
+
+/// The owner's case: Arabic lines with full tashkeel, 18 pt before, 4 pt after, 1.15 spacing. Wherever the text crosses
+/// onto a new page (also the empty line Enter makes), the first line there sits at the top margin.
+#[test]
+fn a_paragraph_that_flows_onto_a_page_of_tashkeel_arabic_has_no_gap_above_it() {
+    crate::test_fonts();
+    let line = "يَا رَبِّ صَلِّ عَلَى النَّبِيِّ مُحَمَّدٍ وَالآلِ";
+    let mut failures = Vec::new();
+    for (n, repeat, tail) in (10..45).flat_map(|n| [(n, 1, false), (n, 1, true), (n, 4, false)]) {
+        let mut text = vec![vec![line; repeat].join(" "); n].join("\n");
+        if tail {
+            text.push('\n');
+        }
+        let mut d = Document::from_text(&text);
+        for block in &mut d.body {
+            if let writewaraq_doc::Block::Para(p) = Arc::make_mut(block) {
+                p.props.bidi = Some(true);
+                p.props.space_before = Some(18.0);
+                p.props.space_after = Some(4.0);
+                p.props.line_spacing = Some(writewaraq_doc::props::LineSpacing::Multiple(1.15));
+            }
+        }
+        let l = lay(&d);
+        for (at, page) in l.pages.iter().enumerate().skip(1) {
+            let first = page.items.iter().find_map(|i| match i {
+                Placed::Lines { story: StoryRef::Body, y, .. } => Some(*y),
+                _ => None,
+            });
+            if let Some(y) = first
+                && (y - page.body.y).abs() > 0.5
+            {
+                failures.push(format!("{n} paragraphs x{repeat} tail {tail}: page {} starts at {y}, its margin is {}", at + 1, page.body.y));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("; "));
+}

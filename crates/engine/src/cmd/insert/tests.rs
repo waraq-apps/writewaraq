@@ -604,3 +604,33 @@ fn shared_base64_preserves_command_payload_bytes() {
     assert_eq!(super::objects::base64_decode("Z g\n"), Some(b"f".to_vec()));
     assert_eq!(super::objects::base64_decode("!!!!"), None);
 }
+
+/// The owner's path for headers and footers: open the header, type, close, see it on every page, keep it through a
+/// .docx save, and get page numbers in the footer.
+#[test]
+fn a_header_and_page_numbers_show_on_every_page_and_survive_docx() {
+    let mut s = Session::new(writewaraq_doc::Document::new());
+    s.run("text.insert", &json!({"text": "One"})).unwrap();
+    s.run("insert.pageBreak", &json!({})).unwrap();
+    s.run("text.insert", &json!({"text": "Two"})).unwrap();
+    s.run("insert.createHeader", &json!({})).unwrap();
+    s.run("insert.editHeader", &json!({})).unwrap();
+    s.run("text.insert", &json!({"text": "رأس الصفحة"})).unwrap();
+    s.run("insert.closeHeader", &json!({})).unwrap();
+    s.run("insert.pageNumber", &json!({"position": "bottom", "align": "center"})).unwrap();
+    s.run("insert.closeHeader", &json!({})).unwrap();
+
+    let check = |s: &mut Session, when: &str| {
+        let l = s.layout();
+        assert_eq!(l.pages.len(), 2, "{when}");
+        for (n, page) in l.pages.iter().enumerate() {
+            assert!(!page.header.is_empty(), "{when}: page {} has its header", n + 1);
+            assert!(!page.footer.is_empty(), "{when}: page {} has its footer", n + 1);
+        }
+    };
+    check(&mut s, "after typing");
+    let bytes = writewaraq_docx::write(&s.doc).expect("docx write");
+    let mut reopened = Session::new(writewaraq_docx::read(&bytes).expect("docx read"));
+    check(&mut reopened, "after reopening");
+    assert!(reopened.doc.parts.values().any(|p| format!("{:?}", p.blocks).contains("رأس الصفحة")), "the header's text is kept");
+}
