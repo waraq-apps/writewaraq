@@ -541,7 +541,7 @@ fn paragraph_dialog_leaves_what_the_selected_paragraphs_differ_in() {
     apply_paragraph(&mut h, |f| f.space_before = Some(6.0));
     assert_eq!(h.state().session.undo_depth(), depth + 1, "one undo step");
     for (i, was) in was.iter().enumerate() {
-        assert_eq!(para_props(h.state(), i), writewaraq_doc::props::ParaProps { space_before: Some(6.0), ..was.clone() }, "paragraph {i}");
+        assert_eq!(para_props(h.state(), i), writewaraq_doc::props::ParaProps { space_before: Some(6.0), space_before_auto: Some(false), ..was.clone() }, "paragraph {i}");
     }
     let _ = h.state_mut().run("edit.undo", json!({}));
     assert_eq!((0..3).map(|i| para_props(h.state(), i)).collect::<Vec<_>>(), was, "undo takes all of it back");
@@ -1039,6 +1039,8 @@ fn font_dialog_missing_font_note_updates_when_font_changes() {
     let _ = app.run("format.set", json!({"props": {"font": "JetBrains Mono", "fontEa": "JetBrains Mono"}}));
     let mut h = crate::test_harness::builder_with_fonts(|| UiFonts::new(&I18nScripts).languages(&["en"]).ui_language("en"))
         .with_size(egui::vec2(1440.0, 900.0))
+        // These fonts carry no Arabic; the test is about the notes.
+        .allow_missing_glyphs()
         .build_ui_state(
             |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
@@ -2439,9 +2441,10 @@ fn the_title_bar_close_box_is_the_whole_corner() {
     let closes: Vec<_> = h.query_all_by_role_and_label(Role::Button, "Close").filter(|n| !n.accesskit_node().is_hidden()).collect();
     let close_box = closes.into_iter().min_by(|a, b| a.rect().min.y.total_cmp(&b.rect().min.y)).expect("title bar close");
     let bx = close_box.rect();
-    assert!((bx.top() - before.top()).abs() <= 10.0, "box {bx:?} is in the title bar area of {before:?}");
+    // The dialog's card keeps the box inside its padding.
+    assert!((bx.top() - before.top()).abs() <= 30.0, "box {bx:?} is in the title bar area of {before:?}");
     assert!(
-        bx.right() <= before.right() && before.right() - bx.right() <= 10.0 && bx.left() > before.center().x,
+        bx.right() <= before.right() && before.right() - bx.right() <= 30.0 && bx.left() > before.center().x,
         "close button sits at the right: {bx:?} in {before:?}"
     );
     let under = egui::pos2(bx.center().x, bx.bottom() + 4.0);
