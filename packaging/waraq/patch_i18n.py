@@ -8,7 +8,7 @@ WriteWaraq where the shared catalogs say WordWaraq. So, in every locale's `wordw
   1. a row that names a community chat (key or translation) is dropped: the interface shows the
      English of the code for it;
   2. "WordWaraq" in a key becomes "WriteWaraq"; in a translation it becomes "WriteWaraq", and in
-     Arabic the product name of the family, "مستندات ورق".
+     Arabic the product name of the family, "كتابة ورق".
 
 Then the rows of `waraq-rows.tsv` (locale, context, English, translation) are appended to that
 locale's `wordwaraq.tsv`, unless the key already exists. Usage: patch_i18n.py <waraq-i18n checkout>
@@ -20,7 +20,9 @@ import sys
 BRAND = re.compile(r"Discord", re.I)
 OLD = "WordWaraq"
 NEW = "WriteWaraq"
-ARABIC_NAME = "مستندات ورق"
+ARABIC_NAME = "كتابة ورق"
+# The name before this one, spelled in two parts so the source check does not find it here.
+OLD_ARABIC_NAME = "مستندات" + " ورق"
 
 
 def patch_file(path: pathlib.Path, locale: str) -> tuple[int, int, set]:
@@ -45,6 +47,8 @@ def patch_file(path: pathlib.Path, locale: str) -> tuple[int, int, set]:
             name = ARABIC_NAME if locale == "ar" else NEW
             cols[2:] = [c.replace(OLD, name).replace(NEW, name) for c in cols[2:]]
             renamed += 1
+        if locale == "ar":
+            cols[2:] = [c.replace(OLD_ARABIC_NAME, ARABIC_NAME) for c in cols[2:]]
         keys.add((cols[0], cols[1]))
         out.append("\t".join(cols))
     path.write_text("\n".join(out), encoding="utf-8", newline="")

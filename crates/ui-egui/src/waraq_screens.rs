@@ -28,7 +28,7 @@ fn ended_licence(app: &mut WordApp) {
     cfg.data_dir = std::env::temp_dir().join("writewaraq-screens-licence");
     std::fs::create_dir_all(&cfg.data_dir).expect("the folder");
     let lic = waraq_licence::Licence::with_transport(cfg, std::sync::Arc::new(waraq_licence::net::NoNetwork));
-    let gate = waraq_licence::ui::Gate::with_licence(std::sync::Arc::new(lic), waraq_licence::ui::AppName::new("WriteWaraq", "مستندات ورق"));
+    let gate = waraq_licence::ui::Gate::with_licence(std::sync::Arc::new(lic), waraq_licence::ui::AppName::new("WriteWaraq", "كتابة ورق"));
     app.licence = Some(gate);
 }
 

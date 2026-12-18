@@ -1,5 +1,5 @@
 ﻿WriteWaraq — portable build for Windows x64
-مستندات ورق — نسخة محمولة لنظام ويندوز
+كتابة ورق — نسخة محمولة لنظام ويندوز
 
 Run WriteWaraq.exe. WriteWaraq-cli.exe is the command-line tool.
 شغّل الملف WriteWaraq.exe.

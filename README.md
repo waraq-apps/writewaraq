@@ -1,6 +1,6 @@
 # WriteWaraq
 
-WriteWaraq (Arabic: مستندات ورق) is the word processor of the Waraq apps. It opens, edits and saves Word documents (.docx, .doc, .rtf, .odt), with proper right-to-left and Arabic text, and works offline.
+WriteWaraq (Arabic: كتابة ورق) is the word processor of the Waraq apps. It opens, edits and saves Word documents (.docx, .doc, .rtf, .odt), with proper right-to-left and Arabic text, and works offline.
 
 ## Download
 

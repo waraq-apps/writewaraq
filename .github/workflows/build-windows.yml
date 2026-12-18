@@ -178,6 +178,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Source check (fails on any hit outside the licence files)
         run: bash tools/no-craft.sh
+      - name: The former Arabic name is gone
+        # The bracket keeps this line from matching itself.
+        run: |
+          if git grep -nI 'مستندات[ ]ورق'; then echo '::error::the former Arabic name is still in the source'; exit 1; fi
 
   arabic-check:
     name: Arabic rendering

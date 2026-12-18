@@ -1578,7 +1578,7 @@ fn forced_gate(owner: bool) -> waraq_licence::ui::Gate {
     cfg.data_dir = dir;
     cfg.bypass = owner;
     let lic = waraq_licence::Licence::with_transport(cfg, std::sync::Arc::new(waraq_licence::net::NoNetwork));
-    waraq_licence::ui::Gate::with_licence(std::sync::Arc::new(lic), waraq_licence::ui::AppName::new("WriteWaraq", "مستندات ورق"))
+    waraq_licence::ui::Gate::with_licence(std::sync::Arc::new(lic), waraq_licence::ui::AppName::new("WriteWaraq", "كتابة ورق"))
 }
 
 #[test]

@@ -296,7 +296,7 @@ ar		Open {app}	فتح {app}
 ar		OpenDocument Text Template (*.ott)	قالب نص OpenDocument (‎*.ott)
 ar		OpenType	OpenType
 ar		Opening {name}…	جارٍ فتح {name}…
-ar		Or install it for every app: select the font files, right-click and choose Install, then restart WriteWaraq.	أو ثبّته لكل التطبيقات: حدّد ملفات الخط، وانقر بزر الفأرة الأيمن واختر «تثبيت»، ثم أعد تشغيل مستندات ورق.
+ar		Or install it for every app: select the font files, right-click and choose Install, then restart WriteWaraq.	أو ثبّته لكل التطبيقات: حدّد ملفات الخط، وانقر بزر الفأرة الأيمن واختر «تثبيت»، ثم أعد تشغيل كتابة ورق.
 ar		Order	الترتيب
 ar		Outline edges	حواف المخطط
 ar		Outside	الخارج
@@ -455,12 +455,12 @@ ar		The newest {shown} of {total}	أحدث {shown} من {total}
 ar		The picture could not be made	تعذّر إنشاء الصورة
 ar		The picture could not be read	تعذّرت قراءة الصورة
 ar		The preferences file held values {app} can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.	احتوى ملف التفضيلات على قيم لا يستطيع {app} قراءتها في {paths}. عادت هذه الإعدادات إلى قيمها الافتراضية، وحُمّل باقي تفضيلاتك.
-ar		The spelling and hyphenation data WriteWaraq uses, and their licences.	بيانات الإملاء والتقطيع التي يستخدمها مستندات ورق، وتراخيصها.
+ar		The spelling and hyphenation data WriteWaraq uses, and their licences.	بيانات الإملاء والتقطيع التي يستخدمها كتابة ورق، وتراخيصها.
 ar		The thumbnail could not be made	تعذّر إنشاء المصغّرة
 ar		The update check failed.	فشل البحث عن التحديثات.
 ar		The update could not be installed: {reason}	تعذّر تثبيت التحديث: {reason}
 ar		The update is installed. Close {app} to finish; it restarts by itself.	ثُبّت التحديث. أغلق {app} لإكماله؛ وسيعاد تشغيله تلقائيًا.
-ar		Then add it to WriteWaraq	ثم أضفه إلى مستندات ورق
+ar		Then add it to WriteWaraq	ثم أضفه إلى كتابة ورق
 ar		These settings aren't available yet.	هذه الإعدادات غير متاحة بعد.
 ar		These settings can't be applied yet.	لا يمكن تطبيق هذه الإعدادات بعد.
 ar		This flag is not supported	هذا الخيار غير مدعوم
@@ -593,7 +593,7 @@ ar		Zoom to	تكبير إلى
 ar	@plural	{n} font not installed|{n} fonts not installed	{n} خط غير مثبت|{n} خط غير مثبت|{n} خطان غير مثبتين|{n} خطوط غير مثبتة|{n} خطاً غير مثبت|{n} خط غير مثبت
 ar	@plural	{n} missing font can be downloaded|{n} missing fonts can be downloaded	{n} خط مفقود يمكن تنزيله|{n} خط مفقود يمكن تنزيله|{n} خطان مفقودان يمكن تنزيلهما|{n} خطوط مفقودة يمكن تنزيلها|{n} خطاً مفقوداً يمكن تنزيله|{n} خط مفقود يمكن تنزيله
 ar	@plural	…and {n} more|…and {n} more	…و{n} أخرى|…و{n} أخرى|…وواحد آخر|…و{n} أخرى|…و{n} أخرى|…و{n} أخرى
-ar		WriteWaraq	مستندات ورق
+ar		WriteWaraq	كتابة ورق
 ar		Account	الحساب
 ar		Pinned	المثبتة
 ar		Pin	تثبيت
