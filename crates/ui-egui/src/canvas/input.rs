@@ -233,7 +233,7 @@ impl CanvasTool for PageTextTool<'_> {
             self.app.canvas.object_gesture = Some(g);
             return;
         }
-        if !self.app.canvas.dragging {
+        if !self.app.canvas.dragging || self.app.canvas.text_drag.is_some() {
             return;
         }
         // Past the viewport's edge the pointer hits where it would be inside the view, so the host's
@@ -252,6 +252,13 @@ impl CanvasTool for PageTextTool<'_> {
                 self.app.canvas.unit_drag = None;
                 return;
             }
+        }
+        if let Some(from) = self.app.canvas.text_drag.take() {
+            self.app.canvas.dragging = false;
+            if let Some((page, x, y, _)) = self.pointer_at(pointer.pos, pointer.clicks) {
+                finish_text_drag(self.app, &layout, from, (page, x, y), pointer.mods.cmd);
+            }
+            return;
         }
         if let Some((page, x, y, clicks)) = self.pointer_at(pointer.pos, pointer.clicks) {
             let story = self.app.session.sel.focus.story;
@@ -285,6 +292,7 @@ impl CanvasTool for PageTextTool<'_> {
         self.app.canvas.dragging = false;
         self.app.canvas.column_drag = None;
         self.app.canvas.unit_drag = None;
+        self.app.canvas.text_drag = None;
     }
 
     fn paint(&self, draw: &Draw<'_>, _cx: &ToolContext<'_>) {
@@ -478,6 +486,16 @@ fn handle_primary_press(
         follow_link(app, link);
         return true;
     }
+    // A press inside the selected text may start dragging it: the selection stays until the release.
+    if clicks <= 1 && !mods.shift && !mods.alt && !hf_switch && !app.session.sel.is_collapsed() {
+        let (a, b) = app.session.sel.ordered();
+        if a.story == pos.story && pos >= a && pos < b {
+            app.canvas.text_drag = Some((page, x, y));
+            app.canvas.column_drag = None;
+            app.canvas.dragging = true;
+            return true;
+        }
+    }
     let pj = serde_json::to_value(&pos).unwrap_or_default();
     // Alt+drag selects a column (block) of text.
     if mods.alt && !mods.shift && !mods.command {
@@ -618,4 +636,18 @@ fn skip_equation_or_outline(app: &mut WordApp, pointer: &PagePointer<'_>) -> boo
         return true;
     }
     false
+}
+
+/// The release of a press inside the selection: a click there places the caret; a drag moves the text (with Ctrl/⌘,
+/// copies it) to where it was let go.
+fn finish_text_drag(app: &mut WordApp, layout: &DocLayout, from: (usize, f32, f32), to: (usize, f32, f32), copy: bool) {
+    let story = app.session.sel.focus.story;
+    let Some(pos) = layout.hit(to.0, to.1, to.2, story) else { return };
+    let pos = serde_json::to_value(&pos).unwrap_or_default();
+    if from.0 == to.0 && (from.1 - to.1).abs() < 4.0 && (from.2 - to.2).abs() < 4.0 {
+        let _ = app.run("caret.set", json!({"pos": pos}));
+    } else {
+        let _ = app.run("edit.moveSelection", json!({"to": pos, "copy": copy}));
+    }
+    app.session.set_page_hint(to.0);
 }

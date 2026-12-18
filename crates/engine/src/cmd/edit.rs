@@ -75,6 +75,9 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .key("Mod+Y / Mod+Shift+Z")
         .pure(),
+        CommandSpec::new("edit.moveSelection", "Move Selection", "Editing", move_selection)
+            .params(r#"{"to": Pos, "copy"?: bool}"#)
+            .when(has_sel),
         CommandSpec::new("edit.cut", "Cut", LINKED_CLIPBOARD_LOCATION, cut).key("Mod+X").when(has_sel),
         CommandSpec::new("edit.copy", "Copy", LINKED_CLIPBOARD_LOCATION, copy).key("Mod+C / Mod+Insert").pure().when(has_sel),
         // Word's Spike (Ctrl+F3, Ctrl+Shift+F3; ⌘ on the Mac): the AutoText entry "Spike", so Quick
@@ -191,6 +194,46 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 /// Copy the selected text, object, or table cells to the clipboard.
+/// Dragging the selection to another place: moves it there, or copies it with `copy`, as one undo step. The moved
+/// text stays selected, as in Word.
+fn move_selection(s: &mut Session, v: &Value) -> CmdResult {
+    let to: Pos = serde_json::from_value(v.get("to").cloned().unwrap_or(Value::Null)).map_err(|e| CmdError::Params(e.to_string()))?;
+    let copy = p::bool(v, "copy").unwrap_or(false);
+    let (a, b) = s.sel.ordered();
+    if a == b || s.cell_range().is_some() {
+        return Err(CmdError::Disabled("edit.moveSelection: select some text".into()));
+    }
+    if to.story != a.story {
+        return Err(CmdError::Disabled("edit.moveSelection: drop it in the same part of the document".into()));
+    }
+    // Dropped on itself: nothing to move.
+    if to >= a && to <= b {
+        return sel_result(s);
+    }
+    let frag = s.doc.copy_range(&a, &b);
+    let mut target = to;
+    if !copy {
+        // Where the drop point is once the selection is gone.
+        if target > b {
+            if target.path == b.path {
+                target = Pos { off: a.off + (target.off - b.off), path: a.path.clone(), story: a.story };
+            } else if a.path.0.len() == 1 && b.path.0.len() == 1 {
+                if let (Some(first), Some(lost)) = (target.path.0.first_mut(), b.path.0[0].checked_sub(a.path.0[0])) {
+                    *first = first.saturating_sub(lost);
+                }
+            } else if a.path != b.path {
+                return Err(CmdError::Disabled("edit.moveSelection: this selection can't be dragged there".into()));
+            }
+        }
+        delete_selection(s)?;
+    }
+    s.sel = Selection::caret(target.clone());
+    super::paste::insert(s, frag)?;
+    let end = s.sel.focus.clone();
+    s.sel = Selection { anchor: target, focus: end };
+    sel_result(s)
+}
+
 fn copy(s: &mut Session, _: &Value) -> CmdResult {
     let whole = super::table::selected_table(s);
     copy_with(s, whole.as_ref())

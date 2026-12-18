@@ -842,6 +842,15 @@ fn hhea_line(ascender: i16, descender: i16, line_gap: i16) -> (f64, f64) {
     (f64::from(ascender) + f64::from(line_gap.max(0)), f64::from(descender).abs())
 }
 
+/// A line's (ascent, descent) as Windows GDI measures it: the OS/2 win ascent and descent, with GDI's external
+/// leading (what the hhea line adds beyond the win box) above the ascent.
+fn windows_line(ascender: i16, descender: i16, line_gap: i16, win_ascent: u16, win_descent: u16) -> (f64, f64) {
+    let (ascent, descent) = (f64::from(win_ascent), f64::from(win_descent));
+    let hhea = f64::from(ascender) - f64::from(descender);
+    let external = (f64::from(line_gap) - (ascent + descent - hhea)).max(0.0);
+    (ascent + external, descent)
+}
+
 /// The line (ascent, descent) in units of an `upem` em that Word gives the classic PostScript
 /// families: their Windows counterparts' spacing, though Apple's own Times and Courier are one em
 /// tall (hhea 0.75 / -0.25, no gap). Measured in Word for Mac on synthetic documents (single
@@ -877,9 +886,15 @@ pub fn line_metrics(face: &crate::FontFace) -> (f64, f64) {
         let hhea = f.hhea().ok().map(|h| hhea_line(h.ascender().to_i16(), h.descender().to_i16(), h.line_gap().to_i16()));
         let win = f.os2().ok().map(|o| (o.us_win_ascent() as f64, o.us_win_descent() as f64));
         let ok = |m: &(f64, f64)| m.0 > 0.0 && m.0 + m.1 <= face.upem * 2.0;
-        if let Some(m) = hhea.filter(ok) {
-            v = m;
-        } else if let Some(m) = win.filter(ok) {
+        // Word for Windows measures with the OS/2 win values (what GDI reports), Word for Mac with hhea.
+        let gdi = if cfg!(windows) {
+            f.hhea().ok().zip(f.os2().ok()).map(|(h, o)| {
+                windows_line(h.ascender().to_i16(), h.descender().to_i16(), h.line_gap().to_i16(), o.us_win_ascent(), o.us_win_descent())
+            })
+        } else {
+            None
+        };
+        if let Some(m) = gdi.filter(ok).or_else(|| hhea.filter(ok)).or_else(|| win.filter(ok)) {
             v = m;
         }
     }
@@ -900,6 +915,14 @@ mod tests {
         // A negative gap adds nothing; the most negative descender doesn't overflow.
         assert_eq!(hhea_line(1000, -300, -50), (1000.0, 300.0));
         assert_eq!(hhea_line(1000, i16::MIN, 0), (1000.0, 32768.0));
+    }
+
+    #[test]
+    fn windows_lines_use_the_win_box_and_the_leading_it_leaves() {
+        // Times New Roman: the win box equals the hhea one, so the whole gap is leading.
+        assert_eq!(windows_line(1825, -443, 87, 1825, 443), (1912.0, 443.0));
+        // A taller win box (Arabic fonts) takes the place of the gap.
+        assert_eq!(windows_line(1500, -500, 100, 2100, 900), (2100.0, 900.0));
     }
 
     #[test]

@@ -634,3 +634,58 @@ fn a_header_and_page_numbers_show_on_every_page_and_survive_docx() {
     check(&mut reopened, "after reopening");
     assert!(reopened.doc.parts.values().any(|p| format!("{:?}", p.blocks).contains("رأس الصفحة")), "the header's text is kept");
 }
+
+/// The owner's report through real typing: with the default Normal style (widow control on) and Arabic with full
+/// tashkeel, type paragraph after paragraph with Enter, laying out after every step with the same session cache.
+/// Whatever crosses onto a new page starts at its top margin.
+#[test]
+fn typing_across_pages_leaves_no_gap_at_the_top() {
+    for repeat in [1usize, 3] {
+        let line = vec!["يَا رَبِّ صَلِّ عَلَى النَّبِيِّ مُحَمَّدٍ وَالآلِ"; repeat].join(" ");
+        let mut s = Session::new(writewaraq_doc::Document::new());
+        s.run("para.rtl", &json!({})).unwrap();
+        let mut failures = Vec::new();
+        for n in 0..90 {
+            for command in ["text.insert", "text.newParagraph"] {
+                s.run(command, &json!({"text": line})).unwrap();
+                let l = s.layout();
+                for (at, page) in l.pages.iter().enumerate().skip(1) {
+                    let first = page.items.iter().find_map(|i| match i {
+                        writewaraq_layout::Placed::Lines { story: writewaraq_doc::StoryRef::Body, y, .. } => Some(*y),
+                        _ => None,
+                    });
+                    if let Some(y) = first
+                        && (y - page.body.y).abs() > 0.5
+                    {
+                        failures.push(format!("x{repeat} paragraph {n} after {command}: page {} starts at {y}, margin {}", at + 1, page.body.y));
+                    }
+                }
+            }
+            if failures.len() > 3 || s.layout().pages.len() > 3 {
+                break;
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("; "));
+    }
+}
+
+/// Dragging a selection moves it as one undo step; with copy it leaves the original.
+#[test]
+fn a_dragged_selection_moves_or_copies() {
+    let text = |s: &Session| s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.text.clone()).collect::<Vec<_>>().join("|");
+    let mut s = Session::new(writewaraq_doc::Document::from_text("abc def\nsecond"));
+    let end = serde_json::to_value(writewaraq_doc::Pos::body(1, 6)).unwrap();
+    s.run("select.text", &json!({"text": "abc "})).unwrap();
+    s.run("edit.moveSelection", &json!({"to": end})).unwrap();
+    assert_eq!(text(&s), "def|secondabc ");
+    s.run("edit.undo", &json!({})).unwrap();
+    assert_eq!(text(&s), "abc def|second", "one undo step");
+    s.run("select.text", &json!({"text": "abc "})).unwrap();
+    let same = serde_json::to_value(writewaraq_doc::Pos::body(0, 7)).unwrap();
+    s.run("edit.moveSelection", &json!({"to": same})).unwrap();
+    assert_eq!(text(&s), "defabc |second");
+    s.run("edit.undo", &json!({})).unwrap();
+    s.run("select.text", &json!({"text": "abc "})).unwrap();
+    s.run("edit.moveSelection", &json!({"to": end, "copy": true})).unwrap();
+    assert_eq!(text(&s), "abc def|secondabc ");
+}

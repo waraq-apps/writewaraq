@@ -6,6 +6,11 @@ use waraq::menu::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button};
 use waraq::ui::choice::Checkbox;
 use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Text;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::text::NumberField;
+
+use crate::undo_marks::apply_edits;
 use waraq::ui::layout_components::Stack;
 use egui::Ui;
 use serde_json::json;
@@ -22,8 +27,44 @@ fn option(ui: &mut Ui, app: &mut WordApp, label: &str, id: &str, on: bool) {
     }
 }
 
+/// The header's or footer's distance from the page's edge.
+fn distance(ui: &mut Ui, app: &mut WordApp, label: &str, key: &str, now: f32) {
+    let mut value = Some(f64::from(now));
+    Text::new(label.to_string()).show(ui);
+    let field = NumberField::new(label.to_string(), Bind::bound(&mut value)).unit_kind(UnitKind::Points).range(0.0..=300.0).step(3.0);
+    let out = field.show(ui);
+    apply_edits(app, out.edit.events, |app, v: Option<f64>| {
+        if let Some(pt) = v {
+            let _ = app.run("hf.position", json!({key: pt}));
+        }
+    });
+}
+
 pub(super) fn header_footer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     header_footer_group(row);
+    row.group(RibbonGroup::new("hf.insert", tl!("Insert"), IconId::new("header").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            Button::command(CommandRef::new("insert.dateTime")).show(ui);
+            Button::command(CommandRef::new("insert.picture")).show(ui);
+        });
+    });
+    row.group(RibbonGroup::new("hf.navigation", tl!("Navigation"), IconId::new("header").into()), |ui| {
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            Button::command(CommandRef::new("insert.editHeader")).label(tl!("Go to Header").to_string()).show(ui);
+            Button::command(CommandRef::new("insert.editFooter")).label(tl!("Go to Footer").to_string()).show(ui);
+        });
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            Button::command(CommandRef::new("hf.previous")).show(ui);
+            Button::command(CommandRef::new("hf.next")).show(ui);
+        });
+    });
+    row.group(RibbonGroup::new("hf.position", tl!("Position"), IconId::new("header").into()), |ui| {
+        let sect = writewaraq_engine::cmd::page::sect(&app.session);
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            distance(ui, app, tl!("Header from Top"), "header", sect.header);
+            distance(ui, app, tl!("Footer from Bottom"), "footer", sect.footer);
+        });
+    });
     row.group(RibbonGroup::new("hf.options", tl!("Options"), IconId::new("header").into()), |ui| {
         let first = writewaraq_engine::cmd::page::sect(&app.session).title_page;
         let odd_even = app.session.doc.settings.even_odd_headers;

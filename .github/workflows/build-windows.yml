@@ -149,7 +149,8 @@ jobs:
         if: ${{ !cancelled() }}
         shell: bash
         run: |
-          cargo test --locked -p writewaraq-engine --lib -- cmd::para cmd::insert ribbon::
+          cargo test --locked -p writewaraq-engine --lib -- cmd::para cmd::insert cmd::edit ribbon::
+          cargo test --locked -p writewaraq-fonts --lib -- word::
           cargo test --locked -p writewaraq-layout --lib -- a_paragraph_that_flows
           cargo test --locked -p writewaraq-ui-egui --lib -- ribbon:: canvas:: customize_keyboard:: --skip gpu
 
