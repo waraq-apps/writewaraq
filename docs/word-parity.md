@@ -13,6 +13,9 @@ Each item counts as done only once its test is green in CI. The program is not r
 | HF-1 | Insert, Navigation and Position groups on the Header & Footer tab; Esc already closes | no test of the new groups; section tag and other views still open |
 | ED-1 | Dragging the selection moves it, with Ctrl copies it, one undo step | `a_dragged_selection_moves_or_copies`; no pointer test, no drop caret |
 | FF-1, FF-2 | Not started | |
+| Popups | One dropdown or menu at a time; a click outside and Esc close it | `only_one_ribbon_dropdown_is_open`, `every_ribbon_dropdown_closes_the_one_before`, `only_one_context_menu_is_open`, `popup_screens` |
+| Single instance | A file opened again is shown in the running window | build step "One instance, however often a file is opened" |
+| Paragraph dialog | Outline level and Set As Default | `the_paragraph_dialog_reads_the_outline_level`; Set As Default changes this document's Normal style only, not tested |
 
 ---
 
