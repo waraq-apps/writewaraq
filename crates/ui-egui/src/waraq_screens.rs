@@ -292,13 +292,11 @@ fn popup_screens() {
     click(&mut h, "Columns");
     save(&mut h, &dir, "1b-then-columns");
     assert_eq!(rows(&h, "Letter"), 0, "Size closes");
+    assert!(rows(&h, "Three") > 0, "and Columns opens on that one click");
 
     h.key_press(egui::Key::Escape);
     steps(&mut h);
-    if rows(&h, "Three") == 0 {
-        // The first click only closed Size.
-        click(&mut h, "Columns");
-    }
+    click(&mut h, "Columns");
     assert!(rows(&h, "Three") > 0, "Columns opens");
     save(&mut h, &dir, "4a-columns-open");
     h.key_press(egui::Key::Escape);
