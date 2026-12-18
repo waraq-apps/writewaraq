@@ -20,6 +20,7 @@ mod context_menu;
 mod design;
 mod draw;
 mod galleries;
+mod header_footer;
 mod home;
 mod insert;
 mod language;
@@ -41,6 +42,7 @@ pub(crate) use common::weight_menu;
 pub(crate) use context_menu::command_menu;
 use design::design;
 use draw::draw;
+use header_footer::header_footer;
 use home::home;
 use insert::insert;
 #[cfg(test)]
@@ -103,6 +105,21 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         && app.ui.tab == "Equation"
     {
         app.ui.tab = prev;
+    }
+    // Editing a header or footer brings up its tab; closing it goes back.
+    let previous = egui::Id::new("writewaraq.headerFooterPreviousTab");
+    let before = ui.data(|d| d.get_temp::<String>(previous));
+    if app.session.in_header_footer() {
+        if before.is_none() {
+            let tab = app.ui.tab.clone();
+            ui.data_mut(|d| d.insert_temp(previous, tab));
+            app.ui.tab = "Header & Footer".into();
+        }
+    } else if let Some(tab) = before {
+        ui.data_mut(|d| d.remove::<String>(previous));
+        if app.ui.tab == "Header & Footer" {
+            app.ui.tab = tab;
+        }
     }
     // Outline view brings up the Outlining tab; closing it goes back.
     if app.session.view.mode == writewaraq_layout::ViewMode::Outline {
@@ -245,6 +262,7 @@ fn tab_body(row: &mut RibbonRow<'_>, app: &mut WordApp, tab: &str) {
         "Shape Format" => shape_format(row, app),
         "SmartArt Design" => smart_art_design(row, app),
         "Outlining" => outlining(row, app),
+        "Header & Footer" => header_footer(row, app),
         "Chart Design" => chart_design(row, app),
         _ => home(row, app),
     }

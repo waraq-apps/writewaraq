@@ -141,6 +141,9 @@ pub fn contextual_tabs(s: &writewaraq_engine::Session) -> Vec<&'static str> {
     if has_chart_selected(s) {
         tabs.push("Chart Design");
     }
+    if s.in_header_footer() {
+        tabs.push("Header & Footer");
+    }
     // Editing an equation.
     if s.math.is_some() {
         tabs.push("Equation");
@@ -165,6 +168,29 @@ pub fn in_table_public(app: &WordApp) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::WordApp;
+
+    /// Editing a header brings the Header & Footer tab; closing it takes it away.
+    #[test]
+    fn the_header_and_footer_tab_follows_editing_a_header() {
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document()), Default::default());
+        assert!(!super::contextual_tabs(&app.session).contains(&"Header & Footer"));
+        app.run("insert.createHeader", serde_json::json!({})).unwrap();
+        app.run("insert.editHeader", serde_json::json!({})).unwrap();
+        assert!(super::contextual_tabs(&app.session).contains(&"Header & Footer"));
+        app.run("insert.closeHeader", serde_json::json!({})).unwrap();
+        assert!(!super::contextual_tabs(&app.session).contains(&"Header & Footer"));
+    }
+
+    /// A typed space before replaces automatic spacing, so the gap can go down to nothing.
+    #[test]
+    fn the_paragraph_dialogs_zero_space_beats_automatic_spacing() {
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("Line")), Default::default());
+        app.run("para.spacing", serde_json::json!({"beforeAuto": true, "afterAuto": true})).unwrap();
+        app.run("para.set", serde_json::json!({"props": {"spaceBefore": 0.0, "spaceAfter": 0.0}})).unwrap();
+        let p = app.session.doc.body[0].as_para().unwrap();
+        let resolved = app.session.doc.styles.resolve_para(&p.props);
+        assert_eq!((resolved.space_before, resolved.space_after), (0.0, 0.0));
+    }
 
     fn collect_rects(shape: &egui::Shape, out: &mut Vec<egui::epaint::RectShape>) {
         match shape {

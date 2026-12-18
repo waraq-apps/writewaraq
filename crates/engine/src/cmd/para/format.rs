@@ -130,6 +130,14 @@ pub(super) fn set_props(s: &mut Session, v: &Value) -> CmdResult {
             .and_then(|_| para.props.frame.as_ref().and_then(|frame| frame.anchor_lock));
         let para = s.doc.para_mut(story, &path)?;
         para.props.overlay(&props);
+        // A typed space before or after replaces automatic (HTML-style) spacing, as in Word's dialog: left on, the
+        // automatic 14 pt would still win and the gap could not be made smaller.
+        if props.space_before.is_some() && props.space_before_auto.is_none() {
+            para.props.space_before_auto = Some(false);
+        }
+        if props.space_after.is_some() && props.space_after_auto.is_none() {
+            para.props.space_after_auto = Some(false);
+        }
         if let (Some(anchor_lock), Some(frame)) = (anchor_lock, para.props.frame.as_mut()) {
             frame.anchor_lock = Some(anchor_lock);
         }

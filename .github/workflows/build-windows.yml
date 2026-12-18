@@ -145,6 +145,14 @@ jobs:
         # Two tests need a temp folder owned by the user; on GitHub's Windows runners it belongs to Administrators.
         run: cargo test --locked -p writewaraq-mcp --lib -- --skip token_from_env_then_token_file --skip a_lazy_remote_serves_once_the_app_opens
 
+      - name: Editing and layout regression tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          cargo test --locked -p writewaraq-layout --lib -- a_paragraph_that_flows
+          cargo test --locked -p writewaraq-engine --lib -- cmd::para cmd::insert ribbon::
+          cargo test --locked -p writewaraq-ui-egui --lib -- ribbon:: canvas:: customize_keyboard:: --skip gpu
+
       # Two pictures of the window (Arabic, English) for review.
       - name: Interface pictures
         if: ${{ !cancelled() }}

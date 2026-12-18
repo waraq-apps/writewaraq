@@ -200,7 +200,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     heading_row(ui, caption("Spacing"));
                     Grid::new(&PARAGRAPH_GRID).gap(Gap::Tight).show(ui, |ui, _| {
                         caption("Before:").show(ui);
-                        let field = NumberField::new(tl!("Before"), Bind::bound(&mut before)).unit_kind(UnitKind::Points).range(0.0..=1584.0);
+                        let field = NumberField::new(tl!("Before"), Bind::bound(&mut before)).unit_kind(UnitKind::Points).range(0.0..=1584.0).step(6.0);
                         let out = field.size(ControlSize::Md).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {
@@ -208,7 +208,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             }
                         });
                         caption("After:").show(ui);
-                        let field = NumberField::new(tl!("After"), Bind::bound(&mut after)).unit_kind(UnitKind::Points).range(0.0..=1584.0);
+                        let field = NumberField::new(tl!("After"), Bind::bound(&mut after)).unit_kind(UnitKind::Points).range(0.0..=1584.0).step(6.0);
                         let out = field.size(ControlSize::Md).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {

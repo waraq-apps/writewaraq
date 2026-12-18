@@ -21996,3 +21996,32 @@ fn a_frame_laid_out_again_keeps_its_equation_number() {
     p1.insert_object(n, eq("c=d#"), &Default::default()).unwrap();
     assert_eq!(equation_numbers(&lay(&d)), ["(1)", "(2)"]);
 }
+
+/// The owner's report: Enter at the bottom of a page must put the next line at the very top of the next page, with no
+/// blank gap above it, also when the paragraphs have space before (Word drops it at a natural page top).
+#[test]
+fn a_paragraph_that_flows_onto_the_next_page_starts_at_the_top_margin() {
+    crate::test_fonts();
+    for space_before in [0.0, 18.0] {
+        let text = vec!["A short line."; 80].join("\n");
+        let mut d = Document::from_text(&text);
+        for (at, block) in d.body.iter_mut().enumerate() {
+            if let writewaraq_doc::Block::Para(p) = Arc::make_mut(block) {
+                p.props.space_before = Some(if at == 0 { 0.0 } else { space_before });
+                p.props.space_after = Some(0.0);
+                p.props.line_spacing = Some(writewaraq_doc::props::LineSpacing::Exactly(14.0));
+                p.props.widow_control = Some(false);
+            }
+        }
+        let l = lay(&d);
+        assert!(l.pages.len() >= 2, "the text runs over");
+        let first_top = |page: usize| {
+            l.pages[page].items.iter().find_map(|i| match i {
+                Placed::Lines { story: StoryRef::Body, y, .. } => Some(*y),
+                _ => None,
+            })
+        };
+        let (one, two) = (first_top(0).unwrap(), first_top(1).unwrap());
+        assert!((one - two).abs() < 0.5, "space before {space_before}: page 1 starts at {one}, page 2 at {two}");
+    }
+}

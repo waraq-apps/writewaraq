@@ -100,6 +100,9 @@ pub(crate) fn page_rulers(app: &mut WordApp, ui: &mut Ui, out: &waraq::pages::ui
         }
     }
 
+    let bar = output.ruler.edit.response.rect;
+    drag_guide(app, ui, canvas_rect, bar, placed.rect, placed.scale as f32);
+
     if let Some(k) = output.ruler.kind {
         app.canvas.tab_kind = doc_align(k);
     }
@@ -160,6 +163,36 @@ pub(crate) fn page_rulers(app: &mut WordApp, ui: &mut Ui, out: &waraq::pages::ui
             table_drag(app, layout, pi, BorderDrag { phase: d.phase, edge, at: Some(at), to: (at.0, d.position), mods: d.mods });
         }
     }
+}
+
+/// Word's guide while a ruler marker or margin is held: a dashed line across the whole page at the pointer, with
+/// the distance from the page's edge beside it. A press on the top ruler draws it down the page; one on the side
+/// ruler draws it across.
+fn drag_guide(app: &WordApp, ui: &Ui, canvas: egui::Rect, top_ruler: egui::Rect, page: egui::Rect, scale: f32) {
+    let (down, origin, pointer) = ui.input(|i| (i.pointer.primary_down(), i.pointer.press_origin(), i.pointer.latest_pos()));
+    let (true, Some(origin), Some(pointer)) = (down, origin, pointer) else { return };
+    let across = !top_ruler.contains(origin);
+    // The side ruler is the strip at the canvas's left edge, under the top one.
+    if across && !(canvas.contains(origin) && origin.x < canvas.min.x + 24.0) {
+        return;
+    }
+    if scale <= 0.0 {
+        return;
+    }
+    let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("writewaraq.rulerGuide"))).with_clip_rect(canvas);
+    let stroke = egui::Stroke::new(1.0, ui.visuals().text_color());
+    let (ends, from_edge) = if across {
+        let y = pointer.y.clamp(page.min.y, page.max.y);
+        ([egui::pos2(page.min.x, y), egui::pos2(page.max.x, y)], (y - page.min.y) / scale)
+    } else {
+        let x = pointer.x.clamp(page.min.x, page.max.x);
+        ([egui::pos2(x, page.min.y), egui::pos2(x, page.max.y)], (x - page.min.x) / scale)
+    };
+    painter.extend(egui::Shape::dashed_line(&ends, stroke, 4.0, 3.0));
+    let text = painter.layout_no_wrap(app.session.format_length(from_edge), egui::FontId::proportional(11.0), ui.visuals().text_color());
+    let at = egui::Rect::from_min_size(pointer + egui::vec2(12.0, 14.0), text.size() + egui::vec2(8.0, 4.0));
+    painter.rect(at, 3.0, ui.visuals().window_fill(), stroke, egui::StrokeKind::Inside);
+    painter.galley(at.min + egui::vec2(4.0, 2.0), text, ui.visuals().text_color());
 }
 
 /// One step of a table border drag as the ruler reports it: the border's edge, where it was grabbed (`None` when the
