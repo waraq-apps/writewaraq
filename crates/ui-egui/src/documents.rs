@@ -179,7 +179,9 @@ impl WordApp {
             };
             match result {
                 Ok(()) => log::info!("opened for a later launch: {name}"),
-                Err(e) => self.report_open_failure(&name, &e),
+                Err(e) => {
+                    self.report_open_failure(&name, &e);
+                }
             }
         }
         if let Some(ctx) = self.ctx.clone() {
