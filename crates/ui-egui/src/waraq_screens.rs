@@ -1,4 +1,16 @@
-//// File › Home with two recent documents, one pinned and one that is no longer there.
+//! Two pictures of the whole window, Arabic and English, drawn headless on CI for review.
+//! Ignored by default: run with `--ignored` and `WARAQ_SCREENS_DIR` set.
+
+use crate::WordApp;
+use crate::i18n::Lang;
+
+/// One picture of the whole window: `code` the interface language, `dark` the theme, `tab` the ribbon tab and
+/// `dialog` a dialog to open before drawing, saved as `<name>.png`.
+fn picture(code: &str, dark: bool, tab: &str, dialog: Option<&str>, name: &str, dir: &std::path::Path) {
+    picture_with(code, dark, tab, dialog, None, name, dir);
+}
+
+/// File › Home with two recent documents, one pinned and one that is no longer there.
 fn home_page(app: &mut WordApp) {
     let folder = std::env::temp_dir().join("writewaraq-screens-recent");
     std::fs::create_dir_all(&folder).expect("the folder");
@@ -127,12 +139,6 @@ fn interface_screens() {
 /// File › Options.
 fn settings_page(app: &mut WordApp) {
     let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "options"}));
-}
-
-/// File › Account.
-fn account_page(app: &mut WordApp) {
-    ended_licence(app);
-    let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "account"}));
 }
 
 /// The window as it opens.
