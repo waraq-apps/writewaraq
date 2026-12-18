@@ -229,3 +229,100 @@ fn gate_screens() {
         }
     }
 }
+
+/// The popup rules, each pictured and checked through real clicks: one dropdown at a time, a click outside only
+/// closes, one context menu, and Escape.
+#[test]
+#[ignore = "writes pictures for review"]
+fn popup_screens() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::{By, NodeT, Queryable};
+    type H = egui_kittest::Harness<'static, WordApp>;
+
+    fn steps(h: &mut H) {
+        for _ in 0..10 {
+            h.step();
+        }
+    }
+    fn click_at(h: &mut H, at: egui::Pos2, button: egui::PointerButton) {
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerMoved(at));
+            h.event(egui::Event::PointerButton { pos: at, button, pressed, modifiers: Default::default() });
+            h.step();
+        }
+        steps(h);
+    }
+    fn click(h: &mut H, name: &str) {
+        let at = h.query_all(By::new().role(Role::Button).label(name)).next().unwrap_or_else(|| panic!("a button named {name}")).rect().center();
+        click_at(h, at, egui::PointerButton::Primary);
+    }
+    fn rows(h: &H, label: &'static str) -> usize {
+        h.query_all(By::new().predicate(move |n| {
+            matches!(n.role(), Role::MenuItem | Role::MenuItemRadio | Role::MenuItemCheckBox) && n.label().is_some_and(|l| l.contains(label))
+        }))
+        .count()
+    }
+    fn save(h: &mut H, dir: &std::path::Path, name: &str) {
+        h.render().expect("the window renders").save(dir.join(format!("{name}.png"))).expect("the picture is saved");
+    }
+
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR")).join("popups");
+    std::fs::create_dir_all(&dir).expect("the folder");
+    let lang = Lang::from_code("en").expect("the English catalog");
+    crate::i18n::apply_language(lang);
+    let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+    let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
+    let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
+    app.ui.language = "en".into();
+    app.stub_update_check();
+    let _ = app.run("ui.tab", serde_json::json!({"tab": "Layout"}));
+    let mut h: H = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+        .with_size(egui::vec2(1920.0, 1000.0))
+        .allow_missing_glyphs()
+        .with_accessibility_check(false)
+        .build_eframe(|_| app);
+    for _ in 0..40 {
+        h.step();
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+
+    click(&mut h, "Size");
+    save(&mut h, &dir, "1a-size-open");
+    assert!(rows(&h, "Letter") > 0, "Size opens");
+    click(&mut h, "Columns");
+    save(&mut h, &dir, "1b-then-columns");
+    assert_eq!(rows(&h, "Letter"), 0, "Size closes");
+
+    h.key_press(egui::Key::Escape);
+    steps(&mut h);
+    if rows(&h, "Three") == 0 {
+        // The first click only closed Size.
+        click(&mut h, "Columns");
+    }
+    assert!(rows(&h, "Three") > 0, "Columns opens");
+    save(&mut h, &dir, "4a-columns-open");
+    h.key_press(egui::Key::Escape);
+    steps(&mut h);
+    save(&mut h, &dir, "4b-after-escape");
+    assert_eq!(rows(&h, "Three"), 0, "Escape closes it");
+
+    let _ = h.state_mut().run("ui.tab", serde_json::json!({"tab": "Home"}));
+    let _ = h.state_mut().run("select.text", serde_json::json!({"text": "print shop"}));
+    steps(&mut h);
+    let bold = |h: &H| h.query_all(By::new().role(Role::Button).label("Bold")).next().and_then(|n| n.accesskit_node().toggled());
+    let before = bold(&h);
+    click(&mut h, "Font Color options");
+    assert!(rows(&h, "More Colors") > 0, "the colour picker opens");
+    save(&mut h, &dir, "2a-colour-picker");
+    click(&mut h, "Bold");
+    save(&mut h, &dir, "2b-after-click-on-bold");
+    assert_eq!(rows(&h, "More Colors"), 0, "the click closes the picker");
+    assert_eq!(bold(&h), before, "and does nothing else");
+
+    click_at(&mut h, egui::pos2(800.0, 500.0), egui::PointerButton::Secondary);
+    save(&mut h, &dir, "3a-first-right-click");
+    assert_eq!(rows(&h, "Paragraph"), 1, "the menu opens");
+    click_at(&mut h, egui::pos2(1200.0, 700.0), egui::PointerButton::Secondary);
+    save(&mut h, &dir, "3b-second-right-click");
+    assert_eq!(rows(&h, "Paragraph"), 1, "one menu");
+}
