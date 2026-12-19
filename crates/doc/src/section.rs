@@ -298,8 +298,6 @@ impl NumFormat {
             NumFormat::DecimalZero => format!("{n:02}"),
             NumFormat::Hex => format!("{n:X}"),
             NumFormat::ThaiNumbers => thai_digits(n),
-            // The Arabic-Indic digits an Arabic list counts in.
-            NumFormat::HindiNumbers => n.to_string().chars().filter_map(|c| c.to_digit(10).and_then(|d| char::from_u32(0x0660 + d))).collect(),
             NumFormat::UpperRoman => roman(n).to_uppercase(),
             NumFormat::LowerRoman => roman(n),
             NumFormat::UpperLetter => letters(n).to_uppercase(),
@@ -349,6 +347,7 @@ impl NumFormat {
             | NumFormat::Hebrew2
             | NumFormat::HindiVowels
             | NumFormat::HindiConsonants
+            | NumFormat::HindiNumbers
             | NumFormat::HindiCounting
             | NumFormat::ThaiLetters
             | NumFormat::ThaiCounting

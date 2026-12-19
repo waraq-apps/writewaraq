@@ -199,6 +199,7 @@ fn arabic_levels(prefix: &str) -> Option<Vec<Level>> {
     for ((i, level), format) in levels.iter_mut().enumerate().zip(cycle.into_iter().cycle()) {
         level.format = format;
         level.text = format!("{open}%{}{close}", i + 1);
+        level.chr.lang = Some("ar-SA".into());
     }
     Some(levels)
 }

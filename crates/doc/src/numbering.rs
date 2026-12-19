@@ -549,6 +549,20 @@ pub fn template_levels(text: &str) -> Vec<usize> {
     out
 }
 
+/// `hindiNumbers` counts in the digits of the level's language: Arabic-Indic for an Arabic list,
+/// Devanagari for a Hindi one; a level that names no such language stays as it was.
+fn localized_digits(format: NumFormat, lang: Option<&str>, number: String) -> String {
+    let zero = match lang.and_then(|l| l.split('-').next()) {
+        Some("ar") => 0x0660,
+        Some("hi") => 0x0966,
+        _ => return number,
+    };
+    if format != NumFormat::HindiNumbers {
+        return number;
+    }
+    number.chars().map(|c| c.to_digit(10).and_then(|d| char::from_u32(zero + d)).unwrap_or(c)).collect()
+}
+
 /// Render a list label without advancing counters, retaining the existing hostile-input caps.
 fn render_label<'a>(level_def: impl Fn(usize) -> Option<&'a Level>, def: &Level, vals: &[u32; 9], started: &[LevelFlags; 9]) -> String {
     let mut label = String::new();
@@ -573,7 +587,7 @@ fn render_label<'a>(level_def: impl Fn(usize) -> Option<&'a Level>, def: &Level,
             // Word's list formats omit the number above 999,999 for these two formats
             // (MS-OI29500 §2.1.548(j)). Keep the counter and the rest of the label template.
             if val <= 999_999 || !matches!(fmt, NumFormat::CardinalText | NumFormat::OrdinalText) {
-                label.push_str(&fmt.format(val));
+                label.push_str(&localized_digits(fmt, def.chr.lang.as_deref(), fmt.format(val)));
             }
             if label.len() > MAX_LABEL_BYTES {
                 break;
