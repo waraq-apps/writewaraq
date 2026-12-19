@@ -40,6 +40,8 @@ pub struct MergeState {
     pub source: Vec<Vec<String>>,
     /// Filter Recipients: which records merge (none: all).
     pub filter: Vec<FilterRule>,
+    /// Records unticked in the Recipient List (indices into `source`): they never merge.
+    pub excluded: Vec<usize>,
     /// Sort Recipients: the order they merge in (none: the list's order).
     pub sort: Vec<SortKey>,
     pub preview: bool,
@@ -80,6 +82,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 // Edited records keep the list's filter and sort (rules on removed fields drop).
                 // Copies, so a list that fails to load leaves the filter and sort as they were.
                 let (filter, sort) = (s.merge.filter.clone(), s.merge.sort.clone());
+                // Records may have moved, so an edit keeps no ticks off; the dialog sends its own.
                 let r = recipients(s, &json!({"rows": v.get("rows"), "fields": v.get("fields")}))?;
                 s.merge.filter = filter;
                 s.merge.sort = sort;
@@ -105,12 +108,16 @@ pub fn specs() -> Vec<CommandSpec> {
                 None if v.get("rules").is_none() => Vec::new(),
                 None => s.merge.sort.clone(),
             };
+            if let Some(x) = v.get("exclude") {
+                let list = x.as_array().ok_or_else(|| CmdError::Params("`exclude` must be a list of record indices".into()))?;
+                s.merge.excluded = list.iter().filter_map(Value::as_u64).map(|i| i as usize).collect();
+            }
             s.merge.filter = filter;
             s.merge.sort = sort;
             apply_filter(s);
             filter_result(s)
         })
-        .params(r#"{"rules"?: [{"field": string, "op": "equal|notEqual|less|greater|lessOrEqual|greaterOrEqual|blank|notBlank|contains|notContains", "value"?: string, "join"?: "and|or" (with the rule before; And binds tighter)}], "sort"?: [{"field": string, "descending"?: bool}]} (replaces the filter; `sort` too when given; `sort` also accepts a field name, one key object or null; array entries may also be field names; {} clears both). Preview, Finish & Merge and labels use only the matching records, in sort order"#)
+        .params(r#"{"rules"?: [{"field": string, "op": "equal|notEqual|less|greater|lessOrEqual|greaterOrEqual|blank|notBlank|contains|notContains", "value"?: string, "join"?: "and|or" (with the rule before; And binds tighter)}], "sort"?: [{"field": string, "descending"?: bool}], "exclude"?: [record index]} (`exclude` leaves those records out of the merge; replaces the filter; `sort` too when given; `sort` also accepts a field name, one key object or null; array entries may also be field names; {} clears both). Preview, Finish & Merge and labels use only the matching records, in sort order"#)
         .when(has_list)
         .pure(),
         CommandSpec::new("mailings.sortRecipients", "Sort Recipients", "Mailings › Start Mail Merge › Edit Recipient List", |s, v| {

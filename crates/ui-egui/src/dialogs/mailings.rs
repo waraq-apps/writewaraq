@@ -6,12 +6,16 @@ use waraq::table::ui::{
 };
 use waraq::ui::buttons::{Button, ToggleButton};
 use waraq::ui::choice::Checkbox;
+use waraq::ui::runtime::env::Label;
 use waraq::ui::contract::{
+    ToggleColumn,
     Bind, CollectionEvent, ColumnEvent, ColumnKey, ColumnSpec, EditResponse, Entry, Props as _, Show as _, ShowCollection as _, ShowContainer as _,
 };
 use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog};
 use waraq::ui::display::Text;
-use waraq::ui::list::{ListRow, RowEvent, TrailingFace, TrailingPart};
+use waraq::ui::list::{ListRow, RowEvent, ToggleCell, ToggleState, TrailingFace, TrailingPart};
+use waraq::ui::layout_components::Row;
+use waraq::theme::TypeRole;
 use waraq::ui::patterns::form_dialogs::FormDialog;
 use waraq::ui::pickers::Select;
 use waraq::ui::sections::Section;
@@ -75,6 +79,8 @@ pub struct RecipientFilter {
     pub find: String,
     /// Show only the records the filter keeps (#1576).
     pub only_merged: bool,
+    /// Records unticked in the list: they never merge.
+    pub excluded: std::collections::BTreeSet<usize>,
     /// The grid's rows held while one of its cells is edited (see [`hold_rows`]).
     #[serde(skip)]
     pub(crate) held: Option<Vec<usize>>,
@@ -133,7 +139,8 @@ impl RecipientFilter {
         }
         let rules: Vec<FilterRow> =
             m.filter.iter().map(|r| FilterRow { field: r.field.clone(), op: r.op, value: r.value.clone(), or: r.or }).collect();
-        RecipientFilter { open: !rules.is_empty() || !m.sort.is_empty(), rules, sort, ..Default::default() }
+        let excluded = m.excluded.iter().copied().collect();
+        RecipientFilter { open: !rules.is_empty() || !m.sort.is_empty(), rules, sort, excluded, ..Default::default() }
     }
 
     /// The rules and sort keys on `fields` (a rule on a field renamed or removed in the table
@@ -152,13 +159,14 @@ impl RecipientFilter {
     }
 
     fn is_empty(&self) -> bool {
-        self.rules.iter().all(|r| r.field.is_empty()) && self.sort.iter().all(|(f, _)| f.is_empty())
+        self.excluded.is_empty() && self.rules.iter().all(|r| r.field.is_empty()) && self.sort.iter().all(|(f, _)| f.is_empty())
     }
 
     /// `mailings.filterRecipients` params for a list with `fields`.
     pub fn params(&self, fields: &[String]) -> Value {
         let (rules, sort) = self.engine(fields);
         json!({
+            "exclude": self.excluded.iter().collect::<Vec<_>>(),
             "rules": rules.iter().map(|r| json!({"field": r.field, "op": r.op.id(), "value": r.value, "join": if r.or { "or" } else { "and" }})).collect::<Vec<_>>(),
             "sort": sort.iter().map(|k| json!({"field": k.field, "descending": k.descending})).collect::<Vec<_>>(),
         })
@@ -188,7 +196,8 @@ pub(crate) fn merge_order(fields: &[String], rows: &[Vec<String>], filter: &Reci
     (!filter.is_empty()).then(|| {
         let (rules, sort) = filter.engine(fields);
         let mut order = vec![None; rows.len()];
-        for (k, i) in writewaraq_engine::cmd::mailings::select_records(fields, rows, &rules, &sort).into_iter().enumerate() {
+        let kept = writewaraq_engine::cmd::mailings::select_records(fields, rows, &rules, &sort).into_iter().filter(|i| !filter.excluded.contains(i));
+        for (k, i) in kept.enumerate() {
             if let Some(slot) = order.get_mut(i) {
                 *slot = Some(k + 1);
             }
@@ -316,6 +325,9 @@ fn settle(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle {
     Settle::Keep
 }
 
+/// The tick box of a recipient row.
+const INCLUDE: ColumnKey = ColumnKey::new("include");
+
 /// What a grid or header field reported this pass.
 enum Act {
     Cell(usize, usize, Option<String>, Option<bool>),
@@ -365,9 +377,6 @@ impl ConditionFields for RecipientFields {
 fn recipient_body(ui: &mut egui::Ui, d: &mut RecipientDraft, editing: &mut bool, pick: &mut bool) -> bool {
     let RecipientDraft { fields, rows, filter } = d;
     Text::new(tl!("Type the recipients, or load them from a file.")).show(ui);
-    if Button::new(tl!("Use an Existing List…")).show(ui).clicked() {
-        *pick = true;
-    }
     // Each record's place in the merge (None: filtered out), when there is a filter or sort.
     let order = merge_order(fields, rows, filter);
     // Nothing to leave out without a filter: the box shows unticked.
@@ -390,10 +399,11 @@ fn recipient_body(ui: &mut egui::Ui, d: &mut RecipientDraft, editing: &mut bool,
     let acts = RefCell::new(Vec::<Act>::new());
     let acts_ref = &acts;
     let can_remove = fields.len() > 1;
-    let columns = fields
+    let include = ColumnSpec::toggle(INCLUDE, Label::Empty, ToggleColumn::default());
+    let columns = std::iter::once(include).chain(fields
         .iter()
         .enumerate()
-        .map(|(j, f)| ColumnSpec::new(ColumnKey::index(j as u32), f.clone(), ColumnWidth::Controls(6.0)).removable(tl!("Remove field"), can_remove))
+        .map(|(j, f)| ColumnSpec::new(ColumnKey::index(j as u32), f.clone(), ColumnWidth::Controls(6.0)).removable(tl!("Remove field"), can_remove)))
         .collect();
     // The dialog body scrolls, and a collection owns its own scroll: the grid shows this many records and scrolls
     // the rest itself.
@@ -413,7 +423,11 @@ fn recipient_body(ui: &mut egui::Ui, d: &mut RecipientDraft, editing: &mut bool,
             Some(Some(n)) => (n.to_string(), true),
             Some(None) => ("–".to_string(), false),
         };
-        let mut row = ListRow::new(num.clone()).cells(icx.cells()).lead_text(num, widest.clone());
+        // Word's tick box: an unticked record stays in the list and is left out of the merge.
+        let mut row = ListRow::new(num.clone())
+            .cells(icx.cells())
+            .toggle(ToggleCell::check(INCLUDE, ToggleState::of(!filter.excluded.contains(&r)), tl!("Include recipient")))
+            .lead_text(num, widest.clone());
         for j in 0..fields_ro.len() {
             let text = rows_ro.get(r).and_then(|x| x.get(j)).cloned().unwrap_or_default();
             let field_name = fields_ro.get(j).map_or("", String::as_str);
@@ -430,6 +444,13 @@ fn recipient_body(ui: &mut egui::Ui, d: &mut RecipientDraft, editing: &mut bool,
     });
     for event in response.events {
         match event {
+            CollectionEvent::Toggle(EditEvent::Commit { after, .. } | EditEvent::Set { after, .. }) => {
+                if after.on {
+                    filter.excluded.remove(&after.key);
+                } else {
+                    filter.excluded.insert(after.key);
+                }
+            }
             CollectionEvent::Column(ColumnEvent::Removed { key }) => {
                 if let Some(j) = key.position() {
                     acts.borrow_mut().push(Act::RemoveField(j as usize));
@@ -479,27 +500,48 @@ fn recipient_body(ui: &mut egui::Ui, d: &mut RecipientDraft, editing: &mut bool,
             }
             Act::RemoveRow(r) if r < rows.len() => {
                 rows.remove(r);
+                // The ticks follow their records.
+                filter.excluded = filter.excluded.iter().filter(|&&i| i != r).map(|&i| if i > r { i - 1 } else { i }).collect();
                 *editing = false;
                 filter.held = None;
             }
             Act::RemoveField(_) | Act::RemoveRow(_) => {}
         }
     }
-    if Button::new(tl!("New Entry")).show(ui).clicked() {
-        // The view would hide the new, empty entry.
-        filter.show_all();
-        *editing = false;
-        rows.push(vec![String::new(); fields.len()]);
-    }
-    if Button::new(tl!("Add Field")).show(ui).clicked() {
-        fields.push(String::new());
-        for r in rows.iter_mut() {
-            r.push(String::new());
+    Text::new(tl!("Data Source")).role(TypeRole::BodyStrong).show(ui);
+    let _ = Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+        if Button::new(tl!("Use an Existing List…")).show(ui).clicked() {
+            *pick = true;
         }
-        *editing = false;
-        filter.held = None;
-    }
-    ToggleButton::new(tl!("Filter and Sort"), Bind::bound(&mut filter.open)).show(ui);
+        if Button::new(tl!("New Entry")).show(ui).clicked() {
+            // The view would hide the new, empty entry.
+            filter.show_all();
+            *editing = false;
+            rows.push(vec![String::new(); fields.len()]);
+        }
+        if Button::new(tl!("Add Field")).show(ui).clicked() {
+            fields.push(String::new());
+            for r in rows.iter_mut() {
+                r.push(String::new());
+            }
+            *editing = false;
+            filter.held = None;
+        }
+    });
+    Text::new(tl!("Refine recipient list")).role(TypeRole::BodyStrong).show(ui);
+    let _ = Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+        ToggleButton::new(tl!("Filter and Sort"), Bind::bound(&mut filter.open)).show(ui);
+        if Button::new(tl!("Find Duplicates")).show(ui).clicked() {
+            // Unticks every record that repeats an earlier one.
+            let mut seen = std::collections::HashSet::new();
+            for (i, row) in rows.iter().enumerate() {
+                let key: Vec<String> = row.iter().map(|c| c.trim().to_lowercase()).collect();
+                if key.iter().any(|c| !c.is_empty()) && !seen.insert(key) {
+                    filter.excluded.insert(i);
+                }
+            }
+        }
+    });
     if filter.open {
         Section::fixed(tl!("Filter and Sort")).id_salt("filter").show(ui, |ui, _| filter_section(ui, fields, filter));
     }
