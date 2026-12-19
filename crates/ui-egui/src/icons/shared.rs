@@ -35,6 +35,14 @@ pub(super) static SHARED: &[Shared] = &[
     Shared { id: "copy" },
     Shared { id: "cut" },
     Shared { id: "find" },
+    Shared { id: "delete" },
+    Shared { id: "edit" },
+    Shared { id: "eye" },
+    Shared { id: "history" },
+    Shared { id: "lock" },
+    Shared { id: "refresh" },
+    Shared { id: "settings" },
+    Shared { id: "upload" },
     Shared { id: "font_color" },
     Shared { id: "highlight" },
     Shared { id: "home" },
@@ -69,6 +77,17 @@ pub(super) static SHARED: &[Shared] = &[
 /// Arabic window, and the set mirrors `align_start` itself under right-to-left.
 pub(super) static MAP: &[(&str, &str)] = &[
     ("alignCenter", "align_center"),
+    ("blockAuthors", "lock"),
+    ("deleteComment", "delete"),
+    ("deleteTable", "delete"),
+    ("editRecipients", "edit"),
+    ("export", "upload"),
+    ("options", "settings"),
+    ("preview", "eye"),
+    ("recover", "history"),
+    ("restrict", "lock"),
+    ("update", "refresh"),
+    ("updateTable", "refresh"),
     ("alignLeft", "align_start"),
     ("alignRight", "align_end"),
     ("blankPage", "new"),
@@ -183,7 +202,7 @@ mod tests {
     use super::*;
 
     /// How many icons named in the source the shared set still lacks.
-    const LEGACY_LIMIT: usize = 154;
+    const LEGACY_LIMIT: usize = 145;
 
     /// Every mapped command has a shared glyph, and every shared id exists in the set.
     #[test]
