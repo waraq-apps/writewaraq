@@ -7,7 +7,7 @@ use waraq::table::ui::{
 use waraq::ui::buttons::{Button, ToggleButton};
 use waraq::ui::choice::Checkbox;
 use waraq::ui::runtime::env::Label;
-use waraq::ui::contract::{
+use waraq::ui::contract::{Gap, 
     ToggleColumn,
     Bind, CollectionEvent, ColumnEvent, ColumnKey, ColumnSpec, EditResponse, Entry, Props as _, Show as _, ShowCollection as _, ShowContainer as _,
 };
