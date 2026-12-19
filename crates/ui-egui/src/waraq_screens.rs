@@ -134,6 +134,38 @@ fn interface_screens() {
     picture_set("ar", true, "Home", None, None, home_page, "ar-dark-home-screen", &dir);
     picture_set("en", false, "Home", None, None, home_page, "en-home-screen", &dir);
     picture_set("ar", false, "Home", None, None, ended_licence, "ar-licence-ended", &dir);
+    // Every Backstage page, to set beside Word's.
+    let pages: [(&str, fn(&mut WordApp)); 8] = [
+        ("new", |a: &mut WordApp| {
+            let _ = a.run("ui.backstage", serde_json::json!({"value": true, "page": "new"}));
+        }),
+        ("open", |a: &mut WordApp| {
+            let _ = a.run("ui.backstage", serde_json::json!({"value": true, "page": "open"}));
+        }),
+        ("info", |a: &mut WordApp| {
+            let _ = a.run("ui.backstage", serde_json::json!({"value": true, "page": "info"}));
+        }),
+        ("saveAs", |a: &mut WordApp| {
+            let _ = a.run("ui.backstage", serde_json::json!({"value": true, "page": "saveAs"}));
+        }),
+        ("print", |a: &mut WordApp| {
+            let _ = a.run("ui.backstage", serde_json::json!({"value": true, "page": "print"}));
+        }),
+        ("export", |a: &mut WordApp| {
+            let _ = a.run("ui.backstage", serde_json::json!({"value": true, "page": "export"}));
+        }),
+        ("account", |a: &mut WordApp| {
+            let _ = a.run("ui.backstage", serde_json::json!({"value": true, "page": "account"}));
+        }),
+        ("options", |a: &mut WordApp| {
+            let _ = a.run("ui.backstage", serde_json::json!({"value": true, "page": "options"}));
+        }),
+    ];
+    for code in ["ar", "en"] {
+        for (page, setup) in pages {
+            picture_set(code, false, "Home", None, None, setup, &format!("backstage-{page}-{code}"), &dir);
+        }
+    }
 }
 
 /// File › Options.
