@@ -1,7 +1,6 @@
 use super::common::menu_button;
 use super::{WordApp, json};
 use crate::colors::Target;
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button};
@@ -11,10 +10,10 @@ use waraq::ui::layout_components::Stack;
 use waraq::ui::menu::MenuItem;
 
 pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("Themes", crate::tl!("Themes"), IconId::new("themes").into()), |ui| {
+    row.group(RibbonGroup::new("Themes", crate::tl!("Themes"), crate::icons::spec("themes").into()), |ui| {
         menu_button(
             ui,
-            Button::new(crate::tl!("Themes")).icon(IconId::new("themes")).tooltip(crate::tl!("Themes")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Themes")).icon(crate::icons::spec("themes")).tooltip(crate::tl!("Themes")).arrangement(Arrangement::Stacked),
             crate::tl!("Themes"),
             Some("design.theme"),
             |ui, _| {
@@ -24,12 +23,12 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             },
         );
     });
-    row.group(RibbonGroup::new("Document Formatting", crate::tl!("Document Formatting"), IconId::new("colors").into()), |ui| {
+    row.group(RibbonGroup::new("Document Formatting", crate::tl!("Document Formatting"), crate::icons::spec("colors").into()), |ui| {
         super::galleries::style_sets(ui, app);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Colors")).icon(IconId::new("colors")).tooltip(crate::tl!("Theme Colors")),
+                Button::new(crate::tl!("Colors")).icon(crate::icons::spec("colors")).tooltip(crate::tl!("Theme Colors")),
                 crate::tl!("Theme Colors"),
                 Some("design.themeColors"),
                 |ui, _| {
@@ -54,7 +53,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Paragraph Spacing")).icon(IconId::new("paraSpacing")).tooltip(crate::tl!("Paragraph Spacing")),
+                Button::new(crate::tl!("Paragraph Spacing")).icon(crate::icons::spec("paraSpacing")).tooltip(crate::tl!("Paragraph Spacing")),
                 crate::tl!("Paragraph Spacing"),
                 Some("design.paragraphSpacing"),
                 |ui, _| {
@@ -76,15 +75,15 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             );
             Button::command(CommandRef::with_params("design.effects", json!({})))
                 .label(crate::tl!("Effects"))
-                .icon(IconId::new("effectsDesign"))
+                .icon(crate::icons::spec("effectsDesign"))
                 .show(ui);
             Button::command(CommandRef::with_params("design.setDefault", json!({})))
                 .label(crate::tl!("Set as Default"))
-                .icon(IconId::new("setDefault"))
+                .icon(crate::icons::spec("setDefault"))
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Page Background", crate::tl!("Page Background"), IconId::new("pageColor").into()), |ui| {
+    row.group(RibbonGroup::new("Page Background", crate::tl!("Page Background"), crate::icons::spec("pageColor").into()), |ui| {
         menu_button(
             ui,
             Button::new(crate::tl!("Watermark"))
@@ -106,7 +105,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         );
         menu_button(
             ui,
-            Button::new(crate::tl!("Page\nColor")).icon(IconId::new("pageColor")).tooltip(crate::tl!("Page Color")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Page\nColor")).icon(crate::icons::spec("pageColor")).tooltip(crate::tl!("Page Color")).arrangement(Arrangement::Stacked),
             crate::tl!("Page Color"),
             Some("design.pageColor"),
             |ui, _| {
@@ -116,7 +115,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         );
         Button::command(CommandRef::with_params("design.pageBorders", json!({})))
             .label(crate::tl!("Page\nBorders"))
-            .icon(IconId::new("pageBorders"))
+            .icon(crate::icons::spec("pageBorders"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });

@@ -10,7 +10,7 @@
 
 use waraq::behavior::kurbo::{BezPath, Point};
 use waraq::behavior::overlay::{Align, Side};
-use waraq::behavior::{CancelReason, Cursor, CursorIcon, IconId, Metrics, Sense};
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, Metrics, Sense};
 use waraq::pages::ui::{PageBody, PlacedPage};
 use waraq::ui::bars::{Bar, BarKind};
 use waraq::ui::buttons::IconButton;
@@ -479,7 +479,7 @@ fn show_replay(app: &mut WordApp, ui: &mut Ui, body: &PageBody) {
         let label =
             crate::i18n::fmt(tl!("Stroke {n} of {total}"), &[("n", &r.started(r.at(now)).to_string()), ("total", &r.strokes.len().to_string())]);
         let _ = Bar::new(tl!("Ink Replay").to_string(), BarKind::Tool).show(ui, |ui, _| {
-            if IconButton::new(IconId::new("replayRewind")).label(tl!("Rewind").to_string()).show(ui).clicks > 0 {
+            if IconButton::new(crate::icons::spec("replayRewind")).label(tl!("Rewind").to_string()).show(ui).clicks > 0 {
                 // Rewind keeps the play state: a playing replay starts again from the first stroke.
                 if r.playing_from.is_some() {
                     r.playing_from = Some(now);
@@ -500,7 +500,7 @@ fn show_replay(app: &mut WordApp, ui: &mut Ui, body: &PageBody) {
                     r.paused_at = None;
                 }
             }
-            if IconButton::new(IconId::new("replayForward")).label(tl!("Forward").to_string()).show(ui).clicks > 0 {
+            if IconButton::new(crate::icons::spec("replayForward")).label(tl!("Forward").to_string()).show(ui).clicks > 0 {
                 // Forward: finish the stroke being drawn, or the next one between strokes.
                 let here = r.at(now);
                 let next = r.strokes.iter().map(|s| s.start + s.dur).find(|e| *e > here + 1e-3).unwrap_or(r.end());
@@ -511,7 +511,7 @@ fn show_replay(app: &mut WordApp, ui: &mut Ui, body: &PageBody) {
                 }
             }
             let _ = waraq::ui::display::Text::new(label.clone()).show(ui);
-            if IconButton::new(IconId::new("writewaraq.close")).label(tl!("Close").to_string()).show(ui).clicks > 0 {
+            if IconButton::new(crate::icons::spec("writewaraq.close")).label(tl!("Close").to_string()).show(ui).clicks > 0 {
                 close = true;
             }
         });

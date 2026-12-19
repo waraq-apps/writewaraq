@@ -5,7 +5,6 @@
 //! While reading, the caret follows the sentence being spoken (so stopping leaves it where
 //! reading stopped) and the sentence is highlighted on the page.
 
-use waraq::behavior::IconId;
 use waraq::theme::TypeRole;
 use waraq::theme::variant::Tone;
 use waraq::ui::bars::{Bar, BarKind};
@@ -105,7 +104,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
     let dialog = Dialog::new(tl!("Read Aloud")).modeless().first_place(at, Align2::RIGHT_TOP).opened(Bind::bound(&mut open));
     dialog.show(ui, |ui, _| {
         Bar::new(tl!("Read Aloud"), BarKind::Options).tab_stops().show(ui, |ui, _| {
-            let previous = IconButton::new(IconId::new("step_back"))
+            let previous = IconButton::new(crate::icons::spec("step_back"))
                 .label(tl!("Previous sentence"))
                 .tooltip(tl!("Previous sentence"))
                 .enabled(count > 0 && index > 0)
@@ -117,7 +116,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
             if IconButton::new(crate::icons::spec(icon)).label(tip).tooltip(tip).show(ui).clicked() {
                 run = Some(("readAloud.playPause", json!({})));
             }
-            let next = IconButton::new(IconId::new("step_forward"))
+            let next = IconButton::new(crate::icons::spec("step_forward"))
                 .label(tl!("Next sentence"))
                 .tooltip(tl!("Next sentence"))
                 .enabled(index + 1 < count)
@@ -125,7 +124,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
             if next.clicked() {
                 run = Some(("readAloud.next", json!({})));
             }
-            if IconButton::new(IconId::new("square")).label(tl!("Stop")).tooltip(tl!("Stop")).show(ui).clicked() {
+            if IconButton::new(crate::icons::spec("square")).label(tl!("Stop")).tooltip(tl!("Stop")).show(ui).clicked() {
                 run = Some(("readAloud.stop", json!({})));
             }
             let what = match state {

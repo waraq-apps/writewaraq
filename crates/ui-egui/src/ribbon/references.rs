@@ -1,6 +1,5 @@
 use super::common::menu_button;
 use super::{WordApp, json};
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button};
@@ -10,11 +9,11 @@ use waraq::ui::layout_components::Stack;
 use waraq::ui::menu::MenuItem;
 
 pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("Table of Contents", crate::tl!("Table of Contents"), IconId::new("toc").into()), |ui| {
+    row.group(RibbonGroup::new("Table of Contents", crate::tl!("Table of Contents"), crate::icons::spec("toc").into()), |ui| {
         menu_button(
             ui,
             Button::new(crate::tl!("Table of\nContents"))
-                .icon(IconId::new("toc"))
+                .icon(crate::icons::spec("toc"))
                 .tooltip(crate::tl!("Table of Contents"))
                 .arrangement(Arrangement::Stacked),
             crate::tl!("Table of Contents"),
@@ -36,7 +35,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Add Text")).icon(IconId::new("addText")).tooltip(crate::tl!("Add Text")),
+                Button::new(crate::tl!("Add Text")).icon(crate::icons::spec("addText")).tooltip(crate::tl!("Add Text")),
                 crate::tl!("Add Text"),
                 Some("references.addText"),
                 |ui, _| {
@@ -53,7 +52,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             );
             Button::command(CommandRef::with_params("references.updateToc", json!({})))
                 .label(crate::tl!("Update Table"))
-                .icon(IconId::new("updateTable"))
+                .icon(crate::icons::spec("updateTable"))
                 .show(ui);
         });
     });
@@ -73,10 +72,10 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("Research", crate::tl!("Research"), IconId::new("researcher").into()), |ui| {
+    row.group(RibbonGroup::new("Research", crate::tl!("Research"), crate::icons::spec("researcher").into()), |ui| {
         Button::command(CommandRef::with_params("references.researcher", json!({})))
             .label(crate::tl!("Researcher"))
-            .icon(IconId::new("researcher"))
+            .icon(crate::icons::spec("researcher"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
@@ -107,7 +106,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::with_params("references.sources", json!({})))
                 .label(crate::tl!("Manage Sources"))
-                .icon(IconId::new("sources"))
+                .icon(crate::icons::spec("sources"))
                 .show(ui);
             let label = crate::i18n::fmt(crate::tl!("Style: {style}"), &[("style", &current)]);
             menu_button(
@@ -126,14 +125,14 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             );
             Button::command(CommandRef::with_params("references.bibliography", json!({})))
                 .label(crate::tl!("Bibliography"))
-                .icon(IconId::new("bibliography"))
+                .icon(crate::icons::spec("bibliography"))
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Captions", crate::tl!("Captions"), IconId::new("caption").into()), |ui| {
+    row.group(RibbonGroup::new("Captions", crate::tl!("Captions"), crate::icons::spec("caption").into()), |ui| {
         Button::command(CommandRef::with_params("references.caption", json!({})))
             .label(crate::tl!("Insert\nCaption"))
-            .icon(IconId::new("caption"))
+            .icon(crate::icons::spec("caption"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -207,10 +206,10 @@ pub(super) fn zotero(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
         big(ui, "addNote", "Add\nNote", "ui.zotero.addNote");
         big(ui, "pastCitation", "Move Past\nCitation", "caret.pastCitation");
     });
-    row.group(RibbonGroup::new("Bibliography", crate::tl!("Bibliography"), IconId::new("bibliography").into()), |ui| {
+    row.group(RibbonGroup::new("Bibliography", crate::tl!("Bibliography"), crate::icons::spec("bibliography").into()), |ui| {
         big(ui, "bibliography", "Add/Edit\nBibliography", "ui.zotero.addEditBibliography");
     });
-    row.group(RibbonGroup::new("Document", crate::tl!("Document"), IconId::new("docPrefs").into()), |ui| {
+    row.group(RibbonGroup::new("Document", crate::tl!("Document"), crate::icons::spec("docPrefs").into()), |ui| {
         big(ui, "update", "Refresh", "ui.zotero.refresh");
         big(ui, "docPrefs", "Document\nPreferences", "ui.zotero.setDocPrefs");
         big(ui, "unlinkCitations", "Unlink\nCitations", "ui.zotero.removeCodes");

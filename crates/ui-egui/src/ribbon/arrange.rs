@@ -1,4 +1,3 @@
-use waraq::behavior::IconId;
 use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu};
 use waraq::ui::contract::{Bind, BodyCx, Props as _, Show as _};
 use waraq::ui::display::Divider;
@@ -59,7 +58,7 @@ pub(super) fn wrap_menu(ui: &mut Ui, app: &mut WordApp) {
     let (wrap, side) = writewaraq_engine::cmd::objects::selected_or_text_box(&app.session)
         .and_then(|(_, o)| o.frame().map(|(_, _, f)| (f.wrap, f.wrap_text)))
         .unwrap_or_default();
-    let face = Button::new(tl!("Wrap\nText")).icon(IconId::new("wrapText")).tooltip(tl!("Wrap Text")).arrangement(Arrangement::Stacked);
+    let face = Button::new(tl!("Wrap\nText")).icon(crate::icons::spec("wrapText")).tooltip(tl!("Wrap Text")).arrangement(Arrangement::Stacked);
     menu_button(ui, face, tl!("Wrap Text"), Some("arrange.wrapText"), |ui, _| {
         use writewaraq_doc::para::WrapText;
         for (l, w, v) in WRAP_STYLES {
@@ -81,7 +80,7 @@ pub(super) fn wrap_menu(ui: &mut Ui, app: &mut WordApp) {
 
 /// Arrange › Rotate: turn 90° either way or flip (the angle and mirroring, not the pixels).
 pub(super) fn rotate_menu(ui: &mut Ui) {
-    let face = Button::new(tl!("Rotate")).icon(IconId::new("rotate"));
+    let face = Button::new(tl!("Rotate")).icon(crate::icons::spec("rotate"));
     menu_button(ui, face, tl!("Rotate"), Some("arrange.rotate"), |ui, _| {
         for (l, d) in
             [("Rotate Right 90°", "right"), ("Rotate Left 90°", "left"), ("Flip Vertical", "flipVertical"), ("Flip Horizontal", "flipHorizontal")]
@@ -123,14 +122,14 @@ pub(super) fn group_menu(ui: &mut Ui, app: &mut WordApp) {
     .label(tl!("Group"))
     // The arrow is a button of its own, so it is named apart from the main part.
     .arrow_label(crate::i18n::fmt(tl!("{name} options"), &[("name", tl!("Group"))]))
-    .icon(IconId::new("group"))
+    .icon(crate::icons::spec("group"))
     .show(ui);
 }
 
 /// Arrange › Align: horizontal position relative to the margin (#3242 — a plain button ran
 /// `arrange.align` with no `value`, which always centers; a menu reaches Left and Right too).
 pub(super) fn align_menu(ui: &mut Ui) {
-    let face = Button::new(tl!("Align")).icon(IconId::new("align"));
+    let face = Button::new(tl!("Align")).icon(crate::icons::spec("align"));
     menu_button(ui, face, tl!("Align"), Some("arrange.align"), |ui, _| {
         for (l, v) in [("Align Left", "left"), ("Align Center", "center"), ("Align Right", "right")] {
             MenuItem::command(CommandRef::with_params("arrange.align", json!({"value": v}))).label(tl!(l)).show(ui);

@@ -1,4 +1,3 @@
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::ribbon::{RibbonGroup, RibbonRow}; // PLAN: assumed ribbon-w8 adds the waraq-menu dependency and passes the `RibbonRow`
 use waraq::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
@@ -16,60 +15,60 @@ use super::{Ui, WordApp, json};
 pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let v = app.session.view.clone();
     let v_source = app.session.md_source.is_some();
-    row.group(RibbonGroup::new("view.views", tl!("Views").to_string(), IconId::new("printLayout").into()), |ui| {
+    row.group(RibbonGroup::new("view.views", tl!("Views").to_string(), crate::icons::spec("printLayout").into()), |ui| {
         labelled(ui, |ui| {
             Button::command(CommandRef::new("view.readMode"))
                 .label(tl!("Read\nMode").to_string())
-                .icon(IconId::new("readMode"))
+                .icon(crate::icons::spec("readMode"))
                 .arrangement(Arrangement::Stacked)
                 .show(ui);
             Button::command(CommandRef::new("view.printLayout"))
                 .label(tl!("Print\nLayout").to_string())
-                .icon(IconId::new("printLayout"))
+                .icon(crate::icons::spec("printLayout"))
                 .arrangement(Arrangement::Stacked)
                 .show(ui);
             Button::command(CommandRef::new("view.webLayout"))
                 .label(tl!("Web\nLayout").to_string())
-                .icon(IconId::new("webLayout"))
+                .icon(crate::icons::spec("webLayout"))
                 .arrangement(Arrangement::Stacked)
                 .show(ui);
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                Button::command(CommandRef::new("view.outline")).label(tl!("Outline").to_string()).icon(IconId::new("outline")).show(ui);
-                Button::command(CommandRef::new("view.draft")).label(tl!("Draft").to_string()).icon(IconId::new("draft")).show(ui);
+                Button::command(CommandRef::new("view.outline")).label(tl!("Outline").to_string()).icon(crate::icons::spec("outline")).show(ui);
+                Button::command(CommandRef::new("view.draft")).label(tl!("Draft").to_string()).icon(crate::icons::spec("draft")).show(ui);
                 ToggleButton::command(CommandRef::new("view.markdownSource"))
                     .label(tl!("Markdown").to_string())
                     .tooltip(tl!("Markdown Source").to_string())
-                    .icon(IconId::new("markdownSource"))
+                    .icon(crate::icons::spec("markdownSource"))
                     .selected(v_source)
                     .show(ui);
             });
         });
     });
-    row.group(RibbonGroup::new("view.immersive", tl!("Immersive").to_string(), IconId::new("immersive").into()), |ui| {
+    row.group(RibbonGroup::new("view.immersive", tl!("Immersive").to_string(), crate::icons::spec("immersive").into()), |ui| {
         Button::command(CommandRef::new("view.focus"))
             .label(tl!("Focus").to_string())
-            .icon(IconId::new("focus"))
+            .icon(crate::icons::spec("focus"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Button::command(CommandRef::new("view.immersive"))
             .label(tl!("Immersive\nReader").to_string())
-            .icon(IconId::new("immersive"))
+            .icon(crate::icons::spec("immersive"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("view.pageMovement", tl!("Page Movement").to_string(), IconId::new("vertical").into()), |ui| {
+    row.group(RibbonGroup::new("view.pageMovement", tl!("Page Movement").to_string(), crate::icons::spec("vertical").into()), |ui| {
         Button::command(CommandRef::new("view.vertical"))
             .label(tl!("Vertical").to_string())
-            .icon(IconId::new("vertical"))
+            .icon(crate::icons::spec("vertical"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Button::command(CommandRef::new("view.sideToSide"))
             .label(tl!("Side\nto Side").to_string())
-            .icon(IconId::new("sideToSide"))
+            .icon(crate::icons::spec("sideToSide"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("view.show", tl!("Show").to_string(), IconId::new("writewaraq.ruler").into()), |ui| {
+    row.group(RibbonGroup::new("view.show", tl!("Show").to_string(), crate::icons::spec("writewaraq.ruler").into()), |ui| {
         // Three rows fill the group's height; a fourth check box would run into its label.
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             show_check(ui, app, "Ruler", "view.ruler", v.ruler);
@@ -80,11 +79,11 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             show_check(ui, app, "Hide White Space", "view.hideWhiteSpace", v.hide_white_space);
         });
     });
-    row.group(RibbonGroup::new("view.zoom", tl!("Zoom").to_string(), IconId::new("zoom").into()), |ui| {
+    row.group(RibbonGroup::new("view.zoom", tl!("Zoom").to_string(), crate::icons::spec("zoom").into()), |ui| {
         labelled(ui, |ui| {
             Button::command(CommandRef::with_params("ui.dialog", json!({"name": "zoom"})))
                 .label(tl!("Zoom").to_string())
-                .icon(IconId::new("zoom"))
+                .icon(crate::icons::spec("zoom"))
                 .arrangement(Arrangement::Stacked)
                 .show(ui);
             Button::command(CommandRef::new("view.zoom100"))
@@ -94,35 +93,35 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
             // Step the zoom up and down by 10% (issue #67), from whatever the page shows now.
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                Button::command(CommandRef::new("view.zoomIn")).label(tl!("Zoom In").to_string()).icon(IconId::new("zoomIn")).show(ui);
-                Button::command(CommandRef::new("view.zoomOut")).label(tl!("Zoom Out").to_string()).icon(IconId::new("zoomOut")).show(ui);
+                Button::command(CommandRef::new("view.zoomIn")).label(tl!("Zoom In").to_string()).icon(crate::icons::spec("zoomIn")).show(ui);
+                Button::command(CommandRef::new("view.zoomOut")).label(tl!("Zoom Out").to_string()).icon(crate::icons::spec("zoomOut")).show(ui);
             });
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
                 ToggleButton::command(CommandRef::new("view.onePage"))
                     .label(tl!("One Page").to_string())
-                    .icon(IconId::new("onePage"))
+                    .icon(crate::icons::spec("onePage"))
                     .selected(v.fit == "onePage")
                     .show(ui);
                 ToggleButton::command(CommandRef::new("view.multiplePages"))
                     .label(tl!("Multiple Pages").to_string())
-                    .icon(IconId::new("multiplePages"))
+                    .icon(crate::icons::spec("multiplePages"))
                     .selected(v.multi_page)
                     .show(ui);
                 ToggleButton::command(CommandRef::new("view.pageWidth"))
                     .label(tl!("Page Width").to_string())
-                    .icon(IconId::new("pageWidth"))
+                    .icon(crate::icons::spec("pageWidth"))
                     .selected(v.fit == "pageWidth")
                     .show(ui);
             });
         });
     });
-    row.group(RibbonGroup::new("view.darkMode", tl!("Dark Mode").to_string(), IconId::new("darkMode").into()), |ui| {
+    row.group(RibbonGroup::new("view.darkMode", tl!("Dark Mode").to_string(), crate::icons::spec("darkMode").into()), |ui| {
         Button::command(CommandRef::new("view.darkMode"))
             .label(tl!("Switch\nModes").to_string())
-            .icon(IconId::new("darkMode"))
+            .icon(crate::icons::spec("darkMode"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
-        let face = Button::new(tl!("Interface\nTheme").to_string()).icon(IconId::new("interfaceTheme")).arrangement(Arrangement::Stacked);
+        let face = Button::new(tl!("Interface\nTheme").to_string()).icon(crate::icons::spec("interfaceTheme")).arrangement(Arrangement::Stacked);
         menu_button(ui, face, tl!("Interface Theme").to_string(), None, |ui, _| {
             for a in crate::theme::Appearance::ALL {
                 MenuItem::command(CommandRef::with_params("view.interfaceTheme", json!({"value": a.code()})))
@@ -132,20 +131,20 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("view.window", tl!("Window").to_string(), IconId::new("writewaraq.more").into()), |ui| {
+    row.group(RibbonGroup::new("view.window", tl!("Window").to_string(), crate::icons::spec("writewaraq.more").into()), |ui| {
         Button::command(CommandRef::new("view.newWindow"))
             .label(tl!("New\nWindow").to_string())
-            .icon(IconId::new("newWindow"))
+            .icon(crate::icons::spec("newWindow"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Button::command(CommandRef::new("view.arrangeAll"))
             .label(tl!("Arrange\nAll").to_string())
-            .icon(IconId::new("arrangeAll"))
+            .icon(crate::icons::spec("arrangeAll"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Button::command(CommandRef::new("view.split"))
             .label(tl!("Split").to_string())
-            .icon(IconId::new("writewaraq.split"))
+            .icon(crate::icons::spec("writewaraq.split"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         // Across the app's windows (#322; `windows`), read in this pass.
@@ -157,18 +156,18 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     SplitMenu::Body(Box::new(|ui, _| window_list(ui, &w.others, "view.sideBySide"))),
                 )
                 .label(tl!("View Side by Side").to_string())
-                .icon(IconId::new("sideBySide"))
+                .icon(crate::icons::spec("sideBySide"))
                 .show(ui);
             } else {
                 ToggleButton::command(CommandRef::new("view.sideBySide"))
                     .label(tl!("View Side by Side").to_string())
-                    .icon(IconId::new("sideBySide"))
+                    .icon(crate::icons::spec("sideBySide"))
                     .selected(w.side_by_side.is_some())
                     .show(ui);
             }
             ToggleButton::command(CommandRef::new("view.syncScroll"))
                 .label(tl!("Synchronous Scrolling").to_string())
-                .icon(IconId::new("syncScroll"))
+                .icon(crate::icons::spec("syncScroll"))
                 .selected(w.sync_scroll)
                 .show(ui);
         });
@@ -178,20 +177,20 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             SplitMenu::Body(Box::new(|ui, _| crate::documents::switch_windows_menu(ui, app))),
         )
         .label(tl!("Switch\nWindows").to_string())
-        .icon(IconId::new("switchWindows"))
+        .icon(crate::icons::spec("switchWindows"))
         .arrangement(Arrangement::Stacked)
         .show(ui);
         ToggleButton::command(CommandRef::new("view.fullScreen"))
             .label(tl!("Full\nScreen").to_string())
-            .icon(IconId::new("fullScreen"))
+            .icon(crate::icons::spec("fullScreen"))
             .arrangement(Arrangement::Stacked)
             .selected(v.full_screen)
             .show(ui);
     });
-    row.group(RibbonGroup::new("view.macros", tl!("Macros").to_string(), IconId::new("macros").into()), |ui| {
+    row.group(RibbonGroup::new("view.macros", tl!("Macros").to_string(), crate::icons::spec("macros").into()), |ui| {
         Button::command(CommandRef::new("tools.macros"))
             .label(tl!("Macros").to_string())
-            .icon(IconId::new("macros"))
+            .icon(crate::icons::spec("macros"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
@@ -222,24 +221,24 @@ pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let levels: Vec<Entry<u8>> = (1..=BODY).map(|l| Entry::new(l, name(l))).collect();
     let mut shown: Vec<Entry<u8>> = vec![Entry::new(0u8, tl!("All Levels").to_string())];
     shown.extend((1..BODY).map(|l| Entry::new(l, name(l))));
-    row.group(RibbonGroup::new("outlining.tools", tl!("Outline Tools").to_string(), IconId::new("outlinePromote").into()), |ui| {
+    row.group(RibbonGroup::new("outlining.tools", tl!("Outline Tools").to_string(), crate::icons::spec("outlinePromote").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Row::new().show(ui, |ui, _| {
-                IconButton::command(IconId::new("outlineTop"), CommandRef::new("outline.promoteToHeading1")).show(ui);
-                IconButton::command(IconId::new("outlinePromote"), CommandRef::new("outline.promote")).show(ui);
+                IconButton::command(crate::icons::spec("outlineTop"), CommandRef::new("outline.promoteToHeading1")).show(ui);
+                IconButton::command(crate::icons::spec("outlinePromote"), CommandRef::new("outline.promote")).show(ui);
                 let pick = Select::new(tl!("Outline Level").to_string(), Bind::given(level), &levels).show(ui);
                 if let Some(&l) = pick.events.committed() {
                     let l = if l >= BODY { json!("body") } else { json!(l) };
                     let _ = app.run("outline.level", json!({ "level": l }));
                 }
-                IconButton::command(IconId::new("outlineDemote"), CommandRef::new("outline.demote")).show(ui);
-                IconButton::command(IconId::new("outlineBody"), CommandRef::new("outline.demoteToBody")).show(ui);
+                IconButton::command(crate::icons::spec("outlineDemote"), CommandRef::new("outline.demote")).show(ui);
+                IconButton::command(crate::icons::spec("outlineBody"), CommandRef::new("outline.demoteToBody")).show(ui);
             });
             Row::new().show(ui, |ui, _| {
-                IconButton::command(IconId::new("outlineUp"), CommandRef::new("outline.moveUp")).show(ui);
-                IconButton::command(IconId::new("outlineDown"), CommandRef::new("outline.moveDown")).show(ui);
-                IconButton::command(IconId::new("outlineExpand"), CommandRef::new("outline.expand")).show(ui);
-                IconButton::command(IconId::new("outlineCollapse"), CommandRef::new("outline.collapse")).show(ui);
+                IconButton::command(crate::icons::spec("outlineUp"), CommandRef::new("outline.moveUp")).show(ui);
+                IconButton::command(crate::icons::spec("outlineDown"), CommandRef::new("outline.moveDown")).show(ui);
+                IconButton::command(crate::icons::spec("outlineExpand"), CommandRef::new("outline.expand")).show(ui);
+                IconButton::command(crate::icons::spec("outlineCollapse"), CommandRef::new("outline.collapse")).show(ui);
                 let pick = Select::new(tl!("Show Level").to_string(), Bind::given(o.show_level), &shown).show(ui);
                 if let Some(&l) = pick.events.committed() {
                     let l = if l == 0 { json!("all") } else { json!(l) };
@@ -252,10 +251,10 @@ pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     });
-    row.group(RibbonGroup::new("outlining.close", tl!("Close").to_string(), IconId::new("closeOutline").into()), |ui| {
+    row.group(RibbonGroup::new("outlining.close", tl!("Close").to_string(), crate::icons::spec("closeOutline").into()), |ui| {
         Button::command(CommandRef::new("outline.close"))
             .label(tl!("Close\nOutline View").to_string())
-            .icon(IconId::new("closeOutline"))
+            .icon(crate::icons::spec("closeOutline"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });

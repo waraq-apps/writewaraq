@@ -1,6 +1,5 @@
 //! The Header & Footer tab, shown while a header or footer is being edited, as in Word.
 
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button};
@@ -42,13 +41,13 @@ fn distance(ui: &mut Ui, app: &mut WordApp, label: &str, key: &str, now: f32) {
 
 pub(super) fn header_footer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     header_footer_group(row);
-    row.group(RibbonGroup::new("hf.insert", tl!("Insert"), IconId::new("header").into()), |ui| {
+    row.group(RibbonGroup::new("hf.insert", tl!("Insert"), crate::icons::spec("header").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::new("insert.dateTime")).show(ui);
             Button::command(CommandRef::new("insert.picture")).show(ui);
         });
     });
-    row.group(RibbonGroup::new("hf.navigation", tl!("Navigation"), IconId::new("header").into()), |ui| {
+    row.group(RibbonGroup::new("hf.navigation", tl!("Navigation"), crate::icons::spec("header").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::new("insert.editHeader")).label(tl!("Go to Header").to_string()).show(ui);
             Button::command(CommandRef::new("insert.editFooter")).label(tl!("Go to Footer").to_string()).show(ui);
@@ -58,14 +57,14 @@ pub(super) fn header_footer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Button::command(CommandRef::new("hf.next")).show(ui);
         });
     });
-    row.group(RibbonGroup::new("hf.position", tl!("Position"), IconId::new("header").into()), |ui| {
+    row.group(RibbonGroup::new("hf.position", tl!("Position"), crate::icons::spec("header").into()), |ui| {
         let sect = writewaraq_engine::cmd::page::sect(&app.session);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             distance(ui, app, tl!("Header from Top"), "header", sect.header);
             distance(ui, app, tl!("Footer from Bottom"), "footer", sect.footer);
         });
     });
-    row.group(RibbonGroup::new("hf.options", tl!("Options"), IconId::new("header").into()), |ui| {
+    row.group(RibbonGroup::new("hf.options", tl!("Options"), crate::icons::spec("header").into()), |ui| {
         let first = writewaraq_engine::cmd::page::sect(&app.session).title_page;
         let odd_even = app.session.doc.settings.even_odd_headers;
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -74,7 +73,7 @@ pub(super) fn header_footer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Button::command(CommandRef::new("layout.linkToPrevious")).show(ui);
         });
     });
-    row.group(RibbonGroup::new("hf.close", tl!("Close"), IconId::new("closeOutline").into()), |ui| {
+    row.group(RibbonGroup::new("hf.close", tl!("Close"), crate::icons::spec("closeOutline").into()), |ui| {
         Button::command(CommandRef::new("insert.closeHeader"))
             .label(tl!("Close Header\nand Footer").to_string())
             .icon(crate::icons::spec("closeOutline"))

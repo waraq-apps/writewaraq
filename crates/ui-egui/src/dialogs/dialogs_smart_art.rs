@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use waraq::behavior::kurbo::Point;
 use waraq::behavior::overlay::Side;
-use waraq::behavior::{CancelReason, EditEvent, EditEvents, GestureId, IconId, Mixed, Selection, SelectionChange, keyed};
+use waraq::behavior::{CancelReason, EditEvent, EditEvents, GestureId, Mixed, Selection, SelectionChange, keyed};
 use waraq::pages::ui::PlacedPage;
 use waraq::theme::Srgba;
 use waraq::ui::buttons::{Button, IconButton};
@@ -431,7 +431,7 @@ pub fn frame_button(app: &mut WordApp, ui: &mut Ui, pages: &[PlacedPage], layout
     let shown = TaskBar::selection(tl!("Text Pane").to_string(), &corners)
         .side(Side::Start, waraq::behavior::overlay::Align::Center)
         .dismiss(TaskBarDismiss::Keep)
-        .show(ui, area, |ui, _| IconButton::new(IconId::new("textPane")).label(tl!("Text Pane").to_string()).show(ui).clicked());
+        .show(ui, area, |ui, _| IconButton::new(crate::icons::spec("textPane")).label(tl!("Text Pane").to_string()).show(ui).clicked());
     if shown.inner == Some(true) {
         let _ = app.run("smartArt.textPane", json!({"value": true}));
     }

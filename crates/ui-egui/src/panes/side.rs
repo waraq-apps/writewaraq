@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use waraq::behavior::{IconId, Selection, SelectionChange, keyed};
+use waraq::behavior::{Selection, SelectionChange, keyed};
 use waraq::ui::buttons::{Button, IconButton, ToggleButton};
 use waraq::ui::contract::{Bind, CollectionEvent, Entry, LeadSource, Props, SelectMode, Show, ShowCollection, ShowContainer, clicked};
 use waraq::ui::display::Text;
@@ -38,7 +38,7 @@ pub(super) fn clipboard(app: &mut WordApp, ui: &mut Ui) {
                     let _ = app.run("edit.pasteClipboardItem", json!({"index": i}));
                     app.canvas.focus_page(&ctx);
                 }
-                if IconButton::new(IconSpec::svg(IconId::new("writewaraq.close"))).label(tl!("Delete").to_owned()).show(ui).clicked() {
+                if IconButton::new(crate::icons::spec("writewaraq.close")).label(tl!("Delete").to_owned()).show(ui).clicked() {
                     let _ = app.run("edit.deleteClipboardItem", json!({"index": i}));
                     app.canvas.focus_page(&ctx);
                 }

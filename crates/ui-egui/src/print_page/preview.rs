@@ -3,7 +3,6 @@
 
 use std::sync::Arc;
 
-use waraq::behavior::IconId;
 use waraq::ui::buttons::{Button, IconButton};
 use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _, Sizing, clicked};
 use waraq::ui::display::Text;
@@ -201,7 +200,7 @@ pub(super) fn show(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>) {
         }
         Row::new().show(ui, |ui, _| {
             // Production's sheet count between a back and a forward chevron, each named for the sheet it goes to.
-            let previous = IconButton::new(IconId::new("chevronLeft"))
+            let previous = IconButton::new(crate::icons::spec("chevronLeft"))
                 .label(tl!("Previous sheet"))
                 .tooltip(tl!("Previous sheet"))
                 .enabled(page > 0)
@@ -211,7 +210,7 @@ pub(super) fn show(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>) {
                 step = Some(page.saturating_sub(1));
             }
             Text::new(label.clone()).show(ui);
-            let next = IconButton::new(IconId::new("chevronRight"))
+            let next = IconButton::new(crate::icons::spec("chevronRight"))
                 .label(tl!("Next sheet"))
                 .tooltip(tl!("Next sheet"))
                 .enabled(page + 1 < total)

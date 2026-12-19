@@ -1,6 +1,6 @@
 use super::common::menu_button;
 use super::{WordApp, json};
-use waraq::behavior::{DisplayOrder, IconId, ItemSource, SizeHint};
+use waraq::behavior::{DisplayOrder, ItemSource, SizeHint};
 use waraq::keymap::CommandRef;
 use waraq::menu::{RibbonGroup, RibbonRow};
 use waraq::pages::ui::TableSizePicker;
@@ -41,11 +41,11 @@ impl ItemSource<usize> for SymbolCells {
 ///
 // PLAN: each menu button's `about` is the command its menu runs; the base's `MenuButtonOptions` ids were not in the bundle.
 pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("Pages", crate::tl!("Pages"), IconId::new("coverPage").into()), |ui| {
+    row.group(RibbonGroup::new("Pages", crate::tl!("Pages"), crate::icons::spec("coverPage").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Cover Page")).icon(IconId::new("coverPage")).tooltip(crate::tl!("Cover Page")),
+                Button::new(crate::tl!("Cover Page")).icon(crate::icons::spec("coverPage")).tooltip(crate::tl!("Cover Page")),
                 crate::tl!("Cover Page"),
                 Some("insert.coverPage"),
                 |ui, _| {
@@ -54,18 +54,18 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             );
             Button::command(CommandRef::with_params("insert.blankPage", json!({})))
                 .label(crate::tl!("Blank Page"))
-                .icon(IconId::new("blankPage"))
+                .icon(crate::icons::spec("blankPage"))
                 .show(ui);
             Button::command(CommandRef::with_params("insert.pageBreak", json!({})))
                 .label(crate::tl!("Page Break"))
-                .icon(IconId::new("pageBreak"))
+                .icon(crate::icons::spec("pageBreak"))
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Tables", crate::tl!("Tables"), IconId::new("table").into()), |ui| {
+    row.group(RibbonGroup::new("Tables", crate::tl!("Tables"), crate::icons::spec("table").into()), |ui| {
         let closed = menu_button(
             ui,
-            Button::new(crate::tl!("Table")).icon(IconId::new("table")).tooltip(crate::tl!("Add a Table")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Table")).icon(crate::icons::spec("table")).tooltip(crate::tl!("Add a Table")).arrangement(Arrangement::Stacked),
             crate::tl!("Add a Table"),
             Some("insert.table"),
             |ui, cx| {
@@ -100,15 +100,15 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             app.canvas.table_preview = None;
         }
     });
-    row.group(RibbonGroup::new("Illustrations", crate::tl!("Illustrations"), IconId::new("picture").into()), |ui| {
+    row.group(RibbonGroup::new("Illustrations", crate::tl!("Illustrations"), crate::icons::spec("picture").into()), |ui| {
         Button::command(CommandRef::with_params("insert.picture", json!({})))
             .label(crate::tl!("Pictures"))
-            .icon(IconId::new("picture"))
+            .icon(crate::icons::spec("picture"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         menu_button(
             ui,
-            Button::new(crate::tl!("Shapes")).icon(IconId::new("shapes")).tooltip(crate::tl!("Shapes")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Shapes")).icon(crate::icons::spec("shapes")).tooltip(crate::tl!("Shapes")).arrangement(Arrangement::Stacked),
             crate::tl!("Shapes"),
             Some("insert.shape"),
             |ui, cx| {
@@ -116,7 +116,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 Divider::horizontal().show(ui);
                 MenuItem::command(CommandRef::with_params("insert.canvas", json!({})))
                     .label(crate::tl!("New Drawing Canvas"))
-                    .icon(IconId::new("canvas"))
+                    .icon(crate::icons::spec("canvas"))
                     .show(ui);
                 // Connectors: glue their ends to shapes by dragging them (shape.connect).
                 for (label, kind, arrow, glyph) in [
@@ -143,26 +143,26 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("writewaraq.link").into()), |ui| {
+    row.group(RibbonGroup::new("Links", crate::tl!("Links"), crate::icons::spec("writewaraq.link").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::with_params("ui.dialog", json!({"name": "link"})))
                 .label(crate::tl!("Link"))
-                .icon(IconId::new("writewaraq.link"))
+                .icon(crate::icons::spec("writewaraq.link"))
                 .show(ui);
             Button::command(CommandRef::with_params("ui.dialog", json!({"name": "bookmark"})))
                 .label(crate::tl!("Bookmark"))
-                .icon(IconId::new("writewaraq.bookmark"))
+                .icon(crate::icons::spec("writewaraq.bookmark"))
                 .show(ui);
             Button::command(CommandRef::with_params("insert.crossReference", json!({})))
                 .label(crate::tl!("Cross-reference"))
-                .icon(IconId::new("crossRef"))
+                .icon(crate::icons::spec("crossRef"))
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Comments", crate::tl!("Comments"), IconId::new("newComment").into()), |ui| {
+    row.group(RibbonGroup::new("Comments", crate::tl!("Comments"), crate::icons::spec("newComment").into()), |ui| {
         Button::command(CommandRef::with_params("review.newComment", json!({})))
             .label(crate::tl!("Comment"))
-            .icon(IconId::new("newComment"))
+            .icon(crate::icons::spec("newComment"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
@@ -176,7 +176,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Quick Parts")).icon(IconId::new("quickParts")).tooltip(crate::tl!("Quick Parts")),
+                Button::new(crate::tl!("Quick Parts")).icon(crate::icons::spec("quickParts")).tooltip(crate::tl!("Quick Parts")),
                 crate::tl!("Quick Parts"),
                 Some("insert.quickParts"),
                 |ui, _| {
@@ -359,10 +359,10 @@ fn drop_cap_items(ui: &mut Ui, app: &mut WordApp) {
 
 /// The Header, Footer and Page Number buttons: on Insert and on the Header & Footer tab.
 pub(super) fn header_footer_group(row: &mut RibbonRow<'_>) {
-    row.group(RibbonGroup::new("Header & Footer", crate::tl!("Header & Footer"), IconId::new("header").into()), |ui| {
+    row.group(RibbonGroup::new("Header & Footer", crate::tl!("Header & Footer"), crate::icons::spec("header").into()), |ui| {
         menu_button(
             ui,
-            Button::new(crate::tl!("Header")).icon(IconId::new("header")).tooltip(crate::tl!("Header")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Header")).icon(crate::icons::spec("header")).tooltip(crate::tl!("Header")).arrangement(Arrangement::Stacked),
             crate::tl!("Header"),
             Some("insert.header"),
             |ui, _| {
@@ -377,7 +377,7 @@ pub(super) fn header_footer_group(row: &mut RibbonRow<'_>) {
         );
         menu_button(
             ui,
-            Button::new(crate::tl!("Footer")).icon(IconId::new("footer")).tooltip(crate::tl!("Footer")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Footer")).icon(crate::icons::spec("footer")).tooltip(crate::tl!("Footer")).arrangement(Arrangement::Stacked),
             crate::tl!("Footer"),
             Some("insert.footer"),
             |ui, _| {

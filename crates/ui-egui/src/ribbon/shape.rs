@@ -1,4 +1,4 @@
-use waraq::behavior::{ColumnWidth, IconId};
+use waraq::behavior::ColumnWidth;
 use waraq::draw::ui::gradient::GradientSwatch;
 use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, ToggleButton};
@@ -80,29 +80,29 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         _ => (None, None),
     };
     let theme = app.session.doc.settings.theme_colors.clone();
-    row.group(RibbonGroup::new("shape.styles", tl!("Shape Styles"), IconId::new("writewaraq.more").into()), |ui| {
+    row.group(RibbonGroup::new("shape.styles", tl!("Shape Styles"), crate::icons::spec("writewaraq.more").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            menu_button(ui, Button::new(tl!("Shape Fill")).icon(IconId::new("shading")), tl!("Shape Fill"), Some("shape.fill"), |ui, _| {
+            menu_button(ui, Button::new(tl!("Shape Fill")).icon(crate::icons::spec("shading")), tl!("Shape Fill"), Some("shape.fill"), |ui, _| {
                 MenuItem::command(CommandRef::with_params("shape.fill", json!({"color": null}))).label(tl!("No Color")).show(ui);
                 crate::colors::menu(ui, app, Target::cmd("shape.fill"));
                 Divider::horizontal().show(ui);
                 Menu::submenu_row(ui, tl!("Gradient"), |ui, _| gradient_menu(ui, app, fill.as_ref()));
             });
-            menu_button(ui, Button::new(tl!("Shape Outline")).icon(IconId::new("pen")), tl!("Shape Outline"), Some("shape.outline"), |ui, _| {
+            menu_button(ui, Button::new(tl!("Shape Outline")).icon(crate::icons::spec("pen")), tl!("Shape Outline"), Some("shape.outline"), |ui, _| {
                 MenuItem::command(CommandRef::with_params("shape.outline", json!({"color": null}))).label(tl!("No Color")).show(ui);
                 crate::colors::menu(ui, app, Target::cmd("shape.outline"));
                 Divider::horizontal().show(ui);
                 Menu::submenu_row(ui, tl!("Weight"), |ui, _| shape_weight_menu(ui, app));
             });
-            let effects = Button::new(tl!("Shape Effects")).icon(IconId::new("shapeEffects")).tooltip(tl!("Shadow, glow and soft edges"));
+            let effects = Button::new(tl!("Shape Effects")).icon(crate::icons::spec("shapeEffects")).tooltip(tl!("Shadow, glow and soft edges"));
             menu_button(ui, effects, tl!("Shape Effects"), Some("shape.effects"), |ui, _| shape_effects_menu(ui, app, glow_size));
         });
     });
     alt_text_group(row);
     if writewaraq_engine::cmd::canvas::selected_canvas(&app.session).is_some() {
-        row.group(RibbonGroup::new("shape.canvas", tl!("Drawing Canvas"), IconId::new("writewaraq.more").into()), |ui| {
+        row.group(RibbonGroup::new("shape.canvas", tl!("Drawing Canvas"), crate::icons::spec("writewaraq.more").into()), |ui| {
             let face =
-                Button::new(tl!("Drawing\nCanvas")).icon(IconId::new("canvas")).tooltip(tl!("Drawing Canvas")).arrangement(Arrangement::Stacked);
+                Button::new(tl!("Drawing\nCanvas")).icon(crate::icons::spec("canvas")).tooltip(tl!("Drawing Canvas")).arrangement(Arrangement::Stacked);
             menu_button(ui, face, tl!("Drawing Canvas"), None, |ui, _| {
                 MenuItem::command(CommandRef::new("canvas.fit")).label(tl!("Fit")).show(ui);
                 MenuItem::command(CommandRef::new("canvas.expand")).label(tl!("Expand")).show(ui);
@@ -117,7 +117,7 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     }
-    row.group(RibbonGroup::new("shape.wordart", tl!("Decorative Text Styles"), IconId::new("writewaraq.more").into()), |ui| {
+    row.group(RibbonGroup::new("shape.wordart", tl!("Decorative Text Styles"), crate::icons::spec("writewaraq.more").into()), |ui| {
         let styles =
             Button::new(tl!("Styles")).icon(crate::icons::spec("wordArt")).tooltip(tl!("Decorative Text Styles")).arrangement(Arrangement::Stacked);
         menu_button(ui, styles, tl!("Decorative Text Styles"), None, |ui, cx| super::galleries::wordart(ui, cx, app, "wordArt.style"));
@@ -135,15 +135,15 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     shape_text_group(row, app);
-    row.group(RibbonGroup::new("shape.arrange", tl!("Arrange"), IconId::new("writewaraq.more").into()), |ui| {
-        Button::command(CommandRef::new("arrange.position")).icon(IconId::new("position")).arrangement(Arrangement::Stacked).show(ui);
+    row.group(RibbonGroup::new("shape.arrange", tl!("Arrange"), crate::icons::spec("writewaraq.more").into()), |ui| {
+        Button::command(CommandRef::new("arrange.position")).icon(crate::icons::spec("position")).arrangement(Arrangement::Stacked).show(ui);
         wrap_menu(ui, app);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             rotate_menu(ui);
             align_menu(ui);
         });
     });
-    row.group(RibbonGroup::new("shape.size", tl!("Size"), IconId::new("writewaraq.more").into()), |ui| {
+    row.group(RibbonGroup::new("shape.size", tl!("Size"), crate::icons::spec("writewaraq.more").into()), |ui| {
         let (w0, h0) = writewaraq_engine::cmd::objects::selected_or_text_box(&app.session)
             .and_then(|(at, object)| object.frame().map(|frame| drawn_frame_size(&mut app.session, &at, frame)))
             .unwrap_or_default();
@@ -169,7 +169,7 @@ fn shape_text_group(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     use writewaraq_doc::props::{TextVert, VAlign};
     let target = writewaraq_engine::cmd::objects::text_box_target(&app.session);
     let body = target.and_then(|(_, id)| app.session.doc.parts.get(&id).map(|p| p.body)).unwrap_or_default();
-    row.group(RibbonGroup::new("shape.text", tl!("Text"), IconId::new("writewaraq.more").into()), |ui| {
+    row.group(RibbonGroup::new("shape.text", tl!("Text"), crate::icons::spec("writewaraq.more").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(ui, Button::new(tl!("Text Direction")).icon(crate::icons::spec("textDirection")), tl!("Text Direction"), None, |ui, _| {
                 for (label, vert) in [
@@ -184,7 +184,7 @@ fn shape_text_group(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         .show(ui);
                 }
             });
-            menu_button(ui, Button::new(tl!("Align Text")).icon(IconId::new("alignText")), tl!("Align Text"), None, |ui, _| {
+            menu_button(ui, Button::new(tl!("Align Text")).icon(crate::icons::spec("alignText")), tl!("Align Text"), None, |ui, _| {
                 for (label, anchor) in [("Top", VAlign::Top), ("Middle", VAlign::Center), ("Bottom", VAlign::Bottom)] {
                     MenuItem::command(CommandRef::with_params("shape.alignText", json!({"anchor": writewaraq_doc::props::anchor_ooxml(anchor)})))
                         .label(tl!(label))
@@ -193,11 +193,11 @@ fn shape_text_group(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 }
             });
             if body.next.is_some() {
-                Button::command(CommandRef::new("shape.breakLink")).label(tl!("Break Link")).icon(IconId::new("textBoxUnlink")).show(ui);
+                Button::command(CommandRef::new("shape.breakLink")).label(tl!("Break Link")).icon(crate::icons::spec("textBoxUnlink")).show(ui);
             } else {
                 ToggleButton::command(CommandRef::new("ui.linkTextBox"))
                     .label(tl!("Create Link"))
-                    .icon(IconId::new("textBoxLink"))
+                    .icon(crate::icons::spec("textBoxLink"))
                     .selected(app.canvas.link_from.is_some())
                     .show(ui);
             }
@@ -207,10 +207,10 @@ fn shape_text_group(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 
 /// Picture/Shape Format › Accessibility: Alt Text opens the Alt Text pane.
 pub(super) fn alt_text_group(row: &mut RibbonRow<'_>) {
-    row.group(RibbonGroup::new("accessibility", tl!("Accessibility"), IconId::new("writewaraq.more").into()), |ui| {
+    row.group(RibbonGroup::new("accessibility", tl!("Accessibility"), crate::icons::spec("writewaraq.more").into()), |ui| {
         Button::command(CommandRef::with_params("view.altTextPane", json!({"value": true})))
             .label(tl!("Alt\nText"))
-            .icon(IconId::new("altText"))
+            .icon(crate::icons::spec("altText"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });

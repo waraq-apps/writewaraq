@@ -3,7 +3,6 @@
 
 use std::cell::RefCell;
 
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::theme::ControlSize;
 use waraq::theme::variant::Variant;
@@ -191,7 +190,7 @@ fn missing_fonts(app: &mut WordApp, ui: &mut Ui) {
     let label = crate::i18n::tn(count as u64, "{n} font not installed", "{n} fonts not installed");
     // The warning sign before the count, as the old bar's (prod `chrome.rs:843`).
     let out = Button::new(label)
-        .icon(IconId::new("fontMissing"))
+        .icon(crate::icons::spec("fontMissing"))
         .variant(Variant::GHOST)
         .tooltip(TooltipSpec::new(tl!("Shown in substitute fonts. Click for details.").to_string()))
         .show(ui);
@@ -221,11 +220,11 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
     let mut rects = Vec::new();
     let _ = Row::new().gap(Gap::Section).show(ui, |ui, _| {
         let focus = if fit >= 2 {
-            IconButton::command(IconId::new("focus"), CommandRef::new("view.focus")).label(tl!("Focus").to_string()).show(ui).response
+            IconButton::command(crate::icons::spec("focus"), CommandRef::new("view.focus")).label(tl!("Focus").to_string()).show(ui).response
         } else {
             Button::command(CommandRef::new("view.focus"))
                 .label(tl!("Focus").to_string())
-                .icon(IconId::new("focus"))
+                .icon(crate::icons::spec("focus"))
                 .variant(Variant::GHOST)
                 .show(ui)
                 .response
@@ -263,7 +262,7 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
             }
         };
         let _ = Row::new().show(ui, |ui, _| {
-            let out = IconButton::new(IconId::new("writewaraq.minus"))
+            let out = IconButton::new(crate::icons::spec("writewaraq.minus"))
                 .label(tl!("Zoom Out").to_string())
                 .tooltip(TooltipSpec::new(tl!("Zoom Out").to_string()))
                 .show(ui);
@@ -288,7 +287,7 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
                     let _ = app.run(command, json!({"value": (*v * 100.0).round()}));
                 }
             }
-            let out = IconButton::new(IconId::new("writewaraq.plus"))
+            let out = IconButton::new(crate::icons::spec("writewaraq.plus"))
                 .label(tl!("Zoom In").to_string())
                 .tooltip(TooltipSpec::new(tl!("Zoom In").to_string()))
                 .show(ui);

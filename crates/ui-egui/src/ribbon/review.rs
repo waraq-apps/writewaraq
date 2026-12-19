@@ -1,4 +1,3 @@
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::ribbon::{RibbonGroup, RibbonRow}; // PLAN: assumed ribbon-w8 adds the waraq-menu dependency and passes the `RibbonRow`
 use waraq::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
@@ -33,10 +32,10 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("review.accessibility", tl!("Accessibility").to_string(), IconId::new("accessibility").into()), |ui| {
+    row.group(RibbonGroup::new("review.accessibility", tl!("Accessibility").to_string(), crate::icons::spec("accessibility").into()), |ui| {
         Button::command(CommandRef::new("file.accessibility"))
             .label(tl!("Check\nAccessibility").to_string())
-            .icon(IconId::new("accessibility"))
+            .icon(crate::icons::spec("accessibility"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
@@ -49,10 +48,10 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         let face = Button::new(tl!("Language").to_string()).icon(crate::icons::spec("language")).arrangement(Arrangement::Stacked);
         menu_button(ui, face, tl!("Language").to_string(), None, |ui, _| language_menu(ui, app));
     });
-    row.group(RibbonGroup::new("review.comments", tl!("Comments").to_string(), IconId::new("newComment").into()), |ui| {
+    row.group(RibbonGroup::new("review.comments", tl!("Comments").to_string(), crate::icons::spec("newComment").into()), |ui| {
         Button::command(CommandRef::new("review.newComment"))
             .label(tl!("New\nComment").to_string())
-            .icon(IconId::new("newComment"))
+            .icon(crate::icons::spec("newComment"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -70,38 +69,38 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             )
             .label(tl!("Delete").to_string())
             .tooltip(tl!("Delete Comment").to_string())
-            .icon(IconId::new("deleteComment"))
+            .icon(crate::icons::spec("deleteComment"))
             .show(ui);
             Button::command(CommandRef::new("review.previousComment"))
                 .label(tl!("Previous").to_string())
                 .tooltip(tl!("Previous Comment").to_string())
-                .icon(IconId::new("prevComment"))
+                .icon(crate::icons::spec("prevComment"))
                 .show(ui);
             Button::command(CommandRef::new("review.nextComment"))
                 .label(tl!("Next").to_string())
                 .tooltip(tl!("Next Comment").to_string())
-                .icon(IconId::new("nextComment"))
+                .icon(crate::icons::spec("nextComment"))
                 .show(ui);
         });
         let shown = app.session.view.comments_pane;
         Button::command(CommandRef::with_params("view.commentsPane", json!({"value": !shown})))
             .label(tl!("Show\nComments").to_string())
-            .icon(IconId::new("showComments"))
+            .icon(crate::icons::spec("showComments"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
     row.group(
-        RibbonGroup::new("review.tracking", tl!("Tracking").to_string(), IconId::new("trackChanges").into()).launcher("review.trackingOptions"),
+        RibbonGroup::new("review.tracking", tl!("Tracking").to_string(), crate::icons::spec("trackChanges").into()).launcher("review.trackingOptions"),
         |ui| {
             ToggleButton::command(CommandRef::new("review.trackChanges"))
                 .label(tl!("Track\nChanges").to_string())
-                .icon(IconId::new("trackChanges"))
+                .icon(crate::icons::spec("trackChanges"))
                 .arrangement(Arrangement::Stacked)
                 .selected(app.session.doc.settings.track_changes)
                 .show(ui);
             let all = app.session.view.show_markup;
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                let face = Button::new(if all { tl!("All Markup").to_string() } else { tl!("No Markup").to_string() }).icon(IconId::new("markup"));
+                let face = Button::new(if all { tl!("All Markup").to_string() } else { tl!("No Markup").to_string() }).icon(crate::icons::spec("markup"));
                 menu_button(ui, face, tl!("Display for Review").to_string(), Some("review.markup"), |ui, _| {
                     MenuItem::command(CommandRef::with_params("review.markup", json!({"value": "all"})))
                         .label(tl!("All Markup").to_string())
@@ -114,12 +113,12 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 });
                 Button::command(CommandRef::new("review.changes"))
                     .label(tl!("Reviewing Pane").to_string())
-                    .icon(IconId::new("reviewingPane"))
+                    .icon(crate::icons::spec("reviewingPane"))
                     .show(ui);
             });
         },
     );
-    row.group(RibbonGroup::new("review.changes", tl!("Changes").to_string(), IconId::new("accept").into()), |ui| {
+    row.group(RibbonGroup::new("review.changes", tl!("Changes").to_string(), crate::icons::spec("accept").into()), |ui| {
         SplitButton::<u8>::command(
             CommandRef::new("review.accept"),
             SplitMenu::Body(Box::new(|ui, _| {
@@ -132,7 +131,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             })),
         )
         .label(tl!("Accept").to_string())
-        .icon(IconId::new("accept"))
+        .icon(crate::icons::spec("accept"))
         .arrangement(Arrangement::Stacked)
         .show(ui);
         SplitButton::<u8>::command(
@@ -147,45 +146,45 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             })),
         )
         .label(tl!("Reject").to_string())
-        .icon(IconId::new("reject"))
+        .icon(crate::icons::spec("reject"))
         .arrangement(Arrangement::Stacked)
         .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::new("review.previousChange"))
                 .label(tl!("Previous").to_string())
                 .tooltip(tl!("Previous Change").to_string())
-                .icon(IconId::new("prevChange"))
+                .icon(crate::icons::spec("prevChange"))
                 .show(ui);
             Button::command(CommandRef::new("review.nextChange"))
                 .label(tl!("Next").to_string())
                 .tooltip(tl!("Next Change").to_string())
-                .icon(IconId::new("nextChange"))
+                .icon(crate::icons::spec("nextChange"))
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("review.compare", tl!("Compare").to_string(), IconId::new("compare").into()), |ui| {
+    row.group(RibbonGroup::new("review.compare", tl!("Compare").to_string(), crate::icons::spec("compare").into()), |ui| {
         Button::command(CommandRef::new("review.compare"))
             .label(tl!("Compare").to_string())
-            .icon(IconId::new("compare"))
+            .icon(crate::icons::spec("compare"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("review.protect", tl!("Protect").to_string(), IconId::new("restrict").into()), |ui| {
+    row.group(RibbonGroup::new("review.protect", tl!("Protect").to_string(), crate::icons::spec("restrict").into()), |ui| {
         Button::command(CommandRef::new("review.blockAuthors"))
             .label(tl!("Block\nAuthors").to_string())
-            .icon(IconId::new("blockAuthors"))
+            .icon(crate::icons::spec("blockAuthors"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Button::command(CommandRef::new("review.restrict"))
             .label(tl!("Restrict\nEditing").to_string())
-            .icon(IconId::new("restrict"))
+            .icon(crate::icons::spec("restrict"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("review.ink", tl!("Ink").to_string(), IconId::new("hideInk").into()), |ui| {
+    row.group(RibbonGroup::new("review.ink", tl!("Ink").to_string(), crate::icons::spec("hideInk").into()), |ui| {
         ToggleButton::command(CommandRef::new("review.hideInk"))
             .label(tl!("Hide\nInk").to_string())
-            .icon(IconId::new("hideInk"))
+            .icon(crate::icons::spec("hideInk"))
             .arrangement(Arrangement::Stacked)
             .selected(app.session.view.hide_ink)
             .show(ui);
@@ -214,10 +213,10 @@ pub(super) fn developer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             ToggleButton::command(CommandRef::new("developer.designMode"))
                 .label(tl!("Design Mode").to_string())
-                .icon(IconId::new("designMode"))
+                .icon(crate::icons::spec("designMode"))
                 .selected(design)
                 .show(ui);
-            Button::command(CommandRef::new("developer.properties")).label(tl!("Properties").to_string()).icon(IconId::new("properties")).show(ui);
+            Button::command(CommandRef::new("developer.properties")).label(tl!("Properties").to_string()).icon(crate::icons::spec("properties")).show(ui);
         });
     });
 }
@@ -232,7 +231,7 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
             .show(ui);
         Button::command(CommandRef::new("ui.checkForUpdates"))
             .label(tl!("Check for\nUpdates…").to_string())
-            .icon(IconId::new("update"))
+            .icon(crate::icons::spec("update"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Button::command(CommandRef::new("ui.licence"))
@@ -242,20 +241,20 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
             .show(ui);
         Button::command(CommandRef::new("ui.discord"))
             .label(tl!("Waraq\nApps").to_string())
-            .icon(IconId::new("discord"))
+            .icon(crate::icons::spec("discord"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("help.agents", tl!("Agents").to_string(), IconId::new("macros").into()), |ui| {
+    row.group(RibbonGroup::new("help.agents", tl!("Agents").to_string(), crate::icons::spec("macros").into()), |ui| {
         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "commands"})))
             .label(tl!("Commands").to_string())
-            .icon(IconId::new("macros"))
+            .icon(crate::icons::spec("macros"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         // Every command with its keys, as the Customize Keyboard dialog lists them.
         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "customizeKeyboard"})))
             .label(tl!("Keyboard\nShortcuts").to_string())
-            .icon(IconId::new("macros"))
+            .icon(crate::icons::spec("macros"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });

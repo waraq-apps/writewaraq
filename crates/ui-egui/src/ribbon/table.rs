@@ -1,4 +1,4 @@
-use waraq::behavior::{ColumnWidth, EditEvent, EditEvents, IconId, Mixed};
+use waraq::behavior::{ColumnWidth, EditEvent, EditEvents, Mixed};
 use waraq::keymap::CommandRef;
 use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
 use waraq::theme::ControlSize;
@@ -40,7 +40,7 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             ("Banded Rows", "bandedRows", l.banded_rows),
             ("Banded Columns", "bandedColumns", l.banded_columns),
         ];
-        row.group(RibbonGroup::new("tableStyleOptions", tl!("Table Style Options").to_string(), IconId::new("tableStyleOptions").into()), |ui| {
+        row.group(RibbonGroup::new("tableStyleOptions", tl!("Table Style Options").to_string(), crate::icons::spec("tableStyleOptions").into()), |ui| {
             Grid::new(&TABLE_STYLE_OPTION_COLUMNS).fit(GridFit::Fixed).gap(Gap::Tight).show(ui, |ui, _| {
                 for (index, (label, key, value)) in options.into_iter().enumerate() {
                     if index % 2 == 1 {
@@ -68,7 +68,7 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let can_modify = current.is_some();
     // Built-in table styles can't be deleted.
     let can_delete = current == Some(false);
-    row.group(RibbonGroup::new("tableStyles", tl!("Table Styles").to_string(), IconId::new("tableStyles").into()), |ui| {
+    row.group(RibbonGroup::new("tableStyles", tl!("Table Styles").to_string(), crate::icons::spec("tableStyles").into()), |ui| {
         super::galleries::table_styles(ui, app);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             let _ = menu_button(
@@ -93,8 +93,8 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             let _ = crate::colors::shading_split(ui, app, tl!("Shading").to_string(), Target::cmd("table.shading").remember(Remember::Shading));
         });
     });
-    row.group(RibbonGroup::new("borders", tl!("Borders").to_string(), IconId::new("borders").into()), |ui| {
-        let face = Button::new(tl!("Borders").to_string()).icon(IconId::new("borders")).arrangement(Arrangement::Stacked);
+    row.group(RibbonGroup::new("borders", tl!("Borders").to_string(), crate::icons::spec("borders").into()), |ui| {
+        let face = Button::new(tl!("Borders").to_string()).icon(crate::icons::spec("borders")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("Borders").to_string(), Some("table.borders"), |ui, _| {
             for (label, kind) in [
                 ("All Borders", "all"),
@@ -109,7 +109,7 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
         Button::command(CommandRef::new("table.borderPainter"))
             .label(tl!("Border\nPainter").to_string())
-            .icon(IconId::new("borderPainter"))
+            .icon(crate::icons::spec("borderPainter"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
@@ -201,11 +201,11 @@ fn cell_size_boxes(ui: &mut Ui, app: &mut WordApp) {
 }
 
 pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("table", tl!("Table").to_string(), IconId::new("table").into()), |ui| {
+    row.group(RibbonGroup::new("table", tl!("Table").to_string(), crate::icons::spec("table").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             let _ = menu_button(
                 ui,
-                Button::new(tl!("Select").to_string()).icon(IconId::new("selectTable")),
+                Button::new(tl!("Select").to_string()).icon(crate::icons::spec("selectTable")),
                 tl!("Select").to_string(),
                 Some("table.selectTable"),
                 |ui, _| {
@@ -221,28 +221,28 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             );
             ToggleButton::command(CommandRef::new("table.viewGridlines"))
                 .label(tl!("View Gridlines").to_string())
-                .icon(IconId::new("gridlines"))
+                .icon(crate::icons::spec("gridlines"))
                 .selected(app.session.view.table_gridlines)
                 .show(ui);
-            Button::command(CommandRef::new("table.properties")).label(tl!("Properties").to_string()).icon(IconId::new("properties")).show(ui);
+            Button::command(CommandRef::new("table.properties")).label(tl!("Properties").to_string()).icon(crate::icons::spec("properties")).show(ui);
         });
     });
-    row.group(RibbonGroup::new("draw", tl!("Draw").to_string(), IconId::new("drawTable").into()), |ui| {
+    row.group(RibbonGroup::new("draw", tl!("Draw").to_string(), crate::icons::spec("drawTable").into()), |ui| {
         ToggleButton::command(CommandRef::new("table.draw"))
             .label(tl!("Draw\nTable").to_string())
-            .icon(IconId::new("drawTable"))
+            .icon(crate::icons::spec("drawTable"))
             .arrangement(Arrangement::Stacked)
             .selected(app.canvas.table_tool == Some(TableTool::Draw))
             .show(ui);
         ToggleButton::command(CommandRef::new("table.eraser"))
             .label(tl!("Eraser").to_string())
-            .icon(IconId::new("writewaraq.eraser"))
+            .icon(crate::icons::spec("writewaraq.eraser"))
             .arrangement(Arrangement::Stacked)
             .selected(app.canvas.table_tool == Some(TableTool::Erase))
             .show(ui);
     });
-    row.group(RibbonGroup::new("rowsColumns", tl!("Rows & Columns").to_string(), IconId::new("insertAbove").into()), |ui| {
-        let face = Button::new(tl!("Delete").to_string()).icon(IconId::new("deleteTable")).arrangement(Arrangement::Stacked);
+    row.group(RibbonGroup::new("rowsColumns", tl!("Rows & Columns").to_string(), crate::icons::spec("insertAbove").into()), |ui| {
+        let face = Button::new(tl!("Delete").to_string()).icon(crate::icons::spec("deleteTable")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("Delete").to_string(), Some("table.deleteTable"), |ui, _| {
             for (label, id) in [
                 ("Delete Cells", "table.deleteCells"),
@@ -255,27 +255,27 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
         Button::command(CommandRef::new("table.insertRowAbove"))
             .label(tl!("Insert\nAbove").to_string())
-            .icon(IconId::new("insertAbove"))
+            .icon(crate::icons::spec("insertAbove"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("table.insertRowBelow")).label(tl!("Insert Below").to_string()).icon(IconId::new("insertBelow")).show(ui);
-            Button::command(CommandRef::new("table.insertColumnLeft")).label(tl!("Insert Left").to_string()).icon(IconId::new("insertLeft")).show(ui);
+            Button::command(CommandRef::new("table.insertRowBelow")).label(tl!("Insert Below").to_string()).icon(crate::icons::spec("insertBelow")).show(ui);
+            Button::command(CommandRef::new("table.insertColumnLeft")).label(tl!("Insert Left").to_string()).icon(crate::icons::spec("insertLeft")).show(ui);
             Button::command(CommandRef::new("table.insertColumnRight"))
                 .label(tl!("Insert Right").to_string())
-                .icon(IconId::new("insertRight"))
+                .icon(crate::icons::spec("insertRight"))
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("merge", tl!("Merge").to_string(), IconId::new("merge").into()), |ui| {
+    row.group(RibbonGroup::new("merge", tl!("Merge").to_string(), crate::icons::spec("merge").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("table.merge")).label(tl!("Merge Cells").to_string()).icon(IconId::new("merge")).show(ui);
-            Button::command(CommandRef::new("table.split")).label(tl!("Split Cells").to_string()).icon(IconId::new("splitCells")).show(ui);
-            Button::command(CommandRef::new("table.splitTable")).label(tl!("Split Table").to_string()).icon(IconId::new("splitTable")).show(ui);
+            Button::command(CommandRef::new("table.merge")).label(tl!("Merge Cells").to_string()).icon(crate::icons::spec("merge")).show(ui);
+            Button::command(CommandRef::new("table.split")).label(tl!("Split Cells").to_string()).icon(crate::icons::spec("splitCells")).show(ui);
+            Button::command(CommandRef::new("table.splitTable")).label(tl!("Split Table").to_string()).icon(crate::icons::spec("splitTable")).show(ui);
         });
     });
-    row.group(RibbonGroup::new("cellSize", tl!("Cell Size").to_string(), IconId::new("autofit").into()), |ui| {
-        let face = Button::new(tl!("AutoFit").to_string()).icon(IconId::new("autofit")).arrangement(Arrangement::Stacked);
+    row.group(RibbonGroup::new("cellSize", tl!("Cell Size").to_string(), crate::icons::spec("autofit").into()), |ui| {
+        let face = Button::new(tl!("AutoFit").to_string()).icon(crate::icons::spec("autofit")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("AutoFit").to_string(), Some("table.autofit"), |ui, _| {
             for (label, mode) in [("AutoFit Contents", "contents"), ("AutoFit Window", "window"), ("Fixed Column Width", "fixed")] {
                 MenuItem::command(CommandRef::with_params("table.autofit", json!({"mode": mode}))).label(tl!(label).to_string()).show(ui);
@@ -285,15 +285,15 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::new("table.distributeRows"))
                 .label(tl!("Distribute Rows").to_string())
-                .icon(IconId::new("distributeRows"))
+                .icon(crate::icons::spec("distributeRows"))
                 .show(ui);
             Button::command(CommandRef::new("table.distributeColumns"))
                 .label(tl!("Distribute Columns").to_string())
-                .icon(IconId::new("distributeCols"))
+                .icon(crate::icons::spec("distributeCols"))
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("alignment", tl!("Alignment").to_string(), IconId::new("cellAlign").into()), |ui| {
+    row.group(RibbonGroup::new("alignment", tl!("Alignment").to_string(), crate::icons::spec("cellAlign").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for line in [
                 [("topLeft", "Align Top Left"), ("topCenter", "Align Top Center"), ("topRight", "Align Top Right")],
@@ -302,7 +302,7 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             ] {
                 Row::new().show(ui, |ui, _| {
                     for (v, tip) in line {
-                        IconButton::command(IconId::new("cellAlign"), CommandRef::with_params("table.cellAlign", json!({"value": v})))
+                        IconButton::command(crate::icons::spec("cellAlign"), CommandRef::with_params("table.cellAlign", json!({"value": v})))
                             .label(tl!(tip).to_string())
                             .tooltip(tl!(tip).to_string())
                             .show(ui);
@@ -317,7 +317,7 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
         Button::command(CommandRef::new("table.cellMargins"))
             .label(tl!("Cell\nMargins").to_string())
-            .icon(IconId::new("cellMargins"))
+            .icon(crate::icons::spec("cellMargins"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
@@ -330,9 +330,9 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::new("table.repeatHeader"))
                 .label(tl!("Repeat Header Rows").to_string())
-                .icon(IconId::new("repeatHeader"))
+                .icon(crate::icons::spec("repeatHeader"))
                 .show(ui);
-            Button::command(CommandRef::new("table.toText")).label(tl!("Convert to Text").to_string()).icon(IconId::new("toText")).show(ui);
+            Button::command(CommandRef::new("table.toText")).label(tl!("Convert to Text").to_string()).icon(crate::icons::spec("toText")).show(ui);
             Button::command(CommandRef::new("table.formula")).label(tl!("Formula").to_string()).icon(crate::icons::spec("formula")).show(ui);
         });
     });

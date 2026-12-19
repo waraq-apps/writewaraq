@@ -2,7 +2,6 @@
 
 use std::cell::RefCell;
 
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::RibbonMenuRequest;
 use waraq::review::ui::Avatar;
@@ -244,7 +243,7 @@ fn undo_arrow(app: &mut WordApp, ui: &mut Ui, enabled: bool) -> egui::Rect {
 /// The menu button (…): common commands to show or hide, More Commands…, and Hide. Returns the button's rect.
 fn qat_menu(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     let out =
-        IconButton::new(IconId::new("writewaraq.more")).label(tl!("Customize Quick Access Toolbar").to_string()).glyphs(GlyphRole::Tool).show(ui);
+        IconButton::new(crate::icons::spec("writewaraq.more")).label(tl!("Customize Quick Access Toolbar").to_string()).glyphs(GlyphRole::Tool).show(ui);
     // No `open` binding: with one the framework leaves the opening to the app, without it the opener opens the menu.
     Menu::new(tl!("Customize Quick Access Toolbar").to_string()).opened_by(&out.response, Trigger::Click).show(ui, |ui, _| {
         MenuItem::heading(tl!("Customize Quick Access Toolbar").to_string()).show(ui);

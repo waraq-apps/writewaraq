@@ -4,7 +4,7 @@
 //! limits and logs, operators, matrices). Tiles and button pictures are rendered by the math
 //! engine itself.
 
-use waraq::behavior::{DisplayOrder, IconId, ItemSource, Selection};
+use waraq::behavior::{DisplayOrder, ItemSource, Selection};
 use waraq::keymap::CommandRef;
 use waraq::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, ToggleButton};
@@ -338,13 +338,13 @@ pub fn show(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             ToggleButton::command(CommandRef::with_params("equation.display", json!({"value": true})))
                 .label(tl!("Display").to_string())
-                .icon(IconId::new("alignCenter"))
+                .icon(crate::icons::spec("alignCenter"))
                 .tooltip(tl!("Show the equation on a line of its own").to_string())
                 .selected(display)
                 .show(ui);
             ToggleButton::command(CommandRef::with_params("equation.display", json!({"value": false})))
                 .label(tl!("Inline").to_string())
-                .icon(IconId::new("alignLeft"))
+                .icon(crate::icons::spec("alignLeft"))
                 .tooltip(tl!("Show the equation in the line of text").to_string())
                 .selected(!display)
                 .show(ui);
@@ -356,7 +356,7 @@ pub fn show(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            let face = Button::new(tl!("Justification").to_string()).icon(IconId::new("justify"));
+            let face = Button::new(tl!("Justification").to_string()).icon(crate::icons::spec("justify"));
             let _ = menu_button(ui, face, tl!("Justification").to_string(), None, |ui, _| {
                 for (label, jc) in [("Left", "left"), ("Right", "right"), ("Centered", "center"), ("Centered as Group", "centerGroup")] {
                     MenuItem::command(CommandRef::with_params("equation.justify", json!({"jc": jc}))).label(tl!(label).to_string()).show(ui);

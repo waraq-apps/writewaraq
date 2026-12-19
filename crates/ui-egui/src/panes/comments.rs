@@ -1,4 +1,4 @@
-use waraq::behavior::{EditEvent, IconId, Selection};
+use waraq::behavior::{EditEvent, Selection};
 use waraq::review::ThreadId;
 use waraq::review::ui::CommentsPanelState;
 use waraq::ui::buttons::Button;
@@ -20,7 +20,7 @@ use super::WordApp;
 /// reopen, and delete actions.
 pub(super) fn comments(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    if Button::new(tl!("New Comment").to_owned()).icon(IconSpec::svg(IconId::new("newComment"))).show(ui).clicked() {
+    if Button::new(tl!("New Comment").to_owned()).icon(crate::icons::spec("newComment")).show(ui).clicked() {
         let _ = app.run("review.newComment", json!({"text": ""}));
     }
     let list = app.session.run("review.comments", &json!({})).unwrap_or_default();

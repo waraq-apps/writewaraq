@@ -1,4 +1,4 @@
-use waraq::behavior::{ColumnWidth, IconId};
+use waraq::behavior::ColumnWidth;
 use waraq::menu::ribbon::{RibbonGroup, RibbonRow};
 use waraq::theme::ControlSize;
 use waraq::ui::buttons::{Arrangement, Button};
@@ -82,7 +82,7 @@ pub(super) fn columns_items(ui: &mut Ui, app: &mut WordApp) {
 /// Fills the Layout ribbon tab (Page Setup, Paragraph, Arrange).
 pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(
-        RibbonGroup::new("layout.pageSetup", tl!("Page Setup"), IconId::new("writewaraq.more").into()).launcher(CommandRef::new("layout.pageSetup")),
+        RibbonGroup::new("layout.pageSetup", tl!("Page Setup"), crate::icons::spec("writewaraq.more").into()).launcher(CommandRef::new("layout.pageSetup")),
         |ui| {
             // Text Direction works on what the caret is in: table cells, a text box, else the section.
             let dir = writewaraq_engine::cmd::page::text_direction_at(&app.session);
@@ -152,13 +152,13 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
             Button::command(CommandRef::new("layout.fitOnePage"))
                 .label(tl!("Fit\nOne Page"))
-                .icon(IconId::new("fitOnePage"))
+                .icon(crate::icons::spec("fitOnePage"))
                 .arrangement(Arrangement::Stacked)
                 .show(ui);
         },
     );
     row.group(
-        RibbonGroup::new("layout.paragraph", tl!("Paragraph"), IconId::new("alignLeft").into()).launcher(CommandRef::new("para.dialog")),
+        RibbonGroup::new("layout.paragraph", tl!("Paragraph"), crate::icons::spec("alignLeft").into()).launcher(CommandRef::new("para.dialog")),
         |ui| {
             if app.session.doc.para_at(&app.session.sel.focus).is_none() {
                 return;
@@ -220,13 +220,13 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         },
     );
-    row.group(RibbonGroup::new("layout.arrange", tl!("Arrange"), IconId::new("writewaraq.more").into()), |ui| {
-        Button::command(CommandRef::new("arrange.position")).icon(IconId::new("position")).arrangement(Arrangement::Stacked).show(ui);
+    row.group(RibbonGroup::new("layout.arrange", tl!("Arrange"), crate::icons::spec("writewaraq.more").into()), |ui| {
+        Button::command(CommandRef::new("arrange.position")).icon(crate::icons::spec("position")).arrangement(Arrangement::Stacked).show(ui);
         wrap_menu(ui, app);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("arrange.bringForward")).icon(IconId::new("bringForward")).show(ui);
-            Button::command(CommandRef::new("arrange.sendBackward")).icon(IconId::new("sendBackward")).show(ui);
-            Button::command(CommandRef::new("arrange.selectionPane")).icon(IconId::new("selectionPane")).show(ui);
+            Button::command(CommandRef::new("arrange.bringForward")).icon(crate::icons::spec("bringForward")).show(ui);
+            Button::command(CommandRef::new("arrange.sendBackward")).icon(crate::icons::spec("sendBackward")).show(ui);
+            Button::command(CommandRef::new("arrange.selectionPane")).icon(crate::icons::spec("selectionPane")).show(ui);
         });
         // Align, Group and Rotate show their icons alone, as the old ribbon showed them.
         super::common::icon_only(ui, |ui| {

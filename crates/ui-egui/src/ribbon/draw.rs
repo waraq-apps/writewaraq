@@ -1,7 +1,6 @@
 use super::common::menu_button;
 use super::{WordApp, json};
 use crate::colors::Target;
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, SplitButton, SplitMenu, ToggleButton};
@@ -22,7 +21,7 @@ pub(super) fn draw(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let custom =
         app.session.view.draw.pens.iter().position(|p| mode == DrawMode::Pen(p.kind) && p.color == set.color && (p.width - set.width).abs() < 0.01);
     let lasso_on = lasso_selection(&app.session).is_some();
-    row.group(RibbonGroup::new("Drawing Tools", crate::tl!("Drawing Tools"), IconId::new("pen").into()), |ui| {
+    row.group(RibbonGroup::new("Drawing Tools", crate::tl!("Drawing Tools"), crate::icons::spec("pen").into()), |ui| {
         for (key, label, id, on) in [
             ("select", "Select", "draw.select", mode == DrawMode::Select),
             ("lasso", "Lasso", "draw.lasso", mode == DrawMode::Lasso),
@@ -45,7 +44,7 @@ pub(super) fn draw(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         }
         menu_button(
             ui,
-            Button::new(crate::tl!("Add\nPen")).icon(IconId::new("addPen")).tooltip(crate::tl!("Add Pen")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Add\nPen")).icon(crate::icons::spec("addPen")).tooltip(crate::tl!("Add Pen")).arrangement(Arrangement::Stacked),
             crate::tl!("Add Pen"),
             Some("draw.addPen"),
             |ui, _| {
@@ -79,7 +78,7 @@ pub(super) fn draw(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
                 menu_button(
                     ui,
-                    Button::new(crate::tl!("Thickness")).icon(IconId::new("thickness")).tooltip(crate::tl!("Thickness")),
+                    Button::new(crate::tl!("Thickness")).icon(crate::icons::spec("thickness")).tooltip(crate::tl!("Thickness")),
                     crate::tl!("Thickness"),
                     Some(pen_command(tool)),
                     |ui, _| {
@@ -101,11 +100,11 @@ pub(super) fn draw(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             update_gallery_pen(app, custom, tool);
         }
     });
-    row.group(RibbonGroup::new("Convert", crate::tl!("Convert"), IconId::new("inkToShape").into()), |ui| {
+    row.group(RibbonGroup::new("Convert", crate::tl!("Convert"), crate::icons::spec("inkToShape").into()), |ui| {
         let on = app.session.view.draw.ink_to_shape;
         ToggleButton::command(CommandRef::with_params("draw.inkToShape", json!({})))
             .label(crate::tl!("Ink to\nShape"))
-            .icon(IconId::new("inkToShape"))
+            .icon(crate::icons::spec("inkToShape"))
             .arrangement(Arrangement::Stacked)
             .selected(on)
             .show(ui);
@@ -115,18 +114,18 @@ pub(super) fn draw(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("Insert", crate::tl!("Insert"), IconId::new("canvas").into()), |ui| {
+    row.group(RibbonGroup::new("Insert", crate::tl!("Insert"), crate::icons::spec("canvas").into()), |ui| {
         Button::command(CommandRef::with_params("insert.canvas", json!({})))
             .label(crate::tl!("Drawing\nCanvas"))
-            .icon(IconId::new("canvas"))
+            .icon(crate::icons::spec("canvas"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("Replay", crate::tl!("Replay"), IconId::new("replay").into()), |ui| {
+    row.group(RibbonGroup::new("Replay", crate::tl!("Replay"), crate::icons::spec("replay").into()), |ui| {
         let on = app.session.view.draw.replay;
         ToggleButton::command(CommandRef::with_params("draw.replay", json!({})))
             .label(crate::tl!("Ink\nReplay"))
-            .icon(IconId::new("replay"))
+            .icon(crate::icons::spec("replay"))
             .arrangement(Arrangement::Stacked)
             .selected(on)
             .show(ui);

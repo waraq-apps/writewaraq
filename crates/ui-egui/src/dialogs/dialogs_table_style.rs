@@ -611,13 +611,13 @@ impl TableStyleForm {
                     },
                     |ui| {
                         Row::new().gap(Gap::Tight).show(ui, |ui, _| {
-                            ToggleButton::new(lab("Bold"), Bind::bound(&mut r.bold)).icon(crate::icons::id("bold")).tooltip(lab("Bold")).show(ui);
+                            ToggleButton::new(lab("Bold"), Bind::bound(&mut r.bold)).icon(crate::icons::spec("bold")).tooltip(lab("Bold")).show(ui);
                             ToggleButton::new(lab("Italic"), Bind::bound(&mut r.italic))
-                                .icon(crate::icons::id("italic"))
+                                .icon(crate::icons::spec("italic"))
                                 .tooltip(lab("Italic"))
                                 .show(ui);
                             ToggleButton::new(lab("Underline"), Bind::bound(&mut r.underline))
-                                .icon(crate::icons::id("underline"))
+                                .icon(crate::icons::spec("underline"))
                                 .tooltip(lab("Underline"))
                                 .show(ui);
                         });
@@ -704,7 +704,7 @@ impl TableStyleForm {
                     let align_spoken = Label::from(format!("{} {}", tl!("Alignment:"), align_text.as_str()));
                     let button = Button::new(align_spoken)
                         .painted(align_text)
-                        .icon(crate::icons::id("cellAlign"))
+                        .icon(crate::icons::spec("cellAlign"))
                         .trailing_icon(DisclosureGlyph::menu_button())
                         .show(ui);
                     if button.clicked() {

@@ -1,6 +1,5 @@
 use super::common::menu_button;
 use super::{WordApp, json};
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::{RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, IconButton};
@@ -10,7 +9,7 @@ use waraq::ui::menu::MenuItem;
 use waraq::ui::text::NumberField;
 
 pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("Create", crate::tl!("Create"), IconId::new("envelope").into()), |ui| {
+    row.group(RibbonGroup::new("Create", crate::tl!("Create"), crate::icons::spec("envelope").into()), |ui| {
         for (key, label, id) in [("envelope", "Envelopes", "mailings.envelopes"), ("labels", "Labels", "mailings.labels")] {
             Button::command(CommandRef::with_params(id, json!({})))
                 .label(crate::tl!(label))
@@ -19,12 +18,12 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         }
     });
-    row.group(RibbonGroup::new("Start Mail Merge", crate::tl!("Start Mail Merge"), IconId::new("mailMerge").into()), |ui| {
+    row.group(RibbonGroup::new("Start Mail Merge", crate::tl!("Start Mail Merge"), crate::icons::spec("mailMerge").into()), |ui| {
         // The kinds of merge document the engine makes, the current one marked.
         menu_button(
             ui,
             Button::new(crate::tl!("Start Mail\nMerge"))
-                .icon(IconId::new("mailMerge"))
+                .icon(crate::icons::spec("mailMerge"))
                 .tooltip(crate::tl!("Start Mail Merge"))
                 .arrangement(Arrangement::Stacked),
             crate::tl!("Start Mail Merge"),
@@ -51,7 +50,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         menu_button(
             ui,
             Button::new(crate::tl!("Select\nRecipients"))
-                .icon(IconId::new("recipients"))
+                .icon(crate::icons::spec("recipients"))
                 .tooltip(crate::tl!("Select Recipients"))
                 .arrangement(Arrangement::Stacked),
             crate::tl!("Select Recipients"),
@@ -65,7 +64,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         );
         Button::command(CommandRef::with_params("mailings.editRecipients", json!({})))
             .label(crate::tl!("Edit\nRecipient List"))
-            .icon(IconId::new("editRecipients"))
+            .icon(crate::icons::spec("editRecipients"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
@@ -125,19 +124,19 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
             Button::command(CommandRef::with_params("mailings.findRecipient", json!({})))
                 .label(crate::tl!("Find Recipient"))
-                .icon(IconId::new("find"))
+                .icon(crate::icons::spec("find"))
                 .show(ui);
             Button::command(CommandRef::with_params("mailings.checkErrors", json!({})))
                 .label(crate::tl!("Check for Errors"))
-                .icon(IconId::new("checkErrors"))
+                .icon(crate::icons::spec("checkErrors"))
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Finish", crate::tl!("Finish"), IconId::new("finish").into()), |ui| {
+    row.group(RibbonGroup::new("Finish", crate::tl!("Finish"), crate::icons::spec("finish").into()), |ui| {
         menu_button(
             ui,
             Button::new(crate::tl!("Finish &\nMerge"))
-                .icon(IconId::new("finish"))
+                .icon(crate::icons::spec("finish"))
                 .tooltip(crate::tl!("Finish & Merge"))
                 .arrangement(Arrangement::Stacked),
             crate::tl!("Finish & Merge"),

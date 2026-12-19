@@ -7,7 +7,6 @@ mod thumbs;
 
 use std::cell::{Cell, RefCell};
 
-use waraq::behavior::IconId;
 use waraq::theme::Variant;
 use waraq::theme::variant::Tone;
 use waraq::ui::buttons::Button;
@@ -270,7 +269,7 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
                     overrides.values.set(ControlPlace::SideMenu);
                 },
                 |ui| {
-                    let _ = IconButton::command(IconSpec::svg(IconId::new("chevronLeft")), BackstagePageCommand::Back).show(ui);
+                    let _ = IconButton::command(crate::icons::spec("chevronLeft"), BackstagePageCommand::Back).show(ui);
                 },
             );
         })

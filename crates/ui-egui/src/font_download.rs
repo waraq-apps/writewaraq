@@ -10,7 +10,6 @@
 
 use std::cell::Cell;
 
-use waraq::behavior::IconId;
 use waraq::theme::Variant;
 use waraq::ui::buttons::Button;
 use waraq::ui::choice::Checkbox;
@@ -262,7 +261,7 @@ impl StackDialog for FontBox {
                     return;
                 }
                 Line::new().show(ui, |ui, _| {
-                    Icon::new(IconSpec::svg(IconId::new("fontMissing"))).show(ui);
+                    Icon::new(crate::icons::spec("fontMissing")).show(ui);
                     // `fonts` holds only the missing fonts that can be downloaded: the document may
                     // be missing others, so the headline counts downloads, not missing fonts.
                     Text::new(crate::i18n::tn(fonts.len() as u64, "{n} missing font can be downloaded", "{n} missing fonts can be downloaded"))

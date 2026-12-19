@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use waraq::behavior::{ColumnWidth, EditEvent, IconId, keyed};
+use waraq::behavior::{ColumnWidth, EditEvent, keyed};
 use waraq::table::ui::{
     Condition, ConditionBuilder, ConditionFields, ConditionGroup, ConditionItem, ConditionKind, ConditionLayout, ConditionValue, Join, Match,
 };
@@ -427,7 +427,7 @@ fn recipient_body(ui: &mut egui::Ui, d: &mut RecipientDraft, editing: &mut bool,
                 row = row.cell_muted(ColumnKey::index(j as u32));
             }
         }
-        row.trailing_part(TrailingPart::new(0), TrailingFace::Icon(IconSpec::svg(IconId::new("writewaraq.close"))), tl!("Remove recipient"))
+        row.trailing_part(TrailingPart::new(0), TrailingFace::Icon(crate::icons::spec("writewaraq.close")), tl!("Remove recipient"))
     });
     for event in response.events {
         match event {

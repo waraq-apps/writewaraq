@@ -5,7 +5,7 @@
 
 use std::cell::RefCell;
 
-use waraq::behavior::{ColumnKey, ColumnWidth, IconId, Selection, SelectionChange, keyed};
+use waraq::behavior::{ColumnKey, ColumnWidth, Selection, SelectionChange, keyed};
 use waraq::table::ui::{ChartPrimitive, paint_chart};
 use waraq::ui::buttons::{Button, IconButton};
 use waraq::ui::contract::{
@@ -411,7 +411,7 @@ fn data_body(ui: &mut Ui, f: &mut ChartDataForm) {
         }
         row.cell_field(
             remove_row_column.clone(),
-            IconButton::new(IconId::new("writewaraq.close")).label(tl!("Remove row").to_string()).enabled(can_remove_row),
+            IconButton::new(crate::icons::spec("writewaraq.close")).label(tl!("Remove row").to_string()).enabled(can_remove_row),
             move |out| {
                 if out.clicked() {
                     edits.borrow_mut().push(Edit::RemoveRow(at));

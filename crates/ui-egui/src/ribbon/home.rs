@@ -1,4 +1,4 @@
-use waraq::behavior::{EditEvent, IconId, keyed};
+use waraq::behavior::{EditEvent, keyed};
 use waraq::menu::{CommandRef, RibbonGroup, RibbonRow};
 use waraq::theme::variant::Tone;
 use waraq::theme::{Emphasis, Variant};
@@ -169,7 +169,7 @@ fn format_painter_button(ui: &mut Ui, app: &mut WordApp) {
     let sticky = matches!(app.session.painter, Some((_, _, true)));
     let armed = app.session.painter.is_some();
     let mut button = Button::command(CommandRef::with_params("edit.formatPainter", json!({})))
-        .icon(IconId::new("painter"))
+        .icon(crate::icons::spec("painter"))
         .label(tl!("Format").to_string())
         .tooltip(tl!("Format Painter").to_string())
         .selected(sticky);
@@ -516,7 +516,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             .show(ui);
                     }
                     let face = Button::new(tl!("Line and Paragraph Spacing").to_string())
-                        .icon(IconId::new("lineSpacing"))
+                        .icon(crate::icons::spec("lineSpacing"))
                         .tooltip(tl!("Line and Paragraph Spacing").to_string());
                     menu_button(ui, face, tl!("Line and Paragraph Spacing").to_string(), Some("para.lineSpacing"), |ui, _| {
                         for v in [1.0, 1.15, 1.5, 2.0, 2.5, 3.0] {
@@ -552,7 +552,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             MenuItem::command(CommandRef::new("para.borders")).label(tl!("Borders and Shading…").to_string()).show(ui);
                         })),
                     )
-                    .icon(IconId::new("borders"))
+                    .icon(crate::icons::spec("borders"))
                     .tooltip(tl!("Borders").to_string())
                     .show(ui);
                 }
@@ -613,7 +613,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .label(tl!("Replace").to_string())
                 .tooltip(tl!("Replace").to_string())
                 .show(ui);
-            let face = Button::new(tl!("Select").to_string()).icon(IconId::new("select")).tooltip(tl!("Select").to_string());
+            let face = Button::new(tl!("Select").to_string()).icon(crate::icons::spec("select")).tooltip(tl!("Select").to_string());
             menu_button(ui, face, tl!("Select").to_string(), Some("select.all"), |ui, _| {
                 for (label, id) in [("Select All", "select.all"), ("Select Paragraph", "select.paragraph"), ("Select Sentence", "select.sentence")] {
                     MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
@@ -623,7 +623,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(ribbon_group("voice", "Voice", "dictate", None), |ui| {
         Button::command(CommandRef::new("tools.dictate"))
-            .icon(IconId::new("dictate"))
+            .icon(crate::icons::spec("dictate"))
             .label(tl!("Dictate").to_string())
             .arrangement(Arrangement::Stacked)
             .show(ui);

@@ -1,6 +1,5 @@
 //! The ribbon: tab strip and every tab's groups. Each control runs a command by id.
 
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::ribbon::RibbonLook;
 use waraq::menu::{Ribbon, RibbonOutput, RibbonRow, RibbonTab};
@@ -187,11 +186,11 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     let ends = [
         // The strip lays these out start to end, so Share, the old strip's outermost button, comes last. Comments and
         // Editing are plain (ghost) buttons, as in v0.18.1; Share is a filled accent button.
-        StripEnd::command(tl!("Comments").to_string(), IconSpec::svg(IconId::new("comment")), CommandRef::new("view.commentsPane")),
-        StripEnd::menu(editing_label.to_string(), IconSpec::svg(IconId::new("writewaraq.pencil")), &modes),
+        StripEnd::command(tl!("Comments").to_string(), crate::icons::spec("comment"), CommandRef::new("view.commentsPane")),
+        StripEnd::menu(editing_label.to_string(), crate::icons::spec("writewaraq.pencil"), &modes),
         StripEnd::command(
             tl!("Share").to_string(),
-            IconSpec::svg(IconId::new("share")),
+            crate::icons::spec("share"),
             CommandRef::with_params("ui.backstage", json!({"value": true, "page": "export"})),
         )
         .variant(Variant::PRIMARY),
@@ -212,7 +211,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         // Large icons 36 points square and every other icon 17 (`RIBBON_LOOK`), and the dialog
         // launcher as a small corner arrow, as the old ribbon drew it.
         .look(RIBBON_LOOK)
-        .launcher_icon(IconId::new("launcher"))
+        .launcher_icon(crate::icons::spec("launcher"))
         .show(ui, |row, key| {
             let entry = user_tabs.iter().find(|e| e.name == *key);
             match entry {

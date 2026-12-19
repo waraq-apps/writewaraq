@@ -1,4 +1,3 @@
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::menu::ribbon::{Gallery, GalleryFace, GalleryItem, RibbonGroup, RibbonRow};
 use waraq::ui::buttons::{Arrangement, Button, ToggleButton};
@@ -16,7 +15,7 @@ use super::{WordApp, json};
 /// Chart Design and SmartArt Design › Size: the selected graphic's height and width in points. A
 /// size outside the range is shown as it is and writes nothing.
 fn graphic_size(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("size", tl!("Size").to_string(), IconId::new("size").into()), |ui| {
+    row.group(RibbonGroup::new("size", tl!("Size").to_string(), crate::icons::spec("size").into()), |ui| {
         let (w0, h0) = writewaraq_engine::cmd::objects::selected(&app.session)
             .and_then(|(at, object)| object.frame().map(|frame| drawn_frame_size(&mut app.session, &at, frame)))
             .unwrap_or_default();
@@ -37,27 +36,27 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // The Text Pane's current item, else the last.
     let current = app.smart_art_item.filter(|i| *i < g.items.len());
     let pane_open = app.session.view.smart_art_pane;
-    row.group(RibbonGroup::new("createGraphic", tl!("Create Graphic").to_string(), IconId::new("addShape").into()), |ui| {
+    row.group(RibbonGroup::new("createGraphic", tl!("Create Graphic").to_string(), crate::icons::spec("addShape").into()), |ui| {
         Button::command(CommandRef::with_params("smartArt.addShape", current.map_or(json!({}), |i| json!({"after": i}))))
             .label(tl!("Add\nShape").to_string())
-            .icon(IconId::new("addShape"))
+            .icon(crate::icons::spec("addShape"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             let idx = current.map_or(json!({}), |i| json!({"index": i}));
             Button::command(CommandRef::with_params("smartArt.promote", idx.clone()))
                 .label(tl!("Promote").to_string())
-                .icon(IconId::new("promote"))
+                .icon(crate::icons::spec("promote"))
                 .show(ui);
-            Button::command(CommandRef::with_params("smartArt.demote", idx)).label(tl!("Demote").to_string()).icon(IconId::new("demote")).show(ui);
+            Button::command(CommandRef::with_params("smartArt.demote", idx)).label(tl!("Demote").to_string()).icon(crate::icons::spec("demote")).show(ui);
             ToggleButton::command(CommandRef::new("smartArt.textPane"))
                 .label(tl!("Text Pane").to_string())
-                .icon(IconId::new("textPane"))
+                .icon(crate::icons::spec("textPane"))
                 .selected(pane_open)
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("layouts", tl!("Layouts").to_string(), IconId::new("smartArtLayouts").into()), |ui| {
+    row.group(RibbonGroup::new("layouts", tl!("Layouts").to_string(), crate::icons::spec("smartArtLayouts").into()), |ui| {
         let layouts = SmartArtLayout::ALL;
         let on = layouts.iter().position(|l| *l == g.layout);
         let colors = g.colors;
@@ -83,10 +82,10 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             let _ = app.run("smartArt.layout", json!({"layout": layout.id()}));
         }
     });
-    row.group(RibbonGroup::new("diagramStyles", tl!("Diagram Styles").to_string(), IconId::new("smartArtColors").into()), |ui| {
+    row.group(RibbonGroup::new("diagramStyles", tl!("Diagram Styles").to_string(), crate::icons::spec("smartArtColors").into()), |ui| {
         let theme = &theme;
         let g = &g;
-        let face = Button::new(tl!("Change\nColors").to_string()).icon(IconId::new("smartArtColors")).arrangement(Arrangement::Stacked);
+        let face = Button::new(tl!("Change\nColors").to_string()).icon(crate::icons::spec("smartArtColors")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("Change\nColors").to_string(), None, |ui, _| {
             let custom = g.has_custom_colors();
             for (idx, colors) in SmartArtColors::ALL.into_iter().enumerate() {
@@ -113,10 +112,10 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             row.show(ui);
         });
     });
-    row.group(RibbonGroup::new("reset", tl!("Reset").to_string(), IconId::new("resetGraphic").into()), |ui| {
+    row.group(RibbonGroup::new("reset", tl!("Reset").to_string(), crate::icons::spec("resetGraphic").into()), |ui| {
         Button::command(CommandRef::new("smartArt.reset"))
             .label(tl!("Reset\nGraphic").to_string())
-            .icon(IconId::new("resetGraphic"))
+            .icon(crate::icons::spec("resetGraphic"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
@@ -127,9 +126,9 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 /// and its size.
 pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let Some(chart) = writewaraq_engine::cmd::chart::selected_chart(&app.session) else { return };
-    row.group(RibbonGroup::new("chartLayouts", tl!("Chart Layouts").to_string(), IconId::new("chartTitle").into()), |ui| {
+    row.group(RibbonGroup::new("chartLayouts", tl!("Chart Layouts").to_string(), crate::icons::spec("chartTitle").into()), |ui| {
         let chart = &chart;
-        let face = Button::new(tl!("Chart Title").to_string()).icon(IconId::new("chartTitle")).arrangement(Arrangement::Stacked);
+        let face = Button::new(tl!("Chart Title").to_string()).icon(crate::icons::spec("chartTitle")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("Chart Title").to_string(), None, |ui, _| {
             let text = chart.title.clone().unwrap_or_else(|| tl!("Chart Title").to_string());
             for (label, on, params) in
@@ -138,7 +137,7 @@ pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 MenuItem::command(CommandRef::with_params("chart.title", params)).label(tl!(label).to_string()).radio_mark(on).show(ui);
             }
         });
-        let face = Button::new(tl!("Legend").to_string()).icon(IconId::new("legend")).arrangement(Arrangement::Stacked);
+        let face = Button::new(tl!("Legend").to_string()).icon(crate::icons::spec("legend")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("Legend").to_string(), None, |ui, _| {
             MenuItem::command(CommandRef::with_params("chart.legend", json!({"pos": "none"})))
                 .label(tl!("None").to_string())
@@ -156,7 +155,7 @@ pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .show(ui);
             }
         });
-        let face = Button::new(tl!("Data Labels").to_string()).icon(IconId::new("dataLabels")).arrangement(Arrangement::Stacked);
+        let face = Button::new(tl!("Data Labels").to_string()).icon(crate::icons::spec("dataLabels")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("Data Labels").to_string(), None, |ui, _| {
             for (label, on) in [("None", false), ("Show", true)] {
                 MenuItem::command(CommandRef::with_params("chart.dataLabels", json!({"on": on})))
@@ -166,17 +165,17 @@ pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("data", tl!("Data").to_string(), IconId::new("chartData").into()), |ui| {
+    row.group(RibbonGroup::new("data", tl!("Data").to_string(), crate::icons::spec("chartData").into()), |ui| {
         Button::command(CommandRef::new("chart.editData"))
             .label(tl!("Edit\nData").to_string())
-            .icon(IconId::new("chartData"))
+            .icon(crate::icons::spec("chartData"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("type", tl!("Type").to_string(), IconId::new("changeChartType").into()), |ui| {
+    row.group(RibbonGroup::new("type", tl!("Type").to_string(), crate::icons::spec("changeChartType").into()), |ui| {
         Button::command(CommandRef::new("chart.type"))
             .label(tl!("Change\nChart Type").to_string())
-            .icon(IconId::new("changeChartType"))
+            .icon(crate::icons::spec("changeChartType"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });

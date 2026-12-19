@@ -5,7 +5,7 @@
 //! again turns it off. The geometry decisions are the engine's (`cmd::table_draw`).
 
 use waraq::behavior::kurbo::Point;
-use waraq::behavior::{CancelReason, Cursor, IconId, PaintedCursor, PointerGlyph};
+use waraq::behavior::{CancelReason, Cursor, PaintedCursor, PointerGlyph};
 use waraq::pages::ui::{PageBody, PageRegion};
 use waraq::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolKey, ToolPath, ToolPointer};
 use waraq::ui::primitives::{Draw, PaintShape, StrokeColor, StrokeWidth};
@@ -211,7 +211,7 @@ impl CanvasTool for TablePenCanvasTool<'_> {
     /// A crosshair with the tool's icon riding beside it.
     fn cursor(&self, _cx: &ToolContext<'_>) -> Cursor {
         let icon =
-            if self.app.canvas.table_tool == Some(TableTool::Erase) { IconId::new("writewaraq.eraser") } else { IconId::new("writewaraq.pencil") };
+            if self.app.canvas.table_tool == Some(TableTool::Erase) { crate::icons::spec("writewaraq.eraser") } else { crate::icons::spec("writewaraq.pencil") };
         Cursor::Painted(PaintedCursor::pointer_tool(PointerGlyph::Crosshair, icon))
     }
 

@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::ui::buttons::IconButton;
 use waraq::ui::contract::{Bind, Props as _, Show as _, TooltipSpec};
@@ -98,7 +97,7 @@ pub(super) fn show(app: &mut WordApp, ui: &mut Ui, compact: bool) -> egui::Rect 
     let ((rect, out, cache), _) = inspect::record(ui, crate::keytips::search_region(), |ui| {
         let mut rect = None;
         if compact {
-            let button = IconButton::new(IconId::new("writewaraq.search")).label(name.clone()).tooltip(TooltipSpec::new(name.clone())).show(ui);
+            let button = IconButton::new(crate::icons::spec("writewaraq.search")).label(name.clone()).tooltip(TooltipSpec::new(name.clone())).show(ui);
             if button.response.clicked() {
                 open = true;
             }

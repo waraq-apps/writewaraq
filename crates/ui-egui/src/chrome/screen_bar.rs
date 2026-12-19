@@ -1,6 +1,5 @@
 //! The slim bar Focus and Immersive show in place of the chrome, filled into the shell's screen-bar slot.
 
-use waraq::behavior::IconId;
 use waraq::keymap::CommandRef;
 use waraq::theme::Variant;
 use waraq::ui::buttons::{Button, IconButton};
@@ -18,7 +17,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
     match Screen::of(&app.session.view) {
         Screen::Focus => {
             let _ = Row::new().gap(Gap::Item).show(ui, |ui, _| {
-                let out = IconButton::new(IconId::new("writewaraq.more"))
+                let out = IconButton::new(crate::icons::spec("writewaraq.more"))
                     .label(tl!("Show the ribbon").to_string())
                     .tooltip(TooltipSpec::new(tl!("Show the ribbon").to_string()))
                     .show(ui);
@@ -27,7 +26,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
                 }
                 Button::command(CommandRef::with_params("view.focus", json!({"value": false})))
                     .label(tl!("Exit Focus").to_string())
-                    .icon(IconId::new("close"))
+                    .icon(crate::icons::spec("close"))
                     .variant(Variant::GHOST)
                     .tooltip(TooltipSpec::new(tl!("Exit Focus (Esc)").to_string()))
                     .show(ui);
