@@ -932,10 +932,10 @@ fn merge_uses_only_filtered_records_in_sort_order() {
 #[test]
 fn unticked_recipients_never_merge() {
     let mut s = Session::new(writewaraq_doc::Document::default());
-    s.execute("mailings.recipients", &json!({"csv": "Name\nMara\nTheo\nInes"})).unwrap();
-    s.execute("mailings.filterRecipients", &json!({"exclude": [1]})).unwrap();
+    s.run("mailings.recipients", &json!({"csv": "Name\nMara\nTheo\nInes"})).unwrap();
+    s.run("mailings.filterRecipients", &json!({"exclude": [1]})).unwrap();
     assert_eq!(s.merge.rows, vec![vec!["Mara".to_string()], vec!["Ines".to_string()]]);
     assert_eq!(s.merge.source.len(), 3);
-    s.execute("mailings.filterRecipients", &json!({"exclude": []})).unwrap();
+    s.run("mailings.filterRecipients", &json!({"exclude": []})).unwrap();
     assert_eq!(s.merge.rows.len(), 3);
 }
