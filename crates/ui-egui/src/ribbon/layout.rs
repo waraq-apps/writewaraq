@@ -178,7 +178,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 Stack::new().gap(Gap::None).show(ui, |ui, _| {
                     heading_row(ui, caption("Indent"));
                     Grid::new(&PARAGRAPH_GRID).gap(Gap::Tight).show(ui, |ui, _| {
-                        caption("Left:").show(ui);
+                        caption(if rp.bidi { "Before:" } else { "Left:" }).show(ui);
                         let field = NumberField::length(tl!("Left"), Bind::bound(&mut left), lengths).range(-792.0..=1584.0).fixed_decimals(2);
                         let out = field.size(ControlSize::Md).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
@@ -186,7 +186,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                                 let _ = app.run("para.indents", json!({"left": pt}));
                             }
                         });
-                        caption("Right:").show(ui);
+                        caption(if rp.bidi { "After:" } else { "Right:" }).show(ui);
                         let field = NumberField::length(tl!("Right"), Bind::bound(&mut right), lengths).range(-792.0..=1584.0).fixed_decimals(2);
                         let out = field.size(ControlSize::Md).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
