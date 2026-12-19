@@ -130,20 +130,20 @@ fn age(modified: u64) -> String {
 }
 
 /// Home: Blank and the templates on the plain page, then the recent or pinned documents with a search box.
-/// The last two folders a file sits in, as Word's list shows it rather than the whole path.
+/// The folder a file sits in, as Word's list shows it: from the user's own folder, levels set apart by ».
 fn short_folder(path: &str) -> String {
-    let parent = std::path::Path::new(path).parent();
-    let mut parts: Vec<String> = parent
-        .into_iter()
-        .flat_map(|p| p.components())
+    let parent = std::path::Path::new(path).parent().unwrap_or_else(|| std::path::Path::new(""));
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+    let below = home.as_ref().and_then(|h| parent.strip_prefix(h).ok()).unwrap_or(parent);
+    let parts: Vec<String> = below
+        .components()
         .filter_map(|c| match c {
             std::path::Component::Normal(n) => Some(n.to_string_lossy().into_owned()),
+            std::path::Component::Prefix(p) => Some(p.as_os_str().to_string_lossy().into_owned()),
             _ => None,
         })
         .collect();
-    let skip = parts.len().saturating_sub(2);
-    parts.drain(..skip);
-    parts.join(" › ")
+    parts.join(" » ")
 }
 
 pub(super) fn home(ui: &mut Ui, app: &mut WordApp) {
