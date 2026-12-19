@@ -18,7 +18,6 @@ use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog
 use waraq::ui::display::{Badge, Elide, Icon, Shade, Text};
 use waraq::ui::layout::RowAlign;
 use waraq::ui::layout_components::{Row as Line, Stack};
-use waraq::ui::primitives::IconSpec;
 use waraq::ui::sections::{DialogRole, FooterButton};
 use waraq::ui::style::{SurfaceKind, TypeRole};
 use egui::Ui;
@@ -257,7 +256,7 @@ impl StackDialog for FontBox {
             .buttons([FooterButton::new(tl!("Close"), DialogRole::Cancel)])
             .show(ui, |ui, _| {
                 if fonts.is_empty() {
-                    Text::new(tl!("None of the fonts this document is missing can be downloaded free of charge from their publisher.")).show(ui);
+                    Text::new(tl!("None of the fonts this document is missing can be downloaded from their publisher.")).show(ui);
                     return;
                 }
                 Line::new().show(ui, |ui, _| {
@@ -268,7 +267,7 @@ impl StackDialog for FontBox {
                         .show(ui);
                 });
                 Text::new(tl!(
-                    "Text in a missing font is shown in another font, so it may not look as it was written. The downloads are free of charge."
+                    "Text in a missing font is shown in another font, so it may not look as it was written. They can be downloaded."
                 ))
                 .shade(Shade::Faint)
                 .show(ui);

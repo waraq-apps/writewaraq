@@ -5,7 +5,6 @@ use waraq::ui::buttons::Button;
 use waraq::ui::contract::{Bind, Props, Show, ShowContainer, Sizing};
 use waraq::ui::display::Text;
 use waraq::ui::layout_components::{Row, Stack};
-use waraq::ui::primitives::IconSpec;
 use waraq::ui::runtime::focus::{self, FocusTarget};
 use waraq::ui::sections::GroupBox;
 use waraq::ui::text::TextField;

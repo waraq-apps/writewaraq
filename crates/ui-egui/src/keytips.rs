@@ -257,8 +257,6 @@ fn controls(tab: &str) -> Vec<Control> {
             c("Find", "edit.find"),
             d("Replace", "replace"),
             m("Select", "select.all"),
-            c("Dictate", "tools.dictate"),
-            c("Editor", "review.spelling"),
         ],
         "Insert" => vec![
             m("Cover Page", "insert.coverPage"),
@@ -380,7 +378,6 @@ fn controls(tab: &str) -> Vec<Control> {
             d("Word Count", "wordCount"),
             c("Read Aloud", "review.readAloud"),
             c("Check Accessibility", "file.accessibility"),
-            c("Translate", "review.translate"),
             c("Language", "review.language"),
             c("New Comment", "review.newComment"),
             c("Delete", "review.deleteComment"),

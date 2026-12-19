@@ -5,7 +5,6 @@ use waraq::menu::ribbon::RibbonLook;
 use waraq::menu::{Ribbon, RibbonOutput, RibbonRow, RibbonTab};
 use waraq::theme::Variant;
 use waraq::ui::contract::{Bind, Entry};
-use waraq::ui::primitives::IconSpec;
 use waraq::ui::tabs::StripEnd;
 use egui::Ui;
 use serde_json::json;
@@ -211,7 +210,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         // Large icons 36 points square and every other icon 17 (`RIBBON_LOOK`), and the dialog
         // launcher as a small corner arrow, as the old ribbon drew it.
         .look(RIBBON_LOOK)
-        .launcher_icon(crate::icons::spec("launcher"))
+        .launcher_icon(crate::icons::id("launcher"))
         .show(ui, |row, key| {
             let entry = user_tabs.iter().find(|e| e.name == *key);
             match entry {

@@ -7,7 +7,6 @@ use waraq::ui::display::Text;
 use waraq::ui::layout_components::{Row, Stack};
 use waraq::ui::list::{List, ListRow};
 use waraq::ui::menu::Menu;
-use waraq::ui::primitives::IconSpec;
 use egui::Ui;
 use serde_json::{Value, json};
 

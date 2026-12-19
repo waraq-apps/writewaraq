@@ -81,7 +81,7 @@ fn about_text(identity: crate::os_window::LaunchIdentity, commit: Option<&str>) 
             let commit = commit.filter(|value| !value.is_empty()).unwrap_or("unavailable");
             (
                 crate::os_window::name_for(identity).to_string(),
-                "A free word processor for Arabic and English.\nPart of the Waraq apps.".to_string(),
+                "A word processor for Arabic and English.\nPart of the Waraq apps.".to_string(),
                 format!("{version}\nCommit: {commit}"),
             )
         }
@@ -91,7 +91,7 @@ fn about_text(identity: crate::os_window::LaunchIdentity, commit: Option<&str>) 
             let version = crate::i18n::fmt(tl!("{version} ({build})"), &[("version", env!("CARGO_PKG_VERSION")), ("build", build)]);
             (
                 tl!("WriteWaraq").to_string(),
-                tl!("A free word processor for Arabic and English.\nPart of the Waraq apps.")
+                tl!("A word processor for Arabic and English.\nPart of the Waraq apps.")
                     .to_string(),
                 version.to_string(),
             )

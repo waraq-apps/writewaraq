@@ -7,7 +7,7 @@ ar		Waraq apps on waraqapps.com	تطبيقات ورق على waraqapps.com
 ar		Waraq\nApps	تطبيقات\nورق
 ar		waraqapps.com	waraqapps.com
 ar		Source code: github.com/waraq-apps/writewaraq	الشيفرة المصدرية: github.com/waraq-apps/writewaraq
-ar		A free word processor for Arabic and English.\nPart of the Waraq apps.	معالج نصوص مجاني للعربية والإنجليزية.\nجزء من تطبيقات ورق.
+ar		A word processor for Arabic and English.\nPart of the Waraq apps.	معالج نصوص للعربية والإنجليزية.\nجزء من تطبيقات ورق.
 ar		AI apps such as Claude can open, edit and save documents in this window while Let AI agents use this window is on. Only programs on this computer can connect.	يمكن لتطبيقات الذكاء الاصطناعي مثل Claude فتح المستندات وتحريرها وحفظها في هذه النافذة ما دام خيار «السماح لوكلاء الذكاء الاصطناعي باستخدام هذه النافذة» مفعّلًا. لا يمكن الاتصال إلا من البرامج الموجودة على هذا الحاسوب.
 ar		Off: turn on Let AI agents use this window.	متوقف: فعّل «السماح لوكلاء الذكاء الاصطناعي باستخدام هذه النافذة».
 ar		0 picks a free port; AI apps find it by themselves	0 يختار منفذًا حرًا؛ وتجده تطبيقات الذكاء الاصطناعي من تلقاء نفسها
@@ -444,7 +444,7 @@ ar		Tell me when a document's missing fonts can be downloaded	أخبرني عن�
 ar		Telugu	التيلوغوية
 ar		Text box frame	إطار مربع النص
 ar		Text cursor	مؤشر النص
-ar		Text in a missing font is shown in another font, so it may not look as it was written. The downloads are free of charge.	يُعرض النص بالخط المفقود بخط آخر، فقد لا يظهر كما كُتب. والتنزيلات مجانية.
+ar		Text in a missing font is shown in another font, so it may not look as it was written. They can be downloaded.	يُعرض النص بالخط المفقود بخط آخر، فقد لا يظهر كما كُتب. ويمكن تنزيلها.
 ar		Text wrapping	التفاف النص
 ar		The Find what text is longer than {max} characters	نص «البحث عن» أطول من {max} حرفًا
 ar		The app	التطبيق
@@ -650,3 +650,11 @@ ar		Go to Footer	الانتقال إلى التذييل
 ar		Header from Top	الرأس من الأعلى
 ar		Footer from Bottom	التذييل من الأسفل
 ar		Move Selection	نقل التحديد
+ar		Number:	العدد:
+ar		Col {n}:	العمود {n}:
+ar		Bullet character	رمز التعداد
+ar		Symbol…	رمز…
+ar		None of the fonts this document is missing can be downloaded from their publisher.	لا يمكن تنزيل أي من الخطوط المفقودة في هذا المستند من ناشرها.
+ar		Create a Style…	إنشاء نمط…
+ar		Clear Formatting	مسح التنسيق
+ar		Apply Styles…	تطبيق الأنماط…

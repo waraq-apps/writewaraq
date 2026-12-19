@@ -14,7 +14,6 @@ use waraq::ui::display::Text;
 use waraq::ui::list::{ListRow, RowEvent, TrailingFace, TrailingPart};
 use waraq::ui::patterns::form_dialogs::FormDialog;
 use waraq::ui::pickers::Select;
-use waraq::ui::primitives::IconSpec;
 use waraq::ui::sections::Section;
 use waraq::ui::table::Table;
 use waraq::ui::text::TextField;

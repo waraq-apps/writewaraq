@@ -1328,16 +1328,14 @@ fn the_bullet_and_symbol_menus_draw_their_symbols_without_optional_or_installed_
     }
 }
 
-/// #7310: unimplemented stub ribbon buttons (Dictate, Ink to Math, Translate, Block Authors)
+/// #7310: unimplemented stub ribbon buttons (Ink to Math, Block Authors)
 /// resolve disabled in the ribbon UI and are known to the command catalog without warnings.
 #[test]
 fn unimplemented_stub_ribbon_buttons_are_disabled() {
     use egui::accesskit::Role;
 
     let cases = [
-        ("Home", "Dictate", "tools.dictate"),
         ("Draw", "Ink to Math", "draw.inkToMath"),
-        ("Review", "Translate", "review.translate"),
         ("Review", "Block Authors", "review.blockAuthors"),
     ];
 
@@ -1643,7 +1641,7 @@ fn the_styles_gallery_reads_from_the_right_in_a_right_to_left_interface() {
     use egui::accesskit::Toggled;
 
     let assert_common = |layout: &StylesGalleryLayout, expected_first: &str, dir: &str| {
-        assert_eq!(layout.tiles.len(), 6, "{dir}: expected 6 visible gallery tiles: {:?}", layout.tiles);
+        assert_eq!(layout.tiles.len(), 8, "{dir}: expected 8 visible gallery tiles: {:?}", layout.tiles);
         let (first_name, first_rect, first_toggled) = &layout.tiles[0];
         assert_eq!(first_name, expected_first, "{dir}: first tile should be localized Normal");
         assert_eq!(*first_toggled, Some(Toggled::True), "{dir}: active Normal style should be checked");

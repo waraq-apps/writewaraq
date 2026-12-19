@@ -18,7 +18,7 @@ use waraq::ui::contract::{
 use waraq::ui::display::Text;
 use waraq::ui::layout_components::{Row, Stack};
 use waraq::ui::notices::Notice;
-use waraq::ui::primitives::{HAlign, IconSpec};
+use waraq::ui::primitives::HAlign;
 use waraq::ui::runtime::env::{Label, with_env};
 use waraq::ui::runtime::inspect;
 use waraq::ui::style::{SurfaceKind, TypeRole};

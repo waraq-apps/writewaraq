@@ -40,11 +40,6 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
     });
     row.group(RibbonGroup::new("review.language", tl!("Language").to_string(), crate::icons::spec("language")), |ui| {
-        Button::command(CommandRef::new("review.translate"))
-            .label(tl!("Translate").to_string())
-            .icon(crate::icons::spec("translate"))
-            .arrangement(Arrangement::Stacked)
-            .show(ui);
         let face = Button::new(tl!("Language").to_string()).icon(crate::icons::spec("language")).arrangement(Arrangement::Stacked);
         menu_button(ui, face, tl!("Language").to_string(), None, |ui, _| language_menu(ui, app));
     });
@@ -241,7 +236,7 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
             .show(ui);
         Button::command(CommandRef::new("ui.discord"))
             .label(tl!("Waraq\nApps").to_string())
-            .icon(crate::icons::spec("discord"))
+            .icon(crate::icons::spec("homeFolder"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });

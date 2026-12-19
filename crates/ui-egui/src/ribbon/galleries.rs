@@ -140,6 +140,61 @@ fn image_items<'a>(kind: &str, entries: &[(String, String)], makers: &'a [Maker<
         .collect()
 }
 
+/// What was picked in the Styles gallery's More list.
+enum StylesMore {
+    Style(String),
+    Create,
+    Clear,
+    Pane,
+}
+
+/// The pictures of the More list, kept between passes.
+type StylePictures = std::collections::HashMap<u64, egui::TextureHandle>;
+
+/// Styles per row of the More list.
+const STYLE_COLUMNS: usize = 5;
+
+/// Word's More list: every quick style in a grid, then Create a Style, Clear Formatting and Apply Styles.
+fn styles_more(ui: &mut Ui, cx: &mut BodyCx<'_>, entries: &[(String, String)], makers: &[Maker<'_>], keys: &[u64]) -> Option<StylesMore> {
+    let store = egui::Id::new("styles-more-pictures");
+    let mut pictures: StylePictures = ui.data_mut(|d| d.get_temp(store)).unwrap_or_default();
+    pictures.retain(|key, _| keys.contains(key));
+    for (key, make) in keys.iter().zip(makers) {
+        pictures.entry(*key).or_insert_with(|| ui.ctx().load_texture(format!("style-more-{key}"), make(), egui::TextureOptions::LINEAR));
+    }
+    let ids: Vec<egui::TextureId> = keys.iter().map(|key| pictures.get(key).map_or_else(Default::default, egui::TextureHandle::id)).collect();
+    ui.data_mut(|d| d.insert_temp(store, pictures));
+    let out = TileGrid::new(tl!("Styles"))
+        .select(SelectMode::None)
+        .activate(ActivateOn::Click)
+        .card_columns(STYLE_COLUMNS)
+        .thumb_size(ThumbSize::Large)
+        .natural_height(true)
+        .caption(CaptionPlace::Below)
+        .show_items(ui, &Indexed(entries.len()), &mut |at, _| {
+            let name = entries.get(*at).map(|(_, name)| name.clone()).unwrap_or_default();
+            let texture = ids.get(*at).copied().unwrap_or_default();
+            Tile::new(name).thumb(ThumbAspect::new(17, 12), move |cx, r| {
+                let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
+                cx.painter.image(texture, r, uv, Color32::WHITE);
+            })
+        });
+    let mut chosen = picked(&out.response.events).and_then(|at| entries.get(at)).map(|(id, _)| StylesMore::Style(id.clone()));
+    if MenuItem::new(tl!("Create a Style…")).show(ui).ran {
+        chosen = Some(StylesMore::Create);
+    }
+    if MenuItem::new(tl!("Clear Formatting")).show(ui).ran {
+        chosen = Some(StylesMore::Clear);
+    }
+    if MenuItem::new(tl!("Apply Styles…")).show(ui).ran {
+        chosen = Some(StylesMore::Pane);
+    }
+    if chosen.is_some() {
+        cx.request_close();
+    }
+    chosen
+}
+
 /// The Home tab's Styles gallery; `current` is the selection's style id. A tile's menu has Update to Match
 /// Selection and Modify….
 pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
@@ -150,24 +205,47 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
     let dark_page = app.session.view.dark_mode;
     let entries = app.previews.style_gallery(&app.session.doc, app.session.rev());
     let current = current.unwrap_or("Normal").to_string();
+    let picture_revision = (app.session.rev(), dark, dark_page, crate::i18n::current().code());
+    let mut from_more: Option<StylesMore> = None;
     let out = {
         let doc = &app.session.doc;
         let makers: Vec<Maker<'_>> =
             entries.iter().map(|(id, _)| Box::new(move || style_tile_image(doc, id, ppp, dark_page, dark)) as Maker<'_>).collect();
+        let mut more = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
+            let keys: Vec<u64> = entries.iter().map(|(id, _)| picture_key(&(id, ppp.to_bits(), picture_revision))).collect();
+            if let Some(chosen) = styles_more(ui, cx, &entries, &makers, &keys) {
+                from_more = Some(chosen);
+            }
+        };
         let items = image_items("style", &entries, &makers, ppp, revision);
         // Each tile shows the sample's first letters at their size: a large thumbnail as wide as `STYLE_TILE_W` crops
         // them (68 by 48 points), so the sample is not scaled down, with the style's name under it.
         body_gallery(ui, |ui| {
             Gallery::new(tl!("Styles"), &items, Some(&current))
-                .tiles(6, 3)
+                .tiles(8, 5)
                 .thumb(ThumbSize::Large)
                 .aspect(ThumbAspect::new(17, 12))
                 .caption(CaptionPlace::Below)
                 .framed()
-                .more(GalleryMore::Command(CommandRef::with_params("view.stylesPane", json!({"value": true}))))
+                .more(GalleryMore::Body(&mut more))
                 .show(ui)
         })
     };
+    match from_more {
+        Some(StylesMore::Style(id)) => {
+            let _ = app.run("para.style", json!({"style": id}));
+        }
+        Some(StylesMore::Create) => {
+            let _ = app.run("ui.dialog", json!({"name": "newStyle"}));
+        }
+        Some(StylesMore::Clear) => {
+            let _ = app.run("format.clear", json!({}));
+        }
+        Some(StylesMore::Pane) => {
+            let _ = app.run("view.stylesPane", json!({"value": true}));
+        }
+        None => {}
+    }
     if let Some(id) = out.picked {
         let _ = app.run("para.style", json!({"style": id}));
     }

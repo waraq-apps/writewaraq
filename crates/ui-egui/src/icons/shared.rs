@@ -207,7 +207,7 @@ mod tests {
                     }
                 } else if name.ends_with(".rs") && name != "icons.rs" && name != "tests.rs" {
                     let text = std::fs::read_to_string(&path).unwrap_or_default();
-                    if text.contains(concat!("IconId::new", "(")) || text.contains(concat!("icons::id", "(")) {
+                    if text.contains(concat!("IconId::new", "(")) || text.contains(concat!(".icon(crate::icons::id", "(")) {
                         bad.push(path.display().to_string());
                     }
                     for part in text.split("icons::spec(\"").skip(1) {

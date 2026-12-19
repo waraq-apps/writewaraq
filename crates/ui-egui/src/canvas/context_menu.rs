@@ -240,7 +240,6 @@ fn rows(app: &mut WordApp, ui: &mut Ui) {
             }
         });
     }
-    icon_item(app, ui, "translate", "Translate", "review.translate", json!({}));
     rule(ui);
     icon_item(app, ui, "link", "Link…", "ui.dialog", json!({"name": "link"}));
     icon_item(app, ui, "newComment", "New Comment", "review.newComment", json!({}));
