@@ -191,12 +191,13 @@ fn gate_screens() {
     std::fs::create_dir_all(&dir).expect("the folder");
     type Setup = fn(&mut WordApp);
     // (scene, ribbon tab, dialog, set-up)
-    let scenes: [(&str, &str, Option<&str>, Setup); 14] = [
+    let scenes: [(&str, &str, Option<&str>, Setup); 15] = [
         ("home", "Home", None, home_page),
         ("settings", "Home", None, settings_page),
         ("about", "Home", Some("about"), nothing),
         ("ribbon", "Home", None, nothing),
         ("ribbon-insert", "Insert", None, nothing),
+        ("ribbon-draw", "Draw", None, nothing),
         ("ribbon-design", "Design", None, nothing),
         ("ribbon-layout", "Layout", None, nothing),
         ("ribbon-references", "References", None, nothing),
@@ -323,4 +324,16 @@ fn popup_screens() {
     click_at(&mut h, egui::pos2(1200.0, 700.0), egui::PointerButton::Secondary);
     save(&mut h, &dir, "3b-second-right-click");
     assert_eq!(rows(&h, "Paragraph"), 1, "one menu");
+
+    // The Symbol dropdown and the Styles gallery's More list, to set beside Word's.
+    h.key_press(egui::Key::Escape);
+    steps(&mut h);
+    click(&mut h, "More");
+    save(&mut h, &dir, "5-styles-more");
+    h.key_press(egui::Key::Escape);
+    steps(&mut h);
+    let _ = h.state_mut().run("ui.tab", serde_json::json!({"tab": "Insert"}));
+    steps(&mut h);
+    click(&mut h, "Symbol");
+    save(&mut h, &dir, "6-symbol-menu");
 }

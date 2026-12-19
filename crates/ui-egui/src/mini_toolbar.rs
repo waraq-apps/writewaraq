@@ -75,7 +75,7 @@ pub fn visible(app: &WordApp) -> bool {
         return false;
     }
     // Never over a modal dialog or the Backstage.
-    if app.modal_open() || app.ui.backstage {
+    if app.modal_open() || !app.dialog_host.is_empty() || app.ui.backstage {
         return false;
     }
     // Never while the right-click context menu is open: it owns the pointer and would double up.

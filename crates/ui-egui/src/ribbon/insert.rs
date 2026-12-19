@@ -272,13 +272,25 @@ const DEFAULT_SYMBOLS: &[(char, &str)] = &[
     ('\u{2026}', "HORIZONTAL ELLIPSIS"),
 ];
 
+/// The Arabic marks the grid offers: first in an Arabic window, else after the others.
+const ARABIC_SYMBOLS: &[(char, &str)] = &[
+    ('\u{60C}', "ARABIC COMMA"),
+    ('\u{61B}', "ARABIC SEMICOLON"),
+    ('\u{61F}', "ARABIC QUESTION MARK"),
+    ('\u{66A}', "ARABIC PERCENT SIGN"),
+    ('\u{FD3F}', "ORNATE RIGHT PARENTHESIS"),
+    ('\u{FD3E}', "ORNATE LEFT PARENTHESIS"),
+    ('\u{FDFC}', "RIAL SIGN"),
+    ('\u{FDFA}', "ARABIC LIGATURE SALLALLAHOU ALAYHE WASALLAM"),
+];
+
 /// A symbol's hover text: its Unicode name and code point (the code point alone, with its block, for a character
 /// not named above), then its font when it has one.
 pub(super) fn symbol_tip(glyph: &str, font: &str) -> String {
     let mut chars = glyph.chars();
     let tip = match (chars.next(), chars.next()) {
         (Some(c), None) => {
-            let name = DEFAULT_SYMBOLS.iter().find(|(n, _)| *n == c).map(|(_, name)| *name);
+            let name = DEFAULT_SYMBOLS.iter().chain(ARABIC_SYMBOLS).find(|(n, _)| *n == c).map(|(_, name)| *name);
             let block = crate::dialogs_insert::subset_of(c);
             match (name, block) {
                 (Some(name), _) => format!("{name} (U+{:04X})", c as u32),
@@ -296,20 +308,22 @@ pub(super) fn symbol_tip(glyph: &str, font: &str) -> String {
 fn symbol_grid(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     // Recently used symbols first (their font on hover), then common ones.
     let mut items: Vec<(String, String)> = app.ui.recent_symbols.iter().map(|r| (r.ch.clone(), r.font.clone())).collect();
-    for (c, _) in DEFAULT_SYMBOLS {
+    let (first, then) =
+        if crate::i18n::current().code() == "ar" { (ARABIC_SYMBOLS, DEFAULT_SYMBOLS) } else { (DEFAULT_SYMBOLS, ARABIC_SYMBOLS) };
+    for (c, _) in first.iter().chain(then) {
         let c = c.to_string();
         if !items.iter().any(|(ch, f)| *ch == c && f.is_empty()) {
             items.push((c, String::new()));
         }
     }
-    items.truncate(30);
+    items.truncate(40);
     let out = TileGrid::<usize>::new(crate::tl!("Symbols"))
         .select(SelectMode::None)
         .activate(ActivateOn::Click)
         .caption(CaptionPlace::None)
         // Small cells (#7165): a glyph needs no more room than the small thumbnail step.
         .thumb_size(ThumbSize::Small)
-        // At most thirty symbols, all shown; the menu's body is the one scroll.
+        // At most forty symbols, all shown; the menu's body is the one scroll.
         .natural_height(true)
         .show_items(ui, &SymbolCells(items.len()), &mut |key, _| {
             let (c, font) = items.get(*key).cloned().unwrap_or_default();
