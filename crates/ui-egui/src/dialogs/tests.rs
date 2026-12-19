@@ -2786,6 +2786,10 @@ fn modal_dialog_with_open_popup_does_not_shake_on_inside_click_but_shakes_on_out
     h.event(egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: false, repeat: false, modifiers: egui::Modifiers::NONE });
     h.step();
 
+    // The closed list's last passes finish before the next press, as they do for a person.
+    h.run_steps(3);
+    assert!(h.state().dialog_host.get_dyn(id).is_some(), "Escape closed the list, not the dialog");
+
     // A click outside the modal dialog (even completed within a single frame) MUST nudge it
     let beside_point = egui::pos2(modal_rect.min.x - 20.0, modal_rect.min.y - 20.0);
     assert!(!modal_rect.contains(beside_point), "point is outside dialog");
