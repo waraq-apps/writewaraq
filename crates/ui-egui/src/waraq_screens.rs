@@ -182,6 +182,12 @@ fn select_list(app: &mut WordApp) {
 
 fn nothing(_: &mut WordApp) {}
 
+/// A small mail-merge list, for the Recipient List.
+fn load_recipients(app: &mut WordApp) {
+    let csv = "Title,First Name,Last Name,City\nDr,Mara,Okafor,Dammam\nMr,Theo,Park,Riyadh\nMs,Ines,Romero,Khobar";
+    let _ = app.run("mailings.recipients", serde_json::json!({"csv": csv}));
+}
+
 /// The review set of the design gate: home, settings, About, every
 /// ribbon tab and the right-click menu (body text and a list), each in Arabic and English, light and dark, at 100% and at 150%, on a 1920 × 1080 screen.
 #[test]
@@ -191,7 +197,7 @@ fn gate_screens() {
     std::fs::create_dir_all(&dir).expect("the folder");
     type Setup = fn(&mut WordApp);
     // (scene, ribbon tab, dialog, set-up)
-    let scenes: [(&str, &str, Option<&str>, Setup); 15] = [
+    let scenes: [(&str, &str, Option<&str>, Setup); 16] = [
         ("home", "Home", None, home_page),
         ("settings", "Home", None, settings_page),
         ("about", "Home", Some("about"), nothing),
@@ -207,6 +213,7 @@ fn gate_screens() {
         ("ribbon-help", "Help", None, nothing),
         ("menu-body", "Home", None, select_body),
         ("menu-list", "Home", None, select_list),
+        ("dialog-recipients", "Mailings", Some("recipientList"), load_recipients),
     ];
     for (code, dark, (percent, screen)) in [
         ("ar", false, (100, (egui::vec2(1920.0, 1080.0), 1.0))),
@@ -336,4 +343,21 @@ fn popup_screens() {
     steps(&mut h);
     click(&mut h, "Symbol");
     save(&mut h, &dir, "6-symbol-menu");
+
+    // The Home menus set beside Word's: Borders, Multilevel List, Bullets and Numbering.
+    h.key_press(egui::Key::Escape);
+    steps(&mut h);
+    let _ = h.state_mut().run("ui.tab", serde_json::json!({"tab": "Home"}));
+    steps(&mut h);
+    for (button, name) in [
+        ("Borders options", "7-borders-menu"),
+        ("Multilevel List options", "8-multilevel-menu"),
+        ("Bullets options", "9-bullets-menu"),
+        ("Numbering options", "10-numbering-menu"),
+    ] {
+        click(&mut h, button);
+        save(&mut h, &dir, name);
+        h.key_press(egui::Key::Escape);
+        steps(&mut h);
+    }
 }
