@@ -8,7 +8,8 @@ use std::sync::{Arc, Mutex};
 use waraq::theme::Variant;
 use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowCollection as _, ShowContainer as _, clicked};
 use waraq::ui::display::{Shade, Text};
-use waraq::ui::layout_components::Row;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::theme::TypeRole;
 use waraq::ui::primitives::HAlign;
 use waraq::ui::runtime::env::Label;
 use waraq::ui::tile_grid::TileGrid;
@@ -129,6 +130,22 @@ fn age(modified: u64) -> String {
 }
 
 /// Home: Blank and the templates on the plain page, then the recent or pinned documents with a search box.
+/// The last two folders a file sits in, as Word's list shows it rather than the whole path.
+fn short_folder(path: &str) -> String {
+    let parent = std::path::Path::new(path).parent();
+    let mut parts: Vec<String> = parent
+        .into_iter()
+        .flat_map(|p| p.components())
+        .filter_map(|c| match c {
+            std::path::Component::Normal(n) => Some(n.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .collect();
+    let skip = parts.len().saturating_sub(2);
+    parts.drain(..skip);
+    parts.join(" › ")
+}
+
 pub(super) fn home(ui: &mut Ui, app: &mut WordApp) {
     let ctx = ui.ctx().clone();
     heading(ui, "Home");
@@ -149,7 +166,7 @@ pub(super) fn home(ui: &mut Ui, app: &mut WordApp) {
         .caption(CaptionPlace::Below)
         .card()
         .aspect(f32::from(wide) / f32::from(high))
-        .zoom(GridZoom::Fixed(1.0))
+        .zoom(GridZoom::Fixed(1.35))
         .sizing(Sizing::FillWidth)
         .natural_height(true);
     let out = grid.show_items(ui, &items, &mut |id, _| {
@@ -200,7 +217,7 @@ fn recent_section(ui: &mut Ui, app: &mut WordApp) {
     }
     for path in shown {
         let name = file_name(&path);
-        let folder = std::path::Path::new(&path).parent().map(|f| f.display().to_string()).unwrap_or_default();
+        let folder = short_folder(&path);
         let known = app.backstage_state.modified.get(&path);
         let missing = known == Some(None);
         let when = match known {
@@ -210,15 +227,20 @@ fn recent_section(ui: &mut Ui, app: &mut WordApp) {
         };
         let pinned = app.ui.pinned.contains(&path);
         let _ = Row::new().gap(Gap::Tight).fill_width().show(ui, |ui, _| {
-            let open = Button::new(Label::from(name.clone()))
-                .id_salt(("home-open", path.as_str()))
-                .icon(crate::icons::spec("blankPage"))
-                .variant(Variant::GHOST)
-                .align(HAlign::Start)
-                .enabled(!missing)
-                .tooltip(path.clone())
-                .show(ui);
-            let _ = Text::new(Label::from(folder.clone())).shade(Shade::Muted).show(ui);
+            // As Word lists a file: its name, and the folder on a second line under it.
+            let mut open = None;
+            let _ = Stack::new().gap(Gap::None).show(ui, |ui, _| {
+                let button = Button::new(Label::from(name.clone()))
+                    .id_salt(("home-open", path.as_str()))
+                    .icon(crate::icons::spec("blankPage"))
+                    .variant(Variant::GHOST)
+                    .align(HAlign::Start)
+                    .enabled(!missing)
+                    .tooltip(path.clone())
+                    .show(ui);
+                open = Some(clicked(&button));
+                let _ = Text::new(Label::from(folder.clone())).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
+            });
             let _ = Text::new(Label::from(when.clone())).shade(Shade::Muted).show(ui);
             let pin = Button::new(label(if pinned { "Unpin" } else { "Pin" })).id_salt(("home-pin", path.as_str())).variant(Variant::GHOST);
             let toggled = clicked(&pin.show(ui));
@@ -238,7 +260,7 @@ fn recent_section(ui: &mut Ui, app: &mut WordApp) {
                 } else {
                     let _ = app.run("ui.recentRemove", json!({"path": path}));
                 }
-            } else if clicked(&open) {
+            } else if open == Some(true) {
                 run_actions(app, vec![StartAction::OpenRecent(path.clone().into())]);
             }
         });
