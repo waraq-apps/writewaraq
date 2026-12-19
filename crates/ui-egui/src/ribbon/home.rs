@@ -250,6 +250,134 @@ fn paint_bullet(cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect,
     }
 }
 
+/// One Multilevel List tile: its name, the command it runs, and its first three levels as (number, heading
+/// style name; empty for a list whose items are ordinary text).
+struct ListTile {
+    name: &'static str,
+    command: &'static str,
+    key: (&'static str, &'static str),
+    levels: [(&'static str, &'static str); 3],
+}
+
+const PLAIN_LISTS: &[ListTile] = &[
+    ListTile { name: "None", command: "para.multilevel", key: ("off", ""), levels: [("", ""); 3] },
+    ListTile { name: "1. 1.1. 1.1.1.", command: "para.multilevel", key: ("kind", "legal"), levels: [("1.", ""), ("1.1.", ""), ("1.1.1.", "")] },
+    ListTile { name: "I. A. 1. a.", command: "para.multilevel", key: ("kind", "outline"), levels: [("I.", ""), ("A.", ""), ("1.", "")] },
+];
+
+const HEADING_LISTS: &[ListTile] = &[
+    ListTile {
+        name: "1 Heading 1",
+        command: "list.multilevelPreset",
+        key: ("preset", "headings"),
+        levels: [("1", "Heading 1"), ("1.1", "Heading 2"), ("1.1.1", "Heading 3")],
+    },
+    ListTile {
+        name: "Article I.",
+        command: "list.multilevelPreset",
+        key: ("preset", "article"),
+        levels: [("Article I.", "Heading 1"), ("Section 1.01", "Heading 2"), ("(a)", "Heading 3")],
+    },
+    ListTile {
+        name: "I. A. 1.",
+        command: "list.multilevelPreset",
+        key: ("preset", "outlineHeadings"),
+        levels: [("I.", "Heading 1"), ("A.", "Heading 2"), ("1.", "Heading 3")],
+    },
+    ListTile {
+        name: "Chapter 1",
+        command: "list.multilevelPreset",
+        key: ("preset", "chapter"),
+        levels: [("Chapter 1", "Heading 1"), ("", "Heading 2"), ("", "Heading 3")],
+    },
+];
+
+/// The Multilevel List drop-down, as Word shows it: galleries that draw each list's first three levels.
+fn multilevel_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
+    for (title, tiles) in [("List Library", PLAIN_LISTS), ("Lists with Heading Styles", HEADING_LISTS)] {
+        MenuItem::heading(tl!(title).to_string()).show(ui);
+        let source = keyed(tiles, |t| t.name);
+        let out = TileGrid::new(tl!(title).to_string())
+            .caption(CaptionPlace::None)
+            .select(SelectMode::None)
+            .activate(ActivateOn::Click)
+            .card_columns(3)
+            .thumb_size(ThumbSize::Large)
+            .natural_height(true)
+            .show_items(ui, &source, &mut |name, _| {
+                let name: &'static str = name;
+                let found = tiles.iter().find(|t| t.name == name);
+                Tile::new(name)
+                    .thumb(ThumbAspect::SQUARE, move |cx, r| {
+                        if let Some(t) = found {
+                            paint_list(cx, r, t);
+                        }
+                    })
+                    .tooltip(tl!(name).to_string())
+            });
+        for event in &out.response.events {
+            if let CollectionEvent::Activate(name) = event
+                && let Some(t) = tiles.iter().find(|t| t.name == *name)
+            {
+                let params = if t.key.0 == "off" { json!({"off": true}) } else { Value::from_iter([(t.key.0.to_string(), Value::from(t.key.1))]) };
+                let _ = app.run(t.command, params);
+                cx.request_close();
+            }
+        }
+    }
+    Divider::horizontal().show(ui);
+    let in_list = app.session.doc.para_at(&app.session.sel.focus).and_then(|p| p.props.numbering).is_some_and(|n| n.num != 0);
+    Menu::submenu_row_enabled(ui, tl!("Change List Level").to_string(), in_list, |ui, _| {
+        for level in 0..9u64 {
+            MenuItem::command(CommandRef::with_params("para.listLevel", json!({"level": level})))
+                .label(crate::i18n::fmt(tl!("Change to Level {n}"), &[("n", &(level + 1).to_string())]))
+                .show(ui);
+        }
+    });
+    MenuItem::command(CommandRef::new("list.define")).label(tl!("Define New Multilevel List…").to_string()).show(ui);
+}
+
+/// A list tile's picture: three indented lines, each its number and then its heading name or a grey rule,
+/// mirrored in a right-to-left interface.
+fn paint_list(cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect, t: &ListTile) {
+    let ink = cx.ink();
+    if t.key.0 == "off" {
+        cx.with_draw(|d| {
+            d.text_on_centre_line(r, &TextRun::new(tl!("None")).role(waraq::theme::TypeRole::Caption).align(HAlign::Center));
+        });
+        return;
+    }
+    let rtl = crate::i18n::current().code() == "ar";
+    let line = r.height() / 4.0;
+    for (i, (number, style)) in t.levels.iter().enumerate() {
+        let y = r.top() + line * (i as f32 + 1.0);
+        let indent = r.width() * (0.05 + 0.1 * i as f32);
+        let number_w = r.width() * if number.chars().count() > 6 { 0.55 } else { 0.3 };
+        // `from` is measured from the side the line starts on.
+        let span = |from: f32, width: f32| {
+            let left = if rtl { r.right() - from - width } else { r.left() + from };
+            egui::Rect::from_min_size(egui::pos2(left, y - line / 2.0), vec2(width, line))
+        };
+        if !number.is_empty() {
+            cx.with_draw(|d| {
+                d.text_on_centre_line(span(indent, number_w), &TextRun::new(tl!(number)).role(waraq::theme::TypeRole::Caption).align(HAlign::Start));
+            });
+        }
+        let after = indent + if number.is_empty() { 0.0 } else { number_w };
+        let rest = (r.width() * 0.95 - after).max(0.0);
+        if style.is_empty() {
+            cx.painter.line_segment(
+                [egui::pos2(span(after, rest).left(), y), egui::pos2(span(after, rest).right(), y)],
+                egui::Stroke::new(2.0, ink.gamma_multiply(0.35)),
+            );
+        } else {
+            cx.with_draw(|d| {
+                d.text_on_centre_line(span(after, rest), &TextRun::new(tl!(style)).role(waraq::theme::TypeRole::Caption).align(HAlign::Start));
+            });
+        }
+    }
+}
+
 /// The Text Effects and Typography menu.
 fn text_effects_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     super::galleries::wordart(ui, cx, app, "format.textEffects");
@@ -450,36 +578,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .show(ui);
                     SplitButton::<String>::command(
                         CommandRef::with_params("para.multilevel", json!({})),
-                        SplitMenu::Body(Box::new(|ui, _| {
-                            for (l, k) in [("1. 1.1. 1.1.1.", "legal"), ("I. A. 1. a.", "outline")] {
-                                MenuItem::command(CommandRef::with_params("para.multilevel", json!({"kind": k}))).label(tl!(l).to_string()).show(ui);
-                            }
-                            Divider::horizontal().show(ui);
-                            // Lists linked to the heading styles: the headings carry the numbers. Each item
-                            // reads as its first three levels, number then (translated) style name.
-                            for (numbers, k) in [
-                                (["1", "1.1", "1.1.1"], "headings"),
-                                (["Article I.", "Section 1.01", "(a)"], "article"),
-                                (["I.", "A.", "1."], "outlineHeadings"),
-                                (["Chapter 1", "", ""], "chapter"),
-                            ] {
-                                let text = numbers
-                                    .iter()
-                                    .zip(["Heading 1", "Heading 2", "Heading 3"])
-                                    .map(|(n, h)| if n.is_empty() { tl!(h).to_string() } else { format!("{} {}", tl!(n), tl!(h)) })
-                                    .collect::<Vec<_>>()
-                                    .join(" / ");
-                                MenuItem::command(CommandRef::with_params("list.multilevelPreset", json!({"preset": k}))).label(text).show(ui);
-                            }
-                            Divider::horizontal().show(ui);
-                            MenuItem::command(CommandRef::new("list.define")).label(tl!("Define New Multilevel List…").to_string()).show(ui);
-                            Divider::horizontal().show(ui);
-                            for lv in 0..9u64 {
-                                MenuItem::command(CommandRef::with_params("para.listLevel", json!({"level": lv})))
-                                    .label(crate::i18n::fmt(tl!("Change to Level {n}"), &[("n", &(lv + 1).to_string())]))
-                                    .show(ui);
-                            }
-                        })),
+                        SplitMenu::Body(Box::new(|ui, cx| multilevel_menu(ui, cx, app))),
                     )
                     .icon(crate::icons::spec("multilevel"))
                     .selected(lists.multilevel)
