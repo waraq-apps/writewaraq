@@ -2780,14 +2780,24 @@ fn modal_dialog_with_open_popup_does_not_shake_on_inside_click_but_shakes_on_out
     h.step();
     assert!(h.ctx.data(|d| d.get_temp::<f64>(key)).is_none(), "click inside popup does not nudge");
 
-    // Dismiss the open dropdown popup
-    h.event(egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE });
-    h.step();
-    h.event(egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: false, repeat: false, modifiers: egui::Modifiers::NONE });
-    h.step();
-
-    // The closed list's last passes finish before the next press, as they do for a person.
+    // A pick may have closed the list already. Open it again if so: Escape closes the list and nothing else.
+    let listed = |h: &egui_kittest::Harness<'_, WordApp>| {
+        waraq::ui::runtime::overlay::top(&h.ctx)
+            .and_then(|top| waraq::ui::runtime::overlay::entry(&h.ctx, top))
+            .is_some_and(|entry| entry.rank == waraq::ui::runtime::overlay::Rank::Popup)
+    };
     h.run_steps(3);
+    assert!(h.state().dialog_host.get_dyn(id).is_some(), "a click in the list keeps the dialog");
+    if !listed(&h) {
+        use egui_kittest::kittest::{By, Queryable as _};
+        let colour = By::new().role(egui::accesskit::Role::Button).label_contains("Font color:");
+        h.query_all(colour).filter(|n| !n.accesskit_node().is_hidden()).last().expect("Font color button").click();
+        h.run_steps(3);
+        assert!(listed(&h), "the list opens again");
+    }
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    assert!(!listed(&h), "Escape closes the list");
     assert!(h.state().dialog_host.get_dyn(id).is_some(), "Escape closed the list, not the dialog");
 
     // A click outside the modal dialog (even completed within a single frame) MUST nudge it
