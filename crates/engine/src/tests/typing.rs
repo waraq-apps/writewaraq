@@ -3401,6 +3401,24 @@ fn typing_1_dot_in_a_heading_keeps_the_heading_style() {
     }
 }
 
+/// The Arabic list triggers start a numbered list and are removed from the text.
+#[test]
+fn arabic_triggers_start_a_numbered_list() {
+    for (keys, label) in [
+        ("\u{661}. ", "\u{661}."),
+        ("\u{661}- ", "\u{661}-"),
+        ("(\u{661}) ", "(\u{661})"),
+        ("\u{623}. ", "\u{623}."),
+        ("\u{623}- ", "\u{623}-"),
+        ("1- ", "1-"),
+    ] {
+        let mut s = s();
+        typ(&mut s, &format!("{keys}x"));
+        let got = numbers(&mut s);
+        assert_eq!(got, [num(Some(label), "ListParagraph")], "{keys:?}");
+    }
+}
+
 // Backspace and Delete on selected tables, rows and columns (Word for Mac, #1844).
 
 /// "before", a 3×3 table with cells `a1`…`c3` (column letter, row number), "after"; the caret

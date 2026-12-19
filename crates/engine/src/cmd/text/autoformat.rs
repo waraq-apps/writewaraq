@@ -4,6 +4,8 @@ use super::{
     p, sel_result, split_para, type_text_effect,
 };
 use std::sync::Arc;
+use writewaraq_doc::numbering::{Level, levels_for};
+use writewaraq_doc::section::NumFormat;
 
 /// Smart quotes and AutoFormat-as-you-type (lists from "* " / "1. ", dashes).
 fn autoformat(s: &mut Session, text: &str) -> Option<String> {
@@ -160,7 +162,10 @@ fn list_autoformat(s: &mut Session) -> Result<bool, CmdError> {
         "A. " => ListKind::UpperLetter,
         "i. " => ListKind::LowerRoman,
         "I. " => ListKind::Outline,
-        _ => return Ok(false),
+        _ => match arabic_levels(prefix) {
+            Some(levels) => return start_arabic_list(s, f, levels),
+            None => return Ok(false),
+        },
     };
     let ac = &s.prefs.autocorrect;
     if !(if kind.is_bullet() { ac.bullets } else { ac.numbering }) {
@@ -173,6 +178,41 @@ fn list_autoformat(s: &mut Session) -> Result<bool, CmdError> {
         Some(n) => n,
         None => Arc::make_mut(&mut s.doc.numbering).try_add_list(kind)?,
     };
+    number_paragraph(s, f, num)
+}
+
+/// The list levels of an Arabic numbering trigger: an Arabic-Indic one ("١. "), an alef ("أ. ")
+/// or a Western one with a dash ("1- "), before ".", "-" or ")", or between brackets.
+fn arabic_levels(prefix: &str) -> Option<Vec<Level>> {
+    let mark = prefix.strip_suffix(' ')?;
+    let (first, open, close) = match mark.strip_prefix('(') {
+        Some(inner) => (inner.strip_suffix(')')?, "(", ")"),
+        None => ["-", ".", ")"].into_iter().find_map(|close| Some((mark.strip_suffix(close)?, "", close)))?,
+    };
+    let cycle = match first {
+        "\u{661}" => [NumFormat::HindiNumbers, NumFormat::ArabicAbjad, NumFormat::LowerRoman],
+        "\u{623}" => [NumFormat::ArabicAbjad, NumFormat::Decimal, NumFormat::LowerRoman],
+        "1" if close == "-" => [NumFormat::Decimal, NumFormat::ArabicAbjad, NumFormat::LowerRoman],
+        _ => return None,
+    };
+    let mut levels = levels_for(ListKind::Numbered);
+    for ((i, level), format) in levels.iter_mut().enumerate().zip(cycle.into_iter().cycle()) {
+        level.format = format;
+        level.text = format!("{open}%{}{close}", i + 1);
+    }
+    Some(levels)
+}
+
+fn start_arabic_list(s: &mut Session, f: Pos, levels: Vec<Level>) -> Result<bool, CmdError> {
+    if !s.prefs.autocorrect.numbering {
+        return Ok(false);
+    }
+    let num = Arc::make_mut(&mut s.doc.numbering).try_add_levels(None, levels)?;
+    number_paragraph(s, f, num)
+}
+
+/// Replaces the typed trigger (the paragraph's first `f.off` bytes) with list `num`.
+fn number_paragraph(s: &mut Session, f: Pos, num: u32) -> Result<bool, CmdError> {
     let para = s.doc.para_mut(f.story, &f.path)?;
     para.delete(0, f.off)?;
     para.props.numbering = Some(NumRef { num, level: 0 });
