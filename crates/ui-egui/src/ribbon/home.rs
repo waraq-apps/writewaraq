@@ -622,12 +622,13 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             MenuItem::command(CommandRef::with_params("para.lineSpacing", json!({"value": v}))).label(format!("{v}")).show(ui);
                         }
                         Divider::horizontal().show(ui);
-                        for (label, id) in [
-                            ("Add Space Before Paragraph", "para.addSpaceBefore"),
-                            ("Remove Space After Paragraph", "para.removeSpaceAfter"),
-                            ("Line Spacing Options…", "para.dialog"),
+                        // Word's icon column: each of these rows has its picture.
+                        for (label, id, icon) in [
+                            ("Add Space Before Paragraph", "para.addSpaceBefore", "spaceBefore"),
+                            ("Remove Space After Paragraph", "para.removeSpaceAfter", "spaceAfter"),
+                            ("Line Spacing Options…", "para.dialog", "lineSpacing"),
                         ] {
-                            MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
+                            MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).icon(crate::icons::spec(icon)).show(ui);
                         }
                     });
                     crate::colors::shading_split(ui, app, tl!("Shading"), Target::cmd("para.shading").remember(Remember::Shading));
@@ -648,7 +649,10 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             }
                             Divider::horizontal().show(ui);
                             MenuItem::command(CommandRef::new("insert.horizontalLine")).label(tl!("Horizontal Line").to_string()).show(ui);
-                            MenuItem::command(CommandRef::new("para.borders")).label(tl!("Borders and Shading…").to_string()).show(ui);
+                            MenuItem::command(CommandRef::new("para.borders"))
+                                .label(tl!("Borders and Shading…").to_string())
+                                .icon(crate::icons::spec("borders"))
+                                .show(ui);
                         })),
                     )
                     .icon(crate::icons::spec("borders"))
@@ -699,12 +703,16 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             let face = Button::new(tl!("Find").to_string()).icon(crate::icons::spec("find")).tooltip(tl!("Find").to_string());
             menu_button(ui, face, tl!("Find").to_string(), Some("edit.find"), |ui, _| {
                 // As in Word: Find searches in the Navigation pane; Advanced Find is the dialog (#712).
-                for (label, id, params) in [
-                    ("Find", "edit.find", json!({})),
-                    ("Advanced Find…", "edit.advancedFind", json!({})),
-                    ("Go To…", "ui.dialog", json!({"name": "goto"})),
+                for (label, id, params, icon) in [
+                    ("Find", "edit.find", json!({}), Some("find")),
+                    ("Advanced Find…", "edit.advancedFind", json!({}), Some("find")),
+                    ("Go To…", "ui.dialog", json!({"name": "goto"}), None),
                 ] {
-                    MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).show(ui);
+                    let row = MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string());
+                    match icon {
+                        Some(icon) => row.icon(crate::icons::spec(icon)).show(ui),
+                        None => row.show(ui),
+                    };
                 }
             });
             Button::command(CommandRef::with_params("ui.dialog", json!({"name": "replace"})))
@@ -714,7 +722,8 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
             let face = Button::new(tl!("Select").to_string()).icon(crate::icons::spec("select")).tooltip(tl!("Select").to_string());
             menu_button(ui, face, tl!("Select").to_string(), Some("select.all"), |ui, _| {
-                for (label, id) in [("Select All", "select.all"), ("Select Paragraph", "select.paragraph"), ("Select Sentence", "select.sentence")] {
+                MenuItem::command(CommandRef::new("select.all")).label(tl!("Select All").to_string()).icon(crate::icons::spec("select")).show(ui);
+                for (label, id) in [("Select Paragraph", "select.paragraph"), ("Select Sentence", "select.sentence")] {
                     MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
                 }
             });

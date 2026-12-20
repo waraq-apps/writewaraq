@@ -80,7 +80,7 @@ pub(crate) fn no_ribbon() -> RibbonOutput<String> {
 /// points high, the least target size the accessibility standard asks for (and the old ribbon's
 /// 24-point-wide icon buttons), a tight gap apart; tabs in the text colour over a 3-point
 /// underline; the body on its own lighter fill, ruled above and below.
-pub(crate) const RIBBON_LOOK: RibbonLook = RibbonLook::new(36, 17).arrow(10).row(24).tabs(3).body(waraq::menu::ribbon::RibbonBody::Band);
+pub(crate) const RIBBON_LOOK: RibbonLook = RibbonLook::new(32, 16).arrow(10).row(24).tabs(3).body(waraq::menu::ribbon::RibbonBody::Band);
 
 /// An open dropdown belongs to its ribbon tab: a change of tab that no click made closes it too. (The framework
 /// closes popups on an outside click, Escape, a window resize or a focus loss.)
@@ -207,7 +207,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
             context_open.set(true);
             context_menu::rows(ui, request, &qat, qat_shown);
         })
-        // Large icons 36 points square and every other icon 17 (`RIBBON_LOOK`), and the dialog
+        // Large icons 32 points square and every other icon 16 (`RIBBON_LOOK`), and the dialog
         // launcher as a small corner arrow, as the old ribbon drew it.
         .look(RIBBON_LOOK)
         .launcher_icon(crate::icons::id("launcher"))
