@@ -74,8 +74,39 @@ fn crop_left(img: &ColorImage, width: usize) -> ColorImage {
     ColorImage::new([keep, h], pixels)
 }
 
-/// A Styles gallery tile: the sample letters in style `id`, the first line starting at the tile's edge.
-pub(crate) fn style_tile_image(doc: &Document, id: &str, ppp: f32, dark_page: bool, dark: bool) -> ColorImage {
+/// The Styles tiles' shape: the sample (`STYLE_TILE_W` by 31 points) over the name (26 points, two lines).
+const STYLE_TILE_ASPECT: (u8, u8) = (68, 57);
+
+/// The style's whole name, centred under the sample in two lines at most, as Word draws it inside the tile: a
+/// longer name wraps, never cut (M8).
+fn style_name_image(doc: &Document, name: &str, ppp: f32, dark_page: bool) -> Option<ColorImage> {
+    let mut p = Paragraph::with_text(name, CharProps { size: Some(8.5), ..Default::default() });
+    p.props.align = Some(writewaraq_doc::Align::Center);
+    p.props.space_before = Some(0.0);
+    p.props.space_after = Some(0.0);
+    p.props.indent_left = Some(0.0);
+    p.props.indent_right = Some(0.0);
+    p.props.indent_first = Some(0.0);
+    style_snippet(doc, p, STYLE_TILE_W - 2.0, 25.0, ppp, 1.0, dark_page)
+}
+
+/// `top` over `bottom`, as wide as the wider; the narrower is filled with `bottom`'s paper on its right.
+fn stack(top: &ColorImage, bottom: &ColorImage) -> ColorImage {
+    let w = top.size[0].max(bottom.size[0]);
+    let paper = bottom.pixels.first().copied().unwrap_or(Color32::WHITE);
+    let mut pixels = Vec::with_capacity(w * (top.size[1] + bottom.size[1]));
+    for img in [top, bottom] {
+        for row in img.pixels.chunks(img.size[0].max(1)) {
+            pixels.extend_from_slice(row);
+            pixels.extend(std::iter::repeat_n(paper, w - row.len()));
+        }
+    }
+    ColorImage::new([w, top.size[1] + bottom.size[1]], pixels)
+}
+
+/// A Styles gallery tile: the sample letters in style `id`, the first line starting at the tile's edge, over the
+/// style's whole `name`.
+pub(crate) fn style_tile_image(doc: &Document, id: &str, name: &str, ppp: f32, dark_page: bool, dark: bool) -> ColorImage {
     // Sample letters in the interface's script (`АаБбВвГг` in Russian).
     let mut p = Paragraph::with_text(tl!("AaBbCcDd"), CharProps::default()).styled(id);
     p.props.space_before = Some(0.0);
@@ -87,6 +118,9 @@ pub(crate) fn style_tile_image(doc: &Document, id: &str, ppp: f32, dark_page: bo
     p.props.shading = None;
     let Some(img) = style_snippet(doc, p, 220.0, 30.0, ppp, 1.0, dark_page) else { return blank_image() };
     let mut img = crop_left(&img, (STYLE_TILE_W * ppp).round().max(1.0) as usize);
+    if let Some(caption) = style_name_image(doc, name, ppp, dark_page) {
+        img = stack(&img, &caption);
+    }
     if dark && !dark_page {
         dim(&mut img);
     }
@@ -170,11 +204,11 @@ fn styles_more(ui: &mut Ui, cx: &mut BodyCx<'_>, entries: &[(String, String)], m
         .card_columns(STYLE_COLUMNS)
         .thumb_size(ThumbSize::Large)
         .natural_height(true)
-        .caption(CaptionPlace::Below)
+        .caption(CaptionPlace::None)
         .show_items(ui, &Indexed(entries.len()), &mut |at, _| {
             let name = entries.get(*at).map(|(_, name)| name.clone()).unwrap_or_default();
             let texture = ids.get(*at).copied().unwrap_or_default();
-            Tile::new(name).thumb(ThumbAspect::new(17, 12), move |cx, r| {
+            Tile::new(name).thumb(ThumbAspect::new(STYLE_TILE_ASPECT.0, STYLE_TILE_ASPECT.1), move |cx, r| {
                 let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
                 cx.painter.image(texture, r, uv, Color32::WHITE);
             })
@@ -210,7 +244,7 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
     let out = {
         let doc = &app.session.doc;
         let makers: Vec<Maker<'_>> =
-            entries.iter().map(|(id, _)| Box::new(move || style_tile_image(doc, id, ppp, dark_page, dark)) as Maker<'_>).collect();
+            entries.iter().map(|(id, name)| Box::new(move || style_tile_image(doc, id, name, ppp, dark_page, dark)) as Maker<'_>).collect();
         let mut more = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
             let keys: Vec<u64> = entries.iter().map(|(id, _)| picture_key(&(id, ppp.to_bits(), picture_revision))).collect();
             if let Some(chosen) = styles_more(ui, cx, &entries, &makers, &keys) {
@@ -224,8 +258,7 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
             Gallery::new(tl!("Styles"), &items, Some(&current))
                 .tiles(8, 3)
                 .thumb(ThumbSize::Large)
-                .aspect(ThumbAspect::new(17, 12))
-                .caption(CaptionPlace::Below)
+                .aspect(ThumbAspect::new(STYLE_TILE_ASPECT.0, STYLE_TILE_ASPECT.1))
                 .framed()
                 .more(GalleryMore::Body(&mut more))
                 .show(ui)
@@ -442,10 +475,10 @@ mod tests {
     #[test]
     fn style_tile_keeps_opaque_paper_and_legible_contrast_in_dark_mode() {
         let doc = Document::new();
-        let light = style_tile_image(&doc, "Normal", 1.0, false, false);
-        let dark = style_tile_image(&doc, "Normal", 1.0, false, true);
-        let dark_page_light_ui = style_tile_image(&doc, "Normal", 1.0, true, false);
-        let dark_page_dark_ui = style_tile_image(&doc, "Normal", 1.0, true, true);
+        let light = style_tile_image(&doc, "Normal", "Normal", 1.0, false, false);
+        let dark = style_tile_image(&doc, "Normal", "Normal", 1.0, false, true);
+        let dark_page_light_ui = style_tile_image(&doc, "Normal", "Normal", 1.0, true, false);
+        let dark_page_dark_ui = style_tile_image(&doc, "Normal", "Normal", 1.0, true, true);
 
         assert!(light.pixels.iter().all(|p| p.a() == 255), "light-mode style tile keeps opaque paper");
         assert!(dark.pixels.iter().all(|p| p.a() == 255), "dark-mode style tile keeps opaque paper (not a translucent veil)");
