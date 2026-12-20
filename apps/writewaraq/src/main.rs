@@ -1203,6 +1203,7 @@ mod smoke {
                     settings,
                     spool,
                     control: None,
+                    instance: None,
                     exit: None,
                 },
                 frames,

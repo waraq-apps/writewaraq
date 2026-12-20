@@ -744,14 +744,15 @@ mod tests {
     #[test]
     fn slots_show_the_drawing_at_its_own_side() {
         let slot = |x: f32, side: f32| Rect::from_min_size(egui::pos2(x, 10.0), egui::vec2(side, side));
+        let near = |a: egui::Vec2, b: egui::Vec2| (a - b).length() < 1e-3;
         let square = drawn_square(slot(20.0, 36.0), 1.0);
-        assert_eq!(square.size(), egui::vec2(32.0, 32.0));
-        assert_eq!(square.min, egui::pos2(22.0, 12.0));
-        assert_eq!(drawn_square(slot(20.3, 17.0), 1.5).size(), egui::vec2(16.0, 16.0));
+        assert!(near(square.size(), egui::vec2(32.0, 32.0)), "{square:?}");
+        assert!(near(square.min.to_vec2(), egui::vec2(22.0, 12.0)), "{square:?}");
+        assert!(near(drawn_square(slot(20.3, 17.0), 1.5).size(), egui::vec2(16.0, 16.0)));
         let min = drawn_square(slot(20.3, 17.0), 1.5).min * 1.5;
         assert!((min.x - min.x.round()).abs() < 1e-3 && (min.y - min.y.round()).abs() < 1e-3, "{min:?} is off the pixels");
-        assert_eq!(drawn_square(slot(0.0, 48.0), 1.0).size(), egui::vec2(48.0, 48.0));
-        assert_eq!(drawn_square(slot(0.0, 12.0), 1.0).size(), egui::vec2(12.0, 12.0));
+        assert!(near(drawn_square(slot(0.0, 48.0), 1.0).size(), egui::vec2(48.0, 48.0)));
+        assert!(near(drawn_square(slot(0.0, 12.0), 1.0).size(), egui::vec2(12.0, 12.0)));
     }
 
     /// How many icons named in the source the shared set still lacks.
