@@ -75,7 +75,7 @@ fn crop_left(img: &ColorImage, width: usize) -> ColorImage {
 }
 
 /// The Styles tiles' shape: the sample (`STYLE_TILE_W` by 31 points) over the name (26 points, two lines).
-const STYLE_TILE_ASPECT: (u8, u8) = (68, 57);
+const STYLE_TILE_ASPECT: (u16, u16) = (68, 57);
 
 /// The style's whole name, centred under the sample in two lines at most, as Word draws it inside the tile: a
 /// longer name wraps, never cut (M8).
@@ -528,7 +528,7 @@ mod tests {
         style.para.indent_left = Some(0.0);
         style.para.indent_first = Some(-36.0);
         Arc::make_mut(&mut doc.styles).upsert(style);
-        let preview = style_tile_image(&doc, "Hanging", 1.0, false, false);
+        let preview = style_tile_image(&doc, "Hanging", "Hanging", 1.0, false, false);
         let [w, h] = preview.size;
         let inked: Vec<bool> = (0..w).map(|x| (0..h).any(|y| preview.pixels.get(y * w + x).is_some_and(|p| p.a() > 0 && p.r() < 160))).collect();
         let first = inked.iter().position(|&i| i).expect("the preview has text");

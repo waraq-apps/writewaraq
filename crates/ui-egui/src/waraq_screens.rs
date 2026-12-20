@@ -334,7 +334,8 @@ fn number_field_screens() {
                 }
                 // The four fields' extent, and a margin round it for their captions and headings.
                 let fields: Vec<egui::Rect> = h
-                    .query_all(By::new().predicate(|n| n.accesskit_node().value().is_some() && n.rect().top() > 50.0 && n.rect().bottom() < 170.0))
+                    .query_all(By::new())
+                    .filter(|n| n.accesskit_node().value().is_some() && n.rect().top() > 50.0 && n.rect().bottom() < 170.0)
                     .map(|n| n.rect())
                     .collect();
                 let Some(area) = fields.into_iter().reduce(|a, b| a.union(b)) else { continue };
@@ -409,8 +410,9 @@ fn dropdown_screens() {
     /// The ribbon's drop-down buttons, in reading order: (label, centre).
     fn dropdowns(h: &H) -> Vec<(String, egui::Pos2)> {
         let mut found: Vec<(String, egui::Pos2)> = h
-            .query_all(By::new().predicate(|n| n.role() == Role::Button && n.accesskit_node().has_popup().is_some()))
-            .map(|n| (n.label().unwrap_or_default(), n.rect().center()))
+            .query_all_by_role(Role::Button)
+            .filter(|n| n.accesskit_node().has_popup().is_some())
+            .map(|n| (n.accesskit_node().label().unwrap_or_default().to_string(), n.rect().center()))
             .filter(|(_, at)| BODY.contains(&at.y))
             .collect();
         found.sort_by(|a, b| a.1.x.total_cmp(&b.1.x).then(a.1.y.total_cmp(&b.1.y)));

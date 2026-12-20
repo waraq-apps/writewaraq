@@ -2285,8 +2285,9 @@ fn number_fields_and_the_ruler_never_use_the_monospaced_face() {
     let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
     let h = tab_harness(app, "Layout");
     let shown: Vec<String> = h
-        .query_all(egui_kittest::kittest::By::new().predicate(|n| n.label().is_some_and(|l| l == "Left" || l == "Before")))
-        .filter_map(|n| n.accesskit_node().value().map(str::to_owned))
+        .query_all(egui_kittest::kittest::By::new())
+        .filter(|n| n.accesskit_node().label().is_some_and(|l| l == "Left" || l == "Before"))
+        .filter_map(|n| n.accesskit_node().value())
         .collect();
     assert!(!shown.is_empty(), "Layout shows its Indent and Spacing fields");
     assert!(shown.iter().all(|v| !v.contains(".00")), "no trailing decimals: {shown:?}");
