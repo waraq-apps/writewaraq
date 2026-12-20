@@ -683,6 +683,50 @@ fn raster(id: &str, size: u16, px: u32, dark: bool, mirrored: bool) -> Option<Co
     Some(ColorImage::from_rgba_premultiplied([px as usize, px as usize], pixmap.data()))
 }
 
+/// A shared drawing as a one-colour silhouette in the control's own ink: the File rail's Back arrow, white on the
+/// brand colour as Word's is, where the set's blue drawing would vanish.
+#[derive(waraq::ui::contract::MemoProps)]
+pub(crate) struct Inked {
+    id: &'static str,
+}
+
+/// The File rail's Back arrow.
+pub(crate) static BACK: Inked = Inked { id: "chevron_left" };
+
+/// `img` with every pixel white, its coverage kept as alpha: tinted by a colour, it paints in that colour alone.
+fn silhouette(mut img: ColorImage) -> ColorImage {
+    for p in &mut img.pixels {
+        let a = p.a();
+        *p = Color32::from_rgba_premultiplied(a, a, a, a);
+    }
+    img
+}
+
+impl Glyph for Inked {
+    fn directional(&self) -> bool {
+        waraq_icons::info(self.id).is_some_and(|i| i.directional)
+    }
+
+    fn paint(&self, painter: &Painter, _tokens: &UiTokens, rect: Rect, color: Color32, mirrored: bool) {
+        let ctx = painter.ctx();
+        let square = drawn_square(rect, ctx.pixels_per_point());
+        let size = square.width().round().max(1.0) as u16;
+        let px = (f32::from(size) * ctx.pixels_per_point()).round().max(1.0) as u32;
+        let store = egui::Id::new("waraq-inked-icons");
+        let key = (self.id, px, false, mirrored);
+        let made = ctx.data_mut(|d| d.get_temp_mut_or_default::<Made>(store).get(&key).cloned());
+        let texture = made.or_else(|| {
+            let image = silhouette(raster(self.id, size, px, false, mirrored)?);
+            let handle = ctx.load_texture(format!("inked-icon-{}-{px}-{mirrored}", self.id), image, TextureOptions::LINEAR);
+            ctx.data_mut(|d| d.get_temp_mut_or_default::<Made>(store).insert(key, handle.clone()));
+            Some(handle)
+        });
+        if let Some(texture) = texture {
+            painter.image(texture.id(), square, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), color);
+        }
+    }
+}
+
 impl Shared {
     /// The texture for this icon at the rectangle's size, made once and kept in the context.
     fn texture(&self, ctx: &Context, rect: Rect, dark: bool, mirrored: bool) -> Option<TextureHandle> {
@@ -739,6 +783,16 @@ impl Glyph for Shared {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The inked Back arrow keeps the drawing's shape and takes the ink alone: no pixel has any colour but white.
+    #[test]
+    fn a_silhouette_is_white_with_the_drawing_coverage() {
+        let image = raster(BACK.id, 16, 32, false, false).expect("the arrow draws");
+        let covered = image.pixels.iter().filter(|p| p.a() > 0).count();
+        let white = silhouette(image);
+        assert!(covered > 0 && white.pixels.iter().filter(|p| p.a() > 0).count() == covered);
+        assert!(white.pixels.iter().all(|p| p.r() == p.a() && p.g() == p.a() && p.b() == p.a()));
+    }
 
     /// A slot a little larger than a drawn side shows the drawing at that side, centred on whole pixels.
     #[test]

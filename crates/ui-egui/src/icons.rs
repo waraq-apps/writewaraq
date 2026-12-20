@@ -5,7 +5,7 @@ use std::borrow::Cow;
 
 use waraq::behavior::IconId;
 mod glyphs;
-mod shared;
+pub(crate) mod shared;
 
 use waraq::ui::primitives::{AppIcons, Glyph, IconSpec, register_app_icons};
 use waraq::ui::style::UiTokens;

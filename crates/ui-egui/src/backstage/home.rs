@@ -216,8 +216,11 @@ fn recent_section(ui: &mut Ui, app: &mut WordApp) {
         return;
     }
     for path in shown {
-        let name = file_name(&path);
-        let folder = short_folder(&path);
+        // Isolated as a left-to-right path in both interfaces, so an Arabic name keeps its extension at the end
+        // («تقرير المشروع.docx», not «docx.تقرير المشروع») and the folder levels keep their order: an English row
+        // with an Arabic file name would otherwise take the name's direction.
+        let name = waraq::i18n::path(&file_name(&path), waraq::i18n::Direction::Rtl);
+        let folder = waraq::i18n::path(&short_folder(&path), waraq::i18n::Direction::Rtl);
         let known = app.backstage_state.modified.get(&path);
         let missing = known == Some(None);
         let when = match known {

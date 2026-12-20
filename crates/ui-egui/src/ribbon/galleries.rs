@@ -107,6 +107,9 @@ fn stack(top: &ColorImage, bottom: &ColorImage) -> ColorImage {
 /// A Styles gallery tile: the sample letters in style `id`, the first line starting at the tile's edge, over the
 /// style's whole `name`.
 pub(crate) fn style_tile_image(doc: &Document, id: &str, name: &str, ppp: f32, dark_page: bool, dark: bool) -> ColorImage {
+    // A dark interface shows the samples as Word's dark gallery does: light ink on a dark card, never on a light
+    // grey box of dimmed white paper.
+    let dark_page = dark_page || dark;
     // Sample letters in the interface's script (`АаБбВвГг` in Russian).
     let mut p = Paragraph::with_text(tl!("AaBbCcDd"), CharProps::default()).styled(id);
     p.props.space_before = Some(0.0);
@@ -120,9 +123,6 @@ pub(crate) fn style_tile_image(doc: &Document, id: &str, name: &str, ppp: f32, d
     let mut img = crop_left(&img, (STYLE_TILE_W * ppp).round().max(1.0) as usize);
     if let Some(caption) = style_name_image(doc, name, ppp, dark_page) {
         img = stack(&img, &caption);
-    }
-    if dark && !dark_page {
-        dim(&mut img);
     }
     img
 }
@@ -490,12 +490,12 @@ mod tests {
         let light_paper = paper_color(&light);
         let light_ink = darkest(&light);
         let dark_paper = paper_color(&dark);
-        let dark_ink = darkest(&dark);
         let dark_page_paper = paper_color(&dark_page_dark_ui);
         let dark_page_ink = lightest(&dark_page_dark_ui);
 
-        assert!(rel_luma(light_paper) > rel_luma(dark_paper), "dark mode dims white paper below light mode");
-        assert!(rel_luma(dark_paper) > rel_luma(dark_ink), "dark-mode tile ink stays darker than its dimmed paper");
+        let dark_ink = lightest(&dark);
+        assert!(rel_luma(dark_paper) < 0.2, "dark mode shows the samples on a dark card, not a light grey box");
+        assert!(rel_luma(dark_ink) > rel_luma(dark_paper), "dark-mode tile ink is light on the dark card");
         assert!(
             contrast_ratio(light_paper, light_ink) >= 4.5,
             "light-mode Normal tile needs >= 4.5:1 contrast (got {:.2}:1)",
@@ -507,7 +507,7 @@ mod tests {
             contrast_ratio(dark_paper, dark_ink)
         );
         assert_eq!(dark_page_light_ui.pixels, dark_page_dark_ui.pixels, "Switch Modes' dark page is not dimmed again by dark mode");
-        assert!(rel_luma(dark_page_paper) < rel_luma(dark_paper), "Switch Modes renders onto a dark page rather than dimmed white paper");
+        assert_eq!(dark.pixels, dark_page_dark_ui.pixels, "a dark interface draws the samples as the dark page does");
         assert!(rel_luma(dark_page_ink) > rel_luma(dark_page_paper), "Switch Modes renders light ink onto the dark page");
         assert!(
             contrast_ratio(dark_page_paper, dark_page_ink) >= 4.5,

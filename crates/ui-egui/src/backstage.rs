@@ -269,7 +269,7 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
                     overrides.values.set(ControlPlace::SideMenu);
                 },
                 |ui| {
-                    let _ = IconButton::command(crate::icons::spec("chevronLeft"), BackstagePageCommand::Back).show(ui);
+                    let _ = IconButton::command(waraq::ui::primitives::IconSpec::glyph(&crate::icons::shared::BACK), BackstagePageCommand::Back).show(ui);
                 },
             );
         })

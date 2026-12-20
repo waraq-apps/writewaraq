@@ -36,11 +36,14 @@ fn picture(code: &str, dark: bool, tab: &str, dialog: Option<&str>, name: &str, 
 
 /// File › Home with two recent documents, one pinned and one that is no longer there.
 fn home_page(app: &mut WordApp) {
-    let folder = std::env::temp_dir().join("writewaraq-screens-recent");
+    // Under the user's own folder, as a person's files sit: the list shows "Documents » Reports", never the
+    // build machine's temporary folder (RUNNER~1 » AppData » Local » Temp).
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+    let folder = home.join("Documents").join("Reports");
     std::fs::create_dir_all(&folder).expect("the folder");
     let there = folder.join("تقرير المشروع.docx");
     std::fs::write(&there, b"x").expect("the file");
-    let gone = folder.join("خطاب رسمي.docx");
+    let gone = home.join("Documents").join("Letters").join("خطاب رسمي.docx");
     app.ui.recent = vec![there.to_string_lossy().into_owned(), gone.to_string_lossy().into_owned()];
     app.ui.pinned = vec![there.to_string_lossy().into_owned()];
     let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "home"}));
