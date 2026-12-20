@@ -363,7 +363,7 @@ fn number_field_screens() {
 #[ignore = "writes pictures for review"]
 fn dropdown_screens() {
     use egui::accesskit::Role;
-    use egui_kittest::kittest::{By, NodeT, Queryable};
+    use egui_kittest::kittest::{NodeT, Queryable};
     type H = egui_kittest::Harness<'static, WordApp>;
 
     /// The ribbon's body, between the tab strip and the ruler, in points.
@@ -410,20 +410,64 @@ fn dropdown_screens() {
         }
         h
     }
-    /// The ribbon's drop-down buttons, in reading order: (label, centre).
-    fn dropdowns(h: &H) -> Vec<(String, egui::Pos2)> {
-        let mut found: Vec<(String, egui::Pos2)> = h
+    /// The ribbon's drop-down buttons, in reading order: (label, where to click). Two sources, so none is missed:
+    /// the app's own menu buttons (each notes its place for tests) and the library's split buttons, which say they
+    /// open a popup. A split button is clicked on its arrow (its bottom when stacked, its trailing side when in a
+    /// row), never its main part, which would run the command instead.
+    fn dropdowns(h: &mut H, rtl: bool) -> Vec<(String, egui::Pos2)> {
+        let openers = egui::Id::new("writewaraq.testOpeners");
+        h.ctx.data_mut(|d| d.remove::<Vec<egui::Rect>>(openers));
+        h.step();
+        let rects = h.ctx.data(|d| d.get_temp::<Vec<egui::Rect>>(openers)).unwrap_or_default();
+        let buttons: Vec<(String, egui::Rect, bool)> = h
             .query_all_by_role(Role::Button)
-            .filter(|n| n.accesskit_node().has_popup().is_some())
-            .map(|n| (n.accesskit_node().label().unwrap_or_default().to_string(), n.rect().center()))
-            .filter(|(_, at)| BODY.contains(&at.y))
+            .map(|n| (n.accesskit_node().label().unwrap_or_default().to_string(), n.rect(), n.accesskit_node().has_popup().is_some()))
             .collect();
+        let mut found: Vec<(String, egui::Pos2)> = Vec::new();
+        for rect in rects.iter().filter(|r| BODY.contains(&r.center().y)) {
+            let at = rect.center();
+            let label = buttons
+                .iter()
+                .filter(|(_, b, _)| b.contains(at))
+                .min_by(|a, b| a.1.area().total_cmp(&b.1.area()))
+                .map(|(l, ..)| l.clone())
+                .unwrap_or_default();
+            if !found.iter().any(|(_, f)| rect.contains(*f)) {
+                found.push((label, at));
+            }
+        }
+        for (label, rect, popup) in &buttons {
+            if !popup || !BODY.contains(&rect.center().y) || found.iter().any(|(_, f)| rect.contains(*f)) {
+                continue;
+            }
+            // A split button whose arrow is its own node ("Font Color options") is clicked through that node.
+            let arrow_name = format!("{label} options");
+            if buttons.iter().any(|(l, r, _)| *l == arrow_name && r.intersects(*rect)) {
+                continue;
+            }
+            let at = if rect.height() > 40.0 {
+                egui::pos2(rect.center().x, rect.max.y - 5.0)
+            } else if rtl {
+                egui::pos2(rect.min.x + 5.0, rect.center().y)
+            } else {
+                egui::pos2(rect.max.x - 5.0, rect.center().y)
+            };
+            found.push((label.clone(), at));
+        }
         found.sort_by(|a, b| a.1.x.total_cmp(&b.1.x).then(a.1.y.total_cmp(&b.1.y)));
+        if rtl {
+            found.reverse();
+        }
         found
+    }
+    /// The popups drawn over the window.
+    fn popups(h: &H) -> usize {
+        h.ctx.memory(|m| m.areas().visible_layer_ids().into_iter().filter(|l| l.order == egui::Order::Foreground).count())
     }
     fn slug(label: &str) -> String {
         let s: String = label.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
-        s.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-")
+        let s = s.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-");
+        s.strip_suffix("-options").map_or(s.clone(), str::to_owned)
     }
     fn click_at(h: &mut H, at: egui::Pos2) {
         for pressed in [true, false] {
@@ -452,15 +496,12 @@ fn dropdown_screens() {
                         continue;
                     }
                     let mut h = harness(code, dark, tab, setup, screen);
-                    let mut found = dropdowns(&h);
-                    if code == "ar" {
-                        found.reverse();
-                    }
+                    let found = dropdowns(&mut h, code == "ar");
                     if names.is_none() {
                         names = Some(if code == "en" {
                             found.iter().map(|(label, _)| slug(label)).collect()
                         } else {
-                            dropdowns(&harness("en", false, tab, setup, screen)).iter().map(|(label, _)| slug(label)).collect()
+                            dropdowns(&mut harness("en", false, tab, setup, screen), false).iter().map(|(label, _)| slug(label)).collect()
                         });
                     }
                     let english = names.as_deref().unwrap_or_default();
@@ -472,6 +513,11 @@ fn dropdown_screens() {
                         }
                         click_at(&mut h, *at);
                         let name = format!("menu-{tab_slug}-{button}-{code}-{mode}-{percent}");
+                        // A click that opened nothing leaves no picture: the list of misses goes to the log.
+                        if popups(&h) == 0 {
+                            eprintln!("{name}: no menu opened at {at:?}");
+                            continue;
+                        }
                         h.render().expect("the window renders").save(dir.join(format!("{name}.png"))).expect("the picture is saved");
                         for _ in 0..2 {
                             h.key_press(egui::Key::Escape);
