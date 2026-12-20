@@ -297,6 +297,136 @@ fn gate_screens() {
     }
 }
 
+/// Every ribbon drop-down (M10), opened by a real click and pictured, saved as
+/// `menu-<tab>-<button>-<lang>-<mode>-<percent>.png` in `gate`: on every tab, each button the ribbon marks as opening a
+/// popup (AccessKit's has-popup), in Arabic and English, light and dark, at 100% and at 150%. A button is named by its
+/// English label, so the Arabic picture of a menu sits beside the English one.
+#[test]
+#[ignore = "writes pictures for review"]
+fn dropdown_screens() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::{By, NodeT, Queryable};
+    type H = egui_kittest::Harness<'static, WordApp>;
+
+    /// The ribbon's body, between the tab strip and the ruler, in points.
+    const BODY: std::ops::RangeInclusive<f32> = 56.0..=165.0;
+    /// (tab, set-up) for every tab with its own menus; Table Design shows once a table holds the caret.
+    type Setup = fn(&mut WordApp);
+    fn table(app: &mut WordApp) {
+        let _ = app.run("insert.table", serde_json::json!({"rows": 2, "cols": 2}));
+    }
+    let tabs: [(&str, Setup); 11] = [
+        ("Home", nothing),
+        ("Insert", nothing),
+        ("Draw", nothing),
+        ("Design", nothing),
+        ("Layout", nothing),
+        ("References", nothing),
+        ("Mailings", nothing),
+        ("Review", nothing),
+        ("View", nothing),
+        ("Help", nothing),
+        ("Table Design", table),
+    ];
+
+    fn harness(code: &str, dark: bool, tab: &str, setup: Setup, screen: (egui::Vec2, f32)) -> H {
+        let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
+        crate::i18n::apply_language(lang);
+        let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
+        let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+        let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
+        app.ui.language = code.into();
+        app.stub_update_check();
+        let _ = app.run("ui.theme", serde_json::json!({"value": if dark { "dark" } else { "light" }}));
+        setup(&mut app);
+        let _ = app.run("ui.tab", serde_json::json!({"tab": tab}));
+        let mut h: H = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+            .with_size(screen.0)
+            .allow_missing_glyphs()
+            .with_pixels_per_point(screen.1)
+            .with_accessibility_check(false)
+            .build_eframe(|_| app);
+        for _ in 0..40 {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        h
+    }
+    /// The ribbon's drop-down buttons, in reading order: (label, centre).
+    fn dropdowns(h: &H) -> Vec<(String, egui::Pos2)> {
+        let mut found: Vec<(String, egui::Pos2)> = h
+            .query_all(By::new().predicate(|n| n.role() == Role::Button && n.accesskit_node().has_popup().is_some()))
+            .map(|n| (n.label().unwrap_or_default(), n.rect().center()))
+            .filter(|(_, at)| BODY.contains(&at.y))
+            .collect();
+        found.sort_by(|a, b| a.1.x.total_cmp(&b.1.x).then(a.1.y.total_cmp(&b.1.y)));
+        found
+    }
+    fn slug(label: &str) -> String {
+        let s: String = label.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
+        s.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-")
+    }
+    fn click_at(h: &mut H, at: egui::Pos2) {
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerMoved(at));
+            h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+            h.step();
+        }
+        for _ in 0..8 {
+            h.step();
+        }
+    }
+
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR")).join("gate");
+    std::fs::create_dir_all(&dir).expect("the folder");
+    let screens = [(100, (egui::vec2(1920.0, 1080.0), 1.0)), (150, (egui::vec2(1280.0, 720.0), 1.5))];
+    for (tab, setup) in tabs {
+        let tab_slug = slug(tab);
+        for (percent, screen) in screens {
+            // The English names of this tab's menus at this size, in reading order; an Arabic ribbon mirrors them.
+            let mut names: Option<Vec<String>> = None;
+            for code in ["en", "ar"] {
+                for dark in [false, true] {
+                    let mode = if dark { "dark" } else { "light" };
+                    // One job takes a tab's pictures at one language, mode and size: the share is decided once.
+                    if !wanted(&format!("menu-{tab_slug}-{code}-{mode}-{percent}")) {
+                        continue;
+                    }
+                    let mut h = harness(code, dark, tab, setup, screen);
+                    let mut found = dropdowns(&h);
+                    if code == "ar" {
+                        found.reverse();
+                    }
+                    if names.is_none() {
+                        names = Some(if code == "en" {
+                            found.iter().map(|(label, _)| slug(label)).collect()
+                        } else {
+                            dropdowns(&harness("en", false, tab, setup, screen)).iter().map(|(label, _)| slug(label)).collect()
+                        });
+                    }
+                    let english = names.as_deref().unwrap_or_default();
+                    for (i, (label, at)) in found.iter().enumerate() {
+                        // A menu named twice in a tab (two Borders buttons) keeps its place in the name.
+                        let mut button = english.get(i).cloned().filter(|n| !n.is_empty()).unwrap_or_else(|| format!("{i}-{}", slug(label)));
+                        if english.iter().take(i).any(|n| *n == button) {
+                            button = format!("{button}-{i}");
+                        }
+                        click_at(&mut h, *at);
+                        let name = format!("menu-{tab_slug}-{button}-{code}-{mode}-{percent}");
+                        h.render().expect("the window renders").save(dir.join(format!("{name}.png"))).expect("the picture is saved");
+                        for _ in 0..2 {
+                            h.key_press(egui::Key::Escape);
+                            for _ in 0..4 {
+                                h.step();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The popup rules, each pictured and checked through real clicks: one dropdown at a time, a click outside only
 /// closes, one context menu, and Escape.
 #[test]
