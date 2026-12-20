@@ -541,11 +541,8 @@ mod tests {
             assert!(names.contains(own), "{own} is not registered");
             assert_eq!(id(plain).name(), *own);
         }
-        let undo = match for_command("edit.undo").source {
-            waraq::ui::primitives::IconSource::Svg(id) => id.name().to_owned(),
-            _ => String::new(),
-        };
-        assert_eq!(undo, "writewaraq.undo");
+        // Undo comes from the shared set now, ahead of both the app's own drawing and the catalog's.
+        assert!(matches!(for_command("edit.undo").source, waraq::ui::primitives::IconSource::Glyph(_)));
     }
 
     /// QAT and custom-group buttons draw `view.marks` as the pilcrow text glyph, as the ribbon does, not the

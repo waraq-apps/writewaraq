@@ -73,14 +73,14 @@ pub(crate) fn no_ribbon() -> RibbonOutput<String> {
     RibbonOutput { shown: None, picked: None, controls: None, tabs: None, tab_ids: Default::default() }
 }
 
-/// How the ribbon buttons look, in points: large icons 36 points square, so a large button (its
-/// icon over two label lines) is as tall as the three small rows beside it and leaves no more room
-/// under a one-line label than the old ribbon's 32-point icons did over its shorter rows; the rest
-/// 17, as the old ribbon drew them; menu arrows as filled triangles in 10 points; small rows 24
+/// How the ribbon buttons look, in points: large icon slots 36 points square, so a large button (its
+/// icon over two label lines) is as tall as the three small rows beside it; the shared set's 32-point
+/// drawing sits pixel-exact in the middle of that slot (`icons::shared`), as Word's 32-point icons do;
+/// the rest 16, the set's small drawing at its own size; menu arrows as filled triangles in 10 points; small rows 24
 /// points high, the least target size the accessibility standard asks for (and the old ribbon's
 /// 24-point-wide icon buttons), a tight gap apart; tabs in the text colour over a 3-point
 /// underline; the body on its own lighter fill, ruled above and below.
-pub(crate) const RIBBON_LOOK: RibbonLook = RibbonLook::new(32, 16).arrow(10).row(24).tabs(3).body(waraq::menu::ribbon::RibbonBody::Band);
+pub(crate) const RIBBON_LOOK: RibbonLook = RibbonLook::new(36, 16).arrow(10).row(24).tabs(3).body(waraq::menu::ribbon::RibbonBody::Band);
 
 /// An open dropdown belongs to its ribbon tab: a change of tab that no click made closes it too. (The framework
 /// closes popups on an outside click, Escape, a window resize or a focus loss.)

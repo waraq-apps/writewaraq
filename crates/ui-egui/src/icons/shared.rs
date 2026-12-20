@@ -701,6 +701,19 @@ impl Shared {
     }
 }
 
+/// The sides the set is drawn at; a slot a little larger shows the drawing at its own side, not stretched.
+const DRAWN: [f32; 4] = [32.0, 24.0, 20.0, 16.0];
+
+/// The square an icon is painted in: the largest drawn side that fits `rect` and is at most 4 points smaller
+/// (a 36-point ribbon slot shows the 32-point drawing, a 17-point one the 16), else `rect`'s own side; centred
+/// in `rect` and placed on whole pixels, so the drawing's lines land on the screen's pixels.
+fn drawn_square(rect: Rect, ppp: f32) -> Rect {
+    let side = rect.width().min(rect.height());
+    let side = DRAWN.into_iter().find(|d| *d <= side && side - d <= 4.0).unwrap_or(side);
+    let min = (rect.center() - egui::vec2(side, side) / 2.0) * ppp;
+    Rect::from_min_size(egui::pos2(min.x.round(), min.y.round()) / ppp, egui::vec2(side, side))
+}
+
 impl Glyph for Shared {
     fn directional(&self) -> bool {
         waraq_icons::info(self.id).is_some_and(|i| i.directional)
@@ -714,8 +727,7 @@ impl Glyph for Shared {
         // differ, and the dark drawings are pale on a light ribbon.
         let bg = rgba_color(tokens.color.surface.background);
         let dark = u32::from(bg.r()) + u32::from(bg.g()) + u32::from(bg.b()) < 3 * 128;
-        let side = rect.width().min(rect.height());
-        let square = Rect::from_center_size(rect.center(), egui::vec2(side, side));
+        let square = drawn_square(rect, ctx.pixels_per_point());
         // A disabled button passes `text.disabled` as `color`; a picture can only show that by fading.
         let tint = if color == rgba_color(tokens.color.text.disabled) { Color32::from_white_alpha(102) } else { Color32::WHITE };
         if let Some(texture) = self.texture(ctx, square, dark, mirrored) {
@@ -727,6 +739,20 @@ impl Glyph for Shared {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A slot a little larger than a drawn side shows the drawing at that side, centred on whole pixels.
+    #[test]
+    fn slots_show_the_drawing_at_its_own_side() {
+        let slot = |x: f32, side: f32| Rect::from_min_size(egui::pos2(x, 10.0), egui::vec2(side, side));
+        let square = drawn_square(slot(20.0, 36.0), 1.0);
+        assert_eq!(square.size(), egui::vec2(32.0, 32.0));
+        assert_eq!(square.min, egui::pos2(22.0, 12.0));
+        assert_eq!(drawn_square(slot(20.3, 17.0), 1.5).size(), egui::vec2(16.0, 16.0));
+        let min = drawn_square(slot(20.3, 17.0), 1.5).min * 1.5;
+        assert!((min.x - min.x.round()).abs() < 1e-3 && (min.y - min.y.round()).abs() < 1e-3, "{min:?} is off the pixels");
+        assert_eq!(drawn_square(slot(0.0, 48.0), 1.0).size(), egui::vec2(48.0, 48.0));
+        assert_eq!(drawn_square(slot(0.0, 12.0), 1.0).size(), egui::vec2(12.0, 12.0));
+    }
 
     /// How many icons named in the source the shared set still lacks.
     const LEGACY_LIMIT: usize = 0;
