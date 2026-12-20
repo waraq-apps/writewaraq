@@ -1602,7 +1602,7 @@ fn styles_gallery_layout(rtl: bool) -> StylesGalleryLayout {
 
     crate::i18n::apply_language(lang);
     let gallery_label = crate::i18n::t("Styles").to_string();
-    let names: Vec<String> = h.state().session.doc.styles.gallery().iter().take(6).map(|s| crate::i18n::style_name(s)).collect();
+    let names: Vec<String> = h.state().session.doc.styles.gallery().iter().take(8).map(|s| crate::i18n::style_name(s)).collect();
     crate::i18n::apply_language(crate::i18n::Lang::EN);
 
     let gallery = h

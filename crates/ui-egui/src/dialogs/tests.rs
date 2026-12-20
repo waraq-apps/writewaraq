@@ -2315,7 +2315,17 @@ fn zoom_fit_button_fits_the_view() {
     assert_eq!(h.state().session.view.fit, "multiplePages");
 }
 
-/// Word Count shows a plain table, each label with its count to its right on its line, over Close and Cancel.
+/// Presses the footer's Close: the title bar's × carries the same name and stands higher.
+fn press_footer_close(h: &egui_kittest::Harness<'_, WordApp>) {
+    let close = h
+        .query_all_by_role_and_label(egui::accesskit::Role::Button, "Close")
+        .filter(|n| !n.accesskit_node().is_hidden())
+        .max_by(|a, b| a.rect().center().y.total_cmp(&b.rect().center().y))
+        .expect("a Close button");
+    close.click();
+}
+
+/// Word Count shows a plain table, each label with its count to its right on its line, over Close, as Word's does.
 #[test]
 fn word_count_shows_label_and_count_on_a_line_over_close_and_cancel() {
     let mut h = app_harness(app_with("Kilns and wheels"));
@@ -2330,9 +2340,10 @@ fn word_count_shows_label_and_count_on_a_line_over_close_and_cancel() {
     // The title bar's × carries the name Close too; the footer's is the lower of the two.
     let closes: Vec<_> = h.query_all_by_role_and_label(button, "Close").filter(|n| !n.accesskit_node().is_hidden()).collect();
     assert!(!closes.is_empty(), "a Close button");
-    h.get_by_role_and_label(button, "Cancel").click();
+    drop(closes);
+    press_footer_close(&h);
     h.run_steps(3);
-    assert!(!is_open(h.state(), "wordCount"), "Cancel closes Word Count");
+    assert!(!is_open(h.state(), "wordCount"), "Close closes Word Count");
 }
 
 /// Reopening Word Count preserves the "Count words in text boxes and notes" setting.
@@ -2362,7 +2373,7 @@ fn word_count_keeps_include_text_boxes_setting_across_reopens() {
     assert!(!h.state().session.prefs.count_notes);
     assert!(word_count_is(&h, "3"), "excludes text boxes after unticking");
 
-    h.get_by_role_and_label(Role::Button, "Cancel").click();
+    press_footer_close(&h);
     h.run_steps(3);
     assert!(!is_open(h.state(), "wordCount"));
     assert!(!h.state().session.prefs.count_notes);
