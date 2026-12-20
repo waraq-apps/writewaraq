@@ -274,8 +274,8 @@ impl WordForm for MergeRecordsForm {
         let (from, to) = (self.from, self.to);
         let (from, to) = ui
             .horizontal(|ui| {
-                let from = NumberField::new(tl!("From:"), Bind::given(from)).show(ui).value().copied();
-                let to = labelled(ui, tl!("To:"), |name, ui| NumberField::new(name, Bind::given(to)).show(ui).value().copied()).flatten();
+                let from = NumberField::new(tl!("From:"), Bind::given(from)).step_arrows(waraq::ui::text::StepArrows::Trailing).show(ui).value().copied();
+                let to = labelled(ui, tl!("To:"), |name, ui| NumberField::new(name, Bind::given(to)).step_arrows(waraq::ui::text::StepArrows::Trailing).show(ui).value().copied()).flatten();
                 (from, to)
             })
             .inner;

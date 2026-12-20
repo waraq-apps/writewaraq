@@ -198,7 +198,7 @@ pub(super) fn size_field(ui: &mut Ui, app: &mut WordApp, label: &str, key: &str,
     let mut events = None;
     // The label shows beside the field, as the old ribbon drew `H: 252 pt`; the Field makes it the control's one accessible name.
     Field::new(tl!(label).to_string()).id_salt(("size_field_label", key)).sizing(Sizing::Content).show(ui, |ui, _| {
-        let field = NumberField::length(tl!(label).to_string(), Bind::given(Some(f64::from(pt))), lengths)
+        let field = NumberField::length(tl!(label).to_string(), Bind::given(Some(f64::from(pt))), lengths).step_arrows(waraq::ui::text::StepArrows::Trailing)
             .range(f64::from(*range.start())..=f64::from(*range.end()))
             .tooltip(TooltipSpec::new(hint.to_string()))
             .id_salt(("size_field", key));

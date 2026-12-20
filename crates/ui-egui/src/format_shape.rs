@@ -367,11 +367,10 @@ fn line_section(app: &mut WordApp, ui: &mut Ui, theme: &[Rgb], line: &CurrentLin
         }
         let mut width_events = EditEvents::new();
         Field::new(tl!("Width")).id_salt("format_shape.line_width").show(ui, |ui, _| {
-            width_events = NumberField::new(tl!("Width"), Bind::given(Some(f64::from(line.width))))
+            width_events = NumberField::new(tl!("Width"), Bind::given(Some(f64::from(line.width)))).step_arrows(waraq::ui::text::StepArrows::Trailing)
                 .unit_kind(UnitKind::Points)
                 .range(0.25..=72.0)
                 .step(0.25)
-                .fixed_decimals(2)
                 .show(ui)
                 .edit
                 .events;
@@ -436,7 +435,7 @@ fn layout_section(app: &mut WordApp, ui: &mut Ui, layout: &CurrentLayout) {
     {
         let mut events = EditEvents::new();
         Field::new(label).id_salt(id_salt).show(ui, |ui, _| {
-            events = NumberField::new(label, Bind::given(Some(f64::from(value))))
+            events = NumberField::new(label, Bind::given(Some(f64::from(value)))).step_arrows(waraq::ui::text::StepArrows::Trailing)
                 .unit_kind(UnitKind::Points)
                 .range(1.0..=4000.0)
                 .commit_decimals(1)
@@ -453,7 +452,7 @@ fn layout_section(app: &mut WordApp, ui: &mut Ui, layout: &CurrentLayout) {
 
     let mut rot_events = EditEvents::new();
     Field::new(tl!("Rotation")).id_salt("format_shape.rotation").show(ui, |ui, _| {
-        rot_events = NumberField::new(tl!("Rotation"), Bind::given(Some(f64::from(layout.rotation))))
+        rot_events = NumberField::new(tl!("Rotation"), Bind::given(Some(f64::from(layout.rotation)))).step_arrows(waraq::ui::text::StepArrows::Trailing)
             .unit_kind(UnitKind::Degrees)
             .range(0.0..=360.0)
             .commit_decimals(1)
@@ -659,7 +658,7 @@ fn gradient(app: &mut WordApp, ui: &mut Ui, g: &Gradient) {
         let mut out = None;
         Field::new(tl!("Angle")).show(ui, |ui, _| {
             out = Some(
-                NumberField::new(tl!("Angle"), Bind::given(Some(f64::from(angle)))).range(0.0..=359.9).unit_kind(UnitKind::Degrees).show(ui).edit,
+                NumberField::new(tl!("Angle"), Bind::given(Some(f64::from(angle)))).step_arrows(waraq::ui::text::StepArrows::Trailing).range(0.0..=359.9).unit_kind(UnitKind::Degrees).show(ui).edit,
             );
         });
         if let Some(edit) = out {

@@ -95,7 +95,7 @@ pub(super) fn rotate_menu(ui: &mut Ui) {
 pub(super) fn rotation_field(ui: &mut Ui, app: &mut WordApp) {
     let mut deg: Option<f64> =
         writewaraq_engine::cmd::objects::selected_or_text_box(&app.session).and_then(|(_, o)| o.frame().map(|(_, _, f)| f64::from(f.spin().deg)));
-    let out = NumberField::new(tl!("Rotation"), Bind::bound(&mut deg)).unit_kind(UnitKind::Degrees).range(-360.0..=360.0).commit_decimals(1).show(ui);
+    let out = NumberField::new(tl!("Rotation"), Bind::bound(&mut deg)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Degrees).range(-360.0..=360.0).commit_decimals(1).show(ui);
     apply_edits(app, out.edit.events, |app, v: Option<f64>| {
         if let Some(degrees) = v {
             let _ = app.run("arrange.rotation", json!({"degrees": degrees}));

@@ -108,7 +108,7 @@ pub(crate) fn count_box(
 ) -> bool {
     let was = f64::from(*value);
     let mut shown = Some(was);
-    NumberField::new(label, Bind::bound(&mut shown)).range(f64::from(*range.start())..=f64::from(*range.end())).enabled(enabled).show(ui);
+    NumberField::new(label, Bind::bound(&mut shown)).step_arrows(waraq::ui::text::StepArrows::Trailing).range(f64::from(*range.start())..=f64::from(*range.end())).enabled(enabled).show(ui);
     match shown {
         Some(n) if n != was => {
             *value = (n.round().max(0.0) as u32).clamp(*range.start(), *range.end());
@@ -129,7 +129,7 @@ pub(crate) fn length_field(ui: &mut Ui, label: &str, value: &mut f32, lengths: L
     // The form takes the field's edit events, not a write into a copy that lives one pass: an edit that commits as the
     // dialog files its OK (Enter, or a click on OK) reaches the form in the pass that files it.
     let out = labelled(ui, label.to_string(), |name, ui| {
-        NumberField::length(name, Bind::given(Some(was)), lengths).range(range.clone()).enabled(enabled).show(ui)
+        NumberField::length(name, Bind::given(Some(was)), lengths).step_arrows(waraq::ui::text::StepArrows::Trailing).range(range.clone()).enabled(enabled).show(ui)
     });
     match out.as_ref().and_then(|out| edited(&out.edit.events)) {
         Some(n) if n != was => {
@@ -143,7 +143,7 @@ pub(crate) fn length_field(ui: &mut Ui, label: &str, value: &mut f32, lengths: L
 /// A percentage field over `value`; true when the user changed it.
 pub(crate) fn percent_field(ui: &mut Ui, label: &str, value: &mut f32, range: RangeInclusive<f64>) -> bool {
     let was = f64::from(*value);
-    let out = labelled(ui, label.to_string(), |name, ui| NumberField::new(name, Bind::given(Some(was))).range(range.clone()).unit("%").show(ui));
+    let out = labelled(ui, label.to_string(), |name, ui| NumberField::new(name, Bind::given(Some(was))).step_arrows(waraq::ui::text::StepArrows::Trailing).range(range.clone()).unit("%").show(ui));
     match out.as_ref().and_then(|out| edited(&out.edit.events)) {
         Some(n) if n != was => {
             *value = n as f32;
@@ -167,7 +167,7 @@ pub(crate) fn named_field<K: NumberName + 'static>(
     let presets = vec![Entry::new(NumberPick::Choice(name.0.id()), name.1.to_string()).checked(matches!(*value, NamedOr::Named(_)))];
     labelled(ui, label.to_string(), |name, ui| {
         {
-            let field = NumberField::named(name, Bind::bound(&mut *value)).range(range.clone()).presets(&presets).enabled(enabled);
+            let field = NumberField::named(name, Bind::bound(&mut *value)).step_arrows(waraq::ui::text::StepArrows::Trailing).range(range.clone()).presets(&presets).enabled(enabled);
             match lengths {
                 Some(lengths) => field.lengths(lengths),
                 None => field,

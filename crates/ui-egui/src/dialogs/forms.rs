@@ -464,7 +464,7 @@ fn mixed_check(ui: &mut Ui, id: &'static str, label: String, key: &str, value: &
 fn length(ui: &mut Ui, id: &'static str, label: String, value: &mut f32, (lo, hi): (f32, f32), units: LengthUnits, enabled: bool) {
     let mut points = Some(f64::from(*value));
     labelled(ui, Label::from(label), |name, ui| {
-        NumberField::length(name, Bind::bound(&mut points), units).id_salt(id).range(f64::from(lo)..=f64::from(hi)).enabled(enabled).show(ui)
+        NumberField::length(name, Bind::bound(&mut points), units).step_arrows(waraq::ui::text::StepArrows::Trailing).id_salt(id).range(f64::from(lo)..=f64::from(hi)).enabled(enabled).show(ui)
     });
     if let Some(next) = points {
         *value = next as f32;

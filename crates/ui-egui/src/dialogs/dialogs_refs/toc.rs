@@ -160,7 +160,7 @@ impl WordForm for TocForm {
         let levels = Field::new(title.clone())
             .sizing(Sizing::Content)
             .show(ui, |ui, _| {
-                NumberField::new(title.clone(), Bind::given(Some(f64::from(self.levels))))
+                NumberField::new(title.clone(), Bind::given(Some(f64::from(self.levels)))).step_arrows(waraq::ui::text::StepArrows::Trailing)
                     .range(1.0..=9.0)
                     .sizing(Sizing::Content)
                     .show(ui)
@@ -265,7 +265,7 @@ impl WordForm for TocOptionsForm {
                 // Level 0 (not in the table) is the empty box.
                 let value = (*level > 0).then(|| f64::from(*level));
                 let typed = Field::new(name.clone())
-                    .show(ui, |ui, _| NumberField::new(name.clone(), Bind::given(value)).range(1.0..=9.0).show(ui).edit.value().cloned())
+                    .show(ui, |ui, _| NumberField::new(name.clone(), Bind::given(value)).step_arrows(waraq::ui::text::StepArrows::Trailing).range(1.0..=9.0).show(ui).edit.value().cloned())
                     .inner
                     .flatten();
                 if let Some(typed) = typed {

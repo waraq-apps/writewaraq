@@ -71,7 +71,7 @@ fn length_field(ui: &mut Ui, salt: &'static str, label: Label, lengths: LengthUn
     let events = Field::new(label.clone())
         .id_salt(salt)
         .show(ui, |ui, _| {
-            NumberField::length(label.clone(), Bind::given(Some(f64::from(*points))), lengths)
+            NumberField::length(label.clone(), Bind::given(Some(f64::from(*points))), lengths).step_arrows(waraq::ui::text::StepArrows::Trailing)
                 .range(POSITION_RANGE)
                 .enabled(enabled)
                 .show(ui)
@@ -396,7 +396,7 @@ fn number_format(ui: &mut Ui, l: &mut LevelForm, i: usize, styles: &[(String, St
     }
     let events = Field::new(word(tl!("Start at:")))
         .id_salt("start-at")
-        .show(ui, |ui, _| NumberField::new(word(tl!("Start at:")), Bind::given(Some(f64::from(l.start)))).range(0.0..=32_767.0).show(ui).edit.events)
+        .show(ui, |ui, _| NumberField::new(word(tl!("Start at:")), Bind::given(Some(f64::from(l.start)))).step_arrows(waraq::ui::text::StepArrows::Trailing).range(0.0..=32_767.0).show(ui).edit.events)
         .inner
         .unwrap_or_default();
     if let Some(v) = edited(&events) {

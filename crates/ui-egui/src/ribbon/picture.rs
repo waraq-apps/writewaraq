@@ -76,7 +76,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 Divider::horizontal().show(ui);
                 // The engine has no transparency read, so the exact field starts empty each time the menu opens.
                 let mut exact: Option<f64> = None;
-                let out = NumberField::new(tl!("Transparency"), Bind::bound(&mut exact)).unit_kind(UnitKind::Percent).range(0.0..=100.0).show(ui);
+                let out = NumberField::new(tl!("Transparency"), Bind::bound(&mut exact)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Percent).range(0.0..=100.0).show(ui);
                 apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                     if let Some(percent) = v {
                         let _ = app.run("picture.transparency", json!({"percent": percent}));
@@ -163,7 +163,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 for (i, side) in ["L", "T", "R", "B"].into_iter().enumerate() {
                     Text::new(tl!(side)).role(TypeRole::Caption).show(ui);
                     let mut v = Some(f64::from(crop0[i]) * 100.0);
-                    let out = NumberField::new(tl!(side), Bind::bound(&mut v)).unit_kind(UnitKind::Percent).range(0.0..=95.0).show(ui);
+                    let out = NumberField::new(tl!(side), Bind::bound(&mut v)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Percent).range(0.0..=95.0).show(ui);
                     apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                         let Some(v) = v else { return };
                         let mut c = crop0;

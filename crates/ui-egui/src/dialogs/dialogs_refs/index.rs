@@ -125,7 +125,7 @@ impl WordForm for IndexForm {
             self.kind = kind;
         }
         let columns = labelled(ui, Label::from(tl!("Columns:").to_string()), |name, ui| {
-            NumberField::new(name, Bind::given(Some(f64::from(self.columns)))).range(1.0..=4.0).show(ui)
+            NumberField::new(name, Bind::given(Some(f64::from(self.columns)))).step_arrows(waraq::ui::text::StepArrows::Trailing).range(1.0..=4.0).show(ui)
         });
         if let Some(Some(n)) = columns.and_then(|out| out.edit.value().cloned()) {
             self.columns = n.round().clamp(1.0, 4.0) as u32;

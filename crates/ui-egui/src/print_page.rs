@@ -321,7 +321,7 @@ fn settings(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>, hide_message: 
         }
     } else {
         Field::new(tl!("Copies")).id_salt("copies").layout(FieldLayout::Above).show(ui, |ui, _| {
-            let field = NumberField::new(tl!("Copies"), Bind::given(Some(f64::from(print.settings.copies))))
+            let field = NumberField::new(tl!("Copies"), Bind::given(Some(f64::from(print.settings.copies)))).step_arrows(waraq::ui::text::StepArrows::Trailing)
                 .step(1.0)
                 .range(1.0..=f64::from(writewaraq_engine::print::MAX_COPIES))
                 .commit_decimals(0);

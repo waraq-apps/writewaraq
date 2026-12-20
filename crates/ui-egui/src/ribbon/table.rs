@@ -155,10 +155,9 @@ fn cell_size_boxes(ui: &mut Ui, app: &mut WordApp) {
     // as tall as the small buttons, so their rows line up with Distribute Rows and Distribute Columns beside them.
     let caption = |label: &'static str| Text::new(tl!(label)).role(TypeRole::Caption);
     let edit_field = |ui: &mut Ui, app: &WordApp, label: String, value: f32, units: LengthUnits| -> EditEvents<Option<f64>> {
-        let out = NumberField::length(label, Bind::given(Some(f64::from(value))), units)
+        let out = NumberField::length(label, Bind::given(Some(f64::from(value))), units).step_arrows(waraq::ui::text::StepArrows::Trailing)
             .range(CELL_SIZE_RANGE)
             .edit_target((&app.session.sel.anchor, &app.session.sel.focus))
-            .fixed_decimals(2)
             .size(ControlSize::Md)
             .show(ui);
         // Keep typing in the field until commit, while a scrub updates the table during the drag.

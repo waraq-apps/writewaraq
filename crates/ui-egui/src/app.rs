@@ -234,6 +234,11 @@ impl WordApp {
             .set(ComponentSet::Productivity);
         env.motion = self.ui.animations.motion_drawn(self.software_drawing);
         env.sizes = std::sync::Arc::clone(&APP_SIZES);
+        // Number fields write their number and unit as one run in the interface face, as Word's do: no
+        // slashed monospaced zeros, no trailing ".00" ("0\"", "8 pt"), inches as the mark (D5).
+        env.values.set(waraq::ui::text::NumberLook::Inline);
+        env.values.set(waraq::ui::text::NumberPrecision::Hundredths);
+        env.values.set(waraq::ui::runtime::env::InchSpelling::Mark);
         env
     }
 

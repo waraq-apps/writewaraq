@@ -154,7 +154,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 fn record_box(ui: &mut egui::Ui, app: &mut WordApp) {
     let on = !app.session.merge.rows.is_empty();
     let shown = on.then(|| (app.session.merge.record + 1) as f64);
-    let out = NumberField::new(crate::tl!("Record"), Bind::given(shown))
+    let out = NumberField::new(crate::tl!("Record"), Bind::given(shown)).step_arrows(waraq::ui::text::StepArrows::Trailing)
         .enabled(on)
         .range(1.0..=app.session.merge.rows.len().max(1) as f64)
         .tooltip(crate::tl!("Go to Record"))

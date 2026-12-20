@@ -465,7 +465,7 @@ impl WordForm for FontForm {
                 let latin = if self.asian { tl!("Latin text font:") } else { tl!("Font:") };
                 font_row(ui, Label::from(latin), &mut self.font, &self.catalog, &mut self.settings, self.shown_as.as_deref(), asks);
                 Text::new(Label::from(tl!("Size:"))).show(ui);
-                NumberField::new(Label::from(tl!("Size:")), Bind::bound(&mut self.size)).unit_kind(UnitKind::Points).range(1.0..=1638.0).show(ui);
+                NumberField::new(Label::from(tl!("Size:")), Bind::bound(&mut self.size)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Points).range(1.0..=1638.0).show(ui);
                 Text::new(Label::from(tl!("Font color:"))).show(ui);
                 let face = if dark_paper(self.paper.unwrap_or(Rgb(255, 255, 255))) {
                     waraq::theme::Srgba::rgb(1.0, 1.0, 1.0)
@@ -478,7 +478,7 @@ impl WordForm for FontForm {
                     asks.push(Asks::Color { field: "color", current: Rgb::parse(&self.color), tab: waraq::color_ui::ui::ColorPickerTab::Standard });
                 }
                 Text::new(Label::from(tl!("Spacing (pt):"))).show(ui);
-                NumberField::new(Label::from(tl!("Spacing (pt):")), Bind::bound(&mut self.spacing))
+                NumberField::new(Label::from(tl!("Spacing (pt):")), Bind::bound(&mut self.spacing)).step_arrows(waraq::ui::text::StepArrows::Trailing)
                     .unit_kind(UnitKind::Points)
                     .range(-20.0..=20.0)
                     .show(ui);
@@ -489,7 +489,7 @@ impl WordForm for FontForm {
                     self.kern = Some(now);
                 }
                 Row::new().show(ui, |ui, _| {
-                    NumberField::new(Label::from(tl!("Points and above")), Bind::bound(&mut self.kern_at))
+                    NumberField::new(Label::from(tl!("Points and above")), Bind::bound(&mut self.kern_at)).step_arrows(waraq::ui::text::StepArrows::Trailing)
                         .unit_kind(UnitKind::Points)
                         .range(1.0..=1638.0)
                         .enabled(on)

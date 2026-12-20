@@ -297,6 +297,60 @@ fn gate_screens() {
     }
 }
 
+/// D5: Layout › Paragraph's Indent and Spacing fields, cut from the window and enlarged three times, so the review sees
+/// the digits' face (no slashed zero), the values as Word writes them and the step arrows: `zoom-number-fields-…png`.
+#[test]
+#[ignore = "writes pictures for review"]
+fn number_field_screens() {
+    use egui_kittest::kittest::{By, NodeT, Queryable};
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR")).join("gate");
+    std::fs::create_dir_all(&dir).expect("the folder");
+    for code in ["en", "ar"] {
+        for dark in [false, true] {
+            for (percent, screen) in [(100, (egui::vec2(1920.0, 1080.0), 1.0_f32)), (150, (egui::vec2(1280.0, 720.0), 1.5))] {
+                let mode = if dark { "dark" } else { "light" };
+                let name = format!("zoom-number-fields-{code}-{mode}-{percent}");
+                if !wanted(&name) {
+                    continue;
+                }
+                let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
+                crate::i18n::apply_language(lang);
+                let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
+                let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+                let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
+                app.ui.language = code.into();
+                app.stub_update_check();
+                let _ = app.run("ui.theme", serde_json::json!({"value": mode}));
+                let _ = app.run("ui.tab", serde_json::json!({"tab": "Layout"}));
+                let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+                    .with_size(screen.0)
+                    .allow_missing_glyphs()
+                    .with_pixels_per_point(screen.1)
+                    .with_accessibility_check(false)
+                    .build_eframe(|_| app);
+                for _ in 0..40 {
+                    h.step();
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                // The four fields' extent, and a margin round it for their captions and headings.
+                let fields: Vec<egui::Rect> = h
+                    .query_all(By::new().predicate(|n| n.accesskit_node().value().is_some() && n.rect().top() > 50.0 && n.rect().bottom() < 170.0))
+                    .map(|n| n.rect())
+                    .collect();
+                let Some(area) = fields.into_iter().reduce(|a, b| a.union(b)) else { continue };
+                let area = area.expand2(egui::vec2(90.0, 30.0));
+                let image = h.render().expect("the window renders");
+                let px = |v: f32| (v * screen.1).max(0.0).round() as u32;
+                let (x, y) = (px(area.left()).min(image.width() - 1), px(area.top()).min(image.height() - 1));
+                let (w, hgt) = (px(area.width()).min(image.width() - x), px(area.height()).min(image.height() - y));
+                let cut = image::imageops::crop_imm(&image, x, y, w, hgt).to_image();
+                let big = image::imageops::resize(&cut, w * 3, hgt * 3, image::imageops::FilterType::Nearest);
+                big.save(dir.join(format!("{name}.png"))).expect("the picture is saved");
+            }
+        }
+    }
+}
+
 /// Every ribbon drop-down (M10), opened by a real click and pictured, saved as
 /// `menu-<tab>-<button>-<lang>-<mode>-<percent>.png` in `gate`: on every tab, each button the ribbon marks as opening a
 /// popup (AccessKit's has-popup), in Arabic and English, light and dark, at 100% and at 150%. A button is named by its

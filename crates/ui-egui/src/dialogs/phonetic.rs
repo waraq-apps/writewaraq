@@ -82,13 +82,13 @@ impl WordForm for PhoneticForm {
             }
         });
         Field::new(Label::from(tl!("Offset (pt):"))).show(ui, |ui, _| {
-            NumberField::new(Label::from(tl!("Offset (pt):")), Bind::bound(&mut self.offset))
+            NumberField::new(Label::from(tl!("Offset (pt):")), Bind::bound(&mut self.offset)).step_arrows(waraq::ui::text::StepArrows::Trailing)
                 .unit_kind(UnitKind::Points)
                 .range(-100.0..=100.0)
                 .show(ui);
         });
         Field::new(Label::from(tl!("Size (pt):"))).show(ui, |ui, _| {
-            NumberField::new(Label::from(tl!("Size (pt):")), Bind::bound(&mut self.size)).unit_kind(UnitKind::Points).range(1.0..=200.0).show(ui);
+            NumberField::new(Label::from(tl!("Size (pt):")), Bind::bound(&mut self.size)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Points).range(1.0..=200.0).show(ui);
         });
         true
     }

@@ -124,7 +124,7 @@ impl WordForm for DropCapForm {
                 }
                 let mut lines = Some(f64::from(self.lines));
                 Field::new(word("Lines to drop:")).show(ui, |ui, _| {
-                    NumberField::new(word("Lines to drop:"), Bind::bound(&mut lines)).range(1.0..=10.0).step(1.0).enabled(enabled).show(ui);
+                    NumberField::new(word("Lines to drop:"), Bind::bound(&mut lines)).step_arrows(waraq::ui::text::StepArrows::Trailing).range(1.0..=10.0).step(1.0).enabled(enabled).show(ui);
                 });
                 if let Some(n) = lines {
                     self.lines = n.round().clamp(1.0, 10.0) as u32;
@@ -132,7 +132,7 @@ impl WordForm for DropCapForm {
                 if let Some(unit) = self.unit {
                     let mut distance = Some(f64::from(self.distance));
                     Field::new(word("Distance from text:")).show(ui, |ui, _| {
-                        NumberField::length(word("Distance from text:"), Bind::bound(&mut distance), lengths(unit))
+                        NumberField::length(word("Distance from text:"), Bind::bound(&mut distance), lengths(unit)).step_arrows(waraq::ui::text::StepArrows::Trailing)
                             .range(0.0..=22.0 * 72.0)
                             .enabled(enabled)
                             .show(ui);

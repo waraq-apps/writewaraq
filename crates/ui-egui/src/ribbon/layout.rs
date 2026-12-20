@@ -171,7 +171,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             let mut after = Some(f64::from(rp.space_after));
             let caption = |label: &'static str| Text::new(tl!(label)).role(TypeRole::Caption);
             // As the old ribbon: two columns of small fields (a header over each label column), labels close to their
-            // fields, rows close together, and a wider gap before the Spacing column. Indents show two decimals ("0.00").
+            // fields, rows close together, and a wider gap before the Spacing column. Values read as Word's ("0\"", "8 pt"), with step arrows.
             // Each header takes the first of the ribbon's three small rows and the fields, as tall as the small
             // buttons, the other two, so they line up with the small buttons beside them (`heading_row`).
             Row::new().gap(Gap::Section).show(ui, |ui, _| {
@@ -179,7 +179,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     heading_row(ui, caption("Indent"));
                     Grid::new(&PARAGRAPH_GRID).gap(Gap::Tight).show(ui, |ui, _| {
                         caption(if rp.bidi { "Before:" } else { "Left:" }).show(ui);
-                        let field = NumberField::length(tl!("Left"), Bind::bound(&mut left), lengths).range(-792.0..=1584.0).fixed_decimals(2);
+                        let field = NumberField::length(tl!("Left"), Bind::bound(&mut left), lengths).step_arrows(waraq::ui::text::StepArrows::Trailing).range(-792.0..=1584.0);
                         let out = field.size(ControlSize::Md).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {
@@ -187,7 +187,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             }
                         });
                         caption(if rp.bidi { "After:" } else { "Right:" }).show(ui);
-                        let field = NumberField::length(tl!("Right"), Bind::bound(&mut right), lengths).range(-792.0..=1584.0).fixed_decimals(2);
+                        let field = NumberField::length(tl!("Right"), Bind::bound(&mut right), lengths).step_arrows(waraq::ui::text::StepArrows::Trailing).range(-792.0..=1584.0);
                         let out = field.size(ControlSize::Md).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {
@@ -200,7 +200,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     heading_row(ui, caption("Spacing"));
                     Grid::new(&PARAGRAPH_GRID).gap(Gap::Tight).show(ui, |ui, _| {
                         caption("Before:").show(ui);
-                        let field = NumberField::new(tl!("Before"), Bind::bound(&mut before)).unit_kind(UnitKind::Points).range(0.0..=1584.0).step(6.0);
+                        let field = NumberField::new(tl!("Before"), Bind::bound(&mut before)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Points).range(0.0..=1584.0).step(6.0);
                         let out = field.size(ControlSize::Md).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {
@@ -208,7 +208,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             }
                         });
                         caption("After:").show(ui);
-                        let field = NumberField::new(tl!("After"), Bind::bound(&mut after)).unit_kind(UnitKind::Points).range(0.0..=1584.0).step(6.0);
+                        let field = NumberField::new(tl!("After"), Bind::bound(&mut after)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Points).range(0.0..=1584.0).step(6.0);
                         let out = field.size(ControlSize::Md).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {

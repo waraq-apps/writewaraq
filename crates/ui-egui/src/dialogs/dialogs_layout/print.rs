@@ -219,14 +219,14 @@ impl WordForm for LabelsForm {
             });
             single = mode == 1;
             if let Some(Some(v)) = labelled(ui, tl!("Row:"), |name, ui| {
-                NumberField::new(name, Bind::given(Some(row as f64))).range(1.0..=rows.max(1) as f64).enabled(single_on).show(ui)
+                NumberField::new(name, Bind::given(Some(row as f64))).step_arrows(waraq::ui::text::StepArrows::Trailing).range(1.0..=rows.max(1) as f64).enabled(single_on).show(ui)
             })
             .and_then(|out| out.value().copied())
             {
                 row = v as usize;
             }
             if let Some(Some(v)) = labelled(ui, tl!("Column:"), |name, ui| {
-                NumberField::new(name, Bind::given(Some(col as f64))).range(1.0..=cols.max(1) as f64).enabled(single_on).show(ui)
+                NumberField::new(name, Bind::given(Some(col as f64))).step_arrows(waraq::ui::text::StepArrows::Trailing).range(1.0..=cols.max(1) as f64).enabled(single_on).show(ui)
             })
             .and_then(|out| out.value().copied())
             {

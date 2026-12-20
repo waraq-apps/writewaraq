@@ -2256,3 +2256,38 @@ fn only_one_context_menu_is_open() {
     pointer_click(&mut h, egui::pos2(100.0, 850.0), egui::PointerButton::Primary);
     assert_eq!(menus(&h), 0, "a click outside closes it");
 }
+
+/// D5: number fields and the ruler are set in the interface face, never the monospaced one whose zero is slashed: the
+/// app's root asks for the inline look (the number and unit as one run in the label face), and no interface source
+/// asks for the mono face. Layout › Indent reads as Word's "0\"", not "0.00 in".
+#[test]
+fn number_fields_and_the_ruler_never_use_the_monospaced_face() {
+    let root = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/app.rs")).expect("app.rs");
+    assert!(root.contains("NumberLook::Inline") && root.contains("NumberPrecision::Hundredths"), "the root sets the inline number look");
+    fn scan(dir: &std::path::Path, bad: &mut Vec<String>) {
+        for path in std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
+            if path.is_dir() {
+                scan(&path, bad);
+            } else if path.extension().is_some_and(|e| e == "rs") && !path.ends_with("theme/legacy.rs") && !path.ends_with("ribbon/tests.rs") {
+                let text = std::fs::read_to_string(&path).unwrap_or_default();
+                for needle in [concat!("TypeRole::", "Mono"), concat!("FontFamily::", "Monospace"), concat!(".mono", "space()"), concat!("TextStyle::", "Monospace"), concat!(".fixed_", "decimals(")] {
+                    if text.contains(needle) {
+                        bad.push(format!("{} uses {needle}", path.display()));
+                    }
+                }
+            }
+        }
+    }
+    let mut bad = Vec::new();
+    scan(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src")), &mut bad);
+    assert!(bad.is_empty(), "{bad:#?}");
+
+    let app = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Text")), crate::Services::default());
+    let h = tab_harness(app, "Layout");
+    let shown: Vec<String> = h
+        .query_all(egui_kittest::kittest::By::new().predicate(|n| n.label().is_some_and(|l| l == "Left" || l == "Before")))
+        .filter_map(|n| n.accesskit_node().value().map(str::to_owned))
+        .collect();
+    assert!(!shown.is_empty(), "Layout shows its Indent and Spacing fields");
+    assert!(shown.iter().all(|v| !v.contains(".00")), "no trailing decimals: {shown:?}");
+}

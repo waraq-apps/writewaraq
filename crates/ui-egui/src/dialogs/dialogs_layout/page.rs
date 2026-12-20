@@ -407,7 +407,7 @@ impl WordForm for PageNumbersForm {
         let fmt = self.format.clone();
         let codec = waraq::behavior::NumberCodec::new(waraq::behavior::Reader::new(), 0).or_parse(move |s| parse_page_start(s, &fmt));
         let out =
-            NumberField::new(tl!("Start at:").to_string(), Bind::given(Some(f64::from(self.start)))).codec(codec).range(0.0..=100_000.0).show(ui);
+            NumberField::new(tl!("Start at:").to_string(), Bind::given(Some(f64::from(self.start)))).step_arrows(waraq::ui::text::StepArrows::Trailing).codec(codec).range(0.0..=100_000.0).show(ui);
         let clamp_start = |n: f64| (n.round().max(0.0) as u32).clamp(0, 100_000);
         for event in out.edit.events.iter() {
             match event {

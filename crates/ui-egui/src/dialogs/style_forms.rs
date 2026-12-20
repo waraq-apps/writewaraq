@@ -147,12 +147,12 @@ fn body(ui: &mut Ui, form: &mut ModifyStyleForm, catalog: &Arc<Catalog>, setting
     // The form keeps a number; a cleared box leaves the value as it was.
     let (mut size, mut before, mut after) = (Some(form.size), Some(form.before), Some(form.after));
     Field::new(label(tl!("Size:")))
-        .show(ui, |ui, _| NumberField::new(label(tl!("Size:")), Bind::bound(&mut size)).range(1.0..=1638.0).step(0.5).show(ui));
+        .show(ui, |ui, _| NumberField::new(label(tl!("Size:")), Bind::bound(&mut size)).step_arrows(waraq::ui::text::StepArrows::Trailing).range(1.0..=1638.0).step(0.5).show(ui));
     Field::new(label(tl!("Color:"))).show(ui, |ui, _| TextField::new(label(tl!("Color:")), Bind::bound(&mut form.color)).show(ui));
     Field::new(label(tl!("Space before/after:"))).show(ui, |ui, _| {
         Row::new().show(ui, |ui, _| {
-            NumberField::new(label(tl!("Space before")), Bind::bound(&mut before)).range(0.0..=1584.0).id_salt("before").show(ui);
-            NumberField::new(label(tl!("Space after")), Bind::bound(&mut after)).range(0.0..=1584.0).id_salt("after").show(ui);
+            NumberField::new(label(tl!("Space before")), Bind::bound(&mut before)).step_arrows(waraq::ui::text::StepArrows::Trailing).range(0.0..=1584.0).id_salt("before").show(ui);
+            NumberField::new(label(tl!("Space after")), Bind::bound(&mut after)).step_arrows(waraq::ui::text::StepArrows::Trailing).range(0.0..=1584.0).id_salt("after").show(ui);
         });
     });
     form.size = size.unwrap_or(form.size);

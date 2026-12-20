@@ -4,7 +4,7 @@ crates/ui-egui/src/ribbon/home.rs	ribbon-ar,ribbon-en,interface-,ar-dark-home,po
 crates/ui-egui/src/ribbon/insert.rs	ribbon-insert,ar-light-insert,ar-dark-insert,popups,menu-insert
 crates/ui-egui/src/ribbon/draw.rs	ribbon-draw,menu-draw
 crates/ui-egui/src/ribbon/design.rs	ribbon-design,menu-design
-crates/ui-egui/src/ribbon/layout.rs	ribbon-layout,popups,menu-layout
+crates/ui-egui/src/ribbon/layout.rs	ribbon-layout,popups,menu-layout,zoom-number-fields
 crates/ui-egui/src/ribbon/references.rs	ribbon-references,menu-references
 crates/ui-egui/src/ribbon/mailings.rs	ribbon-mailings,dialog-recipients,menu-mailings
 crates/ui-egui/src/ribbon/review.rs	ribbon-review,menu-review

@@ -174,7 +174,7 @@ impl WordForm for NoteForm {
                 });
                 Field::new(Label::from(tl!("Start at:").to_string())).show(ui, |ui, _| {
                     if let Some(v) = self.start.get_mut(k) {
-                        let out = NumberField::new(Label::from(tl!("Start at:").to_string()), Bind::given(Some(f64::from(*v))))
+                        let out = NumberField::new(Label::from(tl!("Start at:").to_string()), Bind::given(Some(f64::from(*v)))).step_arrows(waraq::ui::text::StepArrows::Trailing)
                             .range(1.0..=MAX_START)
                             .show(ui);
                         if let Some(Some(n)) = out.value().copied() {

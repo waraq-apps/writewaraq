@@ -30,7 +30,7 @@ fn option(ui: &mut Ui, app: &mut WordApp, label: &str, id: &str, on: bool) {
 fn distance(ui: &mut Ui, app: &mut WordApp, label: &str, key: &str, now: f32) {
     let mut value = Some(f64::from(now));
     Text::new(label.to_string()).show(ui);
-    let field = NumberField::new(label.to_string(), Bind::bound(&mut value)).unit_kind(UnitKind::Points).range(0.0..=300.0).step(3.0);
+    let field = NumberField::new(label.to_string(), Bind::bound(&mut value)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Points).range(0.0..=300.0).step(3.0);
     let out = field.show(ui);
     apply_edits(app, out.edit.events, |app, v: Option<f64>| {
         if let Some(pt) = v {
