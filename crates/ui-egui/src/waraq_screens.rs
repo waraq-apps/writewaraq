@@ -1,8 +1,32 @@
 //! Two pictures of the whole window, Arabic and English, drawn headless on CI for review.
 //! Ignored by default: run with `--ignored` and `WARAQ_SCREENS_DIR` set.
+//!
+//! CI splits the set over parallel jobs: `WARAQ_SCREENS_SHARD` (0-based) of `WARAQ_SCREENS_SHARDS` takes the pictures
+//! whose name hashes to it. `WARAQ_SCREENS_ONLY` (comma-separated name beginnings, or `all`) keeps only the pictures of
+//! the areas a change touched; `popups` stands for the popup pictures.
 
 use crate::WordApp;
 use crate::i18n::Lang;
+
+/// Whether this job takes the picture `name`: it is in the areas asked for and hashes to this job's share.
+fn wanted(name: &str) -> bool {
+    let var = |key: &str| std::env::var(key).ok().filter(|v| !v.trim().is_empty());
+    if let Some(only) = var("WARAQ_SCREENS_ONLY")
+        && only.trim() != "all"
+        && !only.split(',').map(str::trim).filter(|p| !p.is_empty()).any(|p| name.starts_with(p))
+    {
+        return false;
+    }
+    let number = |key: &str| var(key).and_then(|v| v.trim().parse::<u64>().ok());
+    match (number("WARAQ_SCREENS_SHARD"), number("WARAQ_SCREENS_SHARDS")) {
+        (Some(shard), Some(shards)) if shards > 1 => {
+            // FNV-1a: the same share on every run, so a picture's job is stable.
+            let hash = name.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+            hash % shards == shard
+        }
+        _ => true,
+    }
+}
 
 /// One picture of the whole window: `code` the interface language, `dark` the theme, `tab` the ribbon tab and
 /// `dialog` a dialog to open before drawing, saved as `<name>.png`.
@@ -66,6 +90,9 @@ fn shoot(
     name: &str,
     dir: &std::path::Path,
 ) {
+    if !wanted(name) {
+        return;
+    }
     let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
     crate::i18n::apply_language(lang);
     let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
@@ -306,6 +333,10 @@ fn popup_screens() {
         h.render().expect("the window renders").save(dir.join(format!("{name}.png"))).expect("the picture is saved");
     }
 
+    // The popup pictures are one sequence of clicks: one job takes them all.
+    if !wanted("popups") {
+        return;
+    }
     let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR")).join("popups");
     std::fs::create_dir_all(&dir).expect("the folder");
     let lang = Lang::from_code("en").expect("the English catalog");

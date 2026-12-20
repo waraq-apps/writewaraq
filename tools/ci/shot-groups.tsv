@@ -1,0 +1,29 @@
+# Changed path beginning	picture-name beginnings (comma-separated; all = the whole set, none = no pictures)
+# First match wins: put the narrower paths first. A source path not listed here pictures everything.
+crates/ui-egui/src/ribbon/home.rs	ribbon-ar,ribbon-en,interface-,ar-dark-home,popups
+crates/ui-egui/src/ribbon/insert.rs	ribbon-insert,ar-light-insert,ar-dark-insert,popups
+crates/ui-egui/src/ribbon/draw.rs	ribbon-draw
+crates/ui-egui/src/ribbon/design.rs	ribbon-design
+crates/ui-egui/src/ribbon/layout.rs	ribbon-layout,popups
+crates/ui-egui/src/ribbon/references.rs	ribbon-references
+crates/ui-egui/src/ribbon/mailings.rs	ribbon-mailings,dialog-recipients
+crates/ui-egui/src/ribbon/review.rs	ribbon-review
+crates/ui-egui/src/ribbon/view.rs	ribbon-view
+crates/ui-egui/src/ribbon/galleries.rs	ribbon-,interface-,popups
+crates/ui-egui/src/ribbon/tests.rs	none
+crates/ui-egui/src/ribbon	ribbon-,interface-,popups
+crates/ui-egui/src/dialogs/mailings.rs	dialog-recipients
+crates/ui-egui/src/dialogs/tests.rs	none
+crates/ui-egui/src/dialogs	dialog-,ar-shortcuts
+crates/ui-egui/src/backstage	backstage-,home-,settings-,about-,ar-home-screen,ar-dark-home-screen,en-home-screen
+crates/ui-egui/src/options.rs	settings-,backstage-options
+crates/ui-egui/src/canvas/context_menu.rs	menu-,popups
+crates/ui-egui/src/mini_toolbar.rs	menu-,popups
+crates/ui-egui/src/licence.rs	ar-licence-ended
+crates/ui-egui/src/updates_ui.rs	ar-update-bar,ar-dark-update-bar,en-update-bar
+crates/ui-egui/src/waraq_screens.rs	all
+crates/ui-egui/src/tests.rs	none
+crates/engine/src/cmd/mailings/tests.rs	none
+docs/	none
+tools/ci/	none
+packaging/	none

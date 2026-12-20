@@ -222,7 +222,7 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
         // them (68 by 48 points), so the sample is not scaled down, with the style's name under it.
         body_gallery(ui, |ui| {
             Gallery::new(tl!("Styles"), &items, Some(&current))
-                .tiles(8, 5)
+                .tiles(8, 3)
                 .thumb(ThumbSize::Large)
                 .aspect(ThumbAspect::new(17, 12))
                 .caption(CaptionPlace::Below)

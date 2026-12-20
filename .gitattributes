@@ -16,3 +16,5 @@ crates/validate/src/model.rs text eol=lf
 crates/validate/model/extract_model_lf.py text eol=lf
 
 tools/*.sh text eol=lf
+tools/ci/*.sh text eol=lf
+tools/ci/*.tsv text eol=lf

@@ -710,7 +710,10 @@ impl Glyph for Shared {
     /// itself from it, so the icon is not flipped a second time.
     fn paint(&self, painter: &Painter, tokens: &UiTokens, rect: Rect, color: Color32, mirrored: bool) {
         let ctx = painter.ctx();
-        let dark = ctx.global_style().visuals.dark_mode;
+        // The interface's own mode, from its background: egui's dark flag follows the system's setting, which can
+        // differ, and the dark drawings are pale on a light ribbon.
+        let bg = rgba_color(tokens.color.surface.background);
+        let dark = u32::from(bg.r()) + u32::from(bg.g()) + u32::from(bg.b()) < 3 * 128;
         let side = rect.width().min(rect.height());
         let square = Rect::from_center_size(rect.center(), egui::vec2(side, side));
         // A disabled button passes `text.disabled` as `color`; a picture can only show that by fading.

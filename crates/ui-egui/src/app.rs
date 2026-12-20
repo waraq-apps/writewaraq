@@ -259,6 +259,24 @@ impl WordApp {
         self.resolved_root().mode == waraq::theme::Mode::Dark
     }
 
+    /// egui follows the system's light or dark setting, the interface the one picked in WriteWaraq. The licence
+    /// screens and egui's own widgets take their colours from egui's style, so both egui styles take the
+    /// interface's mode (each keeps its own text rendering curve).
+    fn sync_egui_visuals(&self, ui: &mut egui::Ui) {
+        let dark = self.ui_is_dark();
+        if ui.ctx().global_style().visuals.dark_mode == dark && ui.visuals().dark_mode == dark {
+            return;
+        }
+        let fresh = |old: &egui::Visuals| {
+            let mut v = if dark { egui::Visuals::dark() } else { egui::Visuals::light() };
+            v.text_options = old.text_options.clone();
+            v
+        };
+        ui.ctx().all_styles_mut(|s| s.visuals = fresh(&s.visuals));
+        let mine = fresh(ui.visuals());
+        ui.style_mut().visuals = mine;
+    }
+
     /// Whether interface animations run now: the choice and the system's reduced-motion setting resolved.
     pub(crate) fn animations_on(&self) -> bool {
         self.resolved_root().motion != waraq::behavior::MotionMode::Off
@@ -450,6 +468,7 @@ impl WordApp {
     /// ([`windows`]), on the web the one window.
     /// A frame that plays input an agent sent runs inside the agent's folders ([`crate::agents`]).
     pub fn ui(&mut self, ui: &mut egui::Ui) {
+        self.sync_egui_visuals(ui);
         // The licence screen (sign in, code, waiting, expired) fills the window until the person may use the program.
         #[cfg(not(target_arch = "wasm32"))]
         if self.licence_blocks_frame(ui) {
