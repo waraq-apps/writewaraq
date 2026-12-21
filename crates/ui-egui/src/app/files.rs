@@ -164,6 +164,13 @@ impl WordApp {
             closing.window = self.windows.shown();
             closing.document = doc;
         }
+        // The prompt draws on the next frame of its window: ask for that frame now, or an idle window shows it only after
+        // the mouse moves (a close that seemed to need several clicks).
+        if let Some(ctx) = self.ctx.clone() {
+            let viewport = self.window_viewport(self.windows.shown()).unwrap_or(egui::ViewportId::ROOT);
+            ctx.request_repaint_of(viewport);
+            ctx.request_repaint();
+        }
         Ok(json!({"pending": "saveChanges"}))
     }
 

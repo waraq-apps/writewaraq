@@ -453,6 +453,20 @@ mod tests {
         assert!(matches!(a.close_decision(), CloseDecision::Close), "answered: the next request closes");
     }
 
+    /// The Save prompt a close opens asks for a frame at once, so an idle window shows it after one paint, not after
+    /// the next mouse move.
+    #[test]
+    fn the_save_prompt_shows_after_one_paint() {
+        let mut a = app();
+        a.run("text.insert", json!({"text": "Unsaved"})).unwrap();
+        let mut h = harness(a);
+        crate::test_harness::frames(&mut h, 3);
+        let _ = h.state_mut().close_decision();
+        assert!(h.ctx.has_requested_repaint(), "the close asks for the frame that shows its prompt");
+        h.step();
+        assert!(prompt(h.state()).is_some(), "the Save prompt is open after one paint");
+    }
+
     /// In one window (the web app), a request an agent's command makes for a document that isn't
     /// shown never acts on the shown one: Print doesn't open Backstage over it.
     #[test]
