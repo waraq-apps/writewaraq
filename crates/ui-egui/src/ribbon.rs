@@ -24,6 +24,7 @@ mod insert;
 mod language;
 mod layout;
 mod mailings;
+mod page_pictures;
 mod picture;
 mod references;
 mod review;

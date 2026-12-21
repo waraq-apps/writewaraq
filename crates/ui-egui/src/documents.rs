@@ -520,4 +520,63 @@ mod forwarded_tests {
         assert_eq!(named(&app), 2, "another file opens in the running program");
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// A Google Docs export, as Google writes one: Word 2010/2013 markup we don't model (w14 and w15 under
+    /// `mc:Ignorable`, a `w14:paraId`, a `w15:collapsed`, a `w14:ligatures` run property), Google's own custom
+    /// properties part and its `docs-internal-guid` bookmark.
+    fn google_docs_export() -> Vec<u8> {
+        const RELS: &str = r#"xmlns="http://schemas.openxmlformats.org/package/2006/relationships""#;
+        const TYPE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        let document = concat!(
+            r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main""#,
+            r#" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006""#,
+            r#" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml""#,
+            r#" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" mc:Ignorable="w14 w15">"#,
+            r#"<w:body><w:p w14:paraId="1A2B3C4D" w14:textId="77777777"><w:pPr><w:pStyle w:val="Title"/><w:collapsed w15:val="0"/></w:pPr>"#,
+            r#"<w:bookmarkStart w:id="0" w:name="docs-internal-guid-1234"/><w:r><w:rPr><w14:ligatures w14:val="standard"/></w:rPr>"#,
+            r#"<w:t>Project report</w:t></w:r><w:bookmarkEnd w:id="0"/></w:p>"#,
+            r#"<w:p><w:r><w:t xml:space="preserve">Written in Google Docs.</w:t></w:r></w:p>"#,
+            r#"<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>"#,
+            r#"</w:body></w:document>"#,
+        );
+        let custom = concat!(
+            r#"<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties""#,
+            r#" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">"#,
+            r#"<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" name="GoogleDocsId"><vt:lpwstr>abc</vt:lpwstr></property>"#,
+            r#"</Properties>"#,
+        );
+        let mut zip = waraq_zip::Writer::new();
+        for (name, value) in [
+            ("word/document.xml", document.to_string()),
+            ("docProps/custom.xml", custom.to_string()),
+            ("word/_rels/document.xml.rels", format!(r#"<Relationships {RELS}></Relationships>"#)),
+            (
+                "_rels/.rels",
+                format!(
+                    r#"<Relationships {RELS}><Relationship Id="main" Type="{TYPE}/officeDocument" Target="word/document.xml"/><Relationship Id="c" Type="{TYPE}/custom-properties" Target="docProps/custom.xml"/></Relationships>"#
+                ),
+            ),
+        ] {
+            zip.add(name, value.as_bytes(), waraq_zip::Compression::Deflated).unwrap();
+        }
+        zip.finish().unwrap()
+    }
+
+    /// D6: a Google Docs export opens silently: its text is there, no dialog opens and the status bar carries no
+    /// warning about markup we don't model.
+    #[test]
+    fn a_google_docs_export_opens_silently() {
+        let dir = std::env::temp_dir().join(format!("ww-gdocs-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("Project report.docx");
+        std::fs::write(&path, google_docs_export()).unwrap();
+        let mut app = WordApp::new(writewaraq_engine::Session::new(writewaraq_doc::Document::from_text("")), crate::Services::default());
+        let opened = app.open_file(&path.to_string_lossy(), None);
+        assert!(opened.is_ok(), "{opened:?}");
+        let text = app.session.doc.plain_text(writewaraq_doc::StoryRef::Body);
+        assert!(text.contains("Project report") && text.contains("Written in Google Docs."), "{text:?}");
+        assert!(!app.modal_open(), "no dialog on opening");
+        assert!(app.status.as_ref().is_none_or(|s| !matches!(s.tone, waraq::theme::variant::Tone::Bad)), "no warning: {:?}", app.status.as_ref().map(|s| &s.text));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

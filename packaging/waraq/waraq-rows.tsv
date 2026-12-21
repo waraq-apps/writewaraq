@@ -670,3 +670,10 @@ ar		Include recipient	تضمين المستلم
 ar		Data Source	مصدر البيانات
 ar		Refine recipient list	تنقيح قائمة المستلمين
 ar		Find Duplicates	البحث عن التكرارات
+ar		Top: {top}   Bottom: {bottom}   Left: {left}   Right: {right}	أعلى: {top}   أسفل: {bottom}   يسار: {left}   يمين: {right}
+ar		Top: {top}   Bottom: {bottom}   Inside: {inside}   Outside: {outside}	أعلى: {top}   أسفل: {bottom}   داخلي: {inside}   خارجي: {outside}
+ar		{width} × {height}	{width} × {height}
+ar		Numbering Library	مكتبة الترقيم
+ar		Confidential	سري
+ar		Disclaimers	إخلاء مسؤولية
+ar		Urgent	عاجل

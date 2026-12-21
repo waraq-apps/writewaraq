@@ -234,6 +234,61 @@ fn bullets_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     bullet_list_items(ui, app);
 }
 
+/// The Numbering Library: (name, `para.numbering` kind, the first three numbers).
+const NUMBERING: [(&str, &str, [&str; 3]); 7] = [
+    ("1. 2. 3.", "numbered", ["1.", "2.", "3."]),
+    ("1) 2) 3)", "numberedParen", ["1)", "2)", "3)"]),
+    ("I. II. III.", "outline", ["I.", "II.", "III."]),
+    ("A. B. C.", "upperLetter", ["A.", "B.", "C."]),
+    ("a) b) c)", "lowerLetter", ["a)", "b)", "c)"]),
+    ("a. b. c.", "lowerLetterDot", ["a.", "b.", "c."]),
+    ("i. ii. iii.", "lowerRoman", ["i.", "ii.", "iii."]),
+];
+
+/// A thumbnail painter of a menu gallery.
+type GalleryPainter = Box<dyn Fn(&waraq::ui::primitives::ContentPainterCx<'_>, egui::Rect)>;
+
+/// The Numbering drop-down's library, as Word's: a picture per format of three numbered lines, picked by a click.
+fn numbering_library(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
+    use waraq::ui::menu::{GalleryEntry, GallerySection, MenuGallery};
+    let painters: Vec<GalleryPainter> = NUMBERING
+        .iter()
+        .map(|(_, _, marks)| {
+            let marks = *marks;
+            Box::new(move |cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect| paint_numbers(cx, r, marks)) as GalleryPainter
+        })
+        .collect();
+    let entries: Vec<GalleryEntry<'_>> =
+        NUMBERING.iter().zip(&painters).map(|((name, _, _), paint)| GalleryEntry::new(tl!(name).to_string(), paint.as_ref())).collect();
+    let sections = [GallerySection::new(tl!("Numbering Library").to_string(), &entries)];
+    let out = MenuGallery::new(tl!("Numbering Library").to_string(), &sections).columns(4).aspect(ThumbAspect::SQUARE).show(ui);
+    if let Some((_, at)) = out.picked
+        && let Some((_, kind, _)) = NUMBERING.get(at)
+    {
+        let _ = app.run("para.numbering", json!({"kind": kind}));
+        cx.request_close();
+    }
+}
+
+/// A Numbering Library picture: three numbers, each before a grey text line, top to bottom.
+fn paint_numbers(cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect, marks: [&'static str; 3]) {
+    let ink = cx.ink();
+    let pad = r.width() * 0.1;
+    let inner = r.shrink(pad);
+    let row = inner.height() / 3.0;
+    let number_w = inner.width() * 0.38;
+    for (i, mark) in marks.iter().enumerate() {
+        let top = inner.top() + row * i as f32;
+        let number = egui::Rect::from_min_size(egui::pos2(inner.left(), top), vec2(number_w, row));
+        cx.with_draw(|d| {
+            d.text(number, &TextRun::new(*mark).role(waraq::theme::TypeRole::Caption).align(HAlign::End));
+        });
+        let y = top + row / 2.0;
+        let stroke = egui::Stroke::new((row * 0.12).max(1.0 / cx.painter.ctx().pixels_per_point()), ink.gamma_multiply(0.5));
+        cx.painter.line_segment([egui::pos2(inner.left() + number_w + pad * 0.6, y), egui::pos2(inner.right(), y)], stroke);
+    }
+}
+
 /// One Bullet Library tile. The interface fonts have no ➢, so its tile draws the arrowhead, scaled from the tile.
 fn paint_bullet(cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect, c: &str) {
     let ink = cx.ink();
@@ -553,18 +608,8 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .show(ui);
                     SplitButton::<String>::command(
                         CommandRef::with_params("para.numbering", json!({})),
-                        SplitMenu::Body(Box::new(|ui, _| {
-                            for (l, k) in [
-                                ("1. 2. 3.", "numbered"),
-                                ("1) 2) 3)", "numberedParen"),
-                                ("I. II. III.", "outline"),
-                                ("A. B. C.", "upperLetter"),
-                                ("a) b) c)", "lowerLetter"),
-                                ("a. b. c.", "lowerLetterDot"),
-                                ("i. ii. iii.", "lowerRoman"),
-                            ] {
-                                MenuItem::command(CommandRef::with_params("para.numbering", json!({"kind": k}))).label(tl!(l).to_string()).show(ui);
-                            }
+                        SplitMenu::Body(Box::new(|ui, cx| {
+                            numbering_library(ui, cx, app);
                             Divider::horizontal().show(ui);
                             MenuItem::command(CommandRef::new("para.restartNumbering")).label(tl!("Restart at 1").to_string()).show(ui);
                             MenuItem::command(CommandRef::with_params("para.numbering", json!({"off": true})))

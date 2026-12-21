@@ -225,8 +225,15 @@ pub(crate) fn size_menu(ui: &mut Ui, app: &mut WordApp) {
         // way (`21 cm × 29,7 cm`, #838).
         let name = if n.starts_with("Envelope ") { tl!(n) } else { n };
         let (width, height) = (app.session.format_length(*w), app.session.format_length(*h));
-        let label = crate::i18n::fmt(tl!("{paper}   {width} × {height}"), &[("paper", name), ("width", &width), ("height", &height)]);
-        MenuItem::command(CommandRef::with_params("layout.size", json!({"name": n}))).label(label).check(current == Some(*n)).show(ui);
+        // As Word's row: the paper's name, its size on a grey line under it, and the sheet drawn to its proportions.
+        let detail = crate::i18n::fmt(tl!("{width} × {height}"), &[("width", &width), ("height", &height)]);
+        let picture = super::page_pictures::PagePicture::new(*w, *h, [*h * 0.1, *h * 0.1, *w * 0.12, *w * 0.12], super::page_pictures::Split::Equal(1));
+        MenuItem::command(CommandRef::with_params("layout.size", json!({"name": n})))
+            .label(name.to_string())
+            .detail(detail)
+            .icon(IconSpec::glyph(&picture))
+            .check(current == Some(*n))
+            .show(ui);
     }
     Divider::horizontal().show(ui);
     MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "pageSetup"}))).label(tl!(crate::dialogs::PAPER_LABELS.more)).show(ui);

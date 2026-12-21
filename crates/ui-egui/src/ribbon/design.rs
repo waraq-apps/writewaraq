@@ -92,10 +92,8 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .arrangement(Arrangement::Stacked),
             crate::tl!("Watermark"),
             Some("design.watermark"),
-            |ui, _| {
-                for w in ["DRAFT", "CONFIDENTIAL", "DO NOT COPY", "SAMPLE", "ASAP", "URGENT"] {
-                    MenuItem::command(CommandRef::with_params("design.watermark", json!({"text": w}))).label(crate::tl!(w)).show(ui);
-                }
+            |ui, cx| {
+                watermark_gallery(ui, cx, app);
                 Divider::horizontal().show(ui);
                 MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "watermark"}))).label(crate::tl!("Custom Watermark…")).show(ui);
                 MenuItem::command(CommandRef::with_params("design.watermark", json!({"remove": true})))
@@ -118,5 +116,73 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(crate::icons::spec("pageBorders"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
+    });
+}
+
+/// Word's built-in watermarks under its headings: (heading, the texts).
+const WATERMARKS: [(&str, [&str; 2]); 3] =
+    [("Confidential", ["CONFIDENTIAL", "DO NOT COPY"]), ("Disclaimers", ["DRAFT", "SAMPLE"]), ("Urgent", ["ASAP", "URGENT"])];
+
+/// A thumbnail painter of a menu gallery.
+type GalleryPainter = Box<dyn Fn(&waraq::ui::primitives::ContentPainterCx<'_>, egui::Rect)>;
+
+/// The Watermark drop-down's gallery, as Word's: each watermark on a small page, under its heading.
+fn watermark_gallery(ui: &mut egui::Ui, cx: &mut waraq::ui::contract::BodyCx<'_>, app: &mut WordApp) {
+    use waraq::ui::menu::{GalleryEntry, GallerySection, MenuGallery};
+    let painters: Vec<[GalleryPainter; 2]> = WATERMARKS
+        .iter()
+        .map(|(_, texts)| {
+            texts.map(|text| {
+                let shown = crate::tl!(text).to_string();
+                Box::new(move |cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect| paint_watermark_page(cx, r, &shown))
+                    as GalleryPainter
+            })
+        })
+        .collect();
+    let entries: Vec<[GalleryEntry<'_>; 2]> = WATERMARKS
+        .iter()
+        .zip(&painters)
+        .map(|((_, texts), paint)| [0, 1].map(|i| GalleryEntry::new(crate::tl!(texts[i]).to_string(), paint[i].as_ref())))
+        .collect();
+    let sections: Vec<GallerySection<'_>> = WATERMARKS
+        .iter()
+        .zip(&entries)
+        .map(|((heading, _), entries)| GallerySection::new(crate::tl!(heading).to_string(), &entries[..]))
+        .collect();
+    let out = MenuGallery::new(crate::tl!("Watermark").to_string(), &sections)
+        .columns(4)
+        .aspect(waraq::ui::list::ThumbAspect::new(3, 4))
+        .show(ui);
+    if let Some((section, at)) = out.picked
+        && let Some(text) = WATERMARKS.get(section).and_then(|(_, texts)| texts.get(at))
+    {
+        let _ = app.run("design.watermark", json!({"text": text}));
+        cx.request_close();
+    }
+}
+
+/// A Watermark picture: a small page with grey text lines and the watermark's word across it.
+fn paint_watermark_page(cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect, text: &str) {
+    use waraq::ui::primitives::{HAlign, TextRun};
+    let ink = cx.ink();
+    let hair = 1.0 / cx.painter.ctx().pixels_per_point();
+    let page = r.shrink(r.width() * 0.06);
+    cx.painter.rect_filled(page, 0.0, ink.gamma_multiply(0.06));
+    cx.painter.rect_stroke(page, 0.0, egui::Stroke::new(hair, ink.gamma_multiply(0.4)), egui::StrokeKind::Inside);
+    let body = page.shrink(page.width() * 0.14);
+    let lines = 9;
+    let pitch = body.height() / lines as f32;
+    let line = egui::Stroke::new(hair.max(pitch * 0.25), ink.gamma_multiply(0.22));
+    for i in 0..lines {
+        let y = body.top() + pitch * (i as f32 + 0.5);
+        cx.painter.line_segment([egui::pos2(body.left(), y), egui::pos2(body.right(), y)], line);
+    }
+    // The watermark's word over the faint text, as the real one sits behind the document's text.
+    let band = egui::Rect::from_center_size(page.center(), egui::vec2(page.width(), page.height() * 0.3));
+    cx.with_draw(|d| {
+        d.text(
+            band,
+            &TextRun::new(text).role(waraq::theme::TypeRole::Caption).align(HAlign::Center),
+        );
     });
 }

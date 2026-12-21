@@ -6,6 +6,7 @@ use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
 use waraq::ui::display::{Divider, Text};
 use waraq::ui::layout_components::{Grid, Row, Stack};
 use waraq::ui::menu::MenuItem;
+use waraq::ui::primitives::IconSpec;
 use waraq::ui::runtime::commands::CommandRef;
 use waraq::ui::runtime::env::UnitKind;
 use waraq::ui::style::TypeRole;
@@ -13,6 +14,7 @@ use waraq::ui::text::NumberField;
 
 use super::arrange::{align_menu, group_menu, rotate_menu, wrap_menu};
 use super::common::{menu_button, size_menu};
+use super::page_pictures::{PagePicture, Split};
 use super::{Ui, WordApp, json};
 use crate::undo_marks::apply_edits;
 
@@ -32,48 +34,87 @@ fn heading_row(ui: &mut Ui, heading: Text) {
 }
 
 // Layout › Margins, Orientation, Size and Columns: the caret section's setting is marked, as
-// Text Direction's is (#1206).
+// Text Direction's is (#1206). Each row shows the page it makes, drawn to scale (`page_pictures`), as Word's
+// pictured rows do; Margins and Size write the values on a grey line under the name.
 pub(super) fn margins_items(ui: &mut Ui, app: &mut WordApp) {
     let current = writewaraq_engine::cmd::page::margins_preset_at(&app.session);
-    // The two uniform presets name their margin in the measurement unit (`2,54 cm`, #838).
-    for (l, k, uniform) in [
-        ("Normal  {size} all", "normal", Some(72.0)),
-        ("Narrow  {size} all", "narrow", Some(36.0)),
-        ("Moderate", "moderate", None),
-        ("Wide", "wide", None),
-        ("Mirrored", "mirrored", None),
-        ("Office 2003 Default", "office2003", None),
-    ] {
-        let label = match uniform {
-            Some(pt) => crate::i18n::fmt(tl!(l), &[("size", &app.session.format_length(pt))]),
-            None => l.to_string(),
+    let page = writewaraq_engine::cmd::page::sect(&app.session);
+    for (k, [top, bottom, left, right]) in writewaraq_engine::cmd::page::MARGIN_PRESETS {
+        let name = match k {
+            "normal" => tl!("Normal"),
+            "narrow" => tl!("Narrow"),
+            "moderate" => tl!("Moderate"),
+            "wide" => tl!("Wide"),
+            "mirrored" => tl!("Mirrored"),
+            _ => tl!("Office 2003 Default"),
+        };
+        let f = |pt: f32| app.session.format_length(pt);
+        // Mirrored names its sides Inside and Outside, as Word's row does.
+        let detail = if k == "mirrored" {
+            crate::i18n::fmt(
+                tl!("Top: {top}   Bottom: {bottom}   Inside: {inside}   Outside: {outside}"),
+                &[("top", &f(top)), ("bottom", &f(bottom)), ("inside", &f(left)), ("outside", &f(right))],
+            )
+        } else {
+            crate::i18n::fmt(
+                tl!("Top: {top}   Bottom: {bottom}   Left: {left}   Right: {right}"),
+                &[("top", &f(top)), ("bottom", &f(bottom)), ("left", &f(left)), ("right", &f(right))],
+            )
         };
         // Mirrored margins come from the document as well as from the preset (#1181).
         let on = current == Some(k) || (k == "mirrored" && app.session.doc.settings.mirror_margins);
+        let picture = PagePicture::new(page.page_w, page.page_h, [top, bottom, left, right], Split::Equal(1));
         MenuItem::command(CommandRef::with_params("layout.margins", json!({"preset": k})))
-            .label(tl!(label.as_str()).to_string())
+            .label(name.to_string())
+            .detail(detail)
+            .icon(IconSpec::glyph(&picture))
             .radio_mark(on)
             .show(ui);
     }
     MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "pageSetup"}))).label(tl!("Custom Margins…")).show(ui);
 }
 
+/// The caret section's page as (short side, long side) and its margins, for the pictures of the other menus.
+fn page_shape(app: &WordApp) -> (f32, f32, [f32; 4]) {
+    let x = writewaraq_engine::cmd::page::sect(&app.session);
+    let margins = [x.margin_top, x.margin_bottom, x.margin_left, x.margin_right].map(f32::abs);
+    (x.page_w.min(x.page_h), x.page_w.max(x.page_h), margins)
+}
+
 pub(super) fn orientation_items(ui: &mut Ui, app: &mut WordApp) {
     let land = writewaraq_engine::cmd::page::sect(&app.session).landscape;
-    MenuItem::command(CommandRef::with_params("layout.orientation", json!({"value": "portrait"}))).label(tl!("Portrait")).radio_mark(!land).show(ui);
-    MenuItem::command(CommandRef::with_params("layout.orientation", json!({"value": "landscape"}))).label(tl!("Landscape")).radio_mark(land).show(ui);
+    let (short, long, margins) = page_shape(app);
+    let portrait = PagePicture::new(short, long, margins, Split::Equal(1));
+    let landscape = PagePicture::new(long, short, margins, Split::Equal(1));
+    MenuItem::command(CommandRef::with_params("layout.orientation", json!({"value": "portrait"})))
+        .label(tl!("Portrait"))
+        .icon(IconSpec::glyph(&portrait))
+        .radio_mark(!land)
+        .show(ui);
+    MenuItem::command(CommandRef::with_params("layout.orientation", json!({"value": "landscape"})))
+        .label(tl!("Landscape"))
+        .icon(IconSpec::glyph(&landscape))
+        .radio_mark(land)
+        .show(ui);
 }
 
 pub(super) fn columns_items(ui: &mut Ui, app: &mut WordApp) {
     let current = writewaraq_engine::cmd::page::columns_preset_at(&app.session);
-    for (l, k, params) in [
-        ("One", "one", json!({"count": 1})),
-        ("Two", "two", json!({"count": 2})),
-        ("Three", "three", json!({"count": 3})),
-        ("Left", "left", json!({"preset": "left"})),
-        ("Right", "right", json!({"preset": "right"})),
+    let x = writewaraq_engine::cmd::page::sect(&app.session);
+    let margins = [x.margin_top, x.margin_bottom, x.margin_left, x.margin_right].map(f32::abs);
+    for (l, k, params, split) in [
+        ("One", "one", json!({"count": 1}), Split::Equal(1)),
+        ("Two", "two", json!({"count": 2}), Split::Equal(2)),
+        ("Three", "three", json!({"count": 3}), Split::Equal(3)),
+        ("Left", "left", json!({"preset": "left"}), Split::Left),
+        ("Right", "right", json!({"preset": "right"}), Split::Right),
     ] {
-        MenuItem::command(CommandRef::with_params("layout.columns", params)).label(tl!(l)).radio_mark(current == Some(k)).show(ui);
+        let picture = PagePicture::new(x.page_w, x.page_h, margins, split);
+        MenuItem::command(CommandRef::with_params("layout.columns", params))
+            .label(tl!(l))
+            .icon(IconSpec::glyph(&picture))
+            .radio_mark(current == Some(k))
+            .show(ui);
     }
     Divider::horizontal().show(ui);
     MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "columns"}))).label(tl!("More Columns…")).show(ui);
