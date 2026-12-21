@@ -36,7 +36,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     ("Envelopes", "envelopes"),
                     ("Labels", "labels"),
                     ("Directory", "directory"),
-                    ("Normal Word Document", "normal"),
+                    ("Normal Document", "normal"),
                 ] {
                     let current = kind == k || (k == "normal" && kind.is_empty());
                     MenuItem::command(CommandRef::with_params("mailings.start", json!({"kind": k})))

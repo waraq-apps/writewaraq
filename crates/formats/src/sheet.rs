@@ -57,7 +57,7 @@ pub fn sheet_names(bytes: &[u8]) -> Result<Vec<String>, String> {
     if let Ok(book) = waraq_ods::read(bytes, &waraq_ods::Options::default()) {
         return Ok(book.sheets.into_iter().map(|s| s.name).collect());
     }
-    Err("not an Excel or OpenDocument spreadsheet".into())
+    Err("not a spreadsheet (.xlsx or .ods)".into())
 }
 
 pub fn read_rows(bytes: &[u8], pick: Pick<'_>) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
@@ -98,7 +98,7 @@ pub fn read_rows(bytes: &[u8], pick: Pick<'_>) -> Result<(Vec<String>, Vec<Vec<S
         let rows = cells_to_rows(&sheet.cells, ods_value);
         return Ok((names, rows));
     }
-    Err("not an Excel or OpenDocument spreadsheet".into())
+    Err("not a spreadsheet (.xlsx or .ods)".into())
 }
 
 #[cfg(feature = "test-support")]

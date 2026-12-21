@@ -73,7 +73,7 @@ pub fn sample_document() -> Document {
         ["Equipment", "Location", "Steward", "Booking"],
         ["Etching press", "Back room", "Mara O.", "Sign-up sheet"],
         ["Kiln (cone 10)", "Yard shed", "Theo P.", "48 h notice"],
-        ["Large-format printer", "Office", "Ines R.", "Calendar"],
+        ["Large-format printer", "Front desk", "Ines R.", "Calendar"],
         ["Light table", "North windows", "Anyone", "First come"],
     ];
     let mut t = Table::new(rows.len(), 4, 468.0);

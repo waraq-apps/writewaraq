@@ -29,9 +29,9 @@ pub fn open_filters(purpose: &str) -> &'static [(&'static str, &'static [&'stati
     match purpose {
         "picture" => &[("Pictures", PICTURES)],
         "font" => &[("Fonts", writewaraq_fonts::FONT_FILE_EXTS)],
-        "sources" => &[("Word sources", &["xml"]), ("All files", &["*"])],
+        "sources" => &[("Source list", &["xml"]), ("All files", &["*"])],
         "recipients" => &[("Recipient lists", writewaraq_engine::cmd::mailings::RECIPIENT_EXTENSIONS), ("All files", &["*"])],
-        _ => &[("Documents", DOCUMENTS), ("Word document", &["docx"]), ("All files", &["*"])],
+        _ => &[("Documents", DOCUMENTS), ("Document", &["docx"]), ("All files", &["*"])],
     }
 }
 
@@ -517,7 +517,7 @@ impl WordApp {
         }
         let dir = dir.filter(|d| d.is_dir());
         let name = format!("{}.dotx", self.title_stem());
-        let mut req = PickRequest::save("template").file_name(name).save_as(true).filter(tl!("Word template"), &["dotx"]);
+        let mut req = PickRequest::save("template").file_name(name).save_as(true).filter(tl!("Document template"), &["dotx"]);
         if let Some(d) = &dir {
             req = req.directory(d.clone());
         }

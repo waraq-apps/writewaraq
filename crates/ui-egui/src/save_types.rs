@@ -36,10 +36,10 @@ pub fn save_filters(name: &str) -> Vec<FileFilter> {
 /// A readable name for a save format's extension.
 fn format_name(ext: &str) -> String {
     match ext {
-        "docx" => "Word Document".into(),
-        "docm" => "Word Macro-Enabled Document".into(),
-        "dotx" => "Word Template".into(),
-        "dotm" => "Word Macro-Enabled Template".into(),
+        "docx" => "Document".into(),
+        "docm" => "Macro-Enabled Document".into(),
+        "dotx" => "Document Template".into(),
+        "dotm" => "Macro-Enabled Template".into(),
         "pdf" => "PDF".into(),
         "txt" => "Plain Text".into(),
         "md" => "Markdown".into(),

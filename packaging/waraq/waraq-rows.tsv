@@ -677,3 +677,24 @@ ar		Numbering Library	مكتبة الترقيم
 ar		Confidential	سري
 ar		Disclaimers	إخلاء مسؤولية
 ar		Urgent	عاجل
+ar		Source list	قائمة المصادر
+ar		Document	مستند
+ar		Document template	قالب مستند
+ar		Document Template	قالب مستند
+ar		Macro-Enabled Document	مستند بوحدات ماكرو
+ar		Macro-Enabled Template	قالب بوحدات ماكرو
+ar		Document (*.docx)	مستند (‎*.docx)
+ar		XML Document (*.xml)	مستند XML (‎*.xml)
+ar		XML Document, 2003 (*.xml)	مستند XML، 2003 (‎*.xml)
+ar		Normal Document	مستند عادي
+ar		Classic	كلاسيكي
+ar		Text properties only: number, date and yes-no types aren't offered.	الخصائص النصية فقط: لا تُتاح أنواع الرقم والتاريخ ونعم/لا.
+ar		That format doesn't keep everything, so the document is still open. Save it as a document (.docx) to go on.	هذا التنسيق لا يحتفظ بكل شيء، لذا ما زال المستند مفتوحًا. احفظه مستندًا (‎.docx) للمتابعة.
+ar		Save as Document Template…	حفظ كقالب مستند…
+ar		File › New lists the .dotx and .dotm templates here under Personal; Save as Document Template starts here.	يعرض ملف › جديد قوالب .dotx و.dotm الموجودة هنا تحت «شخصي»؛ ويبدأ «حفظ كقالب مستند» من هنا.
+ar		Make WriteWaraq the default for documents…	جعل كتابة ورق التطبيق الافتراضي للمستندات…
+ar		Opens .docx, .doc, .rtf and .odt files and document templates with WriteWaraq from now on.	يفتح ملفات .docx و.doc و.rtf و.odt وقوالب المستندات بـ كتابة ورق من الآن.
+ar		To open documents with WriteWaraq by default: select one in Finder, choose File › Get Info, pick WriteWaraq under Open with, then click Change All.	لفتح المستندات بـ كتابة ورق افتراضيًا: حدد مستندًا في Finder، واختر ملف › الحصول على المعلومات، واختر كتابة ورق تحت «الفتح بواسطة»، ثم انقر «تغيير الكل».
+ar		WriteWaraq is now the default app for documents.	أصبح كتابة ورق التطبيق الافتراضي للمستندات.
+ar		a group holding ink can't be ungrouped yet	لا يمكن بعد فك تجميع مجموعة تحتوي على حبر
+ar		Workplace	مكان العمل

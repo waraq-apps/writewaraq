@@ -62,7 +62,7 @@ impl Category {
         match self {
             Category::Arrows => "Arrows",
             Category::Communication => "Communication",
-            Category::Office => "Office",
+            Category::Office => "Workplace",
             Category::People => "People",
             Category::Nature => "Nature",
             Category::Weather => "Weather",

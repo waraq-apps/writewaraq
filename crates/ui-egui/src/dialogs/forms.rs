@@ -290,7 +290,7 @@ impl WordForm for CustomPropertiesForm {
             // A refusal is announced to a screen reader as it appears (an Alert node).
             Notice::new(Tone::Bad, Label::from(self.message.clone())).layout(NoticeLayout::Inline).announce(Politeness::Assertive).show(ui);
         }
-        note(ui, tl!("Text properties only: Word's number, date and yes-no types aren't offered.").to_string());
+        note(ui, tl!("Text properties only: number, date and yes-no types aren't offered.").to_string());
         true
     }
 

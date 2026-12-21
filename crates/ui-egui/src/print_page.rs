@@ -400,9 +400,9 @@ pub(crate) const EXPORT_WORD_2003: &str = "wordml2003";
 /// The "save a copy" formats as (label, format), also the built-in browser's types when exporting.
 pub(crate) const EXPORT_FORMATS: &[(&str, &str)] = &[
     ("PDF document (*.pdf)", "pdf"),
-    ("Word document (*.docx)", "docx"),
-    ("Word XML Document (*.xml)", "xml"),
-    ("Word 2003 XML Document (*.xml)", EXPORT_WORD_2003),
+    ("Document (*.docx)", "docx"),
+    ("XML Document (*.xml)", "xml"),
+    ("XML Document, 2003 (*.xml)", EXPORT_WORD_2003),
     ("OpenDocument Text (*.odt)", "odt"),
     ("OpenDocument Text Template (*.ott)", "ott"),
     ("Flat OpenDocument Text (*.fodt)", "fodt"),

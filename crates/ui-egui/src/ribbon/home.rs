@@ -245,28 +245,28 @@ const NUMBERING: [(&str, &str, [&str; 3]); 7] = [
     ("i. ii. iii.", "lowerRoman", ["i.", "ii.", "iii."]),
 ];
 
-/// A thumbnail painter of a menu gallery.
-type GalleryPainter = Box<dyn Fn(&waraq::ui::primitives::ContentPainterCx<'_>, egui::Rect)>;
-
 /// The Numbering drop-down's library, as Word's: a picture per format of three numbered lines, picked by a click.
 fn numbering_library(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
-    use waraq::ui::menu::{GalleryEntry, GallerySection, MenuGallery};
-    let painters: Vec<GalleryPainter> = NUMBERING
-        .iter()
-        .map(|(_, _, marks)| {
-            let marks = *marks;
-            Box::new(move |cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect| paint_numbers(cx, r, marks)) as GalleryPainter
-        })
-        .collect();
-    let entries: Vec<GalleryEntry<'_>> =
-        NUMBERING.iter().zip(&painters).map(|((name, _, _), paint)| GalleryEntry::new(tl!(name).to_string(), paint.as_ref())).collect();
-    let sections = [GallerySection::new(tl!("Numbering Library").to_string(), &entries)];
-    let out = MenuGallery::new(tl!("Numbering Library").to_string(), &sections).columns(4).aspect(ThumbAspect::SQUARE).show(ui);
-    if let Some((_, at)) = out.picked
-        && let Some((_, kind, _)) = NUMBERING.get(at)
-    {
-        let _ = app.run("para.numbering", json!({"kind": kind}));
-        cx.request_close();
+    MenuItem::heading(tl!("Numbering Library").to_string()).show(ui);
+    let source = keyed(&NUMBERING, |(_, kind, _)| *kind);
+    let out = TileGrid::new(tl!("Numbering Library").to_string())
+        .caption(CaptionPlace::None)
+        .select(SelectMode::None)
+        .activate(ActivateOn::Click)
+        .card_columns(4)
+        .thumb_size(ThumbSize::Medium)
+        // Two rows, all shown; the menu's body is the one scroll.
+        .natural_height(true)
+        .show_items(ui, &source, &mut |kind, _| {
+            let kind: &'static str = kind;
+            let (name, _, marks) = NUMBERING.iter().find(|(_, k, _)| *k == kind).copied().unwrap_or(NUMBERING[0]);
+            Tile::new(tl!(name).to_string()).thumb(ThumbAspect::SQUARE, move |cx, r| paint_numbers(cx, r, marks))
+        });
+    for event in &out.response.events {
+        if let CollectionEvent::Activate(kind) = event {
+            let _ = app.run("para.numbering", json!({"kind": kind}));
+            cx.request_close();
+        }
     }
 }
 
@@ -680,20 +680,26 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     SplitButton::<String>::command(
                         CommandRef::with_params("para.borders", json!({"kind": "bottom"})),
                         SplitMenu::Body(Box::new(|ui, _| {
-                            for (l, k) in [
-                                ("Bottom Border", "bottom"),
-                                ("Top Border", "top"),
-                                ("Left Border", "left"),
-                                ("Right Border", "right"),
-                                ("No Border", "none"),
-                                ("All Borders", "all"),
-                                ("Outside Borders", "outside"),
-                                ("Inside Borders", "inside"),
+                            for (l, k, icon) in [
+                                ("Bottom Border", "bottom", "border_bottom"),
+                                ("Top Border", "top", "border_top"),
+                                ("Left Border", "left", "border_left"),
+                                ("Right Border", "right", "border_right"),
+                                ("No Border", "none", "border_none"),
+                                ("All Borders", "all", "border_all"),
+                                ("Outside Borders", "outside", "border_outside"),
+                                ("Inside Borders", "inside", "border_inside"),
                             ] {
-                                MenuItem::command(CommandRef::with_params("para.borders", json!({"kind": k}))).label(tl!(l).to_string()).show(ui);
+                                MenuItem::command(CommandRef::with_params("para.borders", json!({"kind": k})))
+                                    .label(tl!(l).to_string())
+                                    .icon(crate::icons::spec(icon))
+                                    .show(ui);
                             }
                             Divider::horizontal().show(ui);
-                            MenuItem::command(CommandRef::new("insert.horizontalLine")).label(tl!("Horizontal Line").to_string()).show(ui);
+                            MenuItem::command(CommandRef::new("insert.horizontalLine"))
+                                .label(tl!("Horizontal Line").to_string())
+                                .icon(crate::icons::spec("horizontal_line"))
+                                .show(ui);
                             MenuItem::command(CommandRef::new("para.borders"))
                                 .label(tl!("Borders and Shading…").to_string())
                                 .icon(crate::icons::spec("borders"))

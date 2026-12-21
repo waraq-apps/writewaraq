@@ -46,7 +46,7 @@ pub(super) fn margins_items(ui: &mut Ui, app: &mut WordApp) {
             "moderate" => tl!("Moderate"),
             "wide" => tl!("Wide"),
             "mirrored" => tl!("Mirrored"),
-            _ => tl!("Office 2003 Default"),
+            _ => tl!("Classic"),
         };
         let f = |pt: f32| app.session.format_length(pt);
         // Mirrored names its sides Inside and Outside, as Word's row does.

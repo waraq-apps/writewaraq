@@ -357,7 +357,7 @@ impl PreferencesModel for OptionsModel<'_> {
                             app.ui.font_download_notice,
                         ),
                         RowSpec::new("general.defaultApp", "", RowKind::CustomRows)
-                            .keywords(tl!("Make WriteWaraq the default for Word documents…"))
+                            .keywords(tl!("Make WriteWaraq the default for documents…"))
                             .visible(can_default),
                     ],
                 ),
@@ -599,7 +599,7 @@ impl PreferencesModel for OptionsModel<'_> {
                 Some(tl!("File locations")),
                 vec![
                     RowSpec::new("advanced.templatesFolder", tl!("User templates:"), RowKind::Custom)
-                        .help(tl!("File › New lists the .dotx and .dotm templates here under Personal; Save as Word Template starts here.")),
+                        .help(tl!("File › New lists the .dotx and .dotm templates here under Personal; Save as Document Template starts here.")),
                 ],
             ));
         }
@@ -963,16 +963,16 @@ fn default_app_row(app: &mut WordApp, ui: &mut Ui) -> bool {
         let hint = if cfg!(target_os = "windows") {
             tl!("Opens Settings › Default apps, where you choose WriteWaraq for .docx and the other document types.")
         } else {
-            tl!("Opens .docx, .doc, .rtf and .odt files and Word templates with WriteWaraq from now on.")
+            tl!("Opens .docx, .doc, .rtf and .odt files and document templates with WriteWaraq from now on.")
         };
-        let clicked = Button::new(tl!("Make WriteWaraq the default for Word documents…")).tooltip(hint).show(ui).clicked();
+        let clicked = Button::new(tl!("Make WriteWaraq the default for documents…")).tooltip(hint).show(ui).clicked();
         // Only a person's click changes system defaults: an automation client's pass does not.
         if clicked && !WindowHost::of(ui.ctx()).injected_pass() {
             let _ = app.make_default_app();
             return true;
         }
     } else if cfg!(target_os = "macos") {
-        Text::new(tl!("To open Word documents with WriteWaraq by default: select one in Finder, choose File › Get Info, pick WriteWaraq under Open with, then click Change All."))
+        Text::new(tl!("To open documents with WriteWaraq by default: select one in Finder, choose File › Get Info, pick WriteWaraq under Open with, then click Change All."))
             .role(TypeRole::Caption)
             .shade(Shade::Faint)
             .show(ui);

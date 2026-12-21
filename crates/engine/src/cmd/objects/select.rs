@@ -87,7 +87,7 @@ pub(super) fn has_placeable(s: &Session) -> Option<&'static str> {
 
 /// Word's own ink in a group is kept in the form a group member takes; it can't stand on its own
 /// yet, so such a group stays whole.
-pub(super) const INK_GROUP: &str = "a group holding Word ink can't be ungrouped yet";
+pub(super) const INK_GROUP: &str = "a group holding ink can't be ungrouped yet";
 
 /// Does group `o` hold a member that can't stand on its own (Word's ink)?
 pub(super) fn holds_ink(o: &InlineObject) -> bool {

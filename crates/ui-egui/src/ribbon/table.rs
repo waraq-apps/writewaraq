@@ -96,15 +96,18 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("borders", tl!("Borders").to_string(), crate::icons::spec("borders").into()), |ui| {
         let face = Button::new(tl!("Borders").to_string()).icon(crate::icons::spec("borders")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("Borders").to_string(), Some("table.borders"), |ui, _| {
-            for (label, kind) in [
-                ("All Borders", "all"),
-                ("Outside Borders", "outside"),
-                ("Inside Borders", "inside"),
-                ("No Border", "none"),
-                ("Top Border", "top"),
-                ("Bottom Border", "bottom"),
+            for (label, kind, icon) in [
+                ("All Borders", "all", "border_all"),
+                ("Outside Borders", "outside", "border_outside"),
+                ("Inside Borders", "inside", "border_inside"),
+                ("No Border", "none", "border_none"),
+                ("Top Border", "top", "border_top"),
+                ("Bottom Border", "bottom", "border_bottom"),
             ] {
-                MenuItem::command(CommandRef::with_params("table.borders", json!({"kind": kind}))).label(tl!(label).to_string()).show(ui);
+                MenuItem::command(CommandRef::with_params("table.borders", json!({"kind": kind})))
+                    .label(tl!(label).to_string())
+                    .icon(crate::icons::spec(icon))
+                    .show(ui);
             }
         });
         Button::command(CommandRef::new("table.borderPainter"))

@@ -324,6 +324,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Source check (fails on any hit outside the licence files)
         run: bash tools/no-craft.sh
+      - name: No other vendor's product names in the interface (rule N5, target 0)
+        run: |
+          rev=$(head -n1 waraq-i18n.rev | tr -d '\r ')
+          git clone --quiet https://github.com/waraq-apps/waraq-i18n.git "$RUNNER_TEMP/i18n"
+          git -C "$RUNNER_TEMP/i18n" checkout --quiet "$rev"
+          python3 packaging/waraq/patch_i18n.py "$RUNNER_TEMP/i18n"
+          python3 tools/no-vendor-names.py "$RUNNER_TEMP/i18n"
       - name: The former Arabic name is gone
         # The bracket keeps this line from matching itself.
         run: |

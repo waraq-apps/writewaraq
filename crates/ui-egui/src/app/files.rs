@@ -514,7 +514,7 @@ impl WordApp {
     /// Whether a save before New/Open/Close counts: it happened, and kept everything.
     pub(crate) fn safely_saved(&mut self, saved: bool) -> bool {
         if saved && self.session.dirty {
-            self.status(tl!("That format doesn't keep everything, so the document is still open. Save it as a Word document (.docx) to go on."));
+            self.status(tl!("That format doesn't keep everything, so the document is still open. Save it as a document (.docx) to go on."));
             return false;
         }
         saved

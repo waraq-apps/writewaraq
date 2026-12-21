@@ -415,25 +415,21 @@ fn dropdown_screens() {
     /// open a popup. A split button is clicked on its arrow (its bottom when stacked, its trailing side when in a
     /// row), never its main part, which would run the command instead.
     fn dropdowns(h: &mut H, rtl: bool) -> Vec<(String, egui::Pos2)> {
+        // Every place a menu button was drawn since the window opened: a tab's groups are not drawn again on every
+        // frame, so the list is read whole, never cleared first. Places from a sizing pass or an older layout match
+        // no button on screen and are dropped.
         let openers = egui::Id::new("writewaraq.testOpeners");
-        h.ctx.data_mut(|d| d.remove::<Vec<egui::Rect>>(openers));
-        h.step();
         let rects = h.ctx.data(|d| d.get_temp::<Vec<egui::Rect>>(openers)).unwrap_or_default();
         let buttons: Vec<(String, egui::Rect, bool)> = h
             .query_all_by_role(Role::Button)
             .map(|n| (n.accesskit_node().label().unwrap_or_default().to_string(), n.rect(), n.accesskit_node().has_popup().is_some()))
             .collect();
+        let same = |a: egui::Rect, b: egui::Rect| (a.min - b.min).length() < 2.0 && (a.max - b.max).length() < 2.0;
         let mut found: Vec<(String, egui::Pos2)> = Vec::new();
         for rect in rects.iter().filter(|r| BODY.contains(&r.center().y)) {
-            let at = rect.center();
-            let label = buttons
-                .iter()
-                .filter(|(_, b, _)| b.contains(at))
-                .min_by(|a, b| a.1.area().total_cmp(&b.1.area()))
-                .map(|(l, ..)| l.clone())
-                .unwrap_or_default();
-            if !found.iter().any(|(_, f)| rect.contains(*f)) {
-                found.push((label, at));
+            let Some((label, button, _)) = buttons.iter().find(|(_, b, _)| same(*b, *rect)) else { continue };
+            if !found.iter().any(|(_, f)| button.contains(*f)) {
+                found.push((label.clone(), button.center()));
             }
         }
         for (label, rect, popup) in &buttons {

@@ -161,7 +161,7 @@ pub fn specs() -> Vec<CommandSpec> {
         .pure(),
         CommandSpec::new("file.share", "Share", "File", |s, _| {
             s.push_ui_request(json!({"open": "saveAs"}));
-            Ok(json!({"hint": "Save or export a copy (PDF, Word document) to share it."}))
+            Ok(json!({"hint": "Save or export a copy (PDF, document) to share it."}))
         })
         .pure(),
         CommandSpec::new("insert.quickParts", "Quick Parts", "Insert › Text", |s, v| quick_parts(s, v, writewaraq_doc::QUICK_PARTS_GALLERY)).params(
