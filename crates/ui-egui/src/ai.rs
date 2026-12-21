@@ -89,10 +89,12 @@ impl Host for WriteHost<'_> {
     }
 }
 
-/// The window the page sits in. Until the framework hands out each window's handle this is `None`, and the panel
-/// says so and offers «فتح في المتصفح».
-fn parent(_app: &WordApp) -> Option<waraq_ai::Parent> {
-    None
+/// The window the page sits in: this window's own handle, from the framework. It is `None` until the OS window is
+/// found (the next frame has it), and the panel says so and offers «فتح في المتصفح».
+#[cfg(windows)]
+fn parent(app: &WordApp, ctx: &egui::Context) -> Option<waraq_ai::Parent> {
+    let viewport = app.active_viewport();
+    waraq::ui::runtime::windows::WindowHost::of(ctx).raw_window_handle(viewport).map(waraq_ai::Parent::new)
 }
 
 /// The docked panel: at the start of the reading direction's far side, left in Arabic as in the design.
@@ -103,14 +105,20 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
     let allowed = app.licence.as_ref().is_none_or(|g| g.allows("ai"));
     let mut panel = app.ai.panel.take().unwrap_or_else(|| Panel::new(provider, Arc::new(waraq_ai::UreqTransport::new()), store()));
     let mut settings = std::mem::take(&mut app.ai.settings);
-    let handle = parent(app);
     let ctx = ui.ctx().clone();
+    #[cfg(windows)]
+    let handle = parent(app, &ctx);
     let lang = if ar { Lang::Ar } else { Lang::En };
     let mut closed = false;
     let place = if ar { egui::Panel::left("waraq_ai_panel") } else { egui::Panel::right("waraq_ai_panel") };
     place.default_size(380.0).min_size(300.0).resizable(true).frame(egui::Frame::NONE).show(ui, |ui| {
         let mut host = WriteHost { app: &mut *app, settings: &mut settings, allowed, ctx };
-        closed = panel.ui_web(ui, &mut host, lang, dark, handle.as_ref()).close;
+        #[cfg(windows)]
+        let events = panel.ui_web(ui, &mut host, lang, dark, handle.as_ref());
+        // Elsewhere the advanced mode (the person's own API key) is the panel.
+        #[cfg(not(windows))]
+        let events = panel.ui(ui, &mut host, lang, dark, false);
+        closed = events.close;
     });
     app.ai.panel = Some(panel);
     app.ai.settings = settings;
