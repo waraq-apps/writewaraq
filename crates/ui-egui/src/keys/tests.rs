@@ -1608,3 +1608,73 @@ fn the_owner_plan_never_locks() {
     assert!(!app.licence_bar_shown());
     assert!(!app.window_title().contains("Unlicensed"));
 }
+
+// ---- Tab from the keyboard (owner report, 21 Dec 2026: Tab inside text did not move the text on) ----
+
+/// The caret's x on its page, in points.
+fn caret_x(h: &mut H) -> f32 {
+    let s = &mut h.state_mut().session;
+    let at = s.sel.focus.clone();
+    s.layout().caret(&at).expect("the caret is laid out").x
+}
+
+fn press(h: &mut H, key: Key, modifiers: Modifiers) {
+    alt_frame(h, vec![key_event(key, true, modifiers), key_event(key, false, modifiers)]);
+}
+
+/// Tab inside text types a tab that reaches the next default stop (0.5", 36 pt), each press one stop further, in a
+/// left-to-right and a right-to-left paragraph; Backspace takes the tab away.
+#[test]
+fn tab_inside_text_moves_the_text_to_the_next_stop_each_press() {
+    for rtl in [false, true] {
+        // The right-to-left case runs in the Arabic interface, as the owner uses it.
+        let mut app = new_app();
+        if rtl {
+            app.ui.language = "ar".into();
+        }
+        let mut h = app_harness(app);
+        if rtl {
+            run(&mut h, "para.rtl", json!({}));
+        }
+        alt_frame(&mut h, vec![egui::Event::Text("ab".into())]);
+        let start = caret_x(&mut h);
+        press(&mut h, Key::Tab, Modifiers::NONE);
+        assert_eq!(body(h.state()), "ab\t", "rtl {rtl}: Tab types a tab character");
+        let one = caret_x(&mut h);
+        press(&mut h, Key::Tab, Modifiers::NONE);
+        let two = caret_x(&mut h);
+        assert_eq!(body(h.state()), "ab\t\t");
+        let step = (two - one).abs();
+        assert!((step - 36.0).abs() < 1.5, "rtl {rtl}: the second tab moves one default stop (36 pt), moved {step}");
+        assert!((one - start).abs() > 1.0, "rtl {rtl}: the first tab moves the caret on to the first stop");
+        if rtl {
+            assert!(two < one, "a right-to-left paragraph measures its stops from the right");
+        } else {
+            assert!(two > one);
+        }
+        press(&mut h, Key::Backspace, Modifiers::NONE);
+        assert_eq!(body(h.state()), "ab\t", "rtl {rtl}: Backspace removes the tab");
+    }
+}
+
+/// Tab in a table goes to the next cell and adds a row from the last one; Ctrl+Tab types a tab in the cell.
+#[test]
+fn tab_in_a_table_moves_between_cells_and_ctrl_tab_types_a_tab() {
+    let mut h = alt_frame_app();
+    run(&mut h, "insert.table", json!({"rows": 1, "cols": 2}));
+    let cell = |h: &H| h.state().session.sel.focus.path.cell().map(|(_, r, c)| (r, c));
+    assert_eq!(cell(&h), Some((0, 0)));
+    press(&mut h, Key::Tab, Modifiers::NONE);
+    assert_eq!(cell(&h), Some((0, 1)), "Tab goes to the next cell");
+    press(&mut h, Key::Tab, Modifiers::NONE);
+    assert_eq!(cell(&h), Some((1, 0)), "Tab in the last cell adds a row");
+    press(&mut h, Key::Tab, Modifiers { shift: true, ..Modifiers::NONE });
+    assert_eq!(cell(&h), Some((0, 1)), "Shift+Tab goes back a cell");
+    if !cfg!(target_os = "macos") {
+        press(&mut h, Key::Tab, Modifiers { command: true, ctrl: true, ..Modifiers::NONE });
+        assert_eq!(cell(&h), Some((0, 1)), "Ctrl+Tab stays in the cell");
+        let s = &h.state().session;
+        let text = s.doc.para_at(&s.sel.focus).map(|p| p.plain_text()).unwrap_or_default();
+        assert_eq!(text, "\t", "and types a tab there");
+    }
+}
