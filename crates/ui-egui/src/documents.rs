@@ -437,6 +437,22 @@ mod tests {
         assert!(a.close_requested());
     }
 
+    /// One close request is enough: a saved document's window closes at once, and a document with unsaved changes shows
+    /// its Save prompt in the same call (nothing waits for a second click); Don't Save then lets the next request close.
+    #[test]
+    fn one_close_request_closes_or_asks_at_once() {
+        let mut saved = app();
+        use waraq::ui::shell::embed::CloseDecision;
+        assert!(matches!(saved.close_decision(), CloseDecision::Close), "a saved document closes on the first request");
+
+        let mut a = app();
+        a.run("text.insert", json!({"text": "Unsaved"})).unwrap();
+        assert!(matches!(a.close_decision(), CloseDecision::Hold));
+        assert!(prompt(&a).is_some() && a.closing.is_some(), "the first request shows the Save prompt");
+        a.run("ui.saveChanges", json!({"answer": "dontSave"})).unwrap();
+        assert!(matches!(a.close_decision(), CloseDecision::Close), "answered: the next request closes");
+    }
+
     /// In one window (the web app), a request an agent's command makes for a document that isn't
     /// shown never acts on the shown one: Print doesn't open Backstage over it.
     #[test]

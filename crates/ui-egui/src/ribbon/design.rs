@@ -123,37 +123,41 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 const WATERMARKS: [(&str, [&str; 2]); 3] =
     [("Confidential", ["CONFIDENTIAL", "DO NOT COPY"]), ("Disclaimers", ["DRAFT", "SAMPLE"]), ("Urgent", ["ASAP", "URGENT"])];
 
+/// A thumbnail painter of a menu gallery.
+type GalleryPainter = Box<dyn Fn(&waraq::ui::primitives::ContentPainterCx<'_>, egui::Rect)>;
+
 /// The Watermark drop-down's gallery, as Word's: each watermark on a small page, under its heading.
 fn watermark_gallery(ui: &mut egui::Ui, cx: &mut waraq::ui::contract::BodyCx<'_>, app: &mut WordApp) {
-    use waraq::ui::contract::{ActivateOn, CollectionEvent, SelectMode, ShowCollection as _};
-    use waraq::ui::list::{ThumbAspect, ThumbSize};
-    use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
-    for (heading, texts) in &WATERMARKS {
-        MenuItem::heading(crate::tl!(heading).to_string()).show(ui);
-        let source = waraq::behavior::keyed(texts, |text| *text);
-        let out = ui
-            .push_id(heading, |ui| {
-                TileGrid::new(crate::tl!(heading).to_string())
-                    .caption(CaptionPlace::None)
-                    .select(SelectMode::None)
-                    .activate(ActivateOn::Click)
-                    .card_columns(4)
-                    .thumb_size(ThumbSize::Medium)
-                    // One row each, all shown; the menu's body is the one scroll.
-                    .natural_height(true)
-                    .show_items(ui, &source, &mut |text, _| {
-                        let text: &'static str = text;
-                        let shown = crate::tl!(text).to_string();
-                        Tile::new(shown.clone()).thumb(ThumbAspect::new(3, 4), move |cx, r| paint_watermark_page(cx, r, &shown))
-                    })
+    use waraq::ui::menu::{GalleryEntry, GallerySection, MenuGallery};
+    let painters: Vec<[GalleryPainter; 2]> = WATERMARKS
+        .iter()
+        .map(|(_, texts)| {
+            texts.map(|text| {
+                let shown = crate::tl!(text).to_string();
+                Box::new(move |cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect| paint_watermark_page(cx, r, &shown))
+                    as GalleryPainter
             })
-            .inner;
-        for event in &out.response.events {
-            if let CollectionEvent::Activate(text) = event {
-                let _ = app.run("design.watermark", json!({"text": text}));
-                cx.request_close();
-            }
-        }
+        })
+        .collect();
+    let entries: Vec<[GalleryEntry<'_>; 2]> = WATERMARKS
+        .iter()
+        .zip(&painters)
+        .map(|((_, texts), paint)| [0, 1].map(|i| GalleryEntry::new(crate::tl!(texts[i]).to_string(), paint[i].as_ref())))
+        .collect();
+    let sections: Vec<GallerySection<'_>> = WATERMARKS
+        .iter()
+        .zip(&entries)
+        .map(|((heading, _), entries)| GallerySection::new(crate::tl!(heading).to_string(), &entries[..]))
+        .collect();
+    let out = MenuGallery::new(crate::tl!("Watermark").to_string(), &sections)
+        .columns(4)
+        .aspect(waraq::ui::list::ThumbAspect::new(3, 4))
+        .show(ui);
+    if let Some((section, at)) = out.picked
+        && let Some(text) = WATERMARKS.get(section).and_then(|(_, texts)| texts.get(at))
+    {
+        let _ = app.run("design.watermark", json!({"text": text}));
+        cx.request_close();
     }
 }
 

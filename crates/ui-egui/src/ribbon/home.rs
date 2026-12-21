@@ -245,28 +245,28 @@ const NUMBERING: [(&str, &str, [&str; 3]); 7] = [
     ("i. ii. iii.", "lowerRoman", ["i.", "ii.", "iii."]),
 ];
 
+/// A thumbnail painter of a menu gallery.
+type GalleryPainter = Box<dyn Fn(&waraq::ui::primitives::ContentPainterCx<'_>, egui::Rect)>;
+
 /// The Numbering drop-down's library, as Word's: a picture per format of three numbered lines, picked by a click.
 fn numbering_library(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
-    MenuItem::heading(tl!("Numbering Library").to_string()).show(ui);
-    let source = keyed(&NUMBERING, |(_, kind, _)| *kind);
-    let out = TileGrid::new(tl!("Numbering Library").to_string())
-        .caption(CaptionPlace::None)
-        .select(SelectMode::None)
-        .activate(ActivateOn::Click)
-        .card_columns(4)
-        .thumb_size(ThumbSize::Medium)
-        // Two rows, all shown; the menu's body is the one scroll.
-        .natural_height(true)
-        .show_items(ui, &source, &mut |kind, _| {
-            let kind: &'static str = kind;
-            let (name, _, marks) = NUMBERING.iter().find(|(_, k, _)| *k == kind).copied().unwrap_or(NUMBERING[0]);
-            Tile::new(tl!(name).to_string()).thumb(ThumbAspect::SQUARE, move |cx, r| paint_numbers(cx, r, marks))
-        });
-    for event in &out.response.events {
-        if let CollectionEvent::Activate(kind) = event {
-            let _ = app.run("para.numbering", json!({"kind": kind}));
-            cx.request_close();
-        }
+    use waraq::ui::menu::{GalleryEntry, GallerySection, MenuGallery};
+    let painters: Vec<GalleryPainter> = NUMBERING
+        .iter()
+        .map(|(_, _, marks)| {
+            let marks = *marks;
+            Box::new(move |cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect| paint_numbers(cx, r, marks)) as GalleryPainter
+        })
+        .collect();
+    let entries: Vec<GalleryEntry<'_>> =
+        NUMBERING.iter().zip(&painters).map(|((name, _, _), paint)| GalleryEntry::new(tl!(name).to_string(), paint.as_ref())).collect();
+    let sections = [GallerySection::new(tl!("Numbering Library").to_string(), &entries)];
+    let out = MenuGallery::new(tl!("Numbering Library").to_string(), &sections).columns(4).aspect(ThumbAspect::SQUARE).show(ui);
+    if let Some((_, at)) = out.picked
+        && let Some((_, kind, _)) = NUMBERING.get(at)
+    {
+        let _ = app.run("para.numbering", json!({"kind": kind}));
+        cx.request_close();
     }
 }
 

@@ -83,6 +83,9 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
         // the unsaved-documents guard.
         let ctx = ui.ctx().clone();
         let _ = WindowHost::of(&ctx).act(ctx.viewport_id(), WindowAction::Close);
+        // The close is read on the next frame: one is asked for now, so an idle window doesn't wait for the next
+        // mouse move to close (or to show its Save prompt).
+        ctx.request_repaint();
     }
 }
 

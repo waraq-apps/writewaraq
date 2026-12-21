@@ -723,6 +723,7 @@ impl WordApp {
                     && let Some(ctx) = &self.ctx
                 {
                     WindowHost::of(ctx).act(ViewportId::ROOT, WindowAction::Close);
+                    ctx.request_repaint();
                 }
             }
         }
