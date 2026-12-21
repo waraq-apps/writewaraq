@@ -76,7 +76,7 @@ fn the_launcher_switch_starts_and_stops_the_agent_link() {
     set_switch(&mut app, AgentSwitch::fixed(true, true));
     app.sync_agents(&ctx);
     let on = port(&app);
-    assert!(on.is_some() && app.control.is_some(), "on in the launcher: the link serves");
+    assert!(on.is_some() && app.control.is_some(), "on in the launcher: the link serves; link: {}", app.agent_link_json());
     assert!(dir.settings().join(CONNECTION_FILE).is_file(), "and says where");
     let roots = app.agent_roots().expect("agent requests are confined");
     assert!(roots.write_root().is_some_and(|root| root.ends_with("WriteWaraq")), "to the agent folder");
@@ -109,7 +109,9 @@ fn an_agent_saves_inside_its_folder_and_is_refused_outside() {
     let ctx = crate::test_harness::context();
     let mut app = linked(&dir, AgentSwitch::fixed(true, true));
     app.sync_agents(&ctx);
-    let window = find_window(&dir.settings(), "WriteWaraq").unwrap().expect("the window accepts agents");
+    let window = find_window(&dir.settings(), "WriteWaraq")
+        .unwrap()
+        .unwrap_or_else(|| panic!("the window accepts agents; link: {}", app.agent_link_json()));
     let addr = window.addr().parse().unwrap();
     let token = window.token.clone();
     let inside = dir.agent_folder().join("inside.docx");
@@ -156,7 +158,7 @@ fn an_agents_shortcut_saves_only_inside_its_folder() {
         }
     };
     frames(&mut h, 6);
-    assert!(h.state().agent_roots().is_some(), "the agent link serves");
+    assert!(h.state().agent_roots().is_some(), "the agent link serves; link: {}", h.state().agent_link_json());
     let ctx = h.ctx.clone();
     h.state_mut().canvas.focus_page(&ctx);
     frames(&mut h, 4);
