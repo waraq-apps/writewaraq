@@ -43,6 +43,8 @@ macro_rules! tl {
 mod waraq_screens;
 #[cfg(not(target_arch = "wasm32"))]
 mod licence;
+#[cfg(not(target_arch = "wasm32"))]
+mod ai;
 pub mod a11y;
 pub mod a11y_pane;
 pub mod backstage;
@@ -484,6 +486,9 @@ pub struct WordApp {
     /// The Waraq licence lock ([`licence`]); `None` in a window without it (tests, the web).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) licence: Option<waraq_licence::ui::Gate>,
+    /// The AI assistants (the ribbon group and the docked panel, [`ai`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) ai: ai::AiState,
     /// «يتوفر إصدار جديد»: a newer version on waraqapps.com (started by `updates_ui::tick` in the desktop app); `None` in tests and the web.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) update_bar: Option<waraq_update_notice::ui::UpdateBar>,

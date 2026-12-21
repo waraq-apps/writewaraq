@@ -125,6 +125,8 @@ impl WordApp {
             #[cfg(not(target_arch = "wasm32"))]
             licence: None,
             #[cfg(not(target_arch = "wasm32"))]
+            ai: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
             update_bar: None,
             restarting_for_update: false,
             pass_roots: None,

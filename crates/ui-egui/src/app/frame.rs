@@ -143,6 +143,8 @@ impl WordApp {
                     crate::canvas::empty_state(app, ui);
                     return;
                 }
+                #[cfg(not(target_arch = "wasm32"))]
+                crate::ai::side(app, ui);
                 panes::show(app, ui, |ui, _cx, app| {
                     if app.session.md_source.is_some() {
                         crate::md_source::show(app, ui);

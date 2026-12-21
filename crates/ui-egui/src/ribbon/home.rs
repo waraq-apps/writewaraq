@@ -780,6 +780,17 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    row.group(ribbon_group("assistants", "Assistants", "comment", None), |ui| {
+        for provider in crate::ai::providers() {
+            let name = provider.name();
+            let tip = tl!("Open the %1 assistant beside the document").replace("%1", name);
+            let button = Button::new(tl!(name).to_string()).icon(crate::icons::spec("comment")).tooltip(tip).arrangement(Arrangement::Stacked);
+            if button.show(ui).clicked() {
+                crate::ai::toggle(app, provider);
+            }
+        }
+    });
 }
 
 #[cfg(test)]
