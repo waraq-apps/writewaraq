@@ -259,7 +259,7 @@ fn gate_screens() {
     std::fs::create_dir_all(&dir).expect("the folder");
     type Setup = fn(&mut WordApp);
     // (scene, ribbon tab, dialog, set-up)
-    let scenes: [(&str, &str, Option<&str>, Setup); 16] = [
+    let scenes: [(&str, &str, Option<&str>, Setup); 17] = [
         ("home", "Home", None, home_page),
         ("settings", "Home", None, settings_page),
         ("about", "Home", Some("about"), nothing),
@@ -276,6 +276,8 @@ fn gate_screens() {
         ("menu-body", "Home", None, select_body),
         ("menu-list", "Home", None, select_list),
         ("dialog-recipients", "Mailings", Some("recipientList"), load_recipients),
+        // Insert › Chart: the gallery of chart types, the shared set's `chart_type_*` pictures.
+        ("chart-gallery", "Insert", Some("insertChart"), select_body),
     ];
     for (code, dark, (percent, screen)) in [
         ("ar", false, (100, (egui::vec2(1920.0, 1080.0), 1.0))),

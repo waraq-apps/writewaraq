@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 
 use waraq::behavior::{ColumnKey, ColumnWidth, Selection, SelectionChange, keyed};
-use waraq::table::ui::{ChartPrimitive, paint_chart};
+use waraq::table::ui::ChartPrimitive;
 use waraq::ui::buttons::{Button, IconButton};
 use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
@@ -265,8 +265,23 @@ pub fn chart_primitives(kind: ChartType, col: [Color32; 3], line: Color32, size:
     out
 }
 
+/// The shared set's picture of each chart type (waraq-icons v1.7.0 `chart_type_*`).
+pub(crate) fn chart_type_picture(kind: ChartType) -> &'static str {
+    match kind {
+        ChartType::Column => "chart_type_column_clustered",
+        ChartType::ColumnStacked => "chart_type_column_stacked",
+        ChartType::Bar => "chart_type_bar_clustered",
+        ChartType::BarStacked => "chart_type_bar_stacked",
+        ChartType::Line => "chart_type_line",
+        ChartType::Area => "chart_type_area",
+        ChartType::Pie => "chart_type_pie",
+        ChartType::Doughnut => "chart_type_doughnut",
+        ChartType::Scatter => "chart_type_scatter",
+    }
+}
+
 /// The chart types as tiles, one picked; true when a type was activated (double click or Enter).
-fn chart_grid(ui: &mut Ui, colors: [Color32; 3], form: &mut ChartTypeForm) -> bool {
+fn chart_grid(ui: &mut Ui, _colors: [Color32; 3], form: &mut ChartTypeForm) -> bool {
     let kinds: Vec<ChartType> = ChartType::ALL.to_vec();
     let positions: Vec<usize> = (0..kinds.len()).collect();
     let current = kinds.iter().position(|k| *k == form.kind).unwrap_or(0);
@@ -283,9 +298,11 @@ fn chart_grid(ui: &mut Ui, colors: [Color32; 3], form: &mut ChartTypeForm) -> bo
         .show_items(ui, &source, &mut |key, _| {
             let kind = kinds.get(*key).copied().unwrap_or_default();
             Tile::new(tl!(kind.label()).to_string()).thumb(ThumbAspect::new(19, 15), move |cx, rect| {
-                // PLAN: `ContentPainterCx` has no muted-ink accessor; the plain ink until it gains one
-                let primitives = chart_primitives(kind, colors, cx.ink(), rect.size());
-                cx.with_draw(|draw| paint_chart(draw, rect.min, &primitives, 1.0));
+                // The shared set's chart-type picture (`chart_type_*`, drawn for 48 points and up); a pale ink is
+                // a dark interface, which takes the dark drawing.
+                let ink = cx.ink();
+                let dark = u32::from(ink.r()) + u32::from(ink.g()) + u32::from(ink.b()) > 3 * 128;
+                crate::icons::shared::paint_picture(&cx.painter, chart_type_picture(kind), rect.shrink(rect.height() * 0.08), dark);
             })
         });
     let mut activated = false;

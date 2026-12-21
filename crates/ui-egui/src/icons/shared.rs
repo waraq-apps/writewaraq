@@ -763,6 +763,19 @@ impl Shared {
     }
 }
 
+/// A large picture of the set (a gallery tile's, 48 points or more, such as `chart_type_*`): drawn at the side of the
+/// largest square that fits `rect`, centred, in the light or dark drawing.
+pub(crate) fn paint_picture(painter: &Painter, id: &'static str, rect: Rect, dark: bool) {
+    let ctx = painter.ctx();
+    let ppp = ctx.pixels_per_point();
+    let side = rect.width().min(rect.height()).floor().max(1.0);
+    let min = (rect.center() - egui::vec2(side, side) / 2.0) * ppp;
+    let square = Rect::from_min_size(egui::pos2(min.x.round(), min.y.round()) / ppp, egui::vec2(side, side));
+    if let Some(texture) = (Shared { id }).texture(ctx, square, dark, false) {
+        painter.image(texture.id(), square, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+    }
+}
+
 /// The sides the set is drawn at; a slot a little larger shows the drawing at its own side, not stretched.
 const DRAWN: [f32; 4] = [32.0, 24.0, 20.0, 16.0];
 
