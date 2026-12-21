@@ -696,10 +696,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                                     .show(ui);
                             }
                             Divider::horizontal().show(ui);
-                            MenuItem::command(CommandRef::new("insert.horizontalLine"))
-                                .label(tl!("Horizontal Line").to_string())
-                                .icon(crate::icons::spec("horizontal_line"))
-                                .show(ui);
+                            MenuItem::command(CommandRef::new("insert.horizontalLine")).label(tl!("Horizontal Line").to_string()).show(ui);
                             MenuItem::command(CommandRef::new("para.borders"))
                                 .label(tl!("Borders and Shading…").to_string())
                                 .icon(crate::icons::spec("borders"))
