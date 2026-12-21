@@ -97,12 +97,12 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         let face = Button::new(tl!("Borders").to_string()).icon(crate::icons::spec("borders")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("Borders").to_string(), Some("table.borders"), |ui, _| {
             for (label, kind, icon) in [
-                ("All Borders", "all", "border_all"),
-                ("Outside Borders", "outside", "border_outside"),
-                ("Inside Borders", "inside", "border_inside"),
-                ("No Border", "none", "border_none"),
-                ("Top Border", "top", "border_top"),
-                ("Bottom Border", "bottom", "border_bottom"),
+                ("All Borders", "all", "borderAll"),
+                ("Outside Borders", "outside", "borderOutside"),
+                ("Inside Borders", "inside", "borderInside"),
+                ("No Border", "none", "borderNone"),
+                ("Top Border", "top", "borderTop"),
+                ("Bottom Border", "bottom", "borderBottom"),
             ] {
                 MenuItem::command(CommandRef::with_params("table.borders", json!({"kind": kind})))
                     .label(tl!(label).to_string())

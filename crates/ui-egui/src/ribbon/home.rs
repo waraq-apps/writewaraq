@@ -681,14 +681,14 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         CommandRef::with_params("para.borders", json!({"kind": "bottom"})),
                         SplitMenu::Body(Box::new(|ui, _| {
                             for (l, k, icon) in [
-                                ("Bottom Border", "bottom", "border_bottom"),
-                                ("Top Border", "top", "border_top"),
-                                ("Left Border", "left", "border_left"),
-                                ("Right Border", "right", "border_right"),
-                                ("No Border", "none", "border_none"),
-                                ("All Borders", "all", "border_all"),
-                                ("Outside Borders", "outside", "border_outside"),
-                                ("Inside Borders", "inside", "border_inside"),
+                                ("Bottom Border", "bottom", "borderBottom"),
+                                ("Top Border", "top", "borderTop"),
+                                ("Left Border", "left", "borderLeft"),
+                                ("Right Border", "right", "borderRight"),
+                                ("No Border", "none", "borderNone"),
+                                ("All Borders", "all", "borderAll"),
+                                ("Outside Borders", "outside", "borderOutside"),
+                                ("Inside Borders", "inside", "borderInside"),
                             ] {
                                 MenuItem::command(CommandRef::with_params("para.borders", json!({"kind": k})))
                                     .label(tl!(l).to_string())
@@ -696,7 +696,10 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                                     .show(ui);
                             }
                             Divider::horizontal().show(ui);
-                            MenuItem::command(CommandRef::new("insert.horizontalLine")).label(tl!("Horizontal Line").to_string()).show(ui);
+                            MenuItem::command(CommandRef::new("insert.horizontalLine"))
+                                .label(tl!("Horizontal Line").to_string())
+                                .icon(crate::icons::spec("horizontalLine"))
+                                .show(ui);
                             MenuItem::command(CommandRef::new("para.borders"))
                                 .label(tl!("Borders and Shading…").to_string())
                                 .icon(crate::icons::spec("borders"))
