@@ -113,7 +113,7 @@ fn home_shows_the_paragraph_group_whole_in_a_1440_point_window() {
     assert!(shown("Borders"), "and its Borders button");
 }
 
-pub(super) fn png_data() -> String {
+pub(crate) fn png_data() -> String {
     let img = image::RgbaImage::from_fn(20, 10, |x, y| {
         if x > 2 && x < 17 && y > 2 && y < 7 { image::Rgba([200, 30, 30, 255]) } else { image::Rgba([255, 255, 255, 255]) }
     });

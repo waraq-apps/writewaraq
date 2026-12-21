@@ -280,4 +280,4 @@ fn tab_body(row: &mut RibbonRow<'_>, app: &mut WordApp, tab: &str) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

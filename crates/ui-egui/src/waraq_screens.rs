@@ -368,12 +368,28 @@ fn dropdown_screens() {
 
     /// The ribbon's body, between the tab strip and the ruler, in points.
     const BODY: std::ops::RangeInclusive<f32> = 56.0..=165.0;
-    /// (tab, set-up) for every tab with its own menus; Table Design shows once a table holds the caret.
+    /// (tab, set-up) for every tab with its own menus; a contextual tab shows once its object is selected (each insert
+    /// leaves the new object selected), the table tabs once a table holds the caret.
     type Setup = fn(&mut WordApp);
     fn table(app: &mut WordApp) {
         let _ = app.run("insert.table", serde_json::json!({"rows": 2, "cols": 2}));
     }
-    let tabs: [(&str, Setup); 11] = [
+    fn picture_selected(app: &mut WordApp) {
+        let _ = app.run("insert.picture", serde_json::json!({"data": crate::ribbon::tests::png_data(), "width": 160}));
+    }
+    fn shape(app: &mut WordApp) {
+        let _ = app.run("insert.shape", serde_json::json!({"kind": "rectangle", "width": 100, "height": 60}));
+    }
+    fn smart_art(app: &mut WordApp) {
+        let _ = app.run("insert.smartArt", serde_json::json!({"layout": "process"}));
+    }
+    fn chart(app: &mut WordApp) {
+        let _ = app.run("insert.chart", serde_json::json!({"type": "column"}));
+    }
+    fn equation(app: &mut WordApp) {
+        let _ = app.run("insert.equation", serde_json::json!({}));
+    }
+    let tabs: [(&str, Setup); 17] = [
         ("Home", nothing),
         ("Insert", nothing),
         ("Draw", nothing),
@@ -385,6 +401,12 @@ fn dropdown_screens() {
         ("View", nothing),
         ("Help", nothing),
         ("Table Design", table),
+        ("Table Layout", table),
+        ("Picture Format", picture_selected),
+        ("Shape Format", shape),
+        ("SmartArt Design", smart_art),
+        ("Chart Design", chart),
+        ("Equation", equation),
     ];
 
     fn harness(code: &str, dark: bool, tab: &str, setup: Setup, screen: (egui::Vec2, f32)) -> H {
