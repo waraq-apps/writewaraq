@@ -263,6 +263,8 @@ impl<'a> Exempt<'a> {
             names.extend(row.tags.iter().cloned());
             names.insert(tag);
         }
+        // Layout › Size: the paper names are the industry's (Letter, A4, B5 (JIS)) and stay as they are in every language.
+        names.extend(writewaraq_geom::PAPER_SIZES.iter().filter(|(n, ..)| !n.starts_with("Envelope ")).map(|(n, ..)| n.to_string()));
         for m in crate::credits::MODELS {
             names.extend([m.company, m.model, m.version].map(str::to_string));
         }

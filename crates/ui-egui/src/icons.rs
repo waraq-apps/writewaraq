@@ -600,6 +600,7 @@ mod tests {
                         "IconId::new(\"" => waraq::ui::primitives::has_icon(&IconId::from(Cow::Owned(name.to_owned()))),
                         _ => {
                             glyphs::ICONS.iter().any(|g| g.0 == name)
+                                || shared::find(name).is_some()
                                 || waraq::ui::primitives::has_icon(&match OWN_OVER_CATALOG.iter().find(|(p, _)| *p == name) {
                                     Some((_, own)) => IconId::new(own),
                                     None => IconId::from(Cow::Owned(name.to_owned())),
