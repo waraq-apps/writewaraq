@@ -7693,7 +7693,7 @@ dependencies = [
 [[package]]
 name = "waraq-icons"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.3.0#006202c70367e7d6b679845006ef9c10b5f37c7b"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.5.0#ebad5fa5458eff65fd8480a6ad8bcad48d65996d"
 
 [[package]]
 name = "waraq-image-codecs"
