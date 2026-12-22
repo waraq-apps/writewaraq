@@ -163,7 +163,6 @@ fn watermark_gallery(ui: &mut egui::Ui, cx: &mut waraq::ui::contract::BodyCx<'_>
 
 /// A Watermark picture: a small page with grey text lines and the watermark's word across it.
 fn paint_watermark_page(cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect, text: &str) {
-    use waraq::ui::primitives::{HAlign, TextRun};
     let ink = cx.ink();
     let hair = 1.0 / cx.painter.ctx().pixels_per_point();
     let page = r.shrink(r.width() * 0.06);
@@ -177,12 +176,17 @@ fn paint_watermark_page(cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egu
         let y = body.top() + pitch * (i as f32 + 0.5);
         cx.painter.line_segment([egui::pos2(body.left(), y), egui::pos2(body.right(), y)], line);
     }
-    // The watermark's word over the faint text, as the real one sits behind the document's text.
-    let band = egui::Rect::from_center_size(page.center(), egui::vec2(page.width(), page.height() * 0.3));
-    cx.with_draw(|d| {
-        d.text(
-            band,
-            &TextRun::new(text).role(waraq::theme::TypeRole::Caption).align(HAlign::Center),
-        );
-    });
+    // The watermark's word over the faint text, as the real one sits behind the document's text. The word is
+    // drawn at the size that fits the page's width, as Word's thumbnails shrink a long word (CONFIDENTIAL)
+    // rather than cut it.
+    let room = page.width() * 0.9;
+    let colour = ink.gamma_multiply(0.75);
+    let mut size = (page.height() * 0.12).clamp(6.0, 12.0);
+    let mut galley = cx.painter.layout_no_wrap(text.to_owned(), egui::FontId::proportional(size), colour);
+    if galley.size().x > room {
+        size = (size * room / galley.size().x).max(4.0);
+        galley = cx.painter.layout_no_wrap(text.to_owned(), egui::FontId::proportional(size), colour);
+    }
+    let at = egui::Align2::CENTER_CENTER.anchor_size(page.center(), galley.size());
+    cx.painter.galley(at.min, galley, colour);
 }
