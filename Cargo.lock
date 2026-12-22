@@ -7854,7 +7854,7 @@ dependencies = [
 [[package]]
 name = "waraq-ai-panel"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?rev=346036ebfd55d0f0684d1865fe7c1659d214f8a8#346036ebfd55d0f0684d1865fe7c1659d214f8a8"
+source = "git+https://github.com/waraq-apps/waraq-libs?rev=9f6c39d9d608ac15a382af066e5f7999c142c77a#9f6c39d9d608ac15a382af066e5f7999c142c77a"
 dependencies = [
  "egui",
  "keyring",
@@ -10621,6 +10621,7 @@ dependencies = [
  "arboard",
  "cfb",
  "chrono",
+ "clipboard-win",
  "eframe",
  "egui",
  "egui_extras",
