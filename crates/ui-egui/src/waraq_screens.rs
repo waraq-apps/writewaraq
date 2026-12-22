@@ -682,7 +682,7 @@ fn ai_panel_screens() {
 #[ignore = "writes pictures for review"]
 #[cfg(not(target_arch = "wasm32"))]
 fn ai_reply_screens() {
-    use egui_kittest::kittest::{By, Queryable};
+    use egui_kittest::kittest::Queryable;
     type H = egui_kittest::Harness<'static, WordApp>;
     fn steps(h: &mut H, n: usize) {
         for _ in 0..n {
@@ -722,7 +722,7 @@ fn ai_reply_screens() {
             steps(&mut h, 30);
             image_of(&mut h, &dir, &name);
             let insert = if code == "ar" { "إدراج في المستند" } else { "Insert into document" };
-            h.get_by(By::new().label(insert)).click();
+            h.get_by_label(insert).click();
             steps(&mut h, 10);
             image_of(&mut h, &dir, &format!("{name}-inserted"));
         }

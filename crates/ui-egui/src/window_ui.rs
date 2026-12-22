@@ -253,6 +253,8 @@ impl WordApp {
             // App-wide: preferences, recent lists, and the settings the session owns while
             // running.
             ribbon_collapsed: _,
+            // The AI assistants' model and consent settings: app-wide.
+            ai: _,
             word_tab_set: _,
             quick_access_toolbar: _,
             recent: _,
