@@ -655,3 +655,21 @@ fn popup_screens() {
         steps(&mut h);
     }
 }
+
+/// The assistants panel beside the document: each assistant, in Arabic and English, light and dark. The page itself is
+/// the provider's own and cannot be drawn headless, so the picture shows our bar, the panel's frame and its notice.
+#[test]
+#[ignore = "writes pictures for review"]
+#[cfg(not(target_arch = "wasm32"))]
+fn ai_panel_screens() {
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
+    std::fs::create_dir_all(&dir).expect("the folder");
+    for provider in crate::ai::providers() {
+        for code in ["ar", "en"] {
+            for dark in [false, true] {
+                let name = format!("ai-{}-{code}-{}", provider.name().to_lowercase(), if dark { "dark" } else { "light" });
+                picture_set(code, dark, "Home", None, None, move |app| crate::ai::toggle(app, provider), &name, &dir);
+            }
+        }
+    }
+}
