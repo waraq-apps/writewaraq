@@ -126,3 +126,18 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
         app.ai.shown = None;
     }
 }
+
+/// English wording the assistants panel draws itself (it carries its own Arabic), plus the product
+/// names. The interface-text audit treats these as known names, not as untranslated wording.
+#[cfg(test)]
+pub(crate) const PANEL_TEXTS: &[&str] = &[
+    "ChatGPT",
+    "Claude",
+    "Gemini",
+    "Insert from clipboard",
+    "Open in browser",
+    "Replace selection from clipboard",
+    "Send selection to chat",
+    "The app window is not available.",
+    "The page can't be shown here. Use \u{201c}Open in browser\u{201d}.",
+];
