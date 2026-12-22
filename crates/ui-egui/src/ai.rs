@@ -3,7 +3,7 @@
 //! and what comes back is what they copy from the chat. The advanced mode uses their own API key.
 //! Nothing is sent before the person asks, and an insert or a replace shows a preview and can be undone.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use egui::Ui;
@@ -22,7 +22,6 @@ pub(crate) struct AiState {
     /// The assistant shown, or none while the panel is closed.
     shown: Option<Provider>,
     panel: Option<Panel>,
-    settings: HashMap<String, String>,
 }
 
 /// Opens the panel on `provider`, or closes it when that assistant is already the one shown.
@@ -47,7 +46,7 @@ fn store() -> Arc<dyn KeyStore> {
 /// What the panel reads and does in this window. The panel itself is taken out of the app while it draws.
 struct WriteHost<'a> {
     app: &'a mut WordApp,
-    settings: &'a mut HashMap<String, String>,
+    settings: &'a mut BTreeMap<String, String>,
     allowed: bool,
     ctx: egui::Context,
 }
@@ -104,7 +103,8 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
     let dark = ui.visuals().dark_mode;
     let allowed = app.licence.as_ref().is_none_or(|g| g.allows("ai"));
     let mut panel = app.ai.panel.take().unwrap_or_else(|| Panel::new(provider, Arc::new(waraq_ai::UreqTransport::new()), store()));
-    let mut settings = std::mem::take(&mut app.ai.settings);
+    // The model chosen and the consent given, per assistant, are kept with the other preferences.
+    let mut settings = std::mem::take(&mut app.ui.ai);
     let ctx = ui.ctx().clone();
     #[cfg(windows)]
     let handle = parent(app, &ctx);
@@ -121,7 +121,7 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
         closed = events.close;
     });
     app.ai.panel = Some(panel);
-    app.ai.settings = settings;
+    app.ui.ai = settings;
     if closed {
         app.ai.shown = None;
     }
@@ -149,4 +149,45 @@ pub(crate) fn show_api_mode(app: &mut WordApp, provider: Provider) {
     panel.set_api_mode(true);
     app.ai.panel = Some(panel);
     app.ai.shown = Some(provider);
+}
+
+/// A stand-in for the provider in the review pictures: it answers the model list and one chat with a fixed reply, and
+/// never touches the network.
+#[cfg(test)]
+struct MockProvider {
+    reply: String,
+}
+
+#[cfg(test)]
+impl waraq_ai::Transport for MockProvider {
+    fn send(
+        &self,
+        req: &waraq_ai::provider::HttpRequest,
+        on_head: &mut dyn FnMut(waraq_ai::transport::Head),
+        on_chunk: &mut dyn FnMut(&[u8]) -> bool,
+    ) -> Result<(), waraq_ai::transport::NetError> {
+        on_head(waraq_ai::transport::Head { status: 200, retry_after: None });
+        let body = if req.url.contains("/models") {
+            json!({"data": [{"id": "model-1", "display_name": "Model 1", "lifecycle": "active"}]}).to_string()
+        } else {
+            let delta = json!({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": self.reply}});
+            format!("event: content_block_delta\ndata: {delta}\n\nevent: message_stop\ndata: {{\"type\":\"message_stop\"}}\n\n")
+        };
+        on_chunk(body.as_bytes());
+        Ok(())
+    }
+}
+
+/// Opens the panel on Claude in the advanced mode with a key, consent and a mocked provider that answers with `reply`.
+#[cfg(test)]
+pub(crate) fn show_mock_chat(app: &mut WordApp, reply: &str) {
+    let provider = Provider::Claude;
+    let store = Arc::new(waraq_ai::MemoryStore::new());
+    store.save(provider, &waraq_ai::provider::Key::new("test-key").expect("a key")).expect("saved");
+    let mut panel = Panel::new(provider, Arc::new(MockProvider { reply: reply.to_string() }), store);
+    panel.set_api_mode(true);
+    app.ai.panel = Some(panel);
+    app.ai.shown = Some(provider);
+    app.ui.ai.insert(format!("ai.consent.{}", provider.id()), "1".into());
+    app.ui.ai.insert(format!("ai.model.{}", provider.id()), "model-1".into());
 }

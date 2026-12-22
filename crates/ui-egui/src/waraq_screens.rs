@@ -675,3 +675,60 @@ fn ai_panel_screens() {
         }
     }
 }
+
+/// The panel after an answer: the three reply buttons, then the insert with its notice and Undo. The provider is a
+/// mock that answers at once; nothing leaves the machine.
+#[test]
+#[ignore = "writes pictures for review"]
+#[cfg(not(target_arch = "wasm32"))]
+fn ai_reply_screens() {
+    use egui_kittest::kittest::{By, Queryable};
+    type H = egui_kittest::Harness<'static, WordApp>;
+    fn steps(h: &mut H, n: usize) {
+        for _ in 0..n {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
+    std::fs::create_dir_all(&dir).expect("the folder");
+    for code in ["ar", "en"] {
+        for dark in [false, true] {
+            let theme = if dark { "dark" } else { "light" };
+            let name = format!("ai-reply-{code}-{theme}");
+            if !wanted(&name) {
+                continue;
+            }
+            let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
+            crate::i18n::apply_language(lang);
+            let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
+            let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+            let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
+            app.ui.language = code.into();
+            app.stub_update_check();
+            let _ = app.run("ui.theme", serde_json::json!({"value": theme}));
+            crate::ai::show_mock_chat(&mut app, if code == "ar" { "هذه صياغة أوضح للفقرة: يلتقي الجميع كل خميس في المطبعة القديمة ليصنعوا أشياء جميلة معًا." } else { "Here is a tighter version: every Thursday evening, everyone meets in the old print shop to make things together." });
+            let mut h: H = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+                .with_size(egui::vec2(1440.0, 900.0))
+                .allow_missing_glyphs()
+                .with_accessibility_check(false)
+                .build_eframe(|_| app);
+            steps(&mut h, 40);
+            h.get_by_role(egui::accesskit::Role::MultilineTextInput).click();
+            steps(&mut h, 3);
+            h.get_by_role(egui::accesskit::Role::MultilineTextInput).type_text("Rewrite the first paragraph");
+            steps(&mut h, 3);
+            h.key_press(egui::Key::Enter);
+            steps(&mut h, 30);
+            image_of(&mut h, &dir, &name);
+            let insert = if code == "ar" { "إدراج في المستند" } else { "Insert into document" };
+            h.get_by(By::new().label(insert)).click();
+            steps(&mut h, 10);
+            image_of(&mut h, &dir, &format!("{name}-inserted"));
+        }
+    }
+    fn image_of(h: &mut H, dir: &std::path::Path, name: &str) {
+        let image = h.render().expect("the window renders");
+        image.save(dir.join(format!("{name}.png"))).expect("the picture is saved");
+    }
+}
