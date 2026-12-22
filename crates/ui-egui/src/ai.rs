@@ -62,6 +62,11 @@ impl Host for WriteHost<'_> {
         // One command, one undo step, as Keep Text Only does (new lines become paragraphs).
         let _ = self.app.session.run("edit.pasteText", &json!({"text": text}));
     }
+    fn insert_after_selection(&mut self, text: &str) {
+        // The caret goes to the end of the selection, then the text goes in as a new paragraph: one undo step.
+        let _ = self.app.session.run("select.collapse", &json!({"end": true}));
+        let _ = self.app.session.run("edit.pasteText", &json!({"text": format!("\n{text}")}));
+    }
     fn replace_selection(&mut self, text: &str) -> bool {
         if self.app.session.selected_text().is_empty() {
             return false;
@@ -133,10 +138,13 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
 pub(crate) const PANEL_TEXTS: &[&str] = &[
     "ChatGPT",
     "Claude",
+    "Dismiss",
     "Gemini",
+    "Insert after selection",
     "Insert from clipboard",
     "Open in browser",
     "Replace selection from clipboard",
+    "Replace selection with reply",
     "Send selection to chat",
     "The app window is not available.",
     "The page can't be shown here. Use \u{201c}Open in browser\u{201d}.",
@@ -190,4 +198,12 @@ pub(crate) fn show_mock_chat(app: &mut WordApp, reply: &str) {
     app.ai.shown = Some(provider);
     app.ui.ai.insert(format!("ai.consent.{}", provider.id()), "1".into());
     app.ui.ai.insert(format!("ai.model.{}", provider.id()), "model-1".into());
+}
+
+/// Raises the clipboard-watch bar as if the person had pressed the provider's own copy button on a reply.
+#[cfg(all(test, windows))]
+pub(crate) fn show_copied_reply(app: &mut WordApp, text: &str) {
+    if let Some(panel) = app.ai.panel.as_mut() {
+        panel.offer_copied(text);
+    }
 }

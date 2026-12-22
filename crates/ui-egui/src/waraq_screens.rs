@@ -681,6 +681,65 @@ fn ai_panel_screens() {
     }
 }
 
+/// The web-mode edit flow: «إرسال المحدد» (instruction and selection on the clipboard), then the bar that appears when
+/// a reply is copied, then the one-click replace with its Undo. The page itself is not drawn in pictures.
+#[test]
+#[ignore = "writes pictures for review"]
+#[cfg(all(not(target_arch = "wasm32"), windows))]
+fn ai_flow_screens() {
+    use egui_kittest::kittest::Queryable;
+    type H = egui_kittest::Harness<'static, WordApp>;
+    fn steps(h: &mut H, n: usize) {
+        for _ in 0..n {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(60));
+        }
+    }
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
+    std::fs::create_dir_all(&dir).expect("the folder");
+    for code in ["ar", "en"] {
+        for dark in [false, true] {
+            let theme = if dark { "dark" } else { "light" };
+            let name = format!("ai-flow-{code}-{theme}");
+            if !wanted(&name) {
+                continue;
+            }
+            let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
+            crate::i18n::apply_language(lang);
+            let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
+            let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+            let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
+            app.ui.language = code.into();
+            app.stub_update_check();
+            let _ = app.run("ui.theme", serde_json::json!({"value": theme}));
+            let _ = app.run("select.paragraph", serde_json::json!({}));
+            crate::ai::toggle(&mut app, crate::ai::providers()[0]);
+            let mut h: H = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+                .with_size(egui::vec2(1440.0, 900.0))
+                .allow_missing_glyphs()
+                .with_accessibility_check(false)
+                .build_eframe(|_| app);
+            steps(&mut h, 20);
+            let send = if code == "ar" { "إرسال المحدد إلى المحادثة" } else { "Send selection to chat" };
+            h.get_by_label(send).click();
+            steps(&mut h, 6);
+            image_of(&mut h, &dir, &format!("{name}-1-sent"));
+            let reply = if code == "ar" { "يلتقي الجميع كل خميس مساءً في المطبعة القديمة ليصنعوا أشياء جميلة معًا." } else { "Every Thursday evening, everyone meets in the old print shop to make things together." };
+            crate::ai::show_copied_reply(h.state_mut(), reply);
+            steps(&mut h, 6);
+            image_of(&mut h, &dir, &format!("{name}-2-offer"));
+            let replace = if code == "ar" { "استبدال المحدد بالرد" } else { "Replace selection with reply" };
+            h.get_by_label(replace).click();
+            steps(&mut h, 8);
+            image_of(&mut h, &dir, &format!("{name}-3-replaced"));
+        }
+    }
+    fn image_of(h: &mut H, dir: &std::path::Path, name: &str) {
+        let image = h.render().expect("the window renders");
+        image.save(dir.join(format!("{name}.png"))).expect("the picture is saved");
+    }
+}
+
 /// The panel after an answer: the three reply buttons, then the insert with its notice and Undo. The provider is a
 /// mock that answers at once; nothing leaves the machine.
 #[test]
