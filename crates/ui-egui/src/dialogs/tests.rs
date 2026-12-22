@@ -2607,7 +2607,8 @@ fn insert_chart_tiles_render_within_compact_bounds() {
     open_named(&mut h, "insertChart", json!({}));
     crate::test_harness::frames(&mut h, 4);
     let cell = h.get_by_role_and_label(Role::ListItem, "Clustered Column").rect();
-    assert!(cell.width() <= 90.0 && cell.height() <= 92.0, "chart tile should be compact (~85×87 pt), got {:?}", cell.size());
+    // The caption band keeps room for two lines, so a long name (Clustered Column) wraps instead of being cut.
+    assert!(cell.width() <= 90.0 && cell.height() <= 104.0, "chart tile should be compact (~85×101 pt), got {:?}", cell.size());
     let grid = h.get_by_role_and_label(Role::ListBox, "Chart types").rect();
     assert!(grid.width() <= 380.0, "3-column chart types grid should not exceed comfortable dialog proportions (~360 pt), got {:?}", grid.size());
 }
