@@ -1674,13 +1674,15 @@ fn tab_in_a_table_moves_between_cells() {
 
 /// Ctrl+Tab in a table cell types a tab there and stays in the cell.
 #[test]
-#[ignore = "waraq-libs v1.0.21: Ctrl+Tab reaches egui but the keymap does not run text.insertTab in the page"]
 fn ctrl_tab_in_a_table_cell_types_a_tab() {
     let mut h = alt_frame_app();
     run(&mut h, "insert.table", json!({"rows": 1, "cols": 2}));
     let cell = |h: &H| h.state().session.sel.focus.path.cell().map(|(_, r, c)| (r, c));
     if !cfg!(target_os = "macos") {
         press(&mut h, Key::Tab, Modifiers { command: true, ctrl: true, ..Modifiers::NONE });
+        // The keymap fires the command in this frame's output; the app runs it in the next frame.
+        alt_frame(&mut h, vec![]);
+        alt_frame(&mut h, vec![]);
         assert_eq!(cell(&h), Some((0, 0)), "Ctrl+Tab stays in the cell");
         let s = &h.state().session;
         let text = s.doc.para_at(&s.sel.focus).map(|p| p.plain_text()).unwrap_or_default();
@@ -1692,7 +1694,6 @@ fn ctrl_tab_in_a_table_cell_types_a_tab() {
 /// leaves Ctrl+Tab to the app's keymap; WriteWaraq has no document tabs in a window, its documents switch by
 /// View › Window › Switch Windows.
 #[test]
-#[ignore = "fails on v1.0.21 (the page stays 0); to check with waraq-libs"]
 fn ctrl_tab_in_a_dialog_still_turns_its_pages() {
     use crate::dialogs::dialogs_para::BordersForm;
     use crate::dialogs::host::FormHost;
@@ -1704,6 +1705,8 @@ fn ctrl_tab_in_a_dialog_still_turns_its_pages() {
     assert_eq!(tab(&h), 0);
     let body = |h: &H| h.state().session.doc.para_at(&h.state().session.sel.focus).map(|p| p.plain_text()).unwrap_or_default();
     press(&mut h, Key::Tab, mod_held());
+    alt_frame(&mut h, vec![]);
+    alt_frame(&mut h, vec![]);
     assert_eq!(tab(&h), 1, "Ctrl+Tab goes to the next page");
     assert_eq!(body(&h), "", "and types nothing in the document");
 }
