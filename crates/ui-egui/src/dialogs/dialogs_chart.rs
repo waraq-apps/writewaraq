@@ -22,7 +22,7 @@ use waraq::ui::runtime::env::Label;
 use waraq::ui::style::DataColor;
 use waraq::ui::table::Table;
 use waraq::ui::text::TextField;
-use waraq::ui::tile_grid::{GridZoom, Tile, TileGrid};
+use waraq::ui::tile_grid::{CaptionPlace, GridZoom, Tile, TileGrid};
 use egui::{Color32, Ui, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -290,6 +290,8 @@ fn chart_grid(ui: &mut Ui, _colors: [Color32; 3], form: &mut ChartTypeForm) -> b
         .thumb_size(ThumbSize::Large)
         .zoom(GridZoom::Fixed(1.6))
         .aspect(19.0 / 15.0)
+        // A long name (Clustered Column, Stacked Column) wraps onto a second line before it is cut, as Word shows it.
+        .caption(CaptionPlace::BelowWrapped)
         .select(SelectMode::Single)
         .card_columns(3)
         // Every type shows, as in production, so the dialog's body is the one scroll.
