@@ -671,6 +671,11 @@ fn ai_panel_screens() {
                 picture_set(code, dark, "Home", None, None, move |app| crate::ai::toggle(app, provider), &name, &dir);
                 let name = format!("{name}-api");
                 picture_set(code, dark, "Home", None, None, move |app| crate::ai::show_api_mode(app, provider), &name, &dir);
+                // The same two at 150%: a 1920 × 1080 screen drawn at 1.5, named with the scale.
+                let big = (egui::vec2(1280.0, 720.0), 1.5);
+                let at = format!("{}-150", name.trim_end_matches("-api"));
+                shoot(code, dark, "Home", None, None, move |app| crate::ai::toggle(app, provider), big, &at, &dir);
+                shoot(code, dark, "Home", None, None, move |app| crate::ai::show_api_mode(app, provider), big, &format!("{at}-api"), &dir);
             }
         }
     }
