@@ -141,3 +141,12 @@ pub(crate) const PANEL_TEXTS: &[&str] = &[
     "The app window is not available.",
     "The page can't be shown here. Use \u{201c}Open in browser\u{201d}.",
 ];
+
+/// Opens the panel on `provider` in the advanced mode (the person's own API key), for the review pictures.
+#[cfg(test)]
+pub(crate) fn show_api_mode(app: &mut WordApp, provider: Provider) {
+    let mut panel = Panel::new(provider, Arc::new(waraq_ai::UreqTransport::new()), Arc::new(waraq_ai::MemoryStore::new()));
+    panel.set_api_mode(true);
+    app.ai.panel = Some(panel);
+    app.ai.shown = Some(provider);
+}

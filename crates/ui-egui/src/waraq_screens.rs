@@ -669,6 +669,8 @@ fn ai_panel_screens() {
             for dark in [false, true] {
                 let name = format!("ai-{}-{code}-{}", provider.name().to_lowercase(), if dark { "dark" } else { "light" });
                 picture_set(code, dark, "Home", None, None, move |app| crate::ai::toggle(app, provider), &name, &dir);
+                let name = format!("{name}-api");
+                picture_set(code, dark, "Home", None, None, move |app| crate::ai::show_api_mode(app, provider), &name, &dir);
             }
         }
     }
