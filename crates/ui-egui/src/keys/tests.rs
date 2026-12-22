@@ -1674,7 +1674,6 @@ fn tab_in_a_table_moves_between_cells() {
 
 /// Ctrl+Tab in a table cell types a tab there and stays in the cell.
 #[test]
-#[ignore = "waits for waraq-libs: Ctrl+Tab on the page does not reach text.insertTab (v1.0.19-menus)"]
 fn ctrl_tab_in_a_table_cell_types_a_tab() {
     let mut h = alt_frame_app();
     run(&mut h, "insert.table", json!({"rows": 1, "cols": 2}));
