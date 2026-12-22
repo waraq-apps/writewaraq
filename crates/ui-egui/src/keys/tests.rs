@@ -1686,3 +1686,22 @@ fn ctrl_tab_in_a_table_cell_types_a_tab() {
         assert_eq!(text, "\t", "and types a tab there");
     }
 }
+
+/// Ctrl+Tab still turns a tabbed dialog's pages (Insert › Symbol: Symbols, Special Characters) now that the page
+/// leaves Ctrl+Tab to the app's keymap; WriteWaraq has no document tabs in a window, its documents switch by
+/// View › Window › Switch Windows.
+#[test]
+fn ctrl_tab_in_a_dialog_still_turns_its_pages() {
+    use crate::dialogs::dialogs_insert::SymbolForm;
+    use crate::dialogs::host::FormHost;
+    let mut h = alt_frame_app();
+    crate::dialogs::open(h.state_mut(), "symbol", &json!({}));
+    alt_frame(&mut h, vec![]);
+    alt_frame(&mut h, vec![]);
+    let tab = |h: &H| h.state().dialog_host.get::<FormHost<SymbolForm>>().map(|d| d.form().tab).expect("the dialog is open");
+    assert_eq!(tab(&h), 0);
+    let body = |h: &H| h.state().session.doc.para_at(&h.state().session.sel.focus).map(|p| p.plain_text()).unwrap_or_default();
+    press(&mut h, Key::Tab, mod_held());
+    assert_eq!(tab(&h), 1, "Ctrl+Tab goes to the next page");
+    assert_eq!(body(&h), "", "and types nothing in the document");
+}
