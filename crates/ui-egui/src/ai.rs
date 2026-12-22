@@ -103,8 +103,8 @@ impl Host for WriteHost<'_> {
 /// "exclude from monitoring" format, or the history / cloud flags set to 0. Such text is never offered.
 #[cfg(windows)]
 fn private_on_clipboard() -> bool {
-    use clipboard_win::{formats, get_clipboard, is_format_avail};
-    let format = |name: &str| formats::register_format(name).map(|f| f.get());
+    use clipboard_win::{formats, get_clipboard, is_format_avail, register_format};
+    let format = |name: &str| register_format(name).map(|f| f.get());
     if format("ExcludeClipboardContentFromMonitorProcessing").is_some_and(is_format_avail) {
         return true;
     }
