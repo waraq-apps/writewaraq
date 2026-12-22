@@ -91,6 +91,28 @@ impl Host for WriteHost<'_> {
     fn clipboard(&mut self) -> Option<String> {
         arboard::Clipboard::new().ok()?.get_text().ok()
     }
+    fn clipboard_is_private(&mut self) -> bool {
+        #[cfg(windows)]
+        return private_on_clipboard();
+        #[cfg(not(windows))]
+        false
+    }
+}
+
+/// Whether the app that put the current text on the clipboard marked it private, as password managers do: the
+/// "exclude from monitoring" format, or the history / cloud flags set to 0. Such text is never offered.
+#[cfg(windows)]
+fn private_on_clipboard() -> bool {
+    use clipboard_win::{formats, get_clipboard, is_format_avail};
+    let format = |name: &str| formats::register_format(name).map(|f| f.get());
+    if format("ExcludeClipboardContentFromMonitorProcessing").is_some_and(is_format_avail) {
+        return true;
+    }
+    ["CanIncludeInClipboardHistory", "CanUploadToCloudClipboard"].iter().any(|name| {
+        let Some(f) = format(name).filter(|f| is_format_avail(*f)) else { return false };
+        let data: Result<Vec<u8>, _> = get_clipboard(formats::RawData(f));
+        data.is_ok_and(|d| d.len() >= 4 && u32::from_le_bytes([d[0], d[1], d[2], d[3]]) == 0)
+    })
 }
 
 /// The window the page sits in: this window's own handle, from the framework. It is `None` until the OS window is
@@ -176,7 +198,7 @@ impl waraq_ai::Transport for MockProvider {
     ) -> Result<(), waraq_ai::transport::NetError> {
         on_head(waraq_ai::transport::Head { status: 200, retry_after: None });
         let body = if req.url.contains("/models") {
-            json!({"data": [{"id": "model-1", "display_name": "Model 1", "lifecycle": "active"}]}).to_string()
+            json!({"data": [{"id": "claude-sonnet-4-5", "display_name": "Claude Sonnet 4.5", "lifecycle": "active"}, {"id": "claude-opus-4-1", "display_name": "Claude Opus 4.1", "lifecycle": "active"}, {"id": "claude-haiku-4-5", "display_name": "Claude Haiku 4.5", "lifecycle": "active"}]}).to_string()
         } else {
             let delta = json!({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": self.reply}});
             format!("event: content_block_delta\ndata: {delta}\n\nevent: message_stop\ndata: {{\"type\":\"message_stop\"}}\n\n")
@@ -197,7 +219,7 @@ pub(crate) fn show_mock_chat(app: &mut WordApp, reply: &str) {
     app.ai.panel = Some(panel);
     app.ai.shown = Some(provider);
     app.ui.ai.insert(format!("ai.consent.{}", provider.id()), "1".into());
-    app.ui.ai.insert(format!("ai.model.{}", provider.id()), "model-1".into());
+    app.ui.ai.insert(format!("ai.model.{}", provider.id()), "claude-sonnet-4-5".into());
 }
 
 /// Raises the clipboard-watch bar as if the person had pressed the provider's own copy button on a reply.
