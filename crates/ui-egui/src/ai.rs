@@ -111,7 +111,7 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
     let lang = if ar { Lang::Ar } else { Lang::En };
     let mut closed = false;
     let place = if ar { egui::Panel::left("waraq_ai_panel") } else { egui::Panel::right("waraq_ai_panel") };
-    place.default_size(380.0).min_size(300.0).resizable(true).frame(egui::Frame::NONE).show(ui, |ui| {
+    place.default_size(380.0).min_size(300.0).resizable(true).frame(egui::Frame::NONE.fill(waraq_ai::Skin::of(provider, dark).bg)).show(ui, |ui| {
         let mut host = WriteHost { app: &mut *app, settings: &mut settings, allowed, ctx };
         #[cfg(windows)]
         let events = panel.ui_web(ui, &mut host, lang, dark, handle.as_ref());
