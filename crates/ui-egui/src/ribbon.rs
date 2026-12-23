@@ -198,7 +198,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     // «AI»: the one place the assistants are always found, at every width and on every tab. It comes first of the
     // strip's end items; in a narrow window it keeps its icon and gives up its word, as the others do.
     #[cfg(not(target_arch = "wasm32"))]
-    let assistants: Vec<Entry> = crate::ai::providers()
+    let assistants: Vec<Entry<CommandRef>> = crate::ai::providers()
         .into_iter()
         .map(|p| Entry::new(CommandRef::with_params("ui.assistant", json!({"provider": p.name()})), tl!(p.name()).to_string()))
         .collect();

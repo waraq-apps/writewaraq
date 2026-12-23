@@ -516,7 +516,7 @@ mod edit_tests {
     /// opens a panel. The assistants' group joins it on Home only where the window has room for it.
     #[test]
     fn the_ai_menu_is_on_the_tab_row_at_every_width() {
-        use egui_kittest::kittest::Queryable;
+        use egui_kittest::kittest::{NodeT, Queryable};
         let lang = crate::i18n::Lang::from_code("en").expect("English");
         for width in [683.0_f32, 1100.0, 1280.0, 1920.0] {
             crate::i18n::apply_language(lang);
