@@ -63,24 +63,17 @@ impl Host for WriteHost<'_> {
         let _ = self.app.session.run("edit.pasteText", &json!({"text": text}));
     }
     fn insert_after_selection(&mut self, text: &str) {
-        // The caret goes to the end of the selection, then the text goes in as a new paragraph: one undo step.
-        // A selection that takes its paragraph mark ends at the start of the next one, so the break goes after.
-        let whole = self.app.session.selected_text().ends_with('\n');
+        // The caret goes to the end of the selected text, then the reply goes in as a new paragraph: one undo step.
+        self.leave_paragraph_mark();
         let _ = self.app.session.run("select.collapse", &json!({"end": true}));
-        let text = if whole { format!("{text}\n") } else { format!("\n{text}") };
-        let _ = self.app.session.run("edit.pasteText", &json!({"text": text}));
+        let _ = self.app.session.run("edit.pasteText", &json!({"text": format!("\n{}", text.trim_end_matches('\n'))}));
     }
     fn replace_selection(&mut self, text: &str) -> bool {
-        let old = self.app.session.selected_text();
-        if old.is_empty() {
+        if self.app.session.selected_text().is_empty() {
             return false;
         }
-        // Keep the paragraph mark the selection took, or the next line joins the new text.
-        let mut text = text.to_string();
-        if old.ends_with('\n') && !text.ends_with('\n') {
-            text.push('\n');
-        }
-        self.app.session.run("edit.pasteText", &json!({"text": text})).is_ok()
+        self.leave_paragraph_mark();
+        self.app.session.run("edit.pasteText", &json!({"text": text.trim_end_matches('\n')})).is_ok()
     }
     fn undo(&mut self) {
         let _ = self.app.session.run("edit.undo", &json!({}));
@@ -105,6 +98,23 @@ impl Host for WriteHost<'_> {
         return private_on_clipboard();
         #[cfg(not(windows))]
         false
+    }
+}
+
+impl WriteHost<'_> {
+    /// Selecting a paragraph takes its mark, so the selection ends at the start of the next one. Pasting over that
+    /// would join the next paragraph to the new text and lose its style, so the end moves back before the mark.
+    fn leave_paragraph_mark(&mut self) {
+        let s = &mut self.app.session;
+        let (start, end) = s.sel.ordered();
+        if end.off != 0 || end.path == start.path {
+            return;
+        }
+        let mut before = end.path.clone();
+        let Some(last) = before.0.last_mut().filter(|i| **i > 0) else { return };
+        *last -= 1;
+        let Some(len) = s.doc.para(end.story, &before).map(|p| p.text.len()) else { return };
+        s.sel = writewaraq_engine::Selection { anchor: start, focus: writewaraq_doc::Pos::new(end.story, before, len) };
     }
 }
 
@@ -236,5 +246,184 @@ pub(crate) fn show_mock_chat(app: &mut WordApp, reply: &str) {
 pub(crate) fn show_copied_reply(app: &mut WordApp, text: &str) {
     if let Some(panel) = app.ai.panel.as_mut() {
         panel.offer_copied(text);
+    }
+}
+
+#[cfg(test)]
+mod edit_tests {
+    use super::*;
+    use writewaraq_doc::{Document, Path, Pos, StoryRef};
+    use writewaraq_engine::{Selection, Session};
+
+    const EN: [&str; 4] = ["The title line", "First paragraph of the text", "Second paragraph of the text", "The last paragraph"];
+    const AR: [&str; 4] = ["سطر العنوان", "الفقرة الأولى من النص", "الفقرة الثانية من النص", "الفقرة الأخيرة"];
+    const STYLES: [&str; 4] = ["Heading1", "Quote", "Heading2", "Normal"];
+
+    fn app(texts: [&str; 4]) -> WordApp {
+        let mut session = Session::new(Document::from_text(&texts.join("\n")));
+        for (i, style) in STYLES.iter().enumerate() {
+            session.doc.para_mut(StoryRef::Body, &Path::top(i as _)).expect("a paragraph").props.style = Some(style.to_string());
+        }
+        WordApp::new(session, Default::default())
+    }
+
+    fn paragraphs(app: &WordApp) -> Vec<(String, Option<String>)> {
+        app.session.doc.body.iter().filter_map(|b| b.as_para()).map(|p| (p.text.clone(), p.props.style.clone())).collect()
+    }
+
+    fn expect(texts: &[&str], styles: &[&str]) -> Vec<(String, Option<String>)> {
+        texts.iter().zip(styles).map(|(t, s)| (t.to_string(), Some(s.to_string()))).collect()
+    }
+
+    fn select_paragraph(app: &mut WordApp, i: usize) {
+        app.session.sel = Selection::caret(Pos::body(i, 0));
+        app.session.run("select.paragraph", &json!({})).expect("selected");
+    }
+
+    fn edit<R>(app: &mut WordApp, f: impl FnOnce(&mut WriteHost<'_>) -> R) -> R {
+        let mut settings = BTreeMap::new();
+        f(&mut WriteHost { app, settings: &mut settings, allowed: true, ctx: egui::Context::default() })
+    }
+
+    #[test]
+    fn replacing_a_whole_paragraph_keeps_its_mark_and_the_next_paragraphs_style() {
+        for t in [EN, AR] {
+            let mut a = app(t);
+            select_paragraph(&mut a, 1);
+            assert!(edit(&mut a, |h| h.replace_selection("NEW")));
+            assert_eq!(paragraphs(&a), expect(&[t[0], "NEW", t[2], t[3]], &STYLES));
+        }
+    }
+
+    #[test]
+    fn replacing_two_paragraphs_leaves_the_one_after_them_alone() {
+        for t in [EN, AR] {
+            let mut a = app(t);
+            a.session.sel = Selection { anchor: Pos::body(1, 0), focus: Pos::body(3, 0) };
+            assert!(edit(&mut a, |h| h.replace_selection("NEW")));
+            let got = paragraphs(&a);
+            assert_eq!(got.iter().map(|p| p.0.as_str()).collect::<Vec<_>>(), [t[0], "NEW", t[3]]);
+            assert_eq!(got[0].1.as_deref(), Some(STYLES[0]));
+            assert!([Some(STYLES[1]), Some(STYLES[2])].contains(&got[1].1.as_deref()), "{:?}", got[1].1);
+            assert_eq!(got[2].1.as_deref(), Some(STYLES[3]));
+        }
+    }
+
+    #[test]
+    fn replacing_the_last_paragraph_of_the_document() {
+        for t in [EN, AR] {
+            let mut a = app(t);
+            select_paragraph(&mut a, 3);
+            assert!(edit(&mut a, |h| h.replace_selection("NEW\n")));
+            assert_eq!(paragraphs(&a), expect(&[t[0], t[1], t[2], "NEW"], &STYLES));
+        }
+    }
+
+    #[test]
+    fn inserting_after_a_paragraph_makes_a_new_one_and_keeps_the_next() {
+        for t in [EN, AR] {
+            let mut a = app(t);
+            select_paragraph(&mut a, 1);
+            edit(&mut a, |h| h.insert_after_selection("NEW"));
+            let got = paragraphs(&a);
+            assert_eq!(got.iter().map(|p| p.0.as_str()).collect::<Vec<_>>(), [t[0], t[1], "NEW", t[2], t[3]]);
+            assert_eq!(got[1].1.as_deref(), Some(STYLES[1]));
+            assert_eq!(got[3].1.as_deref(), Some(STYLES[2]));
+        }
+    }
+
+    #[test]
+    fn one_undo_restores_the_text_before_the_replace_and_keeps_earlier_edits() {
+        for t in [EN, AR] {
+            let mut a = app(t);
+            let original = format!("{:?}", a.session.doc.body);
+            a.session.sel = Selection::caret(Pos::body(0, 0));
+            a.session.run("edit.pasteText", &json!({"text": "MINE "})).expect("typed");
+            let mine = format!("{:?}", a.session.doc.body);
+            select_paragraph(&mut a, 1);
+            assert!(edit(&mut a, |h| h.replace_selection("NEW")));
+            assert_ne!(format!("{:?}", a.session.doc.body), mine);
+            edit(&mut a, |h| h.undo());
+            assert_eq!(format!("{:?}", a.session.doc.body), mine, "one undo gives back the text before the replace");
+            edit(&mut a, |h| h.undo());
+            assert_eq!(format!("{:?}", a.session.doc.body), original, "the person's own edit was its own step");
+        }
+    }
+
+    /// In the panel itself: no «Undo» after a copy, one after an edit.
+    #[cfg(windows)]
+    #[test]
+    fn the_panel_offers_undo_only_after_it_changed_the_document() {
+        use egui_kittest::kittest::Queryable;
+        let lang = crate::i18n::Lang::from_code("en").expect("English");
+        crate::i18n::apply_language(lang);
+        let mut a = app(EN);
+        a.ui.language = "en".into();
+        a.stub_update_check();
+        select_paragraph(&mut a, 1);
+        toggle(&mut a, Provider::Claude);
+        let mut h: egui_kittest::Harness<'static, WordApp> = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+            .with_size(egui::vec2(1440.0, 900.0))
+            .allow_missing_glyphs()
+            .with_accessibility_check(false)
+            .build_eframe(|_| a);
+        let steps = |h: &mut egui_kittest::Harness<'static, WordApp>| {
+            for _ in 0..10 {
+                h.step();
+            }
+        };
+        // The title bar has its own Undo; only the panel's, below the ribbon, is counted.
+        let panel_undo = |h: &egui_kittest::Harness<'static, WordApp>| h.query_all_by_label("Undo").filter(|n| n.rect().min.y > 160.0).count();
+        steps(&mut h);
+        h.get_by_label("Send selection to chat").click();
+        steps(&mut h);
+        assert_eq!(panel_undo(&h), 0, "nothing changed yet, so there is nothing to undo");
+        show_copied_reply(h.state_mut(), "A tighter version of that paragraph.");
+        steps(&mut h);
+        h.get_by_label("Replace selection with reply").click();
+        steps(&mut h);
+        assert_eq!(panel_undo(&h), 1);
+    }
+
+    /// The real Windows clipboard, on the CI machine only (it overwrites the clipboard, so it does nothing elsewhere).
+    #[cfg(windows)]
+    #[test]
+    fn what_a_password_manager_marks_private_is_never_offered() {
+        if std::env::var("GITHUB_ACTIONS").as_deref() != Ok("true") {
+            return;
+        }
+        fn put(text: &str, mark: Option<(&str, [u8; 4])>) {
+            let _open = clipboard_win::Clipboard::new_attempts(20).expect("the clipboard");
+            clipboard_win::raw::empty().expect("emptied");
+            clipboard_win::raw::set_string_with(text, clipboard_win::options::NoClear).expect("text");
+            if let Some((name, value)) = mark {
+                let format = clipboard_win::register_format(name).expect("a format").get();
+                clipboard_win::raw::set_without_clear(format, &value).expect("mark");
+            }
+        }
+        let mut a = app(EN);
+        let mut panel = Panel::new(Provider::Claude, Arc::new(waraq_ai::UreqTransport::new()), Arc::new(waraq_ai::MemoryStore::new()));
+        edit(&mut a, |h| {
+            put("dummy text that was there before", None);
+            panel.watch_clipboard_at(10.0, h);
+            let marks = [
+                ("ExcludeClipboardContentFromMonitorProcessing", [1, 0, 0, 0]),
+                ("CanIncludeInClipboardHistory", [0, 0, 0, 0]),
+                ("CanUploadToCloudClipboard", [0, 0, 0, 0]),
+            ];
+            let mut now = 10.0;
+            for mark in marks {
+                now += 0.6;
+                put(&format!("dummy private text for {}", mark.0), Some(mark));
+                assert!(h.clipboard_is_private(), "{}", mark.0);
+                panel.watch_clipboard_at(now, h);
+                assert_eq!(panel.offered(), None, "{}", mark.0);
+            }
+            now += 0.6;
+            put("an ordinary dummy reply to offer", None);
+            assert!(!h.clipboard_is_private());
+            panel.watch_clipboard_at(now, h);
+            assert_eq!(panel.offered(), Some("an ordinary dummy reply to offer"));
+        });
     }
 }
