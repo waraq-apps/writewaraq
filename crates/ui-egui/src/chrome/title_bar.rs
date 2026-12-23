@@ -104,8 +104,8 @@ fn leading(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
 /// The program's mark: the blue tile with its letter and the program's name, first in the bar. Returns the tile's rect.
 fn brand(ui: &mut Ui, step: usize) -> egui::Rect {
     let rtl = super::interface_direction().is_rtl();
-    // A small gap from the window's edge, and the tile centred in the bar's height: it touched the top edge.
-    ui.add_space(4.0);
+    // The tile centred in the bar's height: it touched the top edge. (A gap before it moved the Quick Access Toolbar
+    // under the search in a 683-point window: the bar's own start pad is the gap.)
     let row = ui.available_height().clamp(22.0, 32.0);
     let (slot, _) = ui.allocate_exact_size(egui::vec2(22.0, row), egui::Sense::hover());
     let rect = egui::Rect::from_center_size(slot.center(), egui::vec2(22.0, 22.0));
