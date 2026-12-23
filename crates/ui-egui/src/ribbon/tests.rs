@@ -2296,9 +2296,10 @@ fn number_fields_and_the_ruler_never_use_the_monospaced_face() {
 /// 0.20.13 drew each style's name inside the tile's picture, scaled down with it (tiny, blurry names), and its wider
 /// tiles cost the Clipboard and Editing labels in a 1280-point window (the 150% gate picture). At that width, in
 /// English and in Arabic, the Home tab paints Cut, Copy, Format, Find, Replace and Select with their words, and each
-/// style's name as interface text at least as tall as those labels.
+/// style's name as interface text at least as tall as those labels; so do the 1536-point (125%) and 1920-point (100%)
+/// windows of a 1080p screen.
 #[test]
-fn home_keeps_its_labels_and_style_names_at_label_size_in_a_1280_point_window() {
+fn home_keeps_its_labels_and_style_names_at_label_size_at_100_125_and_150_percent() {
     struct ResetLang;
     impl Drop for ResetLang {
         fn drop(&mut self) {
@@ -2315,12 +2316,12 @@ fn home_keeps_its_labels_and_style_names_at_label_size_in_a_1280_point_window() 
         }
     }
     let arabic = "\tHome\tالرئيسية\n\tStyles\tالأنماط\n\tNormal\tعادي\n\tCut\tقص\n\tCopy\tنسخ\n\tFormat\tالصيغة\n\tFind\tبحث\n\tReplace\tاستبدال\n\tSelect\tتحديد\n";
-    for rtl in [false, true] {
+    for (rtl, width) in [false, true].into_iter().flat_map(|rtl| [1280.0_f32, 1536.0, 1920.0].map(|w| (rtl, w))) {
         let lang = if rtl { crate::i18n::fixture_lang("ar", arabic) } else { crate::i18n::Lang::EN };
         let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
         app.ui.language = "en".into();
         app.run("ui.tab", json!({"tab": "Home"})).unwrap();
-        let mut h = crate::test_harness::builder().with_size(vec2(1280.0, 720.0)).build_ui_state(
+        let mut h = crate::test_harness::builder().with_size(vec2(width, 720.0)).build_ui_state(
             move |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -2342,11 +2343,11 @@ fn home_keeps_its_labels_and_style_names_at_label_size_in_a_1280_point_window() 
         let words: Vec<String> = ["Cut", "Copy", "Format", "Find", "Replace", "Select"].iter().map(|w| crate::i18n::t(w).to_string()).collect();
         let normal = crate::i18n::builtin_style_name("Normal");
         crate::i18n::apply_language(crate::i18n::Lang::EN);
-        let dir = if rtl { "Arabic" } else { "English" };
+        let dir = if rtl { format!("Arabic, {width} points") } else { format!("English, {width} points") };
         let painted = |label: &str| h.output().shapes.iter().find_map(|s| find_text(&s.shape, label));
         let mut tallest = 0.0_f32;
         for w in &words {
-            let rect = painted(w).unwrap_or_else(|| panic!("{dir}: the {w:?} button lost its word in a 1280-point window"));
+            let rect = painted(w).unwrap_or_else(|| panic!("{dir}: the {w:?} button lost its word"));
             tallest = tallest.max(rect.height());
         }
         let name = painted(&normal).unwrap_or_else(|| panic!("{dir}: the Styles tile's name {normal:?} is not drawn as interface text"));

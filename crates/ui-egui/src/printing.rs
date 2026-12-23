@@ -368,7 +368,8 @@ pub fn submit(app: &mut crate::WordApp, params: &Value) -> Result<Value, String>
 
 #[cfg(test)]
 mod tests {
-    /// The release print check (design gate rule 14, the shared `ci/print-check`), WriteWaraq's own part: with the
+    /// The release basics and print check (design gate rule 14, the shared `ci/print-check`), WriteWaraq's own part:
+    /// each document is typed, edited and undone, saved as .docx and reopened in a fresh session; then, with the
     /// same font bundle as the release, an Arabic right-to-left document in A4 portrait and a landscape document go
     /// to the printer CI adds on a file port (`WARAQ_CI_PRINTER`, `WARAQ_CI_PRINT_FILE`), each as the Print button
     /// sends it (the print PDF, `job_of` and its paper and orientation options). The job as sent, what the printer
@@ -402,6 +403,21 @@ mod tests {
                 (1..=70).map(|n| format!("السطر {n}: هذا نص عربي متصل الحروف يكتب من اليمين إلى اليسار في وثيقة ورق.")).collect()
             };
             session.run("text.insert", &json!({"text": lines.join("\n"), "paragraphs": true})).unwrap();
+            // The release basics around the print: edit and undo, save, then reopen in a fresh session and print that.
+            let body = |s: &writewaraq_engine::Session| s.doc.plain_text(writewaraq_doc::StoryRef::Body);
+            let before = body(&session);
+            session.run("text.insert", &json!({"text": " تعديل"})).unwrap();
+            assert_ne!(body(&session), before, "{case}: the edit changes the text");
+            session.run("edit.undo", &json!({})).unwrap();
+            assert_eq!(body(&session), before, "{case}: undo restores the text");
+            let saved = dir.join(format!("{case}.docx"));
+            session.run("file.saveAs", &json!({"path": saved.to_string_lossy()})).unwrap();
+            assert!(std::fs::metadata(&saved).is_ok_and(|m| m.len() > 0), "{case}: the document was written");
+            let mut session = writewaraq_engine::Session::new(writewaraq_doc::Document::new());
+            session.run("file.open", &json!({"path": saved.to_string_lossy()})).unwrap();
+            assert_eq!(body(&session), before, "{case}: the saved text comes back on reopening");
+            assert_eq!(session.export_layout().pages.first().is_some_and(|p| p.w > p.h), landscape, "{case}: the orientation comes back");
+            println!("PRINT: {case}: edited, undone, saved as {} and reopened", saved.display());
             let report = session.run("file.strictReport", &json!({})).unwrap();
             assert_eq!(report["strict"], "passed", "{case}: every character can be drawn: {report}");
             // The program's own export.
