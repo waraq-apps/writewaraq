@@ -436,3 +436,40 @@ fn arabic_table_header_row_and_modified_styles_carry_complex_script_bold_and_ita
     let normal = s.doc.styles.get("Normal").unwrap();
     assert_eq!(normal.chr.italic_cs, None, "style keeps inheriting document default's distinct complex-script override");
 }
+
+/// 0.20.15: Arabic pasted from another program gets the same right-to-left marks as Arabic typed: the paragraph's
+/// direction and, after a DOCX save and reopen, the right-to-left mark on the same characters. Pasted as plain text,
+/// as HTML with no direction (a browser's or a chat's copy), and as HTML that says `dir="rtl"`.
+#[test]
+fn arabic_pasted_from_another_program_is_marked_right_to_left_as_typed_arabic_is() {
+    let text = "عروض ورق: مرحباً (بالعالم) 2026 Waraq.";
+    // The paragraph's text, its direction, and the right-to-left mark of each character, after a save and reopen.
+    let marks = |s: &Session| {
+        let doc = writewaraq_docx::read(&writewaraq_docx::write(&s.doc).unwrap()).unwrap();
+        let p = doc.para(StoryRef::Body, &writewaraq_doc::Path::top(0)).unwrap();
+        let mut rtl = Vec::new();
+        for r in &p.runs {
+            // A run's length is in bytes of the paragraph's text.
+            rtl.extend(std::iter::repeat_n(r.props.rtl == Some(true), r.len));
+        }
+        let per_char: Vec<bool> = p.text.char_indices().map(|(i, _)| rtl.get(i).copied().unwrap_or(false)).collect();
+        (p.text.trim_end().to_string(), p.props.bidi == Some(true), per_char)
+    };
+    let fresh = || Session::new(writewaraq_doc::Document::new());
+    let mut typed = fresh();
+    run(&mut typed, "text.insert", json!({"text": text}));
+    let want = marks(&typed);
+    assert!(want.1, "typed Arabic makes its paragraph right to left");
+    assert!(want.2.iter().any(|&r| r), "typed Arabic is saved with right-to-left marks");
+    let mut plain = fresh();
+    run(&mut plain, "edit.pasteText", json!({"text": text}));
+    assert_eq!(marks(&plain), want, "Arabic pasted as plain text");
+    for html in [format!("<html><body><p>{text}</p></body></html>"), format!("<html><body><p dir=\"rtl\">{text}</p></body></html>")] {
+        let mut rich = fresh();
+        run(&mut rich, "edit.pasteSpecial", json!({"as": "html", "html": html}));
+        let got = marks(&rich);
+        assert_eq!(got.0, want.0, "the pasted text, from {html}");
+        assert_eq!(got.1, want.1, "the paragraph's direction, from {html}");
+        assert_eq!(got.2, want.2, "the right-to-left marks, from {html}");
+    }
+}
