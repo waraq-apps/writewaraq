@@ -249,8 +249,6 @@ pub(crate) fn show_mock_chat(app: &mut WordApp, reply: &str) {
     app.ui.ai.insert(format!("ai.model.{}", provider.id()), "claude-sonnet-5-6".into());
 }
 
-/// Raises the clipboard-watch bar as if the person had pressed the provider's own copy button on a reply.
-#[cfg(all(test, windows))]
 /// The narrowest window whose Home tab has room for the assistants' group besides the «AI» menu at the end of the
 /// tab row: below it the group would take the width of the Styles names.
 pub(crate) const HOME_GROUP_MIN_WIDTH: f32 = 1600.0;
@@ -266,6 +264,8 @@ pub(crate) fn command(app: &mut WordApp, name: Option<&str>) {
     }
 }
 
+/// Raises the clipboard-watch bar as if the person had pressed the provider's own copy button on a reply.
+#[cfg(all(test, windows))]
 pub(crate) fn show_copied_reply(app: &mut WordApp, text: &str) {
     if let Some(panel) = app.ai.panel.as_mut() {
         panel.offer_copied(text);
