@@ -62,28 +62,106 @@ env:
 
 jobs:
   lock:
-    name: Refresh Cargo.lock
+    name: Press Print in the shipped exe
     if: inputs.lock
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: "51407551544"
+      ARTIFACT: WriteWaraq-0.20.14-waraq.1-windows-x64-portable
     steps:
       - uses: actions/checkout@v4
+
+      - name: The finished zip
+        shell: pwsh
+        run: |
+          $dl = Join-Path $env:RUNNER_TEMP 'zip'
+          gh run download $env:RUN_ID --repo $env:GITHUB_REPOSITORY -n $env:ARTIFACT -D $dl
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          $zip = Get-ChildItem $dl -Filter *.zip | Select-Object -First 1
+          Write-Output "zip: $($zip.Name) sha256 $((Get-FileHash -Algorithm SHA256 $zip.FullName).Hash.ToLowerInvariant()) size $($zip.Length)"
+          $app = Join-Path $env:RUNNER_TEMP 'app'
+          Expand-Archive $zip.FullName -DestinationPath $app
+          $exe = Get-ChildItem $app -Recurse -Filter WriteWaraq.exe | Select-Object -First 1
+          $cli = Get-ChildItem $app -Recurse -Filter WriteWaraq-cli.exe | Select-Object -First 1
+          "WARAQ_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+          "WARAQ_CLI=$($cli.FullName)" >> $env:GITHUB_ENV
+          & $cli.FullName --version
+
+      - name: File printer
+        shell: pwsh
+        run: ./ci/print-check/setup-file-printer.ps1
+
+      - name: The document and the program's own PDF of it
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'press'
+          New-Item -ItemType Directory -Force $work | Out-Null
+          $lines = 1..70 | ForEach-Object { "السطر ${_}: هذا نص عربي متصل الحروف يكتب من اليمين إلى اليسار في وثيقة ورق." }
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          # First the word-order sentences (bidi-order.py), each in a right-to-left and a left-to-right paragraph.
+          $commands = @(@{ command = 'layout.size'; params = @{ name = 'A4' } })
+          $cases = @(python ci/print-check/bidi-order.py --cases)
+          foreach ($case in $cases) {
+            foreach ($dir in 'para.rtl', 'para.ltr') {
+              $commands += @{ command = $dir; params = @{} }
+              $commands += @{ command = 'text.insert'; params = @{ text = "$case`n"; paragraphs = $true } }
+            }
+          }
+          $commands += @{ command = 'para.rtl'; params = @{} }
+          $commands += @{ command = 'text.insert'; params = @{ text = ($lines -join "`n"); paragraphs = $true } }
+          $script = @{
+            commands = $commands
+            save = @('rtl-portrait.docx', 'export-rtl-portrait.pdf')
+          }
+          $json = Join-Path $work 'make.json'
+          [System.IO.File]::WriteAllText($json, ($script | ConvertTo-Json -Depth 6), (New-Object System.Text.UTF8Encoding $false))
+          & $env:WARAQ_CLI run --script $json
+          if ($LASTEXITCODE -ne 0) { throw 'the CLI could not make the document' }
+          python -m pip install --quiet pypdf pypdfium2 numpy scipy pillow python-bidi pdfplumber
+          $pdf = Join-Path $work 'export-rtl-portrait.pdf'
+          $info = python -c "import sys,pypdf; r=pypdf.PdfReader(sys.argv[1]); b=r.pages[0].mediabox; print(len(r.pages), float(b.width), float(b.height))" $pdf
+          $n, $w, $h = $info -split ' '
+          $manifest = @{ entries = @(@{ label = "rtl-portrait: export (the program's own PDF)"; file = $pdf; pages = [int]$n; page_size = @([double]$w, [double]$h); arabic = $true; source = $pdf }) }
+          $mf = Join-Path $work 'print-manifest.json'
+          [System.IO.File]::WriteAllText($mf, ($manifest | ConvertTo-Json -Depth 6), (New-Object System.Text.UTF8Encoding $false))
+          "WARAQ_DOC=$(Join-Path $work 'rtl-portrait.docx')" >> $env:GITHUB_ENV
+          "WARAQ_PRINT_MANIFEST=$mf" >> $env:GITHUB_ENV
+          "WARAQ_PROOF=$(Join-Path $work 'proof')" >> $env:GITHUB_ENV
+          Write-Output "document made; the program's own PDF has $n page(s), $w x $h pt"
+
+      - name: Press Print, Ctrl+P on both keyboards, a second print
+        shell: powershell
+        run: ./ci/print-check/press-print.ps1 -Exe $env:WARAQ_EXE -Document $env:WARAQ_DOC -Manifest $env:WARAQ_PRINT_MANIFEST -Pictures $env:WARAQ_PROOF
+
+      - name: Compare the printed pages, and nothing added to them
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          python ci/print-check/check-pdf.py $env:WARAQ_PRINT_MANIFEST --pictures $env:WARAQ_PROOF --self-test ci/print-check/fixtures
+          if ($LASTEXITCODE -ne 0) { throw 'print check failed' }
+          python ci/print-check/added-text.py $env:WARAQ_PRINT_MANIFEST
+          $added = $LASTEXITCODE
+          # The word order around punctuation, against python-bidi: the program's own PDF and both prints.
+          python ci/print-check/bidi-order.py (Join-Path $env:RUNNER_TEMP 'press/export-rtl-portrait.pdf') (Get-ChildItem $env:WARAQ_PROOF -Filter 'printed-exe-*.pdf' | ForEach-Object FullName)
+          $order = $LASTEXITCODE
+          if ($added -ne 0) { throw 'a printed page carries text that is not in the document' }
+          if ($order -ne 0) { throw 'Arabic words stand in another order than the bidi reference' }
+
+      - name: Keep the proof
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
         with:
-          persist-credentials: false
-      - uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
-      - name: Fetch the private licence library over SSH
-        shell: bash
-        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
-      - uses: dtolnay/rust-toolchain@stable
-      # Resolves what changed and keeps every other version as locked.
-      - run: cargo metadata --format-version 1 > /dev/null
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cargo-lock
-          path: Cargo.lock
-          retention-days: 1
+          name: press-print
+          path: |
+            ${{ runner.temp }}/press/proof
+            ${{ runner.temp }}/press/*.pdf
+            ${{ runner.temp }}/press/*.json
+          if-no-files-found: warn
 
   report:
     name: Missing translations
