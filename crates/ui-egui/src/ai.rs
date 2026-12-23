@@ -251,6 +251,21 @@ pub(crate) fn show_mock_chat(app: &mut WordApp, reply: &str) {
 
 /// Raises the clipboard-watch bar as if the person had pressed the provider's own copy button on a reply.
 #[cfg(all(test, windows))]
+/// The narrowest window whose Home tab has room for the assistants' group: below it the group would take the
+/// width of the Styles names, so the assistants are one menu at the end of the tab row instead.
+pub(crate) const HOME_GROUP_MIN_WIDTH: f32 = 1600.0;
+
+pub(crate) fn group_fits_home(app: &WordApp) -> bool {
+    app.ctx.as_ref().is_some_and(|ctx| ctx.content_rect().width() >= HOME_GROUP_MIN_WIDTH)
+}
+
+/// «ui.assistant»: opens or closes the panel of the provider named.
+pub(crate) fn command(app: &mut WordApp, name: Option<&str>) {
+    if let Some(provider) = providers().into_iter().find(|p| Some(p.name()) == name) {
+        toggle(app, provider);
+    }
+}
+
 pub(crate) fn show_copied_reply(app: &mut WordApp, text: &str) {
     if let Some(panel) = app.ai.panel.as_mut() {
         panel.offer_copied(text);
@@ -517,5 +532,15 @@ mod edit_tests {
         }
         assert!(h.query_all_by_label("ChatGPT").next().is_none(), "the three buttons are folded away");
         assert!(h.query_all_by_label_contains("Assistants").next().is_some());
+        // And that button opens a panel.
+        h.get_by_label_contains("Assistants").click();
+        for _ in 0..6 {
+            h.step();
+        }
+        h.get_by_label("Claude").click();
+        for _ in 0..6 {
+            h.step();
+        }
+        assert!(h.state().ai.shown.is_some(), "the menu opened the panel");
     }
 }

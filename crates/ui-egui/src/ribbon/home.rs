@@ -786,7 +786,9 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     #[cfg(not(target_arch = "wasm32"))]
-    row.group(ribbon_group("assistants", "Assistants", "comment", None), |ui| assistants(ui, app));
+    if crate::ai::group_fits_home(app) {
+        row.group(ribbon_group("assistants", "Assistants", "comment", None), |ui| assistants(ui, app));
+    }
 }
 
 /// The three assistants. They give up their width before any other group loses its labels: as soon as the row
