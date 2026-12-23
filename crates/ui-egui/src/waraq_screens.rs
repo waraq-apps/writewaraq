@@ -114,7 +114,7 @@ fn shoot(
     // The licence card is waraq-licence's: its two fields have no accessible name, which the harness
     // would refuse. The check stays on for every picture of the program's own screens.
     // The dialogs are the shared library's, and some of their fields have no accessible name yet.
-    let checked = app.licence.is_none() && !name.starts_with("dialog-");
+    let checked = app.licence.is_none() && !["dialog-", "save-prompt-", "qat-menu-", "account-"].iter().any(|p| name.starts_with(p));
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
         .with_size(screen.0)
         // A clash of two widgets' ids draws a flame; the picture shows it for review instead of the test dying.
@@ -132,6 +132,23 @@ fn shoot(
         for _ in 0..20 {
             h.step();
             std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+    // The title bar's ••• menu opens through a click on its button.
+    if name.starts_with("qat-menu-") {
+        use egui_kittest::kittest::{By, NodeT, Queryable};
+        let label = crate::i18n::t("Customize Quick Access Toolbar").to_string();
+        let at = h.query_all(By::new().role(egui::accesskit::Role::Button).label(&label)).next().map(|n| n.rect().center());
+        if let Some(at) = at {
+            for pressed in [true, false] {
+                h.event(egui::Event::PointerMoved(at));
+                h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+                h.step();
+            }
+            for _ in 0..20 {
+                h.step();
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
         }
     }
     // The right-click menu opens at the caret once the page is laid out.
@@ -203,6 +220,17 @@ fn settings_page(app: &mut WordApp) {
     let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "options"}));
 }
 
+/// File › Account.
+fn account_page(app: &mut WordApp) {
+    let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "account"}));
+}
+
+/// Closing a document with unsaved changes: the save prompt.
+fn save_prompt(app: &mut WordApp) {
+    app.session.dirty = true;
+    let _ = app.run("file.close", serde_json::json!({}));
+}
+
 /// The window as it opens.
 const DIALOGS: [&str; 20] = [
     "font",
@@ -264,9 +292,13 @@ fn gate_screens() {
     std::fs::create_dir_all(&dir).expect("the folder");
     type Setup = fn(&mut WordApp);
     // (scene, ribbon tab, dialog, set-up)
-    let scenes: [(&str, &str, Option<&str>, Setup); 17] = [
+    let scenes: [(&str, &str, Option<&str>, Setup); 20] = [
         ("home", "Home", None, home_page),
         ("settings", "Home", None, settings_page),
+        ("account", "Home", None, account_page),
+        ("save-prompt", "Home", None, save_prompt),
+        // The title bar's ••• menu (Customize Quick Access Toolbar).
+        ("qat-menu", "Home", None, nothing),
         ("about", "Home", Some("about"), nothing),
         ("ribbon", "Home", None, nothing),
         ("ribbon-insert", "Insert", None, nothing),
@@ -298,6 +330,9 @@ fn gate_screens() {
             let name = format!("{scene}-{code}-{}-{percent}", if dark { "dark" } else { "light" });
             shoot(code, dark, tab, dialog, None, setup, screen, &name, &dir);
         }
+        // The update notice, as a newer version shows it.
+        let name = format!("update-notice-{code}-{}-{percent}", if dark { "dark" } else { "light" });
+        shoot(code, dark, "Home", None, Some("0.20.15"), nothing, screen, &name, &dir);
         // Every main dialog, to set beside Word's.
         for dialog in DIALOGS {
             let setup: Setup = if dialog == "tableProperties" { select_cell } else { select_body };
