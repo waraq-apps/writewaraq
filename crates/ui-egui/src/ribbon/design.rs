@@ -156,7 +156,9 @@ fn watermark_gallery(ui: &mut egui::Ui, cx: &mut waraq::ui::contract::BodyCx<'_>
     if let Some((section, at)) = out.picked
         && let Some(text) = WATERMARKS.get(section).and_then(|(_, texts)| texts.get(at))
     {
-        let _ = app.run("design.watermark", json!({"text": text}));
+        // The watermark goes in as the gallery shows it, in the interface language (Word's Arabic gallery inserts
+        // «سري»).
+        let _ = app.run("design.watermark", json!({"text": crate::tl!(*text).to_string()}));
         cx.request_close();
     }
 }

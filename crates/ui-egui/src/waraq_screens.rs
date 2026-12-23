@@ -246,7 +246,12 @@ fn nothing(_: &mut WordApp) {}
 
 /// A small mail-merge list, for the Recipient List.
 fn load_recipients(app: &mut WordApp) {
-    let csv = "Title,First Name,Last Name,City\nDr,Mara,Okafor,Dammam\nMr,Theo,Park,Riyadh\nMs,Ines,Romero,Khobar";
+    // An Arabic user's list is in Arabic: its names and its field names.
+    let csv = if crate::i18n::t("City") == "City" {
+        "Title,First Name,Last Name,City\nDr,Mara,Okafor,Dammam\nMr,Theo,Park,Riyadh\nMs,Ines,Romero,Khobar"
+    } else {
+        "اللقب,الاسم الأول,اسم العائلة,المدينة\nد.,سارة,العتيبي,الدمام\nأ.,خالد,الشهري,الرياض\nأ.,نورة,القحطاني,الخبر"
+    };
     let _ = app.run("mailings.recipients", serde_json::json!({"csv": csv}));
 }
 

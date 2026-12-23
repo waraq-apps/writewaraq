@@ -56,7 +56,8 @@ pub fn remember_symbol(app: &mut WordApp, ch: &str, font: &str) {
 }
 
 /// Unicode blocks the subset list offers (name, first, last code point). The names are the
-/// Unicode Standard's block names and stay as they are in every language.
+/// Unicode Standard's block names, the keys; the list shows them in the interface language where the catalog has
+/// them (Word's Arabic list reads «لاتيني أساسي»).
 pub const SUBSETS: &[(&str, u32, u32)] = &[
     ("Basic Latin", 0x0020, 0x007F),
     ("Latin-1 Supplement", 0x0080, 0x00FF),
@@ -614,7 +615,7 @@ fn symbol_page(ui: &mut Ui, form: &mut SymbolForm, catalog: Option<&Arc<Catalog>
                 .is_some_and(|(_, a, b)| form.chars.get(form.chars.partition_point(|c| (*c as u32) < *a)).is_some_and(|c| (*c as u32) <= *b))
         })
         .collect();
-    let rows: Vec<Label> = available.iter().filter_map(|i| SUBSETS.get(*i)).map(|(name, _, _)| Label::from(*name)).collect();
+    let rows: Vec<Label> = available.iter().filter_map(|i| SUBSETS.get(*i)).map(|(name, _, _)| Label::from(crate::i18n::t(name).to_string())).collect();
     let current = form.selected.and_then(subset_of).and_then(|s| available.iter().position(|i| SUBSETS.get(*i).is_some_and(|(n, _, _)| *n == s)));
     if let Some(at) = select_index(ui, &word("Subset:"), &rows, current)
         && let Some((name, _, _)) = available.get(at).and_then(|i| SUBSETS.get(*i))

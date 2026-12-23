@@ -291,7 +291,8 @@ pub(crate) fn open(app: &mut WordApp, name: &str, _params: &Value, parent: Optio
         // Every record (not only the filtered ones), with the filter to edit.
         RecipientDraft { fields: m.headers.clone(), rows: m.source.clone(), filter: RecipientFilter::from_session(m) }
     } else {
-        let fields: Vec<String> = NEW_LIST_FIELDS.iter().map(ToString::to_string).collect();
+        // The new list's field names are the user's data, made in the interface language as Word makes them.
+        let fields: Vec<String> = NEW_LIST_FIELDS.iter().map(|f| crate::i18n::t(f).to_string()).collect();
         let rows = vec![vec![String::new(); fields.len()]];
         RecipientDraft { fields, rows, filter: RecipientFilter::default() }
     };
