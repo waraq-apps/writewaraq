@@ -255,6 +255,17 @@ try {
     $ro = $null
     try { $ro = Find-One @('تابع للقراءة فقط', 'Continue read-only', 'افتح للقراءة فقط', 'Open read-only') 20 } catch { Write-Output 'no licence card' }
     if ($ro) { Save-Picture 'exe-02-licence-card'; Click $ro }
+    # A notice the program opens over the document on this computer (Write: «Get missing fonts» when the
+    # document's font is not installed): closed with its own Close button, as a person would. The window's
+    # own Close in the title bar is Win32, not AccessKit, so it is never picked.
+    foreach ($notice in @('الحصول على الخطوط المفقودة', 'Get Missing Fonts', 'Get missing fonts')) {
+        $open = @(Find-All @($notice) | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Window' })
+        if (-not $open.Count) { continue }
+        Save-Picture 'exe-02-notice'
+        $close = @(Find-All @('إغلاق', 'Close') | Where-Object { $_.Current.FrameworkId -eq 'AccessKit' -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } |
+            Sort-Object { $_.Current.BoundingRectangle.Width * $_.Current.BoundingRectangle.Height } -Descending)
+        if ($close.Count) { Write-Output "closing the notice: $notice"; Click $close[0]; Start-Sleep -Seconds 1 }
+    }
     # The Arabic interface.
     try { Click (Find-One @('العربية') 5) } catch { Write-Output 'no language button' }
     Start-Sleep -Seconds 2
