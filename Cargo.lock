@@ -9471,7 +9471,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "eframe",
  "egui",
@@ -9499,7 +9499,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-cli"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "image",
  "serde_json",
@@ -9517,11 +9517,11 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-control-key"
-version = "0.20.13"
+version = "0.20.14"
 
 [[package]]
 name = "writewaraq-doc"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "base64 0.23.1",
  "log",
@@ -9537,7 +9537,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-docbin"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "cfb",
  "serde",
@@ -9549,7 +9549,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-docx"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "base64 0.23.1",
  "cfb",
@@ -9568,7 +9568,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-engine"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "cfb",
  "chrono",
@@ -9606,7 +9606,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-fonts"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "brotli-decompressor 5.0.3",
  "harfrust 0.15.0",
@@ -9621,7 +9621,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-formats"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "chardetng",
  "chrono",
@@ -9651,7 +9651,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-geom"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "image",
  "serde",
@@ -9661,7 +9661,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-layout"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "image",
  "js-sys",
@@ -9682,7 +9682,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-mcp"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "log",
  "serde",
@@ -9697,7 +9697,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-pdf"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "chrono",
  "hayro-cmap",
@@ -9718,7 +9718,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-render"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "image",
  "log",
@@ -9732,7 +9732,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-ui-egui"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "cfb",
  "chrono",
@@ -9770,7 +9770,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-validate"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "png 0.18.1",
  "quick-xml 0.41.0",
@@ -9785,7 +9785,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-web"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "eframe",
  "egui",
@@ -9805,7 +9805,7 @@ dependencies = [
 
 [[package]]
 name = "writewaraq-zotero"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "log",
  "proptest",
@@ -9982,7 +9982,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.20.13"
+version = "0.20.14"
 dependencies = [
  "serde",
  "serde_json",
