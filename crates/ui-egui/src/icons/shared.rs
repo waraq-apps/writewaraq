@@ -304,6 +304,7 @@ pub(super) static SHARED: &[Shared] = &[
     Shared { id: "bullets" },
     Shared { id: "chart" },
     Shared { id: "check" },
+    Shared { id: "chevron" },
     Shared { id: "clear_format" },
     Shared { id: "close" },
     Shared { id: "columns" },
@@ -668,6 +669,8 @@ pub(super) static MAP: &[(&str, &str)] = &[
     ("redo", "redo"),
     ("save", "save"),
     ("search", "find"),
+    // The arrow beside Undo, as SheetsWaraq draws it.
+    ("undoList", "chevron"),
     ("shapes", "shape"),
     ("share", "share"),
     ("sort", "sort"),

@@ -14,7 +14,6 @@ use waraq::ui::display::{Divider, Text};
 use waraq::ui::list::{UndoList, UndoMark, UndoRows, UndoWords, footer_text, undo_count};
 use waraq::ui::menu::{Menu, MenuItem};
 use waraq::ui::popover::Popover;
-use waraq::ui::primitives::IconSpec;
 use waraq::ui::runtime::env::{Env, with_env};
 use waraq::ui::runtime::inspect;
 use waraq::ui::runtime::windows::{WindowAction, WindowHost};
@@ -184,8 +183,8 @@ const UNDO_ROWS_SHOWN: u16 = 8;
 /// The small arrow beside Undo: a list of steps to undo several at once, with a footer that names how many a pick
 /// undoes, or Cancel while none is marked (#1903). Returns the arrow's rect.
 fn undo_arrow(app: &mut WordApp, ui: &mut Ui, enabled: bool) -> egui::Rect {
-    // The small filled triangle of the old toolbar.
-    let out = IconButton::new(IconSpec::glyph(&crate::ribbon::common::MENU_ARROW)).label(tl!("Undo History").to_string()).enabled(enabled).show(ui);
+    // The shared set's chevron, one picture with SheetsWaraq's undo list.
+    let out = IconButton::new(crate::icons::spec("undoList")).label(tl!("Undo History").to_string()).enabled(enabled).show(ui);
     let mut open = app.chrome.undo;
     if out.response.clicked() {
         open = !open;
