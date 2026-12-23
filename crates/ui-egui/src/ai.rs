@@ -75,6 +75,9 @@ impl Host for WriteHost<'_> {
         self.leave_paragraph_mark();
         self.app.session.run("edit.pasteText", &json!({"text": text.trim_end_matches('\n')})).is_ok()
     }
+    fn document_state(&mut self) -> (u64, u64) {
+        (self.app.session.document_id(), self.app.session.rev())
+    }
     fn undo(&mut self) {
         let _ = self.app.session.run("edit.undo", &json!({}));
     }
@@ -388,6 +391,25 @@ mod edit_tests {
         h.get_by_label("Replace selection with reply").click();
         steps(&mut h);
         assert_eq!(panel_undo(&h), 1);
+        // Once the person changes the document, «Undo» would take that back instead: the panel stops offering it.
+        h.state_mut().session.run("text.insert", &json!({"text": "word"})).expect("typed");
+        steps(&mut h);
+        assert_eq!(panel_undo(&h), 0, "the document changed after the insert");
+    }
+
+    /// An answer goes in, the person types a word and undoes once: the word goes, the answer stays.
+    #[test]
+    fn one_undo_after_typing_keeps_the_inserted_answer() {
+        for t in [EN, AR] {
+            let mut a = app(t);
+            select_paragraph(&mut a, 1);
+            edit(&mut a, |h| h.insert_after_selection("ANSWER"));
+            let with_answer = paragraphs(&a);
+            a.session.run("text.insert", &json!({"text": " word"})).expect("typed");
+            assert_ne!(paragraphs(&a), with_answer, "the word went in");
+            a.session.run("edit.undo", &json!({})).expect("undone");
+            assert_eq!(paragraphs(&a), with_answer);
+        }
     }
 
     /// The real Windows clipboard, on the CI machine only (it overwrites the clipboard, so it does nothing elsewhere).
