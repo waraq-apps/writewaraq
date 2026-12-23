@@ -9,7 +9,7 @@ use waraq::ui::contract::overlay::Anchor;
 use waraq::ui::contract::{
     ActivateOn, Bind, BodyCx, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Trigger,
 };
-use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::list::{ThumbAspect, ThumbPoints, ThumbSize};
 use waraq::ui::menu::{Menu, MenuItem};
 use waraq::ui::primitives::textures::Revision;
 use waraq::ui::runtime::commands::resolve;
@@ -78,6 +78,11 @@ fn crop_left(img: &ColorImage, width: usize) -> ColorImage {
 /// leave the Editing group room, still wide enough for the 68-point sample; the name is the tile's own caption, in
 /// the interface's label size under it.
 const STYLE_TILE_ASPECT: (u16, u16) = (17, 12);
+
+/// The Home strip's sample, in points: 0.20.12's 68-point width, and one caption line lower than the large thumbnail
+/// (48 points), since a captioned tile now keeps room for two caption lines (`wrap_names`): the tile is then as tall as
+/// 0.20.12's and the Home ribbon as tall as every other tab's. The 30-point sample fits it.
+const STYLE_STRIP_SAMPLE: (u16, u16) = (68, 35);
 
 /// A Styles gallery tile: the sample letters in style `id`, the first line starting at the tile's edge, over the
 /// style's name, which the tile writes under it.
@@ -229,10 +234,12 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
         body_gallery(ui, |ui| {
             Gallery::new(tl!("Styles"), &items, Some(&current))
                 .tiles(8, 3)
-                .thumb(ThumbSize::Large)
-                .aspect(ThumbAspect::new(STYLE_TILE_ASPECT.0, STYLE_TILE_ASPECT.1))
-                // The name in the interface's label size under the sample, as 0.20.12 drew it.
+                .thumb(ThumbSize::Custom(ThumbPoints::new(STYLE_STRIP_SAMPLE.1)))
+                .aspect(ThumbAspect::new(STYLE_STRIP_SAMPLE.0, STYLE_STRIP_SAMPLE.1))
+                // The name in the interface's label size under the sample, as 0.20.12 drew it. A long name wraps onto a
+                // second line instead of widening every tile: wider tiles cost the Clipboard and Editing words at 150%.
                 .caption(CaptionPlace::Below)
+                .wrap_names()
                 .framed()
                 .more(GalleryMore::Body(&mut more))
                 .show(ui)

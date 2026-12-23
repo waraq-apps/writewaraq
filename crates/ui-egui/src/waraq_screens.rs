@@ -340,6 +340,14 @@ fn gate_screens() {
             shoot(code, dark, "Home", Some(dialog), None, setup, screen, &name, &dir);
         }
     }
+    // The Home tab at 125% as well (a 1536-point window), light and dark, to set beside 0.20.12's: the Clipboard and
+    // Editing words and the style names at the third common display scale.
+    for code in ["ar", "en"] {
+        for dark in [false, true] {
+            let name = format!("ribbon-{code}-{}-125", if dark { "dark" } else { "light" });
+            shoot(code, dark, "Home", None, None, nothing, (egui::vec2(1536.0, 864.0), 1.25), &name, &dir);
+        }
+    }
 }
 
 /// D5: Layout › Paragraph's Indent and Spacing fields, cut from the window and enlarged three times, so the review sees

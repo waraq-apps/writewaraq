@@ -1107,3 +1107,44 @@ mod shortcut_tests {
         assert_eq!(restored.holder(&Chord::parse("Mod+Shift+C").unwrap()).as_ref().map(|c| c.id.as_str()), Some("edit.copyFormat"));
     }
 }
+
+#[cfg(test)]
+mod undo_tests {
+    use crate::Session;
+    use serde_json::json;
+    use writewaraq_doc::{Document, StoryRef};
+
+    fn body(s: &Session) -> String {
+        s.doc.plain_text(StoryRef::Body)
+    }
+
+    /// Someone who pastes a page, types a word and presses Undo once gets the page back without the word: a paste
+    /// is its own undo step and is never merged into the typing after it.
+    #[test]
+    fn undo_after_a_paste_and_typing_takes_back_only_the_typing() {
+        let mut s = Session::new(Document::new());
+        let page: Vec<String> = (1..=20).map(|n| format!("السطر {n}: نص ملصوق")).collect();
+        s.run("edit.pasteText", &json!({"text": page.join("\n")})).unwrap();
+        let pasted = body(&s);
+        assert!(pasted.contains("السطر 20"), "the whole page is pasted: {pasted:?}");
+        s.run("text.insert", &json!({"text": " كلمة"})).unwrap();
+        assert_ne!(body(&s), pasted);
+        s.run("edit.undo", &json!({})).unwrap();
+        assert_eq!(body(&s), pasted, "one Undo takes back the typed word and keeps the pasted page");
+        s.run("edit.undo", &json!({})).unwrap();
+        assert!(body(&s).trim().is_empty(), "a second Undo takes back the paste");
+    }
+
+    /// Typing stays one undo step until the caret moves, as in Word; after a caret move the next typing is a step of
+    /// its own.
+    #[test]
+    fn a_caret_move_ends_the_typing_step() {
+        let mut s = Session::new(Document::new());
+        s.run("text.insert", &json!({"text": "first line\nsecond line", "paragraphs": true})).unwrap();
+        let typed = body(&s);
+        s.run("caret.docStart", &json!({})).unwrap();
+        s.run("text.insert", &json!({"text": "edit "})).unwrap();
+        s.run("edit.undo", &json!({})).unwrap();
+        assert_eq!(body(&s), typed, "Undo after the caret move takes back only the new typing");
+    }
+}
