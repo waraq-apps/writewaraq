@@ -73,3 +73,39 @@ fn symbol_thumbnails_read_in_the_strips_real_tiles() {
         assert!(lo > 0 && hi + 1 < w, "{c} touches the picture's edge ({lo}..{hi} of {w})");
     }
 }
+
+/// 0.20.15: Insert › Equation's ready-made equations were cut at the picture's top and bottom (the quadratic formula's
+/// denominator, the power series' first term) and the structure galleries' tiles could be: the fit only measured the
+/// width. Every built-in equation and every structure tile, at 100% and 150%, keeps its ink clear of all four edges,
+/// and the built-ins are not shrunk to specks to get there.
+#[test]
+fn equation_gallery_pictures_are_never_cut() {
+    use writewaraq_engine::math_gallery::{BUILT_INS, STRUCTURES};
+    let rows = |img: &egui::ColorImage| {
+        let [w, h] = img.size;
+        let r: Vec<usize> = (0..h).filter(|&y| (0..w).any(|x| img.pixels[y * w + x].a() > 64)).collect();
+        (r.first().copied().unwrap_or(0), r.last().copied().unwrap_or(0))
+    };
+    for ppp in [1.0_f32, 1.5] {
+        let [bw, bh] = crate::equation_tab::BUILTIN_SHAPE.map(f32::from);
+        for (id, _, linear) in BUILT_INS {
+            let img = crate::equation_tab::builtin_source(linear, Color32::WHITE).image(bw, bh, ppp).expect("renders");
+            assert_eq!(ink_room(&img), None, "built-in {id} at {ppp}: its ink reaches the picture's edge");
+            let (top, bottom) = rows(&img);
+            assert!((bottom - top + 1) as f32 >= 8.0 * ppp, "built-in {id} at {ppp}: shrunk to {} pixels tall", bottom - top + 1);
+        }
+        for g in STRUCTURES {
+            for (name, templates) in g.sections {
+                let wide = name.starts_with("Common") || templates.iter().all(|t| !t.linear.contains('⬚')) && templates.len() <= 3;
+                let (shape, pt) = if wide { ([79_u16, 30_u16], 13.0) } else { ([15, 14], 14.0) };
+                // The tile is drawn about 30 points on its long side in the menu.
+                let long = if wide { 79.0 } else { 30.0 };
+                let (w, h) = if shape[0] >= shape[1] { (long, long * f32::from(shape[1]) / f32::from(shape[0])) } else { (long * f32::from(shape[0]) / f32::from(shape[1]), long) };
+                for t in templates.iter() {
+                    let img = MathSource::new(t.nodes(), true, pt, shape, Color32::WHITE).fitted().image(w, h, ppp).expect("renders");
+                    assert_eq!(ink_room(&img), None, "{} › {name} › {} at {ppp}: its ink reaches the picture's edge", g.id, t.id);
+                }
+            }
+        }
+    }
+}

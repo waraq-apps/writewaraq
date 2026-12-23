@@ -184,7 +184,7 @@ fn structure_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp, gallery_i
         MenuItem::heading(tl!(name).to_string()).show(ui);
         let wide = name.starts_with("Common") || templates.iter().all(|t| !t.linear.contains('⬚')) && templates.len() <= 3;
         let (shape, columns, pt) = if wide { ([79, 30], 2, 13.0) } else { ([15, 14], 5, 14.0) };
-        let sources: Vec<MathSource> = templates.iter().map(|t| MathSource::new(t.nodes(), true, pt, shape, ink)).collect();
+        let sources: Vec<MathSource> = templates.iter().map(|t| MathSource::new(t.nodes(), true, pt, shape, ink).fitted()).collect();
         let tiles: Vec<(String, String)> = templates.iter().map(|t| (tl!(t.label).to_string(), format!("tpl:{}:{pt}", t.id))).collect();
         if let Some(tpl) = math_grid(ui, name, columns, CaptionPlace::None, &tiles, &sources).and_then(|i| templates.get(i)) {
             let _ = app.run("equation.insertStructure", json!({"id": tpl.id}));
@@ -198,7 +198,7 @@ fn structure_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp, gallery_i
 fn builtin_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     MenuItem::heading(tl!("Built-In").to_string()).show(ui);
     let ink = ink(ui);
-    let sources: Vec<MathSource> = BUILT_INS.iter().map(|(_, _, lin)| MathSource::new(parse_linear(lin), true, 11.0, [175, 32], ink)).collect();
+    let sources: Vec<MathSource> = BUILT_INS.iter().map(|(_, _, lin)| builtin_source(lin, ink)).collect();
     let tiles: Vec<(String, String)> = BUILT_INS.iter().map(|(id, label, _)| (tl!(label).to_string(), format!("builtin:{id}"))).collect();
     if let Some((id, _, _)) = math_grid(ui, "Built-In", 1, CaptionPlace::Below, &tiles, &sources).and_then(|i| BUILT_INS.get(i)) {
         let _ = app.run("insert.equation", json!({"builtin": id}));
@@ -207,6 +207,16 @@ fn builtin_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     }
     waraq::ui::display::Divider::horizontal().show(ui);
     MenuItem::command(CommandRef::with_params("insert.equation", json!({}))).label(tl!("Insert New Equation").to_string()).show(ui);
+}
+
+/// The picture shape of a ready-made equation's tile: as wide as the menu's column and tall enough for a fraction
+/// over a radical (the quadratic formula) or a two-level series at 11 points, as Word's Built-In gallery shows them.
+pub(crate) const BUILTIN_SHAPE: [u16; 2] = [175, 46];
+
+/// The picture source of a ready-made equation, in its linear form: display style, 11 points, shrunk only where its
+/// ink would reach the tile's edge (0.20.14 cut the quadratic formula's denominator and the power series' top).
+pub(crate) fn builtin_source(linear: &str, ink: Color32) -> MathSource {
+    MathSource::new(parse_linear(linear), true, 11.0, BUILTIN_SHAPE, ink).fitted()
 }
 
 /// Insert › Symbols › Equation: a split button (insert a new equation, or pick a ready-made one).

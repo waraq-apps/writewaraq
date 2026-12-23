@@ -286,24 +286,37 @@ pub(crate) fn math_picture<'a>(label: impl Into<Label>, key: u64, thumbnails: &'
 }
 
 /// [`math_image`], redrawn smaller while the ink reaches within a margin of the picture's edge, so a glyph
-/// wider than the tile in this platform's font is shrunk to fit and narrow ones keep `pt`. Measured, not assumed.
+/// wider than the tile in this platform's font, or a formula taller than it (a fraction over a radical, a series),
+/// is shrunk to fit and small ones keep `pt`. Measured, not assumed: both the columns and the rows.
 fn math_image_fitted(nodes: &writewaraq_doc::math::Arg, display: bool, pt: f32, w: f32, h: f32, ppp: f32) -> Option<ColorImage> {
     let mut pt = pt;
     let mut img = math_image(nodes, display, pt, w, h, ppp)?;
-    for _ in 0..4 {
-        let [iw, ih] = img.size;
-        let margin = (iw / 16).max(2);
-        let cols: Vec<usize> = (0..iw).filter(|x| (0..ih).any(|y| img.pixels[y * iw + x].a() > 64)).collect();
-        let (Some(lo), Some(hi)) = (cols.first().copied(), cols.last().copied()) else { break };
-        if lo >= margin && hi + margin < iw {
-            break;
-        }
+    for _ in 0..5 {
+        let Some(room) = ink_room(&img) else { break };
         // Clipped ink under-measures, so always step down by at least a tenth.
-        let room = iw.saturating_sub(2 * margin) as f32 / (hi - lo + 1) as f32;
         pt *= room.min(0.9);
         img = math_image(nodes, display, pt, w, h, ppp)?;
     }
     Some(img)
+}
+
+/// How much smaller the ink in `img` must be to clear a margin at every edge of the picture (a sixteenth of its
+/// width at the sides, a twelfth of its height above and below, at least 2 pixels); `None` when it already does or
+/// the picture has no ink.
+pub(crate) fn ink_room(img: &ColorImage) -> Option<f32> {
+    let [iw, ih] = img.size;
+    let inked = |x: usize, y: usize| img.pixels.get(y * iw + x).is_some_and(|p| p.a() > 64);
+    let (mx, my) = ((iw / 16).max(2), (ih / 12).max(2));
+    let cols: Vec<usize> = (0..iw).filter(|&x| (0..ih).any(|y| inked(x, y))).collect();
+    let rows: Vec<usize> = (0..ih).filter(|&y| (0..iw).any(|x| inked(x, y))).collect();
+    let (lo, hi) = (*cols.first()?, *cols.last()?);
+    let (top, bottom) = (*rows.first()?, *rows.last()?);
+    if lo >= mx && hi + mx < iw && top >= my && bottom + my < ih {
+        return None;
+    }
+    let across = iw.saturating_sub(2 * mx) as f32 / (hi - lo + 1) as f32;
+    let down = ih.saturating_sub(2 * my) as f32 / (bottom - top + 1) as f32;
+    Some(across.min(down))
 }
 
 /// An equation rasterised for a tile of `w`×`h` points, as an ink mask.

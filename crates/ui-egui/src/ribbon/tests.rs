@@ -2293,6 +2293,107 @@ fn number_fields_and_the_ruler_never_use_the_monospaced_face() {
     assert!(shown.iter().all(|v| !v.contains(".00")), "no trailing decimals: {shown:?}");
 }
 
+/// 0.20.15: the Styles strip draws each sample at its own size, centred in the tile, as 0.20.12 did and Word does. 0.20.14
+/// drew them at two thirds of that size and stuck to the top of the tile (the gallery painted a custom thumbnail size at the
+/// medium height), and nothing caught it: here the picture under «Normal» must be drawn at the sample's full width and only
+/// as tall as its letters, and «Title»'s, under its name, centred on the same line.
+#[test]
+fn home_draws_the_style_samples_whole_and_centred_at_100_125_and_150_percent() {
+    struct ResetLang;
+    impl Drop for ResetLang {
+        fn drop(&mut self) {
+            crate::i18n::apply_language(crate::i18n::Lang::EN);
+        }
+    }
+    let _reset = ResetLang;
+    fn find_text(shape: &egui::Shape, label: &str) -> Option<egui::Rect> {
+        match shape {
+            egui::Shape::Text(t) if t.galley.text() == label => Some(egui::Rect::from_min_size(t.pos, t.galley.size())),
+            egui::Shape::Vec(v) => v.iter().find_map(|s| find_text(s, label)),
+            egui::Shape::PaintChunk(chunk) => chunk.iter().find_map(|c| find_text(&c.shape, label)),
+            _ => None,
+        }
+    }
+    /// Where every picture (any texture but the font atlas) is drawn.
+    fn pictures(shape: &egui::Shape, found: &mut Vec<egui::Rect>) {
+        match shape {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| pictures(s, found)),
+            egui::Shape::PaintChunk(chunk) => chunk.iter().for_each(|c| pictures(&c.shape, found)),
+            egui::Shape::Mesh(mesh) if mesh.texture_id != egui::TextureId::default() => {
+                let mut at = egui::Rect::NOTHING;
+                for v in &mesh.vertices {
+                    at.extend_with(v.pos);
+                }
+                found.push(at);
+            }
+            egui::Shape::Rect(rect) => {
+                if let Some(brush) = &rect.brush
+                    && brush.fill_texture_id != egui::TextureId::default()
+                {
+                    found.push(rect.rect);
+                }
+            }
+            _ => {}
+        }
+    }
+    let arabic = "\tHome\tالرئيسية\n\tStyles\tالأنماط\n\tNormal\tعادي\n\tTitle\tالعنوان\n";
+    for (rtl, width) in [false, true].into_iter().flat_map(|rtl| [1280.0_f32, 1536.0, 1920.0].map(|w| (rtl, w))) {
+        let lang = if rtl { crate::i18n::fixture_lang("ar", arabic) } else { crate::i18n::Lang::EN };
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
+        app.ui.language = "en".into();
+        app.run("ui.tab", json!({"tab": "Home"})).unwrap();
+        let mut h = crate::test_harness::builder().with_size(vec2(width, 720.0)).build_ui_state(
+            move |ui, app: &mut WordApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                if rtl {
+                    ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+                    crate::i18n::apply_language(lang);
+                    ctx.global_style_mut(|s| s.right_to_left = true);
+                    waraq::ui::runtime::env::with_env(ui, |o| o.direction = Some(waraq::i18n::Direction::Rtl), |ui| app.ui(ui));
+                    ctx.global_style_mut(|s| s.right_to_left = false);
+                    crate::i18n::apply_language(crate::i18n::Lang::EN);
+                } else {
+                    app.ui(ui);
+                }
+            },
+            app,
+        );
+        crate::test_harness::frames(&mut h, 6);
+        crate::i18n::apply_language(lang);
+        let (normal, title) = (crate::i18n::builtin_style_name("Normal"), crate::i18n::builtin_style_name("Title"));
+        crate::i18n::apply_language(crate::i18n::Lang::EN);
+        let dir = if rtl { format!("Arabic, {width} points") } else { format!("English, {width} points") };
+        let shapes = &h.output().shapes;
+        let painted = |label: &str| shapes.iter().find_map(|s| find_text(&s.shape, label));
+        let mut drawn = Vec::new();
+        shapes.iter().for_each(|s| pictures(&s.shape, &mut drawn));
+        // The picture over a tile's name: in the name's column, ending above it, within a tile's height of it.
+        let sample = |name: &str| {
+            let caption = painted(name).unwrap_or_else(|| panic!("{dir}: the Styles tile's name {name:?} is not drawn"));
+            drawn
+                .iter()
+                .copied()
+                .filter(|r| r.x_range().contains(caption.center().x) && r.bottom() <= caption.top() + 0.5 && r.top() >= caption.top() - 60.0)
+                .max_by(|a, b| a.area().total_cmp(&b.area()))
+                .unwrap_or_else(|| panic!("{dir}: no sample picture over {name:?} ({caption:?})"))
+        };
+        let (n, t) = (sample(&normal), sample(&title));
+        // 68 points wide at 100% of its size; 0.20.14 drew it 46 points wide.
+        assert!(n.width() >= 60.0, "{dir}: the Normal sample is drawn {:.1} points wide, under its 68-point size: it is scaled down", n.width());
+        // Only the letters' height and a little paper: a picture with the empty lines under the letters is not centred.
+        assert!(n.height() <= 16.0, "{dir}: the Normal sample's picture is {:.1} points tall: it is not cut to its letters", n.height());
+        assert!(n.height() >= 7.0, "{dir}: the Normal sample's letters are {:.1} points tall", n.height());
+        assert!(t.height() > n.height() + 4.0, "{dir}: Title's sample ({:.1}) is not drawn larger than Normal's ({:.1})", t.height(), n.height());
+        assert!(
+            (n.center().y - t.center().y).abs() <= 1.5,
+            "{dir}: the samples are not centred on one line (Normal at {:.1}, Title at {:.1})",
+            n.center().y,
+            t.center().y
+        );
+    }
+}
+
 /// 0.20.13 drew each style's name inside the tile's picture, scaled down with it (tiny, blurry names), and its wider
 /// tiles cost the Clipboard and Editing labels in a 1280-point window (the 150% gate picture). At that width, in
 /// English and in Arabic, the Home tab paints Cut, Copy, Format, Find, Replace and Select with their words, and each

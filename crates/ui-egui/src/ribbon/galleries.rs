@@ -9,7 +9,7 @@ use waraq::ui::contract::overlay::Anchor;
 use waraq::ui::contract::{
     ActivateOn, Bind, BodyCx, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Trigger,
 };
-use waraq::ui::list::{ThumbAspect, ThumbPoints, ThumbSize};
+use waraq::ui::list::{ThumbAspect, ThumbSize};
 use waraq::ui::menu::{Menu, MenuItem};
 use waraq::ui::primitives::textures::Revision;
 use waraq::ui::runtime::commands::resolve;
@@ -79,13 +79,22 @@ fn crop_left(img: &ColorImage, width: usize) -> ColorImage {
 /// the interface's label size under it.
 const STYLE_TILE_ASPECT: (u16, u16) = (17, 12);
 
-/// The Home strip's sample, in points: 0.20.12's 68-point width, and one caption line lower than the large thumbnail
-/// (48 points), since a captioned tile now keeps room for two caption lines (`wrap_names`): the tile is then as tall as
-/// 0.20.12's and the Home ribbon as tall as every other tab's. The 30-point sample fits it.
-const STYLE_STRIP_SAMPLE: (u16, u16) = (68, 35);
+/// The Home strip's picture shape: 0.20.12's 68-point width at the medium thumbnail's height (`size.thumb.md`, 34 points
+/// in the standard density), since a captioned tile now keeps room for two caption lines (`wrap_names`): the tile is then
+/// as tall as 0.20.12's and the Home ribbon as tall as every other tab's. A named size, not a custom one: the gallery
+/// measures a custom size but paints it at the medium height, which drew 0.20.14's samples at two thirds of their size.
+const STYLE_STRIP_SAMPLE: (u16, u16) = (68, 34);
+
+/// The room kept above and below a sample's letters, in points, so the tile centres the letters themselves.
+const STYLE_SAMPLE_PAD: f32 = 2.0;
+
+/// How far a pixel may stray from the paper and still count as paper (antialiasing at the letters' edges).
+const PAPER_TOLERANCE: i16 = 24;
 
 /// A Styles gallery tile: the sample letters in style `id`, the first line starting at the tile's edge, over the
-/// style's name, which the tile writes under it.
+/// style's name, which the tile writes under it. The picture is cut to the letters' own height, so the tile centres
+/// them as Word does, and is always `STYLE_TILE_W` wide, so every tile draws its sample at the same scale; a large style
+/// (Title) shows only the letters that fit whole, never a cut letter.
 pub(crate) fn style_tile_image(doc: &Document, id: &str, ppp: f32, dark_page: bool, dark: bool) -> ColorImage {
     // A dark interface shows the samples as Word's dark gallery does: light ink on a dark card, never on a light
     // grey box of dimmed white paper.
@@ -99,8 +108,40 @@ pub(crate) fn style_tile_image(doc: &Document, id: &str, ppp: f32, dark_page: bo
     p.props.indent_left = Some(if first.is_finite() { (-first).max(0.0) } else { 0.0 });
     p.props.borders = None;
     p.props.shading = None;
-    let Some(img) = style_snippet(doc, p, 220.0, 30.0, ppp, 1.0, dark_page) else { return blank_image() };
-    crop_left(&img, (STYLE_TILE_W * ppp).round().max(1.0) as usize)
+    // Tall enough for a Title line (28 points and its leading), so no style's letters are cut at the bottom.
+    let Some(img) = style_snippet(doc, p, 220.0, 48.0, ppp, 1.0, dark_page) else { return blank_image() };
+    fit_sample(&img, (STYLE_TILE_W * ppp).round().max(1.0) as usize, (STYLE_SAMPLE_PAD * ppp).round() as usize)
+}
+
+/// Whether `px` differs from `paper` by more than antialiasing does.
+fn is_ink(px: Color32, paper: Color32) -> bool {
+    let (a, b) = (px.to_array(), paper.to_array());
+    a.iter().zip(b.iter()).any(|(x, y)| (i16::from(*x) - i16::from(*y)).abs() > PAPER_TOLERANCE)
+}
+
+/// `img` (letters on opaque paper, the paper's colour in its top-left pixel) as a `width`-pixel-wide picture of the
+/// rows that carry ink and `pad` paper rows above and below them. When a letter crosses `width`, the picture ends at the
+/// last paper column before it and the rest of the width is paper: whole letters only. A picture with no ink is
+/// returned cut to `width` as it is.
+fn fit_sample(img: &ColorImage, width: usize, pad: usize) -> ColorImage {
+    let [w, h] = img.size;
+    let Some(&paper) = img.pixels.first() else { return img.clone() };
+    let width = width.clamp(1, w.max(1));
+    let at = |x: usize, y: usize| img.pixels.get(y * w + x).copied().unwrap_or(paper);
+    let row_inked = |y: usize| (0..width).any(|x| is_ink(at(x, y), paper));
+    let (Some(top), Some(bottom)) = ((0..h).find(|&y| row_inked(y)), (0..h).rfind(|&y| row_inked(y))) else {
+        return crop_left(img, width);
+    };
+    let column_blank = |x: usize| (top..=bottom).all(|y| !is_ink(at(x, y), paper));
+    // The cut: `width` when the column there is paper (or the picture ends), else the last paper column before it.
+    let cut = if width >= w || column_blank(width) { width } else { (1..width).rev().find(|&x| column_blank(x)).unwrap_or(width) };
+    let (from, to) = (top.saturating_sub(pad), (bottom + pad).min(h.saturating_sub(1)));
+    let rows = to - from + 1;
+    let mut pixels = Vec::with_capacity(width.saturating_mul(rows));
+    for y in from..=to {
+        pixels.extend((0..width).map(|x| if x < cut { at(x, y) } else { paper }));
+    }
+    ColorImage::new([width, rows], pixels)
 }
 
 /// A Style Sets tile: a title, a heading and a paragraph in the set `name`.
@@ -229,12 +270,12 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
             }
         };
         let items = image_items("style", &entries, &makers, ppp, revision);
-        // Each tile shows the sample's first letters at their size: a large thumbnail as wide as `STYLE_TILE_W` crops
-        // them (68 by 48 points), so the sample is not scaled down, with the style's name under it.
+        // Each tile shows the sample's first letters at their size, centred in a picture as wide as `STYLE_TILE_W`
+        // (68 by 34 points), so the sample is not scaled down, with the style's name under it.
         body_gallery(ui, |ui| {
             Gallery::new(tl!("Styles"), &items, Some(&current))
                 .tiles(8, 3)
-                .thumb(ThumbSize::Custom(ThumbPoints::new(STYLE_STRIP_SAMPLE.1)))
+                .thumb(ThumbSize::Medium)
                 .aspect(ThumbAspect::new(STYLE_STRIP_SAMPLE.0, STYLE_STRIP_SAMPLE.1))
                 // The name in the interface's label size under the sample, as 0.20.12 drew it. A long name wraps onto a
                 // second line instead of widening every tile: wider tiles cost the Clipboard and Editing words at 150%.
@@ -495,6 +536,26 @@ mod tests {
             "dark-page Normal tile needs >= 4.5:1 contrast (got {:.2}:1)",
             contrast_ratio(dark_page_paper, dark_page_ink)
         );
+    }
+
+    /// 0.20.15: the Title sample was cut through a letter («AaBbC» with half a C) at the tile's edge. Its picture is the
+    /// tile's width and ends in paper after the last whole letter; it is cut to the letters' height, centred by the tile.
+    #[test]
+    fn the_title_sample_shows_whole_letters_only() {
+        let doc = Document::new();
+        for ppp in [1.0_f32, 1.25, 1.5] {
+            let img = style_tile_image(&doc, "Title", ppp, false, false);
+            let [w, h] = img.size;
+            assert_eq!(w, (STYLE_TILE_W * ppp).round() as usize, "at {ppp}: the sample is the tile's width");
+            let paper = img.pixels[0];
+            let inked: Vec<bool> = (0..w).map(|x| (0..h).any(|y| is_ink(img.pixels[y * w + x], paper))).collect();
+            let last = inked.iter().rposition(|&i| i).expect("the Title sample has letters");
+            assert!(last + 2 < w, "at {ppp}: a letter runs into the tile's edge (ink up to column {last} of {w})");
+            assert!(last as f32 > 36.0 * ppp, "at {ppp}: the Title sample shows too few letters (ink up to column {last})");
+            let normal = style_tile_image(&doc, "Normal", ppp, false, false);
+            assert!(normal.size[1] < h, "at {ppp}: Normal's picture ({}) is cut to its letters, under Title's ({h})", normal.size[1]);
+            assert!((normal.size[1] as f32) < 16.0 * ppp, "at {ppp}: Normal's picture is {} pixels tall: not cut to its letters", normal.size[1]);
+        }
     }
 
     /// #2: a style whose hanging indent is larger than its left indent previewed with its first line
