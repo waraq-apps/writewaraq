@@ -7854,7 +7854,7 @@ dependencies = [
 [[package]]
 name = "waraq-ai-panel"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?rev=086923cf#086923cfdce0ba622dbfdccedea78a3eed5ee85a"
+source = "git+https://github.com/waraq-apps/waraq-libs?rev=f796f7327b8c36887ff62ea532ac5ae4322090dc#f796f7327b8c36887ff62ea532ac5ae4322090dc"
 dependencies = [
  "egui",
  "keyring",
