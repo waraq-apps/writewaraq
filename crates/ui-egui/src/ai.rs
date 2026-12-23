@@ -64,12 +64,21 @@ impl Host for WriteHost<'_> {
     }
     fn insert_after_selection(&mut self, text: &str) {
         // The caret goes to the end of the selection, then the text goes in as a new paragraph: one undo step.
+        // A selection that takes its paragraph mark ends at the start of the next one, so the break goes after.
+        let whole = self.app.session.selected_text().ends_with('\n');
         let _ = self.app.session.run("select.collapse", &json!({"end": true}));
-        let _ = self.app.session.run("edit.pasteText", &json!({"text": format!("\n{text}")}));
+        let text = if whole { format!("{text}\n") } else { format!("\n{text}") };
+        let _ = self.app.session.run("edit.pasteText", &json!({"text": text}));
     }
     fn replace_selection(&mut self, text: &str) -> bool {
-        if self.app.session.selected_text().is_empty() {
+        let old = self.app.session.selected_text();
+        if old.is_empty() {
             return false;
+        }
+        // Keep the paragraph mark the selection took, or the next line joins the new text.
+        let mut text = text.to_string();
+        if old.ends_with('\n') && !text.ends_with('\n') {
+            text.push('\n');
         }
         self.app.session.run("edit.pasteText", &json!({"text": text})).is_ok()
     }
