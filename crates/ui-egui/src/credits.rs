@@ -86,9 +86,12 @@ fn about_text(identity: crate::os_window::LaunchIdentity, commit: Option<&str>) 
             )
         }
         crate::os_window::LaunchIdentity::Stable => {
-            let build = commit.map(|s| s.get(..8).unwrap_or(s)).unwrap_or(tl!("development build"));
-            // The dialog's own "Version {version}" words the line, so this is the number and the build only.
-            let version = crate::i18n::fmt(tl!("{version} ({build})"), &[("version", env!("CARGO_PKG_VERSION")), ("build", build)]);
+            // The dialog's own "Version {version}" words the line, so this is the number and the build only; a build
+            // without a baked commit shows the number alone.
+            let version = match commit.filter(|s| !s.is_empty()) {
+                Some(sha) => crate::i18n::fmt(tl!("{version} ({build})"), &[("version", env!("CARGO_PKG_VERSION")), ("build", sha.get(..8).unwrap_or(sha))]),
+                None => env!("CARGO_PKG_VERSION").to_string(),
+            };
             (
                 tl!("WriteWaraq").to_string(),
                 tl!("A word processor for Arabic and English.\nPart of the Waraq apps.")
