@@ -511,7 +511,10 @@ fn dropdown_screens() {
     for (tab, setup) in tabs {
         let tab_slug = slug(tab);
         for (percent, screen) in screens {
-            // The English names of this tab's menus at this size, in reading order; an Arabic ribbon mirrors them.
+            // The English labels of this tab's menus at this size, in reading order. An Arabic button takes the name of
+            // the English one whose label translates to its own; matching by order named menus wrongly where the two
+            // languages found a different number of buttons or ordered stacked ones differently. The English ribbon is
+            // read before the Arabic window opens: opening one sets the interface language for both.
             let mut names: Option<Vec<String>> = None;
             for code in ["en", "ar"] {
                 for dark in [false, true] {
@@ -520,22 +523,41 @@ fn dropdown_screens() {
                     if !wanted(&format!("menu-{tab_slug}-{code}-{mode}-{percent}")) {
                         continue;
                     }
+                    if names.is_none() && code == "ar" {
+                        names = Some(dropdowns(&mut harness("en", false, tab, setup, screen), false).into_iter().map(|(label, _)| label).collect());
+                    }
                     let mut h = harness(code, dark, tab, setup, screen);
                     let found = dropdowns(&mut h, code == "ar");
                     if names.is_none() {
-                        names = Some(if code == "en" {
-                            found.iter().map(|(label, _)| slug(label)).collect()
-                        } else {
-                            dropdowns(&mut harness("en", false, tab, setup, screen), false).iter().map(|(label, _)| slug(label)).collect()
-                        });
+                        names = Some(found.iter().map(|(label, _)| label.clone()).collect());
                     }
                     let english = names.as_deref().unwrap_or_default();
+                    let lang = crate::i18n::current();
+                    // An English label as this language shows it ("Font Color options" is its button's name and the
+                    // word for options).
+                    let shown = |en: &str| -> String {
+                        match en.strip_suffix(" options") {
+                            Some(base) => crate::i18n::tr(lang, base).to_string(),
+                            None => crate::i18n::tr(lang, en).to_string(),
+                        }
+                    };
+                    let mut taken = vec![false; english.len()];
+                    let mut used: Vec<String> = Vec::new();
                     for (i, (label, at)) in found.iter().enumerate() {
+                        let by_label = english.iter().enumerate().position(|(j, en)| {
+                            let s = shown(en);
+                            !taken[j] && (*label == s || (en.ends_with(" options") && label.starts_with(&s)))
+                        });
+                        let j = by_label.or_else(|| (i < english.len() && !taken[i]).then_some(i));
+                        let mut button = j.map(|j| slug(&english[j])).filter(|n| !n.is_empty()).unwrap_or_else(|| format!("{i}-{}", slug(label)));
+                        if let Some(j) = j {
+                            taken[j] = true;
+                        }
                         // A menu named twice in a tab (two Borders buttons) keeps its place in the name.
-                        let mut button = english.get(i).cloned().filter(|n| !n.is_empty()).unwrap_or_else(|| format!("{i}-{}", slug(label)));
-                        if english.iter().take(i).any(|n| *n == button) {
+                        if used.contains(&button) {
                             button = format!("{button}-{i}");
                         }
+                        used.push(button.clone());
                         click_at(&mut h, *at);
                         let name = format!("menu-{tab_slug}-{button}-{code}-{mode}-{percent}");
                         // A click that opened nothing leaves no picture: the list of misses goes to the log.
