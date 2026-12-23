@@ -298,6 +298,8 @@ pub(super) static SHARED: &[Shared] = &[
     Shared { id: "recover" },
     Shared { id: "align_center" },
     Shared { id: "align_end" },
+    Shared { id: "align_left" },
+    Shared { id: "align_right" },
     Shared { id: "align_start" },
     Shared { id: "bold" },
     Shared { id: "bookmark" },
@@ -351,8 +353,8 @@ pub(super) static SHARED: &[Shared] = &[
 ];
 
 /// The app's icon name -> the shared id. Align Left and Align Right put the text on that side of the page in either
-/// paragraph direction (`para.alignLeft` is visual, `Align::visual`), so their pictures never mirror: see
-/// [`on_the_page`].
+/// paragraph direction (`para.alignLeft` is visual, `Align::visual`): the set's physical `align_left`/`align_right`
+/// (v1.7.1), which never mirror; see [`on_the_page`].
 pub(super) static MAP: &[(&str, &str)] = &[
     ("painter", "painter"),
     ("grow", "grow"),
@@ -632,8 +634,8 @@ pub(super) static MAP: &[(&str, &str)] = &[
     ("restrict", "restrict"),
     ("update", "update"),
     ("updateTable", "update_table"),
-    ("alignLeft", "align_start"),
-    ("alignRight", "align_end"),
+    ("alignLeft", "align_left"),
+    ("alignRight", "align_right"),
     ("blankPage", "new"),
     ("bold", "bold"),
     ("bookmark", "bookmark"),
@@ -726,7 +728,7 @@ fn silhouette(mut img: ColorImage) -> ColorImage {
 
 /// The pictures that show a side of the page, not a reading direction: Align Left and Align Right put the text on
 /// that side in a left-to-right and a right-to-left paragraph alike, so an Arabic window shows them as drawn.
-const ON_THE_PAGE: [&str; 2] = ["align_start", "align_end"];
+const ON_THE_PAGE: [&str; 4] = ["align_left", "align_right", "align_start", "align_end"];
 
 /// Whether `id` keeps its drawn side under right-to-left.
 pub(crate) fn on_the_page(id: &str) -> bool {
