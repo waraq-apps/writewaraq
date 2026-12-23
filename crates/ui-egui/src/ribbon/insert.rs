@@ -323,6 +323,9 @@ fn symbol_grid(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
         .caption(CaptionPlace::None)
         // Small cells (#7165): a glyph needs no more room than the small thumbnail step.
         .thumb_size(ThumbSize::Small)
+        // Ten to a row, as Word's grid: a known column count lets the menu measure the grid's height (it took the
+        // window's, leaving a large empty panel under More Symbols…).
+        .card_columns(10)
         // At most forty symbols, all shown; the menu's body is the one scroll.
         .natural_height(true)
         .show_items(ui, &SymbolCells(items.len()), &mut |key, _| {
