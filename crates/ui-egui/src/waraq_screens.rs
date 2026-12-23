@@ -775,6 +775,60 @@ fn ai_panel_screens() {
     }
 }
 
+/// The «AI» menu open at the end of the tab row, in a narrow window and a wide one, at 100% and at 150%.
+#[test]
+#[ignore = "writes pictures for review"]
+#[cfg(not(target_arch = "wasm32"))]
+fn ai_menu_screens() {
+    use egui_kittest::kittest::Queryable;
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
+    std::fs::create_dir_all(&dir).expect("the folder");
+    for (code, button) in [("ar", "الذكاء"), ("en", "AI")] {
+        for dark in [false, true] {
+            for (at, size, scale) in [
+                ("narrow", egui::vec2(683.0, 720.0), 1.0_f32),
+                ("narrow-150", egui::vec2(683.0, 520.0), 1.5),
+                ("wide", egui::vec2(1920.0, 1080.0), 1.0),
+                ("wide-150", egui::vec2(1280.0, 720.0), 1.5),
+            ] {
+                let name = format!("ai-menu-{code}-{}-{at}", if dark { "dark" } else { "light" });
+                if !wanted(&name) {
+                    continue;
+                }
+                let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
+                crate::i18n::apply_language(lang);
+                let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
+                let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+                let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
+                app.ui.language = code.into();
+                app.stub_update_check();
+                let _ = app.run("ui.theme", serde_json::json!({"value": if dark { "dark" } else { "light" }}));
+                let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+                    .with_size(size)
+                    .with_pixels_per_point(scale)
+                    .allow_missing_glyphs()
+                    .with_accessibility_check(false)
+                    .build_eframe(|_| app);
+                for _ in 0..30 {
+                    h.step();
+                    std::thread::sleep(std::time::Duration::from_millis(80));
+                }
+                // The topmost of that name: a compact group on Home carries it too.
+                h.query_all_by_role_and_label(egui::accesskit::Role::Button, button)
+                    .min_by(|a, b| a.rect().min.y.total_cmp(&b.rect().min.y))
+                    .expect("the AI button on the tab row")
+                    .click();
+                for _ in 0..10 {
+                    h.step();
+                    std::thread::sleep(std::time::Duration::from_millis(60));
+                }
+                let image = h.render().expect("the window renders");
+                image.save(dir.join(format!("{name}.png"))).expect("the picture is saved");
+            }
+        }
+    }
+}
+
 /// The web-mode edit flow: «إرسال المحدد» (instruction and selection on the clipboard), then the bar that appears when
 /// a reply is copied, then the one-click replace with its Undo. The page itself is not drawn in pictures.
 #[test]

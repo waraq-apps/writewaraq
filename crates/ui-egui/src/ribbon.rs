@@ -195,16 +195,15 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         )
         .variant(Variant::PRIMARY),
     ];
-    // In a window too narrow for the assistants' group on Home, they are one menu here, on every tab.
+    // «AI»: the one place the assistants are always found, at every width and on every tab. It comes first of the
+    // strip's end items; in a narrow window it keeps its icon and gives up its word, as the others do.
     #[cfg(not(target_arch = "wasm32"))]
     let assistants: Vec<Entry> = crate::ai::providers()
         .into_iter()
         .map(|p| Entry::new(CommandRef::with_params("ui.assistant", json!({"provider": p.name()})), tl!(p.name()).to_string()))
         .collect();
     #[cfg(not(target_arch = "wasm32"))]
-    if !crate::ai::group_fits_home(app) {
-        ends.insert(0, StripEnd::menu(tl!("Assistants").to_string(), crate::icons::spec("comment"), &assistants));
-    }
+    ends.insert(0, StripEnd::menu(tl!("AI").to_string(), crate::icons::spec("sparkle"), &assistants));
     // The context menu's body captures these, never `app`, which the row body borrows.
     let qat: Vec<String> = app.session.ribbon.qat().into_iter().map(str::to_string).collect();
     let qat_shown = app.ui.quick_access_toolbar;

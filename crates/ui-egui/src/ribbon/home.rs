@@ -787,7 +787,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     #[cfg(not(target_arch = "wasm32"))]
     if crate::ai::group_fits_home(app) {
-        row.group(ribbon_group("assistants", "Assistants", "comment", None), |ui| assistants(ui, app));
+        row.group(ribbon_group("assistants", "AI", "sparkle", None), |ui| assistants(ui, app));
     }
 }
 
@@ -798,8 +798,8 @@ fn assistants(ui: &mut Ui, app: &mut WordApp) {
     let tip = |name: &str| tl!("Open the %1 assistant beside the document").replace("%1", name);
     let compact = waraq::ui::runtime::env::Env::of(ui).get::<waraq::ui::buttons::GroupLevel>() == waraq::ui::buttons::GroupLevel::Compact;
     if compact {
-        let face = Button::new(tl!("Assistants").to_string()).icon(crate::icons::spec("comment")).tooltip(tl!("Assistants").to_string()).arrangement(Arrangement::Stacked);
-        menu_button(ui, face, tl!("Assistants").to_string(), None, |ui, _| {
+        let face = Button::new(tl!("AI").to_string()).icon(crate::icons::spec("sparkle")).tooltip(tl!("AI").to_string()).arrangement(Arrangement::Stacked);
+        menu_button(ui, face, tl!("AI").to_string(), None, |ui, _| {
             for provider in crate::ai::providers() {
                 let name = provider.name();
                 if MenuItem::new(tl!(name).to_string()).icon(crate::icons::spec(mark(provider))).show(ui).ran {

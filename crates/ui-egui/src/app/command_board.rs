@@ -247,7 +247,7 @@ impl WordApp {
             }
             interface(CommandRef::new("ui.resetInterfaceSize"), "Reset Interface Size", "Mod+Shift+0");
             #[cfg(not(target_arch = "wasm32"))]
-            defs.push(CommandDef::new(CommandRef::new("ui.assistant"), tl!("Assistants"), Scope::app()));
+            defs.push(CommandDef::new(CommandRef::new("ui.assistant"), tl!("AI"), Scope::app()));
             // The File keytips fire it (one badge per page); without an entry it shows its id as its label.
             defs.push(CommandDef::new(CommandRef::new("ui.backstage"), tl!("File"), Scope::app()));
             for (id, label) in GATED_UI_COMMANDS {

@@ -251,8 +251,8 @@ pub(crate) fn show_mock_chat(app: &mut WordApp, reply: &str) {
 
 /// Raises the clipboard-watch bar as if the person had pressed the provider's own copy button on a reply.
 #[cfg(all(test, windows))]
-/// The narrowest window whose Home tab has room for the assistants' group: below it the group would take the
-/// width of the Styles names, so the assistants are one menu at the end of the tab row instead.
+/// The narrowest window whose Home tab has room for the assistants' group besides the «AI» menu at the end of the
+/// tab row: below it the group would take the width of the Styles names.
 pub(crate) const HOME_GROUP_MIN_WIDTH: f32 = 1600.0;
 
 pub(crate) fn group_fits_home(app: &WordApp) -> bool {
@@ -512,35 +512,58 @@ mod edit_tests {
         assert!(boxes.iter().any(|r| r.min.y > privacy.min.y && r.max.y <= 900.0), "the message box is off the window: {boxes:?}");
     }
 
-    /// The three assistants give up their width first: in a narrow window they are one button, and the groups
-    /// before them are not made narrower for them.
+    /// «AI» stands at the end of the tab row at every width, clear of Comments, Editing and Share, and its menu
+    /// opens a panel. The assistants' group joins it on Home only where the window has room for it.
     #[test]
-    fn a_narrow_window_folds_the_assistants_into_one_button() {
+    fn the_ai_menu_is_on_the_tab_row_at_every_width() {
         use egui_kittest::kittest::Queryable;
         let lang = crate::i18n::Lang::from_code("en").expect("English");
-        crate::i18n::apply_language(lang);
-        let mut a = app(EN);
-        a.ui.language = "en".into();
-        a.stub_update_check();
-        let mut h: egui_kittest::Harness<'static, WordApp> = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
-            .with_size(egui::vec2(1100.0, 800.0))
-            .allow_missing_glyphs()
-            .with_accessibility_check(false)
-            .build_eframe(|_| a);
-        for _ in 0..8 {
-            h.step();
+        for width in [683.0_f32, 1100.0, 1280.0, 1920.0] {
+            crate::i18n::apply_language(lang);
+            let mut a = app(EN);
+            a.ui.language = "en".into();
+            a.stub_update_check();
+            let mut h: egui_kittest::Harness<'static, WordApp> = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+                .with_size(egui::vec2(width, 800.0))
+                .allow_missing_glyphs()
+                .with_accessibility_check(false)
+                .build_eframe(|_| a);
+            for _ in 0..8 {
+                h.step();
+            }
+            let tab_row = h.get_by_role_and_label(egui::accesskit::Role::Tab, "Home").rect();
+            let on_tab_row = |h: &egui_kittest::Harness<'static, WordApp>, label: &str| {
+                let found: Vec<egui::Rect> = h
+                    .query_all_by_role(egui::accesskit::Role::Button)
+                    .filter(|n| n.accesskit_node().label().as_deref() == Some(label))
+                    .map(|n| n.rect())
+                    .filter(|r| r.center().y > tab_row.min.y && r.center().y < tab_row.max.y)
+                    .collect();
+                assert_eq!(found.len(), 1, "{width}: «{label}» on the tab row: {found:?}");
+                found[0]
+            };
+            let ends: Vec<(&str, egui::Rect)> = ["AI", "Comments", "Editing", "Share"].iter().map(|l| (*l, on_tab_row(&h, l))).collect();
+            for (i, (name, r)) in ends.iter().enumerate() {
+                assert!(r.min.x >= 0.0 && r.max.x <= width + 0.5, "{width}: {name} is off the window: {r:?}");
+                for (other, s) in &ends[i + 1..] {
+                    assert!(!r.shrink(0.5).intersects(*s), "{width}: {name} {r:?} overlaps {other} {s:?}");
+                }
+            }
+            let group = h.query_all_by_label("ChatGPT").next().is_some();
+            assert_eq!(group, width >= super::HOME_GROUP_MIN_WIDTH, "{width}: the group on Home");
+            let at = ends[0].1.center();
+            h.get_all_by_role(egui::accesskit::Role::Button)
+                .find(|n| n.rect().center() == at)
+                .expect("the AI button")
+                .click();
+            for _ in 0..6 {
+                h.step();
+            }
+            h.get_by_role_and_label(egui::accesskit::Role::MenuItem, "Claude").click();
+            for _ in 0..6 {
+                h.step();
+            }
+            assert!(h.state().ai.shown.is_some(), "{width}: the menu opened the panel");
         }
-        assert!(h.query_all_by_label("ChatGPT").next().is_none(), "the three buttons are folded away");
-        assert!(h.query_all_by_label_contains("Assistants").next().is_some());
-        // And that button opens a panel.
-        h.get_by_label_contains("Assistants").click();
-        for _ in 0..6 {
-            h.step();
-        }
-        h.get_by_label("Claude").click();
-        for _ in 0..6 {
-            h.step();
-        }
-        assert!(h.state().ai.shown.is_some(), "the menu opened the panel");
     }
 }
