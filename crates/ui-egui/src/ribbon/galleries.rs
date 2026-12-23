@@ -231,8 +231,10 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
                 .tiles(8, 3)
                 .thumb(ThumbSize::Large)
                 .aspect(ThumbAspect::new(STYLE_TILE_ASPECT.0, STYLE_TILE_ASPECT.1))
-                // The name in the interface's label size under the sample, as 0.20.12 drew it.
+                // The name in the interface's label size under the sample, as 0.20.12 drew it. A long name wraps onto a
+                // second line instead of widening every tile: wider tiles cost the Clipboard and Editing words at 150%.
                 .caption(CaptionPlace::Below)
+                .wrap_names()
                 .framed()
                 .more(GalleryMore::Body(&mut more))
                 .show(ui)

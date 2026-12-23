@@ -128,6 +128,6 @@ modules:
       # the two equal).
       - type: git
         url: https://github.com/waraq-apps/waraq-i18n
-        commit: ff6bfcc83a858d46495ee33ff6465106b77b9b04
+        commit: a7d04cf892beb2359794309a3df52cccd1fb67d8
         dest: waraq-i18n
       - cargo-sources.json
