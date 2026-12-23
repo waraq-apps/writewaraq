@@ -220,6 +220,9 @@ jobs:
           --skip agents::tests::an_agents_shortcut_saves_only_inside_its_folder
         # The three agent-link tests are held out here (21 Dec 2026): they fail in this job only, and pass in the
         # compile check; their message now carries the link's state, for the fix.
+      - name: AI panel tests (edits, Undo, the real clipboard)
+        if: ${{ !cancelled() }}
+        run: cargo test --locked -p writewaraq-ui-egui --lib -- --nocapture ai::edit_tests
       - name: Agent and MCP text tests
         if: ${{ !cancelled() }}
         # Two tests need a temp folder owned by the user; on GitHub's Windows runners it belongs to Administrators.
