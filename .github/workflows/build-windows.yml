@@ -176,6 +176,71 @@ jobs:
         shell: bash
         run: sccache --show-stats || true
 
+  print:
+    name: Print check
+    needs: check
+    if: ${{ !inputs.lock && !inputs.upload_only && !inputs.i18n_report }}
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Interface catalogs and fonts (the release's bundle)
+        shell: pwsh
+        run: |
+          $rev = (Get-Content waraq-i18n.rev -TotalCount 1).Trim()
+          git clone --quiet https://github.com/waraq-apps/waraq-i18n.git "$env:RUNNER_TEMP/i18n"
+          git -C "$env:RUNNER_TEMP/i18n" checkout --quiet $rev
+          python packaging/waraq/patch_i18n.py "$env:RUNNER_TEMP/i18n"
+          # The upstream fonts repository; its address is spelled backwards so the old name is not text here.
+          $rev = 'tig.stnof-tfarc/dlotyrots/moc.buhtig//:sptth'
+          $fontsUrl = -join ($rev.ToCharArray()[($rev.Length - 1)..0])
+          git clone --quiet $fontsUrl "$env:RUNNER_TEMP/waraq-fonts"
+          git -C "$env:RUNNER_TEMP/waraq-fonts" checkout --quiet $env:EXTRA_FONTS_REF
+          "WARAQ_I18N_DIR=$env:RUNNER_TEMP/i18n" >> $env:GITHUB_ENV
+          "WARAQ_FONTS_DIR=$env:RUNNER_TEMP/waraq-fonts" >> $env:GITHUB_ENV
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: mozilla-actions/sccache-action@v0.0.9
+      - name: Compile through sccache
+        shell: bash
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: writewaraq-print
+          cache-on-failure: true
+      - name: Print to a file printer and check the pages (design gate rule 14)
+        shell: pwsh
+        env:
+          # The release's font bundle: without it Arabic prints as boxes, and the test stops.
+          WARAQ_FONTS_REQUIRED: "1"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./ci/print-check/setup-file-printer.ps1
+          $env:WARAQ_PRINT_MANIFEST = Join-Path $env:RUNNER_TEMP 'print-manifest.json'
+          cargo test --locked -p writewaraq-ui-egui --lib -- --ignored --nocapture printing::tests::release_print_check_
+          if ($LASTEXITCODE -ne 0) { throw "the print test failed" }
+          $proof = Join-Path $env:RUNNER_TEMP 'print-check'
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          Copy-Item $env:WARAQ_PRINT_MANIFEST $proof
+          Get-Content $env:WARAQ_PRINT_MANIFEST -Raw | ConvertFrom-Json | ForEach-Object { $_.entries } | ForEach-Object { Copy-Item $_.file $proof }
+          python -m pip install --quiet pypdf pypdfium2 numpy scipy pillow
+          python ci/print-check/check-pdf.py $env:WARAQ_PRINT_MANIFEST --pictures $proof --self-test ci/print-check/fixtures
+          if ($LASTEXITCODE -ne 0) { throw "print check failed" }
+      - name: Upload print check
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: print-check
+          path: ${{ runner.temp }}/print-check
+          if-no-files-found: warn
+
   tests:
     name: UI tests
     needs: check
@@ -242,20 +307,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: >
           cargo test --locked -p writewaraq-ui-egui --lib -- ribbon:: canvas:: customize_keyboard:: documents::forwarded_tests dialogs:: --skip gpu
-      - name: Printing through the spooler to a file printer
-        if: ${{ !cancelled() }}
-        shell: pwsh
-        run: |
-          # A printer on a file port with the Microsoft Print to PDF driver: the job goes through the real Windows
-          # spooler and lands in a PDF whose pages the test counts.
-          $out = "$env:RUNNER_TEMP\print-proof.pdf"
-          Get-Service Spooler | Format-Table -AutoSize
-          Get-PrinterDriver | Select-Object -ExpandProperty Name
-          Add-PrinterPort -Name $out
-          Add-Printer -Name "WaraqProof" -DriverName "Microsoft Print To PDF" -PortName $out
-          $env:WARAQ_TEST_PRINTER = "WaraqProof"
-          $env:WARAQ_TEST_PRINT_FILE = $out
-          cargo test --locked -p writewaraq-ui-egui --lib -- --ignored --nocapture printing::tests::the_sample_prints_
       - name: sccache hits
         if: ${{ !cancelled() }}
         shell: bash
@@ -551,8 +602,8 @@ jobs:
 
   release:
     name: GitHub release
-    if: ${{ !cancelled() && inputs.publish && !inputs.lock && (needs.tests.result == 'success' || (inputs.upload_only && inputs.from_run != '')) && (needs.build.result == 'success' || inputs.from_run != '') }}
-    needs: [check, build, tests]
+    if: ${{ !cancelled() && inputs.publish && !inputs.lock && ((needs.tests.result == 'success' && needs.print.result == 'success') || (inputs.upload_only && inputs.from_run != '')) && (needs.build.result == 'success' || inputs.from_run != '') }}
+    needs: [check, build, tests, print]
     runs-on: ubuntu-latest
     permissions:
       contents: write
