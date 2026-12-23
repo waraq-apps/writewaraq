@@ -222,7 +222,8 @@ jobs:
         # compile check; their message now carries the link's state, for the fix.
       - name: AI panel tests (edits, Undo, the real clipboard)
         if: ${{ !cancelled() }}
-        run: cargo test --locked -p writewaraq-ui-egui --lib -- ai::
+        run: |
+          cargo test --locked -p writewaraq-ui-egui --lib -- ai::
       - name: Agent and MCP text tests
         if: ${{ !cancelled() }}
         # Two tests need a temp folder owned by the user; on GitHub's Windows runners it belongs to Administrators.

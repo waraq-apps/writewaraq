@@ -37,4 +37,5 @@ jobs:
           shared-key: writewaraq-tests
           cache-on-failure: true
       - name: AI panel tests
-        run: cargo test --locked -p writewaraq-ui-egui --lib -- ai::
+        run: |
+          cargo test --locked -p writewaraq-ui-egui --lib -- ai::
