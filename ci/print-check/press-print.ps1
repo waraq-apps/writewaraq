@@ -244,6 +244,20 @@ $env:RUST_LOG = 'info,egui_winit=trace'
 # language for new threads. Switching a running window's layout (WM_INPUTLANGCHANGEREQUEST) left
 # the runner delivering no key to the program at all, which tested the runner, not the program
 # (SheetsWaraq bcf6fef3).
+# On the CI runner the default input language alone left a new window on English (0x0409), so Arabic is also
+# made the user's first input language and first preloaded layout, as on an Arabic user's Windows.
+try {
+    $langs = New-WinUserLanguageList 'ar-SA'
+    $langs.Add('en-US')
+    Set-WinUserLanguageList $langs -Force -WarningAction SilentlyContinue
+    Write-Output 'input languages: ar-SA first, then en-US'
+} catch { Write-Output "could not set the input languages: $_" }
+try {
+    $preload = 'HKCU:\Keyboard Layout\Preload'
+    if (-not (Test-Path $preload)) { New-Item -Path $preload -Force | Out-Null }
+    Set-ItemProperty -Path $preload -Name '1' -Value '00000401'
+    Set-ItemProperty -Path $preload -Name '2' -Value '00000409'
+} catch { Write-Output "could not set the preloaded layouts: $_" }
 $hklArabic = [WaraqNative]::LoadKeyboardLayout('00000401', 1)
 if (-not [WaraqNative]::SystemParametersInfo(0x005A, 0, [ref] $hklArabic, 2)) { throw 'could not make the Arabic keyboard the default' }   # SPI_SETDEFAULTINPUTLANG
 $proc = Start-Process -FilePath $Exe -ArgumentList "`"$Document`"" -PassThru
