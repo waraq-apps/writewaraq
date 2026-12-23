@@ -69,6 +69,11 @@ jobs:
           }
           $commands += @{ command = 'para.rtl'; params = @{} }
           $commands += @{ command = 'text.insert'; params = @{ text = ($lines -join "`n"); paragraphs = $true } }
+          # One installed font for Latin and Arabic text alike. The default font (Aptos) is not on the
+          # runner, and the CLI and the program may stand in different fonts for it: the export then
+          # spaces the words differently from the print, and the comparison measures the stand-in.
+          $commands += @{ command = 'select.all'; params = @{} }
+          $commands += @{ command = 'format.font'; params = @{ name = 'Arial' } }
           $script = @{
             commands = $commands
             save = @('rtl-portrait.docx', 'export-rtl-portrait.pdf')
