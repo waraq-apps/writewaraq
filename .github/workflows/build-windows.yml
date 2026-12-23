@@ -213,17 +213,13 @@ jobs:
         # A fast subset that needs no GPU: the runner has only a software adapter.
         run: >
           cargo test --locked -p writewaraq-ui-egui --lib --
-          agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows:: keytips:: keys::tests::typing_ keys::tests::a_refused_edit keys::tests::an_ended_licence keys::tests::the_owner_plan licence_text_tests::
+          agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows:: keytips:: keys::tests::typing_ keys::tests::a_refused_edit keys::tests::an_ended_licence keys::tests::the_owner_plan licence_text_tests:: ai::
           --skip gpu
           --skip agents::tests::the_launcher_switch_starts_and_stops_the_agent_link
           --skip agents::tests::an_agent_saves_inside_its_folder_and_is_refused_outside
           --skip agents::tests::an_agents_shortcut_saves_only_inside_its_folder
         # The three agent-link tests are held out here (21 Dec 2026): they fail in this job only, and pass in the
         # compile check; their message now carries the link's state, for the fix.
-      - name: AI panel tests (edits, Undo, the real clipboard)
-        if: ${{ !cancelled() }}
-        run: |
-          cargo test --locked -p writewaraq-ui-egui --lib -- ai::
       - name: Agent and MCP text tests
         if: ${{ !cancelled() }}
         # Two tests need a temp folder owned by the user; on GitHub's Windows runners it belongs to Administrators.

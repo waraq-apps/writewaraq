@@ -698,9 +698,9 @@ fn ai_flow_screens() {
     let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
     std::fs::create_dir_all(&dir).expect("the folder");
     for code in ["ar", "en"] {
-        for dark in [false, true] {
+        for (dark, big) in [(false, false), (true, false), (false, true), (true, true)] {
             let theme = if dark { "dark" } else { "light" };
-            let name = format!("ai-flow-{code}-{theme}");
+            let name = format!("ai-flow-{code}-{theme}{}", if big { "-150" } else { "" });
             if !wanted(&name) {
                 continue;
             }
@@ -715,12 +715,13 @@ fn ai_flow_screens() {
             let _ = app.run("select.paragraph", serde_json::json!({}));
             crate::ai::toggle(&mut app, crate::ai::providers()[0]);
             let mut h: H = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
-                .with_size(egui::vec2(1440.0, 900.0))
+                .with_size(if big { egui::vec2(1280.0, 720.0) } else { egui::vec2(1440.0, 900.0) })
+                .with_pixels_per_point(if big { 1.5 } else { 1.0 })
                 .allow_missing_glyphs()
                 .with_accessibility_check(false)
                 .build_eframe(|_| app);
             steps(&mut h, 20);
-            let send = if code == "ar" { "إرسال المحدد إلى المحادثة" } else { "Send selection to chat" };
+            let send = if code == "ar" { "نسخ المحدد للمحادثة" } else { "Copy selection for the chat" };
             h.get_by_label(send).click();
             steps(&mut h, 6);
             image_of(&mut h, &dir, &format!("{name}-1-sent"));
@@ -732,6 +733,21 @@ fn ai_flow_screens() {
             h.get_by_label(replace).click();
             steps(&mut h, 8);
             image_of(&mut h, &dir, &format!("{name}-3-replaced"));
+            let undo = if code == "ar" { "تراجع" } else { "Undo" };
+            // The title bar has its own Undo; the panel's is below the ribbon.
+            h.query_all_by_label(undo).find(|n| n.rect().min.y > 160.0).expect("the panel's Undo").click();
+            steps(&mut h, 8);
+            image_of(&mut h, &dir, &format!("{name}-4-undone"));
+            let longer = if code == "ar" { "يلتقي الجميع كل خميس مساءً.\n\nثم يصنعون أشياء جميلة معًا في المطبعة القديمة.\n\nوالباب مفتوح للجميع." } else { "Every Thursday evening, everyone meets.\n\nThey make things together in the old print shop.\n\nThe door is open to all." };
+            crate::ai::show_copied_reply(h.state_mut(), longer);
+            steps(&mut h, 6);
+            let after = if code == "ar" { "إدراج بعد المحدد" } else { "Insert after selection" };
+            h.get_by_label(after).click();
+            steps(&mut h, 8);
+            image_of(&mut h, &dir, &format!("{name}-5-inserted"));
+            crate::ai::toggle(h.state_mut(), crate::ai::providers()[0]);
+            steps(&mut h, 8);
+            image_of(&mut h, &dir, &format!("{name}-6-closed"));
         }
     }
     fn image_of(h: &mut H, dir: &std::path::Path, name: &str) {

@@ -179,15 +179,18 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
 pub(crate) const PANEL_TEXTS: &[&str] = &[
     "ChatGPT",
     "Claude",
+    "Click the chat box, press Ctrl+V, then Enter",
+    "Copy selection for the chat",
     "Dismiss",
     "Gemini",
     "Insert after selection",
     "Insert from clipboard",
+    "Model",
     "Open in browser",
     "Replace selection from clipboard",
     "Replace selection with reply",
-    "Send selection to chat",
-    "The app window is not available.",
+    "Share the whole document",
+    "Text that will go into the document",
     "The page can't be shown here. Use \u{201c}Open in browser\u{201d}.",
 ];
 
@@ -217,7 +220,7 @@ impl waraq_ai::Transport for MockProvider {
     ) -> Result<(), waraq_ai::transport::NetError> {
         on_head(waraq_ai::transport::Head { status: 200, retry_after: None });
         let body = if req.url.contains("/models") {
-            json!({"data": [{"id": "claude-sonnet-4-5", "display_name": "Claude Sonnet 4.5", "lifecycle": "active"}, {"id": "claude-opus-4-1", "display_name": "Claude Opus 4.1", "lifecycle": "active"}, {"id": "claude-haiku-4-5", "display_name": "Claude Haiku 4.5", "lifecycle": "active"}]}).to_string()
+            json!({"data": [{"id": "claude-sonnet-5-6", "display_name": "Claude Sonnet 5.6", "lifecycle": "active"}, {"id": "claude-opus-5-6", "display_name": "Claude Opus 5.6", "lifecycle": "active"}, {"id": "claude-haiku-5-5", "display_name": "Claude Haiku 5.5", "lifecycle": "active"}]}).to_string()
         } else {
             let delta = json!({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": self.reply}});
             format!("event: content_block_delta\ndata: {delta}\n\nevent: message_stop\ndata: {{\"type\":\"message_stop\"}}\n\n")
@@ -238,7 +241,7 @@ pub(crate) fn show_mock_chat(app: &mut WordApp, reply: &str) {
     app.ai.panel = Some(panel);
     app.ai.shown = Some(provider);
     app.ui.ai.insert(format!("ai.consent.{}", provider.id()), "1".into());
-    app.ui.ai.insert(format!("ai.model.{}", provider.id()), "claude-sonnet-4-5".into());
+    app.ui.ai.insert(format!("ai.model.{}", provider.id()), "claude-sonnet-5-6".into());
 }
 
 /// Raises the clipboard-watch bar as if the person had pressed the provider's own copy button on a reply.
@@ -375,7 +378,7 @@ mod edit_tests {
         // The title bar has its own Undo; only the panel's, below the ribbon, is counted.
         let panel_undo = |h: &egui_kittest::Harness<'static, WordApp>| h.query_all_by_label("Undo").filter(|n| n.rect().min.y > 160.0).count();
         steps(&mut h);
-        h.get_by_label("Send selection to chat").click();
+        h.get_by_label("Copy selection for the chat").click();
         steps(&mut h);
         assert_eq!(panel_undo(&h), 0, "nothing changed yet, so there is nothing to undo");
         show_copied_reply(h.state_mut(), "A tighter version of that paragraph.");
@@ -425,5 +428,70 @@ mod edit_tests {
             panel.watch_clipboard_at(now, h);
             assert_eq!(panel.offered(), Some("an ordinary dummy reply to offer"));
         });
+    }
+
+    /// API mode with a long reply: the preview scrolls in its own box, so the privacy line and the message box stay
+    /// inside the window; with nothing selected, «Replace selection» cannot be pressed.
+    #[test]
+    fn a_long_preview_keeps_the_privacy_line_and_the_message_box_on_screen() {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::Queryable;
+        let lang = crate::i18n::Lang::from_code("en").expect("English");
+        crate::i18n::apply_language(lang);
+        let mut a = app(EN);
+        a.ui.language = "en".into();
+        a.stub_update_check();
+        show_mock_chat(&mut a, &"A long reply paragraph that goes on and on.\n\n".repeat(40));
+        let mut h: egui_kittest::Harness<'static, WordApp> = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+            .with_size(egui::vec2(1440.0, 900.0))
+            .allow_missing_glyphs()
+            .with_accessibility_check(false)
+            .build_eframe(|_| a);
+        let steps = |h: &mut egui_kittest::Harness<'static, WordApp>, n: usize| {
+            for _ in 0..n {
+                h.step();
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+        };
+        steps(&mut h, 30);
+        h.get_by_role(Role::MultilineTextInput).click();
+        steps(&mut h, 3);
+        h.get_by_role(Role::MultilineTextInput).type_text("Rewrite it");
+        steps(&mut h, 3);
+        h.key_press(egui::Key::Enter);
+        steps(&mut h, 30);
+        assert!(h.get_by_label("Replace selection").accesskit_node().is_disabled(), "nothing is selected");
+        h.get_by_label("Insert into document").click();
+        steps(&mut h, 15);
+        for part in ["Apply", "Share the whole document", "Model"] {
+            let found: Vec<_> = h.query_all_by_label(part).map(|n| n.rect()).collect();
+            assert!(!found.is_empty() && found.iter().all(|r| r.max.y <= 900.0), "{part} is off the window: {found:?}");
+        }
+        let privacy = h.get_by_label_contains("your message only").rect();
+        assert!(privacy.max.y <= 900.0, "the privacy line is off the window: {privacy:?}");
+        let boxes: Vec<_> = h.query_all_by_role(Role::MultilineTextInput).map(|n| n.rect()).collect();
+        assert!(boxes.iter().any(|r| r.min.y > privacy.min.y && r.max.y <= 900.0), "the message box is off the window: {boxes:?}");
+    }
+
+    /// The three assistants give up their width first: in a narrow window they are one button, and the groups
+    /// before them are not made narrower for them.
+    #[test]
+    fn a_narrow_window_folds_the_assistants_into_one_button() {
+        use egui_kittest::kittest::Queryable;
+        let lang = crate::i18n::Lang::from_code("en").expect("English");
+        crate::i18n::apply_language(lang);
+        let mut a = app(EN);
+        a.ui.language = "en".into();
+        a.stub_update_check();
+        let mut h: egui_kittest::Harness<'static, WordApp> = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+            .with_size(egui::vec2(1100.0, 800.0))
+            .allow_missing_glyphs()
+            .with_accessibility_check(false)
+            .build_eframe(|_| a);
+        for _ in 0..8 {
+            h.step();
+        }
+        assert!(h.query_all_by_label("ChatGPT").next().is_none(), "the three buttons are folded away");
+        assert!(h.query_all_by_label_contains("Assistants").next().is_some());
     }
 }

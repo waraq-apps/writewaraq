@@ -56,7 +56,7 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.3.0" }
 # The AI assistants panel (waraq-libs crates/ai-panel): the provider's own web chat in a
 # side panel, and the person's own API key as the advanced mode.
-waraq-ai = { package = "waraq-ai-panel", git = "https://github.com/waraq-apps/waraq-libs", rev = "e91418c9408c76646404551697d1a44b7cb3e335" }
+waraq-ai = { package = "waraq-ai-panel", git = "https://github.com/waraq-apps/waraq-libs", rev = "6528943a9d2ad4271f63abbf8b8bcdd1d2785ab1" }
 # Reads the clipboard when the person asks to insert or replace from it.
 arboard = { workspace = true }
 # The in-app notice of a newer version (waraq-libs crates/update-notice); the Waraq Hub installs it.
@@ -70,7 +70,7 @@ waraq = { workspace = true, features = ["dialogs", "update"] }
 [target.'cfg(windows)'.dependencies]
 # Reads which clipboard formats are present (password managers mark what they copy as private).
 clipboard-win = "5.4"
-waraq-ai = { package = "waraq-ai-panel", git = "https://github.com/waraq-apps/waraq-libs", rev = "e91418c9408c76646404551697d1a44b7cb3e335", features = ["web", "keystore"] }
+waraq-ai = { package = "waraq-ai-panel", git = "https://github.com/waraq-apps/waraq-libs", rev = "6528943a9d2ad4271f63abbf8b8bcdd1d2785ab1", features = ["web", "keystore"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # The browser clock (`SystemTime::now()`/`Instant::now()` panic on wasm32).
