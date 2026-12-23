@@ -4,6 +4,13 @@ on:
   push:
     branches: [ai-panels]
     paths: ['.github/workflows/ai-tests-only.yml']
+permissions:
+  contents: read
+env:
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  SCCACHE_GHA_ENABLED: "true"
 jobs:
   tests:
     name: AI panel tests only
