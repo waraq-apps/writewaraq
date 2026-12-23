@@ -413,23 +413,28 @@ fn paint_list(cx: &waraq::ui::primitives::ContentPainterCx<'_>, r: egui::Rect, t
             let left = if rtl { r.right() - from - width } else { r.left() + from };
             egui::Rect::from_min_size(egui::pos2(left, y - line / 2.0), vec2(width, line))
         };
+        // A number is held left to right in an Arabic tile, so «1.» and «(1)» keep their marks after the digit.
+        let number_shown = if rtl && !number.is_empty() { format!("\u{200E}{}\u{200E}", tl!(number)) } else { tl!(number).to_string() };
+        if !style.is_empty() {
+            // The number and the heading's name as one run: two runs at fixed places overprinted each other where the
+            // number is long («Article I.», «Section 1.01») or the name longer in the language.
+            let text = if number.is_empty() { tl!(style).to_string() } else { format!("{number_shown}  {}", tl!(style)) };
+            cx.with_draw(|d| {
+                d.text_on_centre_line(span(indent, (r.width() * 0.95 - indent).max(0.0)), &TextRun::new(text.as_str()).role(waraq::theme::TypeRole::Caption).align(HAlign::Start));
+            });
+            continue;
+        }
         if !number.is_empty() {
             cx.with_draw(|d| {
-                d.text_on_centre_line(span(indent, number_w), &TextRun::new(tl!(number)).role(waraq::theme::TypeRole::Caption).align(HAlign::Start));
+                d.text_on_centre_line(span(indent, number_w), &TextRun::new(number_shown.as_str()).role(waraq::theme::TypeRole::Caption).align(HAlign::Start));
             });
         }
         let after = indent + if number.is_empty() { 0.0 } else { number_w };
         let rest = (r.width() * 0.95 - after).max(0.0);
-        if style.is_empty() {
-            cx.painter.line_segment(
-                [egui::pos2(span(after, rest).left(), y), egui::pos2(span(after, rest).right(), y)],
-                egui::Stroke::new(2.0, ink.gamma_multiply(0.35)),
-            );
-        } else {
-            cx.with_draw(|d| {
-                d.text_on_centre_line(span(after, rest), &TextRun::new(tl!(style)).role(waraq::theme::TypeRole::Caption).align(HAlign::Start));
-            });
-        }
+        cx.painter.line_segment(
+            [egui::pos2(span(after, rest).left(), y), egui::pos2(span(after, rest).right(), y)],
+            egui::Stroke::new(2.0, ink.gamma_multiply(0.35)),
+        );
     }
 }
 
