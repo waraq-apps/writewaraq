@@ -20,6 +20,9 @@ pub(crate) struct Shared {
 
 /// The shared ids this app draws, one value glyph each.
 pub(super) static SHARED: &[Shared] = &[
+    Shared { id: "ai_chatgpt" },
+    Shared { id: "ai_claude" },
+    Shared { id: "ai_gemini" },
     Shared { id: "painter" },
     Shared { id: "grow" },
     Shared { id: "shrink" },
@@ -352,6 +355,9 @@ pub(super) static SHARED: &[Shared] = &[
 /// The app's icon name -> the shared id. `alignLeft` is the logical start: it is already the right edge in an
 /// Arabic window, and the set mirrors `align_start` itself under right-to-left.
 pub(super) static MAP: &[(&str, &str)] = &[
+    ("ai_chatgpt", "ai_chatgpt"),
+    ("ai_claude", "ai_claude"),
+    ("ai_gemini", "ai_gemini"),
     ("painter", "painter"),
     ("grow", "grow"),
     ("shrink", "shrink"),
