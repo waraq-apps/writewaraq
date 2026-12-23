@@ -74,39 +74,13 @@ fn crop_left(img: &ColorImage, width: usize) -> ColorImage {
     ColorImage::new([keep, h], pixels)
 }
 
-/// The Styles tiles' shape: the sample (`STYLE_TILE_W` by 31 points) over the name (26 points, two lines).
-const STYLE_TILE_ASPECT: (u16, u16) = (68, 57);
-
-/// The style's whole name, centred under the sample in two lines at most, as Word draws it inside the tile: a
-/// longer name wraps, never cut (M8).
-fn style_name_image(doc: &Document, name: &str, ppp: f32, dark_page: bool) -> Option<ColorImage> {
-    let mut p = Paragraph::with_text(name, CharProps { size: Some(8.5), ..Default::default() });
-    p.props.align = Some(writewaraq_doc::Align::Center);
-    p.props.space_before = Some(0.0);
-    p.props.space_after = Some(0.0);
-    p.props.indent_left = Some(0.0);
-    p.props.indent_right = Some(0.0);
-    p.props.indent_first = Some(0.0);
-    style_snippet(doc, p, STYLE_TILE_W - 2.0, 25.0, ppp, 1.0, dark_page)
-}
-
-/// `top` over `bottom`, as wide as the wider; the narrower is filled with `bottom`'s paper on its right.
-fn stack(top: &ColorImage, bottom: &ColorImage) -> ColorImage {
-    let w = top.size[0].max(bottom.size[0]);
-    let paper = bottom.pixels.first().copied().unwrap_or(Color32::WHITE);
-    let mut pixels = Vec::with_capacity(w * (top.size[1] + bottom.size[1]));
-    for img in [top, bottom] {
-        for row in img.pixels.chunks(img.size[0].max(1)) {
-            pixels.extend_from_slice(row);
-            pixels.extend(std::iter::repeat_n(paper, w - row.len()));
-        }
-    }
-    ColorImage::new([w, top.size[1] + bottom.size[1]], pixels)
-}
+/// The Styles tiles' sample shape (68 by 48 points); the name is the tile's own caption, in the interface's label
+/// size under it.
+const STYLE_TILE_ASPECT: (u16, u16) = (17, 12);
 
 /// A Styles gallery tile: the sample letters in style `id`, the first line starting at the tile's edge, over the
-/// style's whole `name`.
-pub(crate) fn style_tile_image(doc: &Document, id: &str, name: &str, ppp: f32, dark_page: bool, dark: bool) -> ColorImage {
+/// style's name, which the tile writes under it.
+pub(crate) fn style_tile_image(doc: &Document, id: &str, ppp: f32, dark_page: bool, dark: bool) -> ColorImage {
     // A dark interface shows the samples as Word's dark gallery does: light ink on a dark card, never on a light
     // grey box of dimmed white paper.
     let dark_page = dark_page || dark;
@@ -120,11 +94,7 @@ pub(crate) fn style_tile_image(doc: &Document, id: &str, name: &str, ppp: f32, d
     p.props.borders = None;
     p.props.shading = None;
     let Some(img) = style_snippet(doc, p, 220.0, 30.0, ppp, 1.0, dark_page) else { return blank_image() };
-    let mut img = crop_left(&img, (STYLE_TILE_W * ppp).round().max(1.0) as usize);
-    if let Some(caption) = style_name_image(doc, name, ppp, dark_page) {
-        img = stack(&img, &caption);
-    }
-    img
+    crop_left(&img, (STYLE_TILE_W * ppp).round().max(1.0) as usize)
 }
 
 /// A Style Sets tile: a title, a heading and a paragraph in the set `name`.
@@ -204,7 +174,8 @@ fn styles_more(ui: &mut Ui, cx: &mut BodyCx<'_>, entries: &[(String, String)], m
         .card_columns(STYLE_COLUMNS)
         .thumb_size(ThumbSize::Large)
         .natural_height(true)
-        .caption(CaptionPlace::None)
+        // The whole name in the label size, wrapped onto a second line before it is cut (M8).
+        .caption(CaptionPlace::BelowWrapped)
         .show_items(ui, &Indexed(entries.len()), &mut |at, _| {
             let name = entries.get(*at).map(|(_, name)| name.clone()).unwrap_or_default();
             let texture = ids.get(*at).copied().unwrap_or_default();
@@ -244,7 +215,7 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
     let out = {
         let doc = &app.session.doc;
         let makers: Vec<Maker<'_>> =
-            entries.iter().map(|(id, name)| Box::new(move || style_tile_image(doc, id, name, ppp, dark_page, dark)) as Maker<'_>).collect();
+            entries.iter().map(|(id, _)| Box::new(move || style_tile_image(doc, id, ppp, dark_page, dark)) as Maker<'_>).collect();
         let mut more = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
             let keys: Vec<u64> = entries.iter().map(|(id, _)| picture_key(&(id, ppp.to_bits(), picture_revision))).collect();
             if let Some(chosen) = styles_more(ui, cx, &entries, &makers, &keys) {
@@ -259,6 +230,8 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
                 .tiles(8, 3)
                 .thumb(ThumbSize::Large)
                 .aspect(ThumbAspect::new(STYLE_TILE_ASPECT.0, STYLE_TILE_ASPECT.1))
+                // The name in the interface's label size under the sample, as 0.20.12 drew it.
+                .caption(CaptionPlace::Below)
                 .framed()
                 .more(GalleryMore::Body(&mut more))
                 .show(ui)
@@ -475,10 +448,10 @@ mod tests {
     #[test]
     fn style_tile_keeps_opaque_paper_and_legible_contrast_in_dark_mode() {
         let doc = Document::new();
-        let light = style_tile_image(&doc, "Normal", "Normal", 1.0, false, false);
-        let dark = style_tile_image(&doc, "Normal", "Normal", 1.0, false, true);
-        let dark_page_light_ui = style_tile_image(&doc, "Normal", "Normal", 1.0, true, false);
-        let dark_page_dark_ui = style_tile_image(&doc, "Normal", "Normal", 1.0, true, true);
+        let light = style_tile_image(&doc, "Normal", 1.0, false, false);
+        let dark = style_tile_image(&doc, "Normal", 1.0, false, true);
+        let dark_page_light_ui = style_tile_image(&doc, "Normal", 1.0, true, false);
+        let dark_page_dark_ui = style_tile_image(&doc, "Normal", 1.0, true, true);
 
         assert!(light.pixels.iter().all(|p| p.a() == 255), "light-mode style tile keeps opaque paper");
         assert!(dark.pixels.iter().all(|p| p.a() == 255), "dark-mode style tile keeps opaque paper (not a translucent veil)");
@@ -528,7 +501,7 @@ mod tests {
         style.para.indent_left = Some(0.0);
         style.para.indent_first = Some(-36.0);
         Arc::make_mut(&mut doc.styles).upsert(style);
-        let preview = style_tile_image(&doc, "Hanging", "Hanging", 1.0, false, false);
+        let preview = style_tile_image(&doc, "Hanging", 1.0, false, false);
         let [w, h] = preview.size;
         let inked: Vec<bool> = (0..w).map(|x| (0..h).any(|y| preview.pixels.get(y * w + x).is_some_and(|p| p.a() > 0 && p.r() < 160))).collect();
         let first = inked.iter().position(|&i| i).expect("the preview has text");
