@@ -242,6 +242,20 @@ jobs:
         if: ${{ !cancelled() }}
         run: >
           cargo test --locked -p writewaraq-ui-egui --lib -- ribbon:: canvas:: customize_keyboard:: documents::forwarded_tests dialogs:: --skip gpu
+      - name: Printing through the spooler to a file printer
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          # A printer on a file port with the Microsoft Print to PDF driver: the job goes through the real Windows
+          # spooler and lands in a PDF whose pages the test counts.
+          $out = "$env:RUNNER_TEMP\print-proof.pdf"
+          Get-Service Spooler | Format-Table -AutoSize
+          Get-PrinterDriver | Select-Object -ExpandProperty Name
+          Add-PrinterPort -Name $out
+          Add-Printer -Name "WaraqProof" -DriverName "Microsoft Print To PDF" -PortName $out
+          $env:WARAQ_TEST_PRINTER = "WaraqProof"
+          $env:WARAQ_TEST_PRINT_FILE = $out
+          cargo test --locked -p writewaraq-ui-egui --lib -- --ignored --nocapture printing::tests::the_sample_prints_
       - name: sccache hits
         if: ${{ !cancelled() }}
         shell: bash

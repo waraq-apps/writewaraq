@@ -368,6 +368,56 @@ pub fn submit(app: &mut crate::WordApp, params: &Value) -> Result<Value, String>
 
 #[cfg(test)]
 mod tests {
+    /// The real spooler path, run on CI only: the sample document's print PDF goes through waraq-print to the printer
+    /// named in `WARAQ_TEST_PRINTER` (CI adds one on a file port with the Microsoft Print to PDF driver), and the
+    /// file it writes, `WARAQ_TEST_PRINT_FILE`, has as many pages as the job.
+    #[test]
+    #[ignore = "prints through the system spooler; CI sets WARAQ_TEST_PRINTER"]
+    fn the_sample_prints_to_a_file_printer_with_every_page() {
+        use super::{Destination, job_of};
+        let (Ok(printer), Ok(out)) = (std::env::var("WARAQ_TEST_PRINTER"), std::env::var("WARAQ_TEST_PRINT_FILE")) else {
+            panic!("set WARAQ_TEST_PRINTER and WARAQ_TEST_PRINT_FILE");
+        };
+        let out = std::path::PathBuf::from(out);
+        let _ = std::fs::remove_file(&out);
+        let app = crate::WordApp::new(writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document()), Default::default());
+        let (bytes, plan) = app.session.print_job_pdf(&serde_json::json!({})).expect("the print PDF");
+        assert!(plan.chosen > 1, "the sample has several pages: {}", plan.chosen);
+        let mut settings = app.printing.settings.clone();
+        settings.destination = Destination::Printer(printer.clone());
+        let receipt = waraq::print::submit(&bytes, &job_of(&settings, true, vec![("media".into(), "na_letter_8.5x11in".into())]))
+            .unwrap_or_else(|e| panic!("printing to {printer} failed: {e}"));
+        println!("spooler: {receipt}");
+        // The spooler writes the file after the call returns: wait until it is there and stops growing.
+        let mut last = 0;
+        let mut steady = 0;
+        for _ in 0..240 {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            let len = std::fs::metadata(&out).map_or(0, |m| m.len());
+            if len > 0 && len == last {
+                steady += 1;
+                if steady >= 4 {
+                    break;
+                }
+            } else {
+                steady = 0;
+            }
+            last = len;
+        }
+        let printed = std::fs::read(&out).unwrap_or_else(|e| panic!("{printer} wrote no file at {}: {e}", out.display()));
+        let text = String::from_utf8_lossy(&printed);
+        // Page objects: «/Type /Page» or «/Type/Page», not the «/Pages» tree.
+        let pages = text
+            .match_indices("/Type")
+            .filter(|(at, _)| {
+                let rest = text[at + 5..].trim_start();
+                rest.starts_with("/Page") && !rest.starts_with("/Pages")
+            })
+            .count();
+        println!("printed file: {} bytes, {pages} page(s); job: {} page(s)", printed.len(), plan.pages.len());
+        assert_eq!(pages, plan.pages.len(), "the printed file's pages");
+    }
+
     /// Every Layout › Size paper has a printer media name (#2108) the spooler accepts as a keyword.
     #[test]
     fn every_paper_size_has_a_media_name() {
