@@ -74,9 +74,10 @@ fn crop_left(img: &ColorImage, width: usize) -> ColorImage {
     ColorImage::new([keep, h], pixels)
 }
 
-/// The Styles tiles' sample shape (68 by 48 points); the name is the tile's own caption, in the interface's label
-/// size under it.
-const STYLE_TILE_ASPECT: (u16, u16) = (17, 12);
+/// The Styles tiles' sample shape: about 69 by 56 points at the ribbon's height, the narrower tiles of 0.20.13 that
+/// leave the Editing group room, still wide enough for the 68-point sample; the name is the tile's own caption, in
+/// the interface's label size under it.
+const STYLE_TILE_ASPECT: (u16, u16) = (11, 9);
 
 /// A Styles gallery tile: the sample letters in style `id`, the first line starting at the tile's edge, over the
 /// style's name, which the tile writes under it.
