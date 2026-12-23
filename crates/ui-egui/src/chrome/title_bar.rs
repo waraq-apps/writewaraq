@@ -104,7 +104,11 @@ fn leading(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
 /// The program's mark: the blue tile with its letter and the program's name, first in the bar. Returns the tile's rect.
 fn brand(ui: &mut Ui, step: usize) -> egui::Rect {
     let rtl = super::interface_direction().is_rtl();
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(22.0, 22.0), egui::Sense::hover());
+    // A small gap from the window's edge, and the tile centred in the bar's height: it touched the top edge.
+    ui.add_space(4.0);
+    let row = ui.available_height().clamp(22.0, 32.0);
+    let (slot, _) = ui.allocate_exact_size(egui::vec2(22.0, row), egui::Sense::hover());
+    let rect = egui::Rect::from_center_size(slot.center(), egui::vec2(22.0, 22.0));
     ui.painter().rect_filled(rect, 5.0, egui::Color32::from_rgb(0x3B, 0x5B, 0xDB));
     ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, if rtl { "و" } else { "W" }, egui::FontId::proportional(14.0), egui::Color32::WHITE);
     // The name gives way with the search in a narrow window (#5886); the tile stays.
