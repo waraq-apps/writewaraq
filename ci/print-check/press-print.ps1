@@ -1,4 +1,4 @@
-﻿﻿# Waraq release print check, the exe part (Windows PowerShell 5.1: it needs UI Automation).
+﻿# Waraq release print check, the exe part (Windows PowerShell 5.1: it needs UI Automation).
 #
 # WriteWaraq's copy of SheetsWaraq's press-print.ps1 (sheetswaraq d0a8f022), changed only where Write differs:
 # a document instead of a workbook, Write's log, and the Print BUTTON picked by its control type (Write's
@@ -23,7 +23,7 @@ param(
     [Parameter(Mandatory)] [string] $Manifest,
     [Parameter(Mandatory)] [string] $Pictures,
     # The manifest entry whose job (source) the exe's prints are compared with.
-    [string] $SourceLabel = 'rtl-portrait: export (the program''s own PDF)',
+    [string] $SourceLabel = "rtl-portrait: export (the program's own PDF)",
     [string] $Printer = $env:WARAQ_CI_PRINTER,
     [string] $PrintFile = $env:WARAQ_CI_PRINT_FILE
 )
