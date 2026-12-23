@@ -2353,3 +2353,52 @@ fn home_keeps_its_labels_and_style_names_at_label_size_in_a_1280_point_window() 
         assert!(name.height() >= tallest * 0.9, "{dir}: the style name is {:.1} pt tall, the ribbon's labels {tallest:.1} pt", name.height());
     }
 }
+
+#[test]
+fn diag_home_groups_at_1280() {
+    use egui::accesskit::Role;
+    for width in [1280.0_f32, 1920.0] {
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
+        app.ui.language = "en".into();
+        app.run("ui.tab", json!({"tab": "Home"})).unwrap();
+        let mut h = crate::test_harness::builder().with_size(vec2(width, 720.0)).build_ui_state(
+            move |ui, app: &mut WordApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                app.ui(ui);
+            },
+            app,
+        );
+        crate::test_harness::frames(&mut h, 4);
+        for role in [Role::Group, Role::RadioGroup, Role::Toolbar] {
+            for n in h.query_all_by_role(role) {
+                let r = n.rect();
+                if r.min.y > 60.0 && r.max.y < 260.0 {
+                    println!("DIAG {width} {role:?} {:?} x={:.1}..{:.1} w={:.1} h={:.1}", n.accesskit_node().label().unwrap_or_default(), r.min.x, r.max.x, r.width(), r.height());
+                }
+            }
+        }
+        for n in h.query_all_by_role(Role::Button) {
+            let r = n.rect();
+            if r.min.y > 60.0 && r.max.y < 260.0 {
+                println!("DIAG {width} Button {:?} x={:.1} w={:.1} h={:.1}", n.accesskit_node().label().unwrap_or_default(), r.min.x, r.width(), r.height());
+            }
+        }
+        fn texts(shape: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
+            match shape {
+                egui::Shape::Text(t) => out.push((t.galley.text().to_string(), egui::Rect::from_min_size(t.pos, t.galley.size()))),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| texts(s, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        for s in &h.output().shapes {
+            texts(&s.shape, &mut out);
+        }
+        for (t, r) in out {
+            if r.min.y > 60.0 && r.max.y < 260.0 {
+                println!("DIAG {width} Text {t:?} x={:.1} y={:.1} h={:.1}", r.min.x, r.min.y, r.height());
+            }
+        }
+    }
+}
