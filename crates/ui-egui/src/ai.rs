@@ -435,7 +435,7 @@ mod edit_tests {
     #[test]
     fn a_long_preview_keeps_the_privacy_line_and_the_message_box_on_screen() {
         use egui::accesskit::Role;
-        use egui_kittest::kittest::Queryable;
+        use egui_kittest::kittest::{NodeT, Queryable};
         let lang = crate::i18n::Lang::from_code("en").expect("English");
         crate::i18n::apply_language(lang);
         let mut a = app(EN);

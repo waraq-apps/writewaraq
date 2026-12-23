@@ -1,4 +1,4 @@
-# Temporary (branch ai-panels): runs only the AI panel tests. Delete after the gate.
+# Temporary (branch ai-panels): runs only the AI panel tests. Delete after the gate. (rerun 2)
 name: AI panel tests only
 on:
   push:
