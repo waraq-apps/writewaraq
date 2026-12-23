@@ -781,7 +781,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     #[cfg(not(target_arch = "wasm32"))]
-    row.group(ribbon_group("assistants", "Assistants", "ai_claude", None), |ui| assistants(ui, app));
+    row.group(ribbon_group("assistants", "Assistants", "comment", None), |ui| assistants(ui, app));
 }
 
 /// The three assistants. They give up their width before any other group loses its labels: as soon as the row
@@ -791,7 +791,7 @@ fn assistants(ui: &mut Ui, app: &mut WordApp) {
     let tip = |name: &str| tl!("Open the %1 assistant beside the document").replace("%1", name);
     let compact = waraq::ui::runtime::env::Env::of(ui).get::<waraq::ui::buttons::GroupLevel>() == waraq::ui::buttons::GroupLevel::Compact;
     if compact {
-        let face = Button::new(tl!("Assistants").to_string()).icon(crate::icons::spec("ai_claude")).tooltip(tl!("Assistants").to_string()).arrangement(Arrangement::Stacked);
+        let face = Button::new(tl!("Assistants").to_string()).icon(crate::icons::spec("comment")).tooltip(tl!("Assistants").to_string()).arrangement(Arrangement::Stacked);
         menu_button(ui, face, tl!("Assistants").to_string(), None, |ui, _| {
             for provider in crate::ai::providers() {
                 let name = provider.name();
