@@ -1608,3 +1608,106 @@ fn the_owner_plan_never_locks() {
     assert!(!app.licence_bar_shown());
     assert!(!app.window_title().contains("Unlicensed"));
 }
+
+// ---- Tab from the keyboard (owner report, 21 Dec 2026: Tab inside text did not move the text on) ----
+
+/// The caret's x on its page, in points.
+fn caret_x(h: &mut H) -> f32 {
+    let s = &mut h.state_mut().session;
+    let at = s.sel.focus.clone();
+    s.layout().caret(&at).expect("the caret is laid out").x
+}
+
+fn press(h: &mut H, key: Key, modifiers: Modifiers) {
+    alt_frame(h, vec![key_event(key, true, modifiers), key_event(key, false, modifiers)]);
+}
+
+/// Tab inside text types a tab that reaches the next default stop (0.5", 36 pt), each press one stop further, in a
+/// left-to-right and a right-to-left paragraph; Backspace takes the tab away.
+#[test]
+fn tab_inside_text_moves_the_text_to_the_next_stop_each_press() {
+    for rtl in [false, true] {
+        // The right-to-left case runs in the Arabic interface, as the owner uses it.
+        let mut app = new_app();
+        if rtl {
+            app.ui.language = "ar".into();
+        }
+        let mut h = app_harness(app);
+        if rtl {
+            run(&mut h, "para.rtl", json!({}));
+        }
+        alt_frame(&mut h, vec![egui::Event::Text("ab".into())]);
+        let start = caret_x(&mut h);
+        press(&mut h, Key::Tab, Modifiers::NONE);
+        assert_eq!(body(h.state()), "ab\t", "rtl {rtl}: Tab types a tab character");
+        let one = caret_x(&mut h);
+        press(&mut h, Key::Tab, Modifiers::NONE);
+        let two = caret_x(&mut h);
+        assert_eq!(body(h.state()), "ab\t\t");
+        let step = (two - one).abs();
+        assert!((step - 36.0).abs() < 1.5, "rtl {rtl}: the second tab moves one default stop (36 pt), moved {step}");
+        assert!((one - start).abs() > 1.0, "rtl {rtl}: the first tab moves the caret on to the first stop");
+        if rtl {
+            assert!(two < one, "a right-to-left paragraph measures its stops from the right");
+        } else {
+            assert!(two > one);
+        }
+        press(&mut h, Key::Backspace, Modifiers::NONE);
+        assert_eq!(body(h.state()), "ab\t", "rtl {rtl}: Backspace removes the tab");
+    }
+}
+
+/// Tab in a table goes to the next cell and adds a row from the last one; Shift+Tab goes back a cell.
+#[test]
+fn tab_in_a_table_moves_between_cells() {
+    let mut h = alt_frame_app();
+    run(&mut h, "insert.table", json!({"rows": 1, "cols": 2}));
+    let cell = |h: &H| h.state().session.sel.focus.path.cell().map(|(_, r, c)| (r, c));
+    assert_eq!(cell(&h), Some((0, 0)));
+    press(&mut h, Key::Tab, Modifiers::NONE);
+    assert_eq!(cell(&h), Some((0, 1)), "Tab goes to the next cell");
+    press(&mut h, Key::Tab, Modifiers::NONE);
+    assert_eq!(cell(&h), Some((1, 0)), "Tab in the last cell adds a row");
+    press(&mut h, Key::Tab, Modifiers { shift: true, ..Modifiers::NONE });
+    assert_eq!(cell(&h), Some((0, 1)), "Shift+Tab goes back a cell");
+}
+
+/// Ctrl+Tab in a table cell types a tab there and stays in the cell.
+#[test]
+fn ctrl_tab_in_a_table_cell_types_a_tab() {
+    let mut h = alt_frame_app();
+    run(&mut h, "insert.table", json!({"rows": 1, "cols": 2}));
+    let cell = |h: &H| h.state().session.sel.focus.path.cell().map(|(_, r, c)| (r, c));
+    if !cfg!(target_os = "macos") {
+        press(&mut h, Key::Tab, Modifiers { command: true, ctrl: true, ..Modifiers::NONE });
+        // The keymap fires the command in this frame's output; the app runs it in the next frame.
+        alt_frame(&mut h, vec![]);
+        alt_frame(&mut h, vec![]);
+        assert_eq!(cell(&h), Some((0, 0)), "Ctrl+Tab stays in the cell");
+        let s = &h.state().session;
+        let text = s.doc.para_at(&s.sel.focus).map(|p| p.plain_text()).unwrap_or_default();
+        assert_eq!(text, "\t", "and types a tab there");
+    }
+}
+
+/// Ctrl+Tab still turns a tabbed dialog's pages (Borders and Shading: Borders, Page Border, Shading) now that the page
+/// leaves Ctrl+Tab to the app's keymap; WriteWaraq has no document tabs in a window, its documents switch by
+/// View › Window › Switch Windows.
+#[test]
+#[ignore = "waraq-libs turns pages with Ctrl+Tab only when the focused stop is the page strip (role.pages); Word turns them from any control in the dialog"]
+fn ctrl_tab_in_a_dialog_still_turns_its_pages() {
+    use crate::dialogs::dialogs_para::BordersForm;
+    use crate::dialogs::host::FormHost;
+    let mut h = alt_frame_app();
+    crate::dialogs::open(h.state_mut(), "borders", &json!({}));
+    alt_frame(&mut h, vec![]);
+    alt_frame(&mut h, vec![]);
+    let tab = |h: &H| h.state().dialog_host.get::<FormHost<BordersForm>>().map(|d| d.form().tab).expect("the dialog is open");
+    assert_eq!(tab(&h), 0);
+    let body = |h: &H| h.state().session.doc.para_at(&h.state().session.sel.focus).map(|p| p.plain_text()).unwrap_or_default();
+    press(&mut h, Key::Tab, mod_held());
+    alt_frame(&mut h, vec![]);
+    alt_frame(&mut h, vec![]);
+    assert_eq!(tab(&h), 1, "Ctrl+Tab goes to the next page");
+    assert_eq!(body(&h), "", "and types nothing in the document");
+}

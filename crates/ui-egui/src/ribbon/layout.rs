@@ -48,7 +48,13 @@ pub(super) fn margins_items(ui: &mut Ui, app: &mut WordApp) {
             "mirrored" => tl!("Mirrored"),
             _ => tl!("Classic"),
         };
-        let f = |pt: f32| app.session.format_length(pt);
+        // In a right-to-left interface a length is held left to right with marks on both sides, so the inch mark
+        // stays after its number («1″», not «″1»).
+        let rtl = crate::chrome::interface_direction().is_rtl();
+        let f = |pt: f32| {
+            let v = app.session.format_length(pt);
+            if rtl { format!("\u{200E}{v}\u{200E}") } else { v }
+        };
         // Mirrored names its sides Inside and Outside, as Word's row does.
         let detail = if k == "mirrored" {
             crate::i18n::fmt(

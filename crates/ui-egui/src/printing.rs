@@ -368,6 +368,98 @@ pub fn submit(app: &mut crate::WordApp, params: &Value) -> Result<Value, String>
 
 #[cfg(test)]
 mod tests {
+    /// The release print check (design gate rule 14, the shared `ci/print-check`), WriteWaraq's own part: with the
+    /// same font bundle as the release, an Arabic right-to-left document in A4 portrait and a landscape document go
+    /// to the printer CI adds on a file port (`WARAQ_CI_PRINTER`, `WARAQ_CI_PRINT_FILE`), each as the Print button
+    /// sends it (the print PDF, `job_of` and its paper and orientation options). The job as sent, what the printer
+    /// wrote, and the program's own PDF export go into the manifest `WARAQ_PRINT_MANIFEST` names, for `check-pdf.py`.
+    #[test]
+    #[ignore = "prints through the system spooler; the release print check runs it"]
+    fn release_print_check_sends_arabic_and_landscape_jobs_to_a_file_printer() {
+        use super::{Destination, job_of, pwg_media};
+        use serde_json::json;
+        // Without the bundle Arabic prints as boxes: the check means nothing then, so it stops.
+        assert!(
+            writewaraq_fonts::WARAQ_FONTS.iter().any(|f| f.scripts.contains(&"Arab")),
+            "built without the Arabic faces: set WARAQ_FONTS_DIR (and WARAQ_FONTS_REQUIRED=1) as the release build does"
+        );
+        let (Ok(printer), Ok(out)) = (std::env::var("WARAQ_CI_PRINTER"), std::env::var("WARAQ_CI_PRINT_FILE")) else {
+            panic!("run ci/print-check/setup-file-printer.ps1 first: WARAQ_CI_PRINTER and WARAQ_CI_PRINT_FILE are unset");
+        };
+        let dir = std::env::temp_dir().join(format!("writewaraq-print-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut manifest = Vec::new();
+        for (case, landscape) in [("rtl-portrait", false), ("landscape", true)] {
+            let mut session = writewaraq_engine::Session::new(writewaraq_doc::Document::new());
+            session.run("layout.size", &json!({"name": "A4"})).unwrap();
+            if landscape {
+                session.run("layout.orientation", &json!({"value": "landscape"})).unwrap();
+            }
+            let lines: Vec<String> = if landscape {
+                (1..=50).map(|n| format!("Landscape line {n}: the quick brown fox jumps over the lazy dog, and النص العربي {n} معه.")).collect()
+            } else {
+                session.run("para.rtl", &json!({})).unwrap();
+                (1..=70).map(|n| format!("السطر {n}: هذا نص عربي متصل الحروف يكتب من اليمين إلى اليسار في وثيقة ورق.")).collect()
+            };
+            session.run("text.insert", &json!({"text": lines.join("\n"), "paragraphs": true})).unwrap();
+            let report = session.run("file.strictReport", &json!({})).unwrap();
+            assert_eq!(report["strict"], "passed", "{case}: every character can be drawn: {report}");
+            // The program's own export.
+            let exported = dir.join(format!("export-{case}.pdf"));
+            session.run("file.exportPdf", &json!({"path": exported.to_string_lossy()})).unwrap();
+            // The Print button's PDF and job.
+            let (bytes, plan) = session.print_job_pdf(&json!({})).expect("the print PDF");
+            let lay = session.export_layout();
+            let page = lay.pages.first().expect("a page");
+            let size = [f64::from(page.w), f64::from(page.h)];
+            assert_eq!(size[0] > size[1], landscape, "{case}: the page is laid out in the asked orientation ({size:?})");
+            let pages = plan.pages.len();
+            assert!(pages > 1, "{case}: several pages, not {pages}");
+            manifest.push(json!({"label": format!("{case}: export (the program's own PDF)"), "file": exported.to_string_lossy(), "pages": pages, "page_size": size, "arabic": true}));
+            let mut options = Vec::new();
+            if let Some(media) = writewaraq_geom::paper_name(page.w, page.h).and_then(pwg_media) {
+                options.push(("media".to_owned(), media.to_owned()));
+            }
+            if landscape {
+                options.push(("orientation-requested".into(), "4".into()));
+                options.push(("landscape".into(), "true".into()));
+            } else {
+                options.push(("orientation-requested".into(), "3".into()));
+            }
+            let mut settings = crate::printing::State::default().settings;
+            settings.destination = Destination::Printer(printer.clone());
+            let _ = std::fs::remove_file(&out);
+            let receipt = waraq::print::submit(&bytes, &job_of(&settings, true, options)).unwrap_or_else(|e| panic!("{case}: the spooler refused the job on {printer}: {e}"));
+            println!("PRINT: {case}: spooler: {receipt}");
+            let printed = wait_for_pdf(&out);
+            let sent = dir.join(format!("sent-{case}.pdf"));
+            std::fs::write(&sent, &bytes).unwrap();
+            let kept = dir.join(format!("printed-{case}.pdf"));
+            std::fs::write(&kept, &printed).unwrap();
+            println!("PRINT: {case}: {pages} page(s) sent, {} bytes back from {printer}", printed.len());
+            manifest.push(json!({"label": format!("{case}: print (sent)"), "file": sent.to_string_lossy(), "pages": pages, "page_size": size, "arabic": true}));
+            manifest.push(json!({"label": format!("{case}: print"), "file": kept.to_string_lossy(), "pages": pages, "page_size": size, "arabic": true, "source": sent.to_string_lossy()}));
+        }
+        let path = std::env::var("WARAQ_PRINT_MANIFEST").expect("WARAQ_PRINT_MANIFEST names the manifest");
+        std::fs::write(&path, serde_json::to_string_pretty(&json!({"entries": manifest})).unwrap()).unwrap();
+        println!("PRINT: manifest written to {path}");
+    }
+
+    /// The file printer's PDF once the driver has finished it (it ends with `%%EOF`).
+    fn wait_for_pdf(out: &str) -> Vec<u8> {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(180);
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            if let Ok(file) = std::fs::read(out) {
+                let end = file.iter().rposition(|b| !b.is_ascii_whitespace()).map_or(0, |i| i + 1);
+                if file.starts_with(b"%PDF-") && file[..end].ends_with(b"%%EOF") {
+                    return file;
+                }
+            }
+            assert!(std::time::Instant::now() < deadline, "the printer wrote no finished PDF at {out} in 3 minutes");
+        }
+    }
+
     /// Every Layout › Size paper has a printer media name (#2108) the spooler accepts as a keyword.
     #[test]
     fn every_paper_size_has_a_media_name() {

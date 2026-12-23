@@ -268,8 +268,10 @@ pub(crate) fn open_new_child(app: &mut WordApp, based_on: &str, parent: DialogId
 /// `None` before the first frame: the dialog reads its remembered values through the egui context.
 fn open_new_with(app: &mut WordApp, based_on: &str, parent: Option<DialogId>) -> Option<DialogId> {
     let ctx = app.ctx.clone()?;
-    let fields = DialogFields::from_pairs([("name", "Style1"), ("basedOn", based_on)]);
-    let (name_default, based_default) = ("Style1".to_string(), based_on.to_string());
+    // A built-in style shows in the interface language («عادي»); the command gets the English name back.
+    let based_shown = app.session.doc.styles.find(based_on).map_or_else(|| based_on.to_string(), crate::i18n::style_name);
+    let fields = DialogFields::from_pairs([("name", "Style1"), ("basedOn", based_shown.as_str())]);
+    let (name_default, based_default) = ("Style1".to_string(), based_shown);
     let dialog = HostedParamDialog::command(&ctx, NEW_KEY, fields, move |_| {
         let params = vec![
             Param::new("name", label(tl!("Name:")), ParamKind::text(name_default.clone())),
@@ -290,7 +292,9 @@ fn new_settle(app: &mut WordApp, _: &Context, id: DialogId) -> Settle {
     let Some(d) = app.dialog_host.get_mut_by_id::<HostedParamDialog>(id) else { return Settle::Done };
     let Some(ok) = d.take_ok() else { return Settle::Keep };
     let text = |k: &str| ok.fields.text(k).unwrap_or_default().to_string();
-    let result = app.run("styles.create", json!({"name": text("name"), "basedOn": text("basedOn")}));
+    let based = text("basedOn");
+    let based = app.session.doc.styles.styles.iter().find(|s| s.builtin && crate::i18n::style_name(s) == based).map_or(based, |s| s.name.clone());
+    let result = app.run("styles.create", json!({"name": text("name"), "basedOn": based}));
     let answer = match result {
         Ok(v) => {
             let created = v.get("id").and_then(Value::as_str).map(str::to_string);

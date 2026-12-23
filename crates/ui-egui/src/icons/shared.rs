@@ -301,12 +301,15 @@ pub(super) static SHARED: &[Shared] = &[
     Shared { id: "recover" },
     Shared { id: "align_center" },
     Shared { id: "align_end" },
+    Shared { id: "align_left" },
+    Shared { id: "align_right" },
     Shared { id: "align_start" },
     Shared { id: "bold" },
     Shared { id: "bookmark" },
     Shared { id: "bullets" },
     Shared { id: "chart" },
     Shared { id: "check" },
+    Shared { id: "chevron" },
     Shared { id: "clear_format" },
     Shared { id: "close" },
     Shared { id: "columns" },
@@ -352,8 +355,9 @@ pub(super) static SHARED: &[Shared] = &[
     Shared { id: "zoom_out" },
 ];
 
-/// The app's icon name -> the shared id. `alignLeft` is the logical start: it is already the right edge in an
-/// Arabic window, and the set mirrors `align_start` itself under right-to-left.
+/// The app's icon name -> the shared id. Align Left and Align Right put the text on that side of the page in either
+/// paragraph direction (`para.alignLeft` is visual, `Align::visual`): the set's physical `align_left`/`align_right`
+/// (v1.7.1), which never mirror; see [`on_the_page`].
 pub(super) static MAP: &[(&str, &str)] = &[
     ("ai_chatgpt", "ai_chatgpt"),
     ("ai_claude", "ai_claude"),
@@ -636,8 +640,8 @@ pub(super) static MAP: &[(&str, &str)] = &[
     ("restrict", "restrict"),
     ("update", "update"),
     ("updateTable", "update_table"),
-    ("alignLeft", "align_start"),
-    ("alignRight", "align_end"),
+    ("alignLeft", "align_left"),
+    ("alignRight", "align_right"),
     ("blankPage", "new"),
     ("bold", "bold"),
     ("bookmark", "bookmark"),
@@ -673,6 +677,8 @@ pub(super) static MAP: &[(&str, &str)] = &[
     ("redo", "redo"),
     ("save", "save"),
     ("search", "find"),
+    // The arrow beside Undo, as SheetsWaraq draws it.
+    ("undoList", "chevron"),
     ("shapes", "shape"),
     ("share", "share"),
     ("sort", "sort"),
@@ -726,12 +732,27 @@ fn silhouette(mut img: ColorImage) -> ColorImage {
     img
 }
 
+/// The pictures that show a side of the page, not a reading direction: Align Left and Align Right put the text on
+/// that side in a left-to-right and a right-to-left paragraph alike, so an Arabic window shows them as drawn.
+const ON_THE_PAGE: [&str; 4] = ["align_left", "align_right", "align_start", "align_end"];
+
+/// Whether `id` keeps its drawn side under right-to-left.
+pub(crate) fn on_the_page(id: &str) -> bool {
+    ON_THE_PAGE.contains(&id)
+}
+
+/// The mirroring `id` is painted with when the framework asks for `mirrored`.
+pub(crate) fn painted_mirrored(id: &str, mirrored: bool) -> bool {
+    mirrored && !on_the_page(id)
+}
+
 impl Glyph for Inked {
     fn directional(&self) -> bool {
-        waraq_icons::info(self.id).is_some_and(|i| i.directional)
+        !on_the_page(self.id) && waraq_icons::info(self.id).is_some_and(|i| i.directional)
     }
 
     fn paint(&self, painter: &Painter, _tokens: &UiTokens, rect: Rect, color: Color32, mirrored: bool) {
+        let mirrored = painted_mirrored(self.id, mirrored);
         let ctx = painter.ctx();
         let square = drawn_square(rect, ctx.pixels_per_point());
         let size = square.width().round().max(1.0) as u16;
@@ -783,6 +804,19 @@ pub(crate) fn paint_mark(ui: &egui::Ui, rect: Rect, provider: waraq_ai::Provider
     }
 }
 
+/// A large picture of the set (a gallery tile's, 48 points or more, such as `chart_type_*`): drawn at the side of the
+/// largest square that fits `rect`, centred, in the light or dark drawing.
+pub(crate) fn paint_picture(painter: &Painter, id: &'static str, rect: Rect, dark: bool) {
+    let ctx = painter.ctx();
+    let ppp = ctx.pixels_per_point();
+    let side = rect.width().min(rect.height()).floor().max(1.0);
+    let min = (rect.center() - egui::vec2(side, side) / 2.0) * ppp;
+    let square = Rect::from_min_size(egui::pos2(min.x.round(), min.y.round()) / ppp, egui::vec2(side, side));
+    if let Some(texture) = (Shared { id }).texture(ctx, square, dark, false) {
+        painter.image(texture.id(), square, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+    }
+}
+
 /// The sides the set is drawn at; a slot a little larger shows the drawing at its own side, not stretched.
 const DRAWN: [f32; 4] = [32.0, 24.0, 20.0, 16.0];
 
@@ -798,12 +832,13 @@ fn drawn_square(rect: Rect, ppp: f32) -> Rect {
 
 impl Glyph for Shared {
     fn directional(&self) -> bool {
-        waraq_icons::info(self.id).is_some_and(|i| i.directional)
+        !on_the_page(self.id) && waraq_icons::info(self.id).is_some_and(|i| i.directional)
     }
 
     /// `mirrored` is the framework's "this directional glyph is painted under right-to-left"; the set mirrors
     /// itself from it, so the icon is not flipped a second time.
     fn paint(&self, painter: &Painter, tokens: &UiTokens, rect: Rect, color: Color32, mirrored: bool) {
+        let mirrored = painted_mirrored(self.id, mirrored);
         let ctx = painter.ctx();
         // The interface's own mode, from its background: egui's dark flag follows the system's setting, which can
         // differ, and the dark drawings are pale on a light ribbon.
@@ -890,6 +925,48 @@ mod tests {
         println!("legacy icons still used by name: {} {legacy:?}", legacy.len());
         // Only goes down, as the shared set gains icons.
         assert!(legacy.len() <= LEGACY_LIMIT, "{} legacy icons, limit {LEGACY_LIMIT}: {legacy:?}", legacy.len());
+    }
+
+    /// Align Left and Align Right: the lit button's picture shows the side of the page the text goes to, in a
+    /// left-to-right and a right-to-left paragraph, in the English and the Arabic interface (the ribbon and the
+    /// right-click toolbar paint the same glyph).
+    #[test]
+    fn align_pictures_show_the_side_the_text_goes_to() {
+        use serde_json::json;
+        use writewaraq_doc::Align;
+        // The picture's ink sits left of the middle.
+        let ink_left = |id: &str, framework_mirrors: bool| {
+            let img = raster(id, 20, 20, false, painted_mirrored(id, framework_mirrors)).expect("the picture draws");
+            let [w, _] = img.size;
+            let (mut sum, mut weight) = (0.0_f32, 0.0_f32);
+            for (i, p) in img.pixels.iter().enumerate() {
+                let a = f32::from(p.a());
+                sum += a * (i % w) as f32;
+                weight += a;
+            }
+            sum / weight.max(1.0) < w as f32 / 2.0
+        };
+        for (command, icon, left) in [("para.alignLeft", "alignLeft", true), ("para.alignRight", "alignRight", false)] {
+            let id = MAP.iter().find(|(name, _)| *name == icon).map(|(_, id)| *id).expect("the button has a shared picture");
+            for arabic in [false, true] {
+                // The framework mirrors a directional glyph in a right-to-left window.
+                let framework_mirrors = arabic && Shared { id }.directional();
+                assert_eq!(ink_left(id, framework_mirrors), left, "{icon}'s picture in the {} interface", if arabic { "Arabic" } else { "English" });
+                for rtl in [false, true] {
+                    let mut s = writewaraq_engine::Session::new(writewaraq_doc::Document::new());
+                    s.run("text.insert", &json!({"text": "abc"})).expect("typed");
+                    if rtl {
+                        s.run("para.rtl", &json!({})).expect("right-to-left");
+                    }
+                    s.run(command, &json!({})).expect("aligned");
+                    let para = s.doc.para_at(&s.sel.focus).expect("the paragraph");
+                    let resolved = s.doc.styles.resolve_para(&para.props);
+                    let on_page = resolved.align.visual(resolved.bidi);
+                    assert_eq!(resolved.bidi, rtl);
+                    assert_eq!(on_page == Align::Left, left, "{command} in a {} paragraph puts the text on the side its picture shows", if rtl { "right-to-left" } else { "left-to-right" });
+                }
+            }
+        }
     }
 
     /// The set draws in both themes, and the directional icons differ under right-to-left.

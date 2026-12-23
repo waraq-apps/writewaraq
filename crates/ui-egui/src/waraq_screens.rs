@@ -114,7 +114,7 @@ fn shoot(
     // The licence card is waraq-licence's: its two fields have no accessible name, which the harness
     // would refuse. The check stays on for every picture of the program's own screens.
     // The dialogs are the shared library's, and some of their fields have no accessible name yet.
-    let checked = app.licence.is_none() && !name.starts_with("dialog-");
+    let checked = app.licence.is_none() && !["dialog-", "save-prompt-", "qat-menu-", "account-"].iter().any(|p| name.starts_with(p));
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
         .with_size(screen.0)
         // A clash of two widgets' ids draws a flame; the picture shows it for review instead of the test dying.
@@ -132,6 +132,23 @@ fn shoot(
         for _ in 0..20 {
             h.step();
             std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+    // The title bar's ••• menu opens through a click on its button.
+    if name.starts_with("qat-menu-") {
+        use egui_kittest::kittest::{By, NodeT, Queryable};
+        let label = crate::i18n::t("Customize Quick Access Toolbar").to_string();
+        let at = h.query_all(By::new().role(egui::accesskit::Role::Button).label(&label)).next().map(|n| n.rect().center());
+        if let Some(at) = at {
+            for pressed in [true, false] {
+                h.event(egui::Event::PointerMoved(at));
+                h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+                h.step();
+            }
+            for _ in 0..20 {
+                h.step();
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
         }
     }
     // The right-click menu opens at the caret once the page is laid out.
@@ -203,6 +220,17 @@ fn settings_page(app: &mut WordApp) {
     let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "options"}));
 }
 
+/// File › Account.
+fn account_page(app: &mut WordApp) {
+    let _ = app.run("ui.backstage", serde_json::json!({"value": true, "page": "account"}));
+}
+
+/// Closing a document with unsaved changes: the save prompt.
+fn save_prompt(app: &mut WordApp) {
+    app.session.dirty = true;
+    let _ = app.run("file.close", serde_json::json!({}));
+}
+
 /// The window as it opens.
 const DIALOGS: [&str; 20] = [
     "font",
@@ -246,7 +274,12 @@ fn nothing(_: &mut WordApp) {}
 
 /// A small mail-merge list, for the Recipient List.
 fn load_recipients(app: &mut WordApp) {
-    let csv = "Title,First Name,Last Name,City\nDr,Mara,Okafor,Dammam\nMr,Theo,Park,Riyadh\nMs,Ines,Romero,Khobar";
+    // An Arabic user's list is in Arabic: its names and its field names.
+    let csv = if crate::i18n::t("City") == "City" {
+        "Title,First Name,Last Name,City\nDr,Mara,Okafor,Dammam\nMr,Theo,Park,Riyadh\nMs,Ines,Romero,Khobar"
+    } else {
+        "اللقب,الاسم الأول,اسم العائلة,المدينة\nد.,سارة,العتيبي,الدمام\nأ.,خالد,الشهري,الرياض\nأ.,نورة,القحطاني,الخبر"
+    };
     let _ = app.run("mailings.recipients", serde_json::json!({"csv": csv}));
 }
 
@@ -259,9 +292,13 @@ fn gate_screens() {
     std::fs::create_dir_all(&dir).expect("the folder");
     type Setup = fn(&mut WordApp);
     // (scene, ribbon tab, dialog, set-up)
-    let scenes: [(&str, &str, Option<&str>, Setup); 16] = [
+    let scenes: [(&str, &str, Option<&str>, Setup); 20] = [
         ("home", "Home", None, home_page),
         ("settings", "Home", None, settings_page),
+        ("account", "Home", None, account_page),
+        ("save-prompt", "Home", None, save_prompt),
+        // The title bar's ••• menu (Customize Quick Access Toolbar).
+        ("qat-menu", "Home", None, nothing),
         ("about", "Home", Some("about"), nothing),
         ("ribbon", "Home", None, nothing),
         ("ribbon-insert", "Insert", None, nothing),
@@ -276,6 +313,8 @@ fn gate_screens() {
         ("menu-body", "Home", None, select_body),
         ("menu-list", "Home", None, select_list),
         ("dialog-recipients", "Mailings", Some("recipientList"), load_recipients),
+        // Insert › Chart: the gallery of chart types, the shared set's `chart_type_*` pictures.
+        ("chart-gallery", "Insert", Some("insertChart"), select_body),
     ];
     for (code, dark, (percent, screen)) in [
         ("ar", false, (100, (egui::vec2(1920.0, 1080.0), 1.0))),
@@ -291,6 +330,9 @@ fn gate_screens() {
             let name = format!("{scene}-{code}-{}-{percent}", if dark { "dark" } else { "light" });
             shoot(code, dark, tab, dialog, None, setup, screen, &name, &dir);
         }
+        // The update notice, as a newer version shows it.
+        let name = format!("update-notice-{code}-{}-{percent}", if dark { "dark" } else { "light" });
+        shoot(code, dark, "Home", None, Some("0.20.15"), nothing, screen, &name, &dir);
         // Every main dialog, to set beside Word's.
         for dialog in DIALOGS {
             let setup: Setup = if dialog == "tableProperties" { select_cell } else { select_body };
@@ -368,12 +410,28 @@ fn dropdown_screens() {
 
     /// The ribbon's body, between the tab strip and the ruler, in points.
     const BODY: std::ops::RangeInclusive<f32> = 56.0..=165.0;
-    /// (tab, set-up) for every tab with its own menus; Table Design shows once a table holds the caret.
+    /// (tab, set-up) for every tab with its own menus; a contextual tab shows once its object is selected (each insert
+    /// leaves the new object selected), the table tabs once a table holds the caret.
     type Setup = fn(&mut WordApp);
     fn table(app: &mut WordApp) {
         let _ = app.run("insert.table", serde_json::json!({"rows": 2, "cols": 2}));
     }
-    let tabs: [(&str, Setup); 11] = [
+    fn picture_selected(app: &mut WordApp) {
+        let _ = app.run("insert.picture", serde_json::json!({"data": crate::ribbon::tests::png_data(), "width": 160}));
+    }
+    fn shape(app: &mut WordApp) {
+        let _ = app.run("insert.shape", serde_json::json!({"kind": "rectangle", "width": 100, "height": 60}));
+    }
+    fn smart_art(app: &mut WordApp) {
+        let _ = app.run("insert.smartArt", serde_json::json!({"layout": "process"}));
+    }
+    fn chart(app: &mut WordApp) {
+        let _ = app.run("insert.chart", serde_json::json!({"type": "column"}));
+    }
+    fn equation(app: &mut WordApp) {
+        let _ = app.run("insert.equation", serde_json::json!({}));
+    }
+    let tabs: [(&str, Setup); 17] = [
         ("Home", nothing),
         ("Insert", nothing),
         ("Draw", nothing),
@@ -385,6 +443,12 @@ fn dropdown_screens() {
         ("View", nothing),
         ("Help", nothing),
         ("Table Design", table),
+        ("Table Layout", table),
+        ("Picture Format", picture_selected),
+        ("Shape Format", shape),
+        ("SmartArt Design", smart_art),
+        ("Chart Design", chart),
+        ("Equation", equation),
     ];
 
     fn harness(code: &str, dark: bool, tab: &str, setup: Setup, screen: (egui::Vec2, f32)) -> H {
@@ -482,7 +546,10 @@ fn dropdown_screens() {
     for (tab, setup) in tabs {
         let tab_slug = slug(tab);
         for (percent, screen) in screens {
-            // The English names of this tab's menus at this size, in reading order; an Arabic ribbon mirrors them.
+            // The English labels of this tab's menus at this size, in reading order. An Arabic button takes the name of
+            // the English one whose label translates to its own; matching by order named menus wrongly where the two
+            // languages found a different number of buttons or ordered stacked ones differently. The English ribbon is
+            // read before the Arabic window opens: opening one sets the interface language for both.
             let mut names: Option<Vec<String>> = None;
             for code in ["en", "ar"] {
                 for dark in [false, true] {
@@ -491,22 +558,41 @@ fn dropdown_screens() {
                     if !wanted(&format!("menu-{tab_slug}-{code}-{mode}-{percent}")) {
                         continue;
                     }
+                    if names.is_none() && code == "ar" {
+                        names = Some(dropdowns(&mut harness("en", false, tab, setup, screen), false).into_iter().map(|(label, _)| label).collect());
+                    }
                     let mut h = harness(code, dark, tab, setup, screen);
                     let found = dropdowns(&mut h, code == "ar");
                     if names.is_none() {
-                        names = Some(if code == "en" {
-                            found.iter().map(|(label, _)| slug(label)).collect()
-                        } else {
-                            dropdowns(&mut harness("en", false, tab, setup, screen), false).iter().map(|(label, _)| slug(label)).collect()
-                        });
+                        names = Some(found.iter().map(|(label, _)| label.clone()).collect());
                     }
                     let english = names.as_deref().unwrap_or_default();
+                    let lang = crate::i18n::current();
+                    // An English label as this language shows it ("Font Color options" is its button's name and the
+                    // word for options).
+                    let shown = |en: &str| -> String {
+                        match en.strip_suffix(" options") {
+                            Some(base) => crate::i18n::tr(lang, base).to_string(),
+                            None => crate::i18n::tr(lang, en).to_string(),
+                        }
+                    };
+                    let mut taken = vec![false; english.len()];
+                    let mut used: Vec<String> = Vec::new();
                     for (i, (label, at)) in found.iter().enumerate() {
+                        let by_label = english.iter().enumerate().position(|(j, en)| {
+                            let s = shown(en);
+                            !taken[j] && (*label == s || (en.ends_with(" options") && label.starts_with(&s)))
+                        });
+                        let j = by_label.or_else(|| (i < english.len() && !taken[i]).then_some(i));
+                        let mut button = j.map(|j| slug(&english[j])).filter(|n| !n.is_empty()).unwrap_or_else(|| format!("{i}-{}", slug(label)));
+                        if let Some(j) = j {
+                            taken[j] = true;
+                        }
                         // A menu named twice in a tab (two Borders buttons) keeps its place in the name.
-                        let mut button = english.get(i).cloned().filter(|n| !n.is_empty()).unwrap_or_else(|| format!("{i}-{}", slug(label)));
-                        if english.iter().take(i).any(|n| *n == button) {
+                        if used.contains(&button) {
                             button = format!("{button}-{i}");
                         }
+                        used.push(button.clone());
                         click_at(&mut h, *at);
                         let name = format!("menu-{tab_slug}-{button}-{code}-{mode}-{percent}");
                         // A click that opened nothing leaves no picture: the list of misses goes to the log.

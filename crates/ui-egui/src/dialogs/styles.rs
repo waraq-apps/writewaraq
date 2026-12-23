@@ -160,7 +160,10 @@ impl ManageStylesDialog {
                 Some("table") => "#",
                 _ => "¶",
             };
-            let row = ListRow::new(label(text_of(st, "name"))).lead_text(label(glyph), label("¶a"));
+            // Built-in styles in the interface language (display only; the document keeps the English name).
+            let name = text_of(st, "name");
+            let shown = if flag(st, "builtIn", true) { crate::i18n::builtin_style_name(&name) } else { name };
+            let row = ListRow::new(label(shown)).lead_text(label(glyph), label("¶a"));
             if flag(st, "hidden", false) { row.cell_muted(NAME) } else { row }
         });
         for event in out.events {

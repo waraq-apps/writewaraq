@@ -110,6 +110,8 @@ pub(super) fn show(app: &mut WordApp, ui: &mut Ui, compact: bool) -> egui::Rect 
             .popup_min_width(SEARCH_POPUP_MIN_WIDTH)
             .face(if compact { PaletteFace::Dialog } else { PaletteFace::InPlace })
             .look(FieldLook::Quiet)
+            // The shared set's coloured magnifier, as SheetsWaraq's search shows it.
+            .search_glyph(crate::icons::spec("search"))
             .placeholder(Label::from(name.clone()))
             .suggested((Label::from(tl!("Suggested").to_string()), suggested))
             .fallback(WordTemplate::new(tl!("Find “{text}” in the document")))

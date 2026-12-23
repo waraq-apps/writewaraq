@@ -113,7 +113,7 @@ fn home_shows_the_paragraph_group_whole_in_a_1440_point_window() {
     assert!(shown("Borders"), "and its Borders button");
 }
 
-pub(super) fn png_data() -> String {
+pub(crate) fn png_data() -> String {
     let img = image::RgbaImage::from_fn(20, 10, |x, y| {
         if x > 2 && x < 17 && y > 2 && y < 7 { image::Rgba([200, 30, 30, 255]) } else { image::Rgba([255, 255, 255, 255]) }
     });
@@ -2291,4 +2291,65 @@ fn number_fields_and_the_ruler_never_use_the_monospaced_face() {
         .collect();
     assert!(!shown.is_empty(), "Layout shows its Indent and Spacing fields");
     assert!(shown.iter().all(|v| !v.contains(".00")), "no trailing decimals: {shown:?}");
+}
+
+/// 0.20.13 drew each style's name inside the tile's picture, scaled down with it (tiny, blurry names), and its wider
+/// tiles cost the Clipboard and Editing labels in a 1280-point window (the 150% gate picture). At that width, in
+/// English and in Arabic, the Home tab paints Cut, Copy, Format, Find, Replace and Select with their words, and each
+/// style's name as interface text at least as tall as those labels.
+#[test]
+fn home_keeps_its_labels_and_style_names_at_label_size_in_a_1280_point_window() {
+    struct ResetLang;
+    impl Drop for ResetLang {
+        fn drop(&mut self) {
+            crate::i18n::apply_language(crate::i18n::Lang::EN);
+        }
+    }
+    let _reset = ResetLang;
+    fn find_text(shape: &egui::Shape, label: &str) -> Option<egui::Rect> {
+        match shape {
+            egui::Shape::Text(t) if t.galley.text() == label => Some(egui::Rect::from_min_size(t.pos, t.galley.size())),
+            egui::Shape::Vec(v) => v.iter().find_map(|s| find_text(s, label)),
+            egui::Shape::PaintChunk(chunk) => chunk.iter().find_map(|c| find_text(&c.shape, label)),
+            _ => None,
+        }
+    }
+    let arabic = "\tHome\tالرئيسية\n\tStyles\tالأنماط\n\tNormal\tعادي\n\tCut\tقص\n\tCopy\tنسخ\n\tFormat\tالصيغة\n\tFind\tبحث\n\tReplace\tاستبدال\n\tSelect\tتحديد\n";
+    for rtl in [false, true] {
+        let lang = if rtl { crate::i18n::fixture_lang("ar", arabic) } else { crate::i18n::Lang::EN };
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
+        app.ui.language = "en".into();
+        app.run("ui.tab", json!({"tab": "Home"})).unwrap();
+        let mut h = crate::test_harness::builder().with_size(vec2(1280.0, 720.0)).build_ui_state(
+            move |ui, app: &mut WordApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                if rtl {
+                    ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+                    crate::i18n::apply_language(lang);
+                    ctx.global_style_mut(|s| s.right_to_left = true);
+                    waraq::ui::runtime::env::with_env(ui, |o| o.direction = Some(waraq::i18n::Direction::Rtl), |ui| app.ui(ui));
+                    ctx.global_style_mut(|s| s.right_to_left = false);
+                    crate::i18n::apply_language(crate::i18n::Lang::EN);
+                } else {
+                    app.ui(ui);
+                }
+            },
+            app,
+        );
+        crate::test_harness::frames(&mut h, 4);
+        crate::i18n::apply_language(lang);
+        let words: Vec<String> = ["Cut", "Copy", "Format", "Find", "Replace", "Select"].iter().map(|w| crate::i18n::t(w).to_string()).collect();
+        let normal = crate::i18n::builtin_style_name("Normal");
+        crate::i18n::apply_language(crate::i18n::Lang::EN);
+        let dir = if rtl { "Arabic" } else { "English" };
+        let painted = |label: &str| h.output().shapes.iter().find_map(|s| find_text(&s.shape, label));
+        let mut tallest = 0.0_f32;
+        for w in &words {
+            let rect = painted(w).unwrap_or_else(|| panic!("{dir}: the {w:?} button lost its word in a 1280-point window"));
+            tallest = tallest.max(rect.height());
+        }
+        let name = painted(&normal).unwrap_or_else(|| panic!("{dir}: the Styles tile's name {normal:?} is not drawn as interface text"));
+        assert!(name.height() >= tallest * 0.9, "{dir}: the style name is {:.1} pt tall, the ribbon's labels {tallest:.1} pt", name.height());
+    }
 }

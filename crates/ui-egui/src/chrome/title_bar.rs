@@ -14,7 +14,6 @@ use waraq::ui::display::{Divider, Text};
 use waraq::ui::list::{UndoList, UndoMark, UndoRows, UndoWords, footer_text, undo_count};
 use waraq::ui::menu::{Menu, MenuItem};
 use waraq::ui::popover::Popover;
-use waraq::ui::primitives::IconSpec;
 use waraq::ui::runtime::env::{Env, with_env};
 use waraq::ui::runtime::inspect;
 use waraq::ui::runtime::windows::{WindowAction, WindowHost};
@@ -105,7 +104,11 @@ fn leading(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
 /// The program's mark: the blue tile with its letter and the program's name, first in the bar. Returns the tile's rect.
 fn brand(ui: &mut Ui, step: usize) -> egui::Rect {
     let rtl = super::interface_direction().is_rtl();
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(22.0, 22.0), egui::Sense::hover());
+    // The tile centred in the bar's height: it touched the top edge. (A gap before it moved the Quick Access Toolbar
+    // under the search in a 683-point window: the bar's own start pad is the gap.)
+    let row = ui.available_height().clamp(22.0, 32.0);
+    let (slot, _) = ui.allocate_exact_size(egui::vec2(22.0, row), egui::Sense::hover());
+    let rect = egui::Rect::from_center_size(slot.center(), egui::vec2(22.0, 22.0));
     ui.painter().rect_filled(rect, 5.0, egui::Color32::from_rgb(0x3B, 0x5B, 0xDB));
     ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, if rtl { "و" } else { "W" }, egui::FontId::proportional(14.0), egui::Color32::WHITE);
     // The name gives way with the search in a narrow window (#5886); the tile stays.
@@ -184,8 +187,8 @@ const UNDO_ROWS_SHOWN: u16 = 8;
 /// The small arrow beside Undo: a list of steps to undo several at once, with a footer that names how many a pick
 /// undoes, or Cancel while none is marked (#1903). Returns the arrow's rect.
 fn undo_arrow(app: &mut WordApp, ui: &mut Ui, enabled: bool) -> egui::Rect {
-    // The small filled triangle of the old toolbar.
-    let out = IconButton::new(IconSpec::glyph(&crate::ribbon::common::MENU_ARROW)).label(tl!("Undo History").to_string()).enabled(enabled).show(ui);
+    // The shared set's chevron, one picture with SheetsWaraq's undo list.
+    let out = IconButton::new(crate::icons::spec("undoList")).label(tl!("Undo History").to_string()).enabled(enabled).show(ui);
     let mut open = app.chrome.undo;
     if out.response.clicked() {
         open = !open;
