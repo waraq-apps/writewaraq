@@ -769,6 +769,20 @@ impl Shared {
     }
 }
 
+/// A provider's mark in the assistants panel, from the set, beside the provider's name.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn paint_mark(ui: &egui::Ui, rect: Rect, provider: waraq_ai::Provider, dark: bool) {
+    let id = match provider {
+        waraq_ai::Provider::Claude => "ai_claude",
+        waraq_ai::Provider::ChatGpt => "ai_chatgpt",
+        waraq_ai::Provider::Gemini => "ai_gemini",
+    };
+    let square = drawn_square(rect, ui.ctx().pixels_per_point());
+    if let Some(texture) = SHARED.iter().find(|s| s.id == id).and_then(|s| s.texture(ui.ctx(), square, dark, false)) {
+        ui.painter().image(texture.id(), square, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+    }
+}
+
 /// The sides the set is drawn at; a slot a little larger shows the drawing at its own side, not stretched.
 const DRAWN: [f32; 4] = [32.0, 24.0, 20.0, 16.0];
 

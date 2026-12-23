@@ -149,6 +149,8 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
     let dark = ui.visuals().dark_mode;
     let allowed = app.licence.as_ref().is_none_or(|g| g.allows("ai"));
     let mut panel = app.ai.panel.take().unwrap_or_else(|| Panel::new(provider, Arc::new(waraq_ai::UreqTransport::new()), store()));
+    // The header mark comes from the family's icon set, as the ribbon's does.
+    panel.set_mark(crate::icons::shared::paint_mark);
     // The model chosen and the consent given, per assistant, are kept with the other preferences.
     let mut settings = std::mem::take(&mut app.ui.ai);
     let ctx = ui.ctx().clone();
