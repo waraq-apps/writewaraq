@@ -406,7 +406,9 @@ mod tests {
             // The release basics around the print: edit and undo, save, then reopen in a fresh session and print that.
             let body = |s: &writewaraq_engine::Session| s.doc.plain_text(writewaraq_doc::StoryRef::Body);
             let before = body(&session);
-            session.run("text.insert", &json!({"text": " تعديل"})).unwrap();
+            // Moving the caret ends the typing step, as it does for someone typing: the edit is then its own undo step.
+            session.run("caret.docStart", &json!({})).unwrap();
+            session.run("text.insert", &json!({"text": "تعديل "})).unwrap();
             assert_ne!(body(&session), before, "{case}: the edit changes the text");
             session.run("edit.undo", &json!({})).unwrap();
             assert_eq!(body(&session), before, "{case}: undo restores the text");
