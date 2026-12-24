@@ -114,6 +114,8 @@ jobs:
           }
           $commands += @{ command = 'para.rtl'; params = @{} }
           $commands += @{ command = 'text.insert'; params = @{ text = ($lines -join "`n"); paragraphs = $true } }
+          $commands += @{ command = 'select.all'; params = @{} }
+          $commands += @{ command = 'format.font'; params = @{ name = 'Arial' } }
           $script = @{
             commands = $commands
             save = @('rtl-portrait.docx', 'export-rtl-portrait.pdf')
