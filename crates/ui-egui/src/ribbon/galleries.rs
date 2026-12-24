@@ -205,6 +205,18 @@ type StylePictures = std::collections::HashMap<u64, egui::TextureHandle>;
 /// Styles per row of the More list.
 const STYLE_COLUMNS: usize = 5;
 
+/// Where a sample picture of `size` points sits in the tile `tile`: at its own size and proportions, centred, and
+/// scaled down (never up, never stretched) only when it would not fit. `style_tile_image` cuts a sample to its
+/// letters' height, so the picture is far wider than the tile's 17:12 shape: painted over the whole tile, as 0.20.15's
+/// first build did, Normal's letters were drawn more than twice their height.
+fn sample_rect(tile: egui::Rect, size: egui::Vec2) -> egui::Rect {
+    if size.x <= 0.0 || size.y <= 0.0 || !tile.is_positive() {
+        return tile;
+    }
+    let scale = (tile.width() / size.x).min(tile.height() / size.y).min(1.0);
+    egui::Rect::from_center_size(tile.center(), size * scale)
+}
+
 /// Word's More list: every quick style in a grid, then Create a Style, Clear Formatting and Apply Styles.
 fn styles_more(ui: &mut Ui, cx: &mut BodyCx<'_>, entries: &[(String, String)], makers: &[Maker<'_>], keys: &[u64]) -> Option<StylesMore> {
     let store = egui::Id::new("styles-more-pictures");
@@ -213,7 +225,10 @@ fn styles_more(ui: &mut Ui, cx: &mut BodyCx<'_>, entries: &[(String, String)], m
     for (key, make) in keys.iter().zip(makers) {
         pictures.entry(*key).or_insert_with(|| ui.ctx().load_texture(format!("style-more-{key}"), make(), egui::TextureOptions::LINEAR));
     }
-    let ids: Vec<egui::TextureId> = keys.iter().map(|key| pictures.get(key).map_or_else(Default::default, egui::TextureHandle::id)).collect();
+    // Each picture with its size in points: the tile draws it at its own proportions, never stretched over the tile.
+    let ppp = ui.ctx().pixels_per_point().max(0.01);
+    let faces: Vec<(egui::TextureId, egui::Vec2)> =
+        keys.iter().map(|key| pictures.get(key).map_or_else(|| (egui::TextureId::default(), egui::Vec2::ZERO), |t| (t.id(), t.size_vec2() / ppp))).collect();
     ui.data_mut(|d| d.insert_temp(store, pictures));
     let out = TileGrid::new(tl!("Styles"))
         .select(SelectMode::None)
@@ -225,10 +240,10 @@ fn styles_more(ui: &mut Ui, cx: &mut BodyCx<'_>, entries: &[(String, String)], m
         .caption(CaptionPlace::BelowWrapped)
         .show_items(ui, &Indexed(entries.len()), &mut |at, _| {
             let name = entries.get(*at).map(|(_, name)| name.clone()).unwrap_or_default();
-            let texture = ids.get(*at).copied().unwrap_or_default();
+            let (texture, size) = faces.get(*at).copied().unwrap_or((egui::TextureId::default(), egui::Vec2::ZERO));
             Tile::new(name).thumb(ThumbAspect::new(STYLE_TILE_ASPECT.0, STYLE_TILE_ASPECT.1), move |cx, r| {
                 let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
-                cx.painter.image(texture, r, uv, Color32::WHITE);
+                cx.painter.image(texture, sample_rect(r, size), uv, Color32::WHITE);
             })
         });
     let mut chosen = picked(&out.response.events).and_then(|at| entries.get(at)).map(|(id, _)| StylesMore::Style(id.clone()));

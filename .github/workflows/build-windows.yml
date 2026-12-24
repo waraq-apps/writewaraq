@@ -307,6 +307,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: >
           cargo test --locked -p writewaraq-ui-egui --lib -- ribbon:: canvas:: customize_keyboard:: documents::forwarded_tests dialogs:: --skip gpu
+      - name: Integration tests (every crate's tests folder)
+        if: ${{ !cancelled() }}
+        # Until 0.20.15 CI built these (the compile check's --all-targets) but never ran them: 1122 tests in the
+        # tests folders of doc, docx, engine, fonts, mcp, ui-egui and validate.
+        run: >
+          cargo test --locked --workspace --test '*'
       - name: sccache hits
         if: ${{ !cancelled() }}
         shell: bash

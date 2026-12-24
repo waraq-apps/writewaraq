@@ -1709,6 +1709,64 @@ fn the_styles_gallery_reads_from_the_right_in_a_right_to_left_interface() {
     }
 }
 
+/// 0.20.15 gate: the Styles gallery's More list painted each sample over its whole 17:12 tile, while the sample picture is
+/// cut to its letters' height: Normal's letters were drawn 30 pixels tall instead of about 13. Every sample in the list is
+/// now drawn at its picture's own width-to-height ratio, never larger than the picture, at 100% and at 150%.
+#[test]
+fn the_styles_more_list_draws_each_sample_at_its_own_proportions() {
+    use egui::accesskit::Role;
+
+    fn meshes(shape: &egui::Shape, out: &mut Vec<(egui::TextureId, egui::Rect)>) {
+        match shape {
+            egui::Shape::Mesh(mesh) => out.push((mesh.texture_id, shape.visual_bounding_rect())),
+            egui::Shape::Vec(children) => children.iter().for_each(|child| meshes(child, out)),
+            _ => {}
+        }
+    }
+
+    for ppp in [1.0_f32, 1.5] {
+        let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
+        app.ui.language = "en".into();
+        app.run("ui.tab", json!({"tab": "Home"})).unwrap();
+        let mut h = crate::test_harness::builder().with_size(vec2(1920.0, 1000.0)).with_pixels_per_point(ppp).build_ui_state(
+            |ui, app: &mut WordApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                app.ui(ui);
+            },
+            app,
+        );
+        crate::test_harness::frames(&mut h, 4);
+        let gallery = h.query_all(By::new().role(Role::RadioGroup).label("Styles")).next().expect("the Styles gallery").rect();
+        let more = h.query_all(By::new().role(Role::Button).label("More")).find(|n| gallery.contains_rect(n.rect())).expect("the gallery's More button");
+        more.click();
+        crate::test_harness::frames(&mut h, 6);
+
+        let mut found = Vec::new();
+        for clipped in &h.output().shapes {
+            meshes(&clipped.shape, &mut found);
+        }
+        let textures = h.ctx.tex_manager();
+        let textures = textures.read();
+        let samples: Vec<([usize; 2], egui::Rect)> = found
+            .into_iter()
+            .filter_map(|(id, rect)| textures.meta(id).filter(|m| m.name.starts_with("style-more-")).map(|m| (m.size, rect)))
+            .collect();
+        assert!(samples.len() >= 8, "at {ppp}: the More list draws its style samples ({} found)", samples.len());
+        for ([w, h_px], rect) in samples {
+            let picture = w as f32 / h_px as f32;
+            let drawn = rect.width() / rect.height();
+            assert!(
+                (drawn - picture).abs() <= picture * 0.03,
+                "at {ppp}: a {w}x{h_px} sample is drawn {:.1}x{:.1} points: ratio {drawn:.2} instead of {picture:.2}",
+                rect.width(),
+                rect.height()
+            );
+            assert!(rect.height() <= h_px as f32 / ppp + 0.5, "at {ppp}: a {w}x{h_px} sample is drawn larger than itself ({rect:?})");
+        }
+    }
+}
+
 #[test]
 fn a_combo_field_reached_with_tab_shows_its_hint_after_a_delay() {
     use egui::accesskit::Role;

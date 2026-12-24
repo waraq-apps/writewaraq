@@ -114,7 +114,7 @@ fn shoot(
     // The licence card is waraq-licence's: its two fields have no accessible name, which the harness
     // would refuse. The check stays on for every picture of the program's own screens.
     // The dialogs are the shared library's, and some of their fields have no accessible name yet.
-    let checked = app.licence.is_none() && !["dialog-", "save-prompt-", "qat-menu-", "account-"].iter().any(|p| name.starts_with(p));
+    let checked = app.licence.is_none() && !["dialog-", "save-prompt-", "qat-menu-", "account-", "styles-more-"].iter().any(|p| name.starts_with(p));
     let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
         .with_size(screen.0)
         // A clash of two widgets' ids draws a flame; the picture shows it for review instead of the test dying.
@@ -149,6 +149,26 @@ fn shoot(
                 h.step();
                 std::thread::sleep(std::time::Duration::from_millis(50));
             }
+        }
+    }
+    // The Styles gallery's More list opens through a click on the gallery's own More button.
+    if name.starts_with("styles-more-") {
+        use egui_kittest::kittest::{By, NodeT, Queryable};
+        let gallery = crate::i18n::t("Styles").to_string();
+        let more = crate::i18n::t("More").to_string();
+        let area = h.query_all(By::new().role(egui::accesskit::Role::RadioGroup).label(&gallery)).next().map(|n| n.rect());
+        let at = area.and_then(|area| {
+            h.query_all(By::new().role(egui::accesskit::Role::Button).label(&more)).map(|n| n.rect()).find(|r| area.contains_rect(*r)).map(|r| r.center())
+        });
+        let at = at.unwrap_or_else(|| panic!("{name}: the Styles gallery's More button"));
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerMoved(at));
+            h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+            h.step();
+        }
+        for _ in 0..20 {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(50));
         }
     }
     // The right-click menu opens at the caret once the page is laid out.
@@ -292,7 +312,7 @@ fn gate_screens() {
     std::fs::create_dir_all(&dir).expect("the folder");
     type Setup = fn(&mut WordApp);
     // (scene, ribbon tab, dialog, set-up)
-    let scenes: [(&str, &str, Option<&str>, Setup); 20] = [
+    let scenes: [(&str, &str, Option<&str>, Setup); 21] = [
         ("home", "Home", None, home_page),
         ("settings", "Home", None, settings_page),
         ("account", "Home", None, account_page),
@@ -315,6 +335,8 @@ fn gate_screens() {
         ("dialog-recipients", "Mailings", Some("recipientList"), load_recipients),
         // Insert › Chart: the gallery of chart types, the shared set's `chart_type_*` pictures.
         ("chart-gallery", "Insert", Some("insertChart"), select_body),
+        // Home › Styles › More: the whole list of quick styles, its samples at their own proportions (0.20.15's gate).
+        ("styles-more", "Home", None, nothing),
     ];
     for (code, dark, (percent, screen)) in [
         ("ar", false, (100, (egui::vec2(1920.0, 1080.0), 1.0))),

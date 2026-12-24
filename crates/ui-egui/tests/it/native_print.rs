@@ -200,7 +200,7 @@ fn print_settings_are_visible_in_a_narrow_window() {
         .max_by(|a, b| a.area().total_cmp(&b.area()))
         .expect("the settings panel is shown");
     // The framework's preview pane is a group named for the sheet (the page of a picture's own role is not used).
-    let preview = harness.get(By::new().role(egui::accesskit::Role::Group).label("Sheet 1 of 1")).rect();
+    let preview = harness.get(By::new().role(egui::accesskit::Role::Group).label("Page 1 of 1")).rect();
     assert!(page.contains_rect(panel), "{panel:?} inside {page:?}");
     assert!(!panel.intersects(preview), "{panel:?} beside the preview {preview:?}");
     let discoveries = fake.discoveries.load(Ordering::SeqCst);
