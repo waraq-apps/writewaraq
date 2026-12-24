@@ -15,20 +15,21 @@ One print check for every Waraq program. It proves on a Windows CI runner that a
    - each page has the expected paper and orientation, within 3 pt;
    - no page is blank (it has ink when drawn);
    - Arabic text is present where asked, as text, or else every page is drawn like the job sent;
-   - with `source` (the job as sent), every printed page's text ink matches the page sent (score ≥ 0.75, below).
+   - with `source` (the job as sent), every printed page has the lines of the page sent, each within 1 mm of its place, and every letter matches (lowest letter score ≥ 0.95, below).
 
-   "Microsoft Print To PDF" keeps no text layer for shaped Arabic glyphs. So the Arabic of a printed file is proven by the job as sent (checked as text) plus the page-by-page likeness of what came out. `--pictures DIR` writes every printed page beside the page sent, at 150 dpi, for the gate. The checker prints one line per PDF and exits 1 on any failure.
+   "Microsoft Print To PDF" keeps no text layer for shaped Arabic glyphs. That is a property of the printer, not a print fault: for a printed copy it is written as information, never as a failure. The Arabic of a printed file is proven by the job as sent (checked as text) plus the page-by-page comparison of what came out. `--pictures DIR` writes every printed page beside the page sent, at 150 dpi, for the gate. The checker prints one line per PDF and exits 1 on any failure.
 
-   **How the likeness is measured.** It compares the text only, not the white paper or the table lines. Each page is drawn at 150 dpi. Rows and columns that are mostly ink are removed, so rules and borders drop out. Both pages are cropped to their ink, never enlarged. The page is cut into a 40 × 40 grid. In each tile with ink, the score is the F1 of ink pixels that find ink within 1 px in the other page. The page's score is the 10th percentile of its tiles, so one bad word among many good ones still pulls it down.
+   **How the pages are compared (since WriteWaraq 0.20.15).** Only the text is compared, not the white paper or the table lines. Both pages are drawn at 300 dpi; rows and columns that are mostly ink (rules, borders) are removed. The ink is cut into lines: the printed page must have as many lines as the page sent, and every line and the text block must stand within 1 mm of their place. Every letter shape of the page sent (a joined Arabic word part, a digit, a dot group of 60 pixels or more) is then looked for at its place, with a shift of up to 2 pixels allowed. Its score is the F1 of ink that finds ink within 1 pixel. The page's score is its lowest letter score, and it must be at least 0.95. The earlier measure (a 40 × 40 grid of tiles, cropped to the ink) scored right prints of WriteWaraq 0.20.14 at 0.74 for small differences in how the printer draws letters, and could not see a page moved by 5 mm.
 
-   **Proof that it can tell.** On every run, each printed page is also scored as three damaged copies, and each must score below the threshold: glyphs replaced by their boxes, every third glyph erased, and glyphs mirrored. `--self-test fixtures/` also scores real wrong pages from a CI run: `sent.pdf` against `printed-ok.pdf` must pass, and against `printed-boxes.pdf` (missing font) and `printed-unjoined.pdf` (Arabic not shaped) must fail. Measured on the real spooler output in December 2026:
+   **Proof that it can tell.** On every run, each printed page is also checked as eight damaged copies, and each must fail: glyphs replaced by their boxes, every third glyph erased, glyphs mirrored, one line missing, two lines swapped, the words of every line reversed, the page moved 5 mm, and a blank page. `--self-test fixtures/` also checks real wrong pages from a CI run: `sent.pdf` against `printed-ok.pdf` must pass, and against `printed-boxes.pdf` (missing font) and `printed-unjoined.pdf` (Arabic not shaped) must fail. Measured on 0.20.14's prints through the real spooler (24 December 2026):
 
-   | page | score |
+   | page | lowest letter score |
    |---|---|
-   | right pages, portrait RTL and landscape | 0.88 – 0.99 |
-   | Arabic as boxes | 0.00 – 0.18 |
-   | Arabic with unjoined letters | 0.00 – 0.36 |
-   | synthetic damage (boxes, erased, mirrored) | up to 0.61 |
+   | right pages (3 pages, two print jobs) and `printed-ok.pdf` | 0.992 – 0.994 |
+   | two lines swapped | 0.00 – 0.914 |
+   | boxes, mirrored, erased, reversed words, missing line, blank | 0.00 – 0.27 |
+   | printed in another font than the job sent | 0.000 |
+   | moved 5 mm | fails on place (5.0 – 5.2 mm) |
 
    Put your own program's right and wrong pages in its fixtures folder.
 
