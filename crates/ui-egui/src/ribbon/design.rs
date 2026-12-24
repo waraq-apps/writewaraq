@@ -18,7 +18,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Some("design.theme"),
             |ui, _| {
                 for (name, ..) in writewaraq_engine::cmd::design::THEMES {
-                    MenuItem::command(CommandRef::with_params("design.theme", json!({"name": name}))).label(crate::tl!(name)).show(ui);
+                    MenuItem::command(CommandRef::with_params("design.theme", json!({"name": name}))).label(crate::i18n::tc("theme", name)).show(ui);
                 }
             },
         );
@@ -33,7 +33,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 Some("design.themeColors"),
                 |ui, _| {
                     for (name, ..) in writewaraq_engine::cmd::design::THEMES {
-                        MenuItem::command(CommandRef::with_params("design.themeColors", json!({"name": name}))).label(crate::tl!(name)).show(ui);
+                        MenuItem::command(CommandRef::with_params("design.themeColors", json!({"name": name}))).label(crate::i18n::tc("theme", name)).show(ui);
                     }
                 },
             );
@@ -44,7 +44,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 Some("design.themeFonts"),
                 |ui, _| {
                     for (name, h, b, _) in writewaraq_engine::cmd::design::THEMES {
-                        let label = format!("{}: {h} / {b}", crate::tl!(name));
+                        let label = format!("{}: {h} / {b}", crate::i18n::tc("theme", name));
                         MenuItem::command(CommandRef::with_params("design.themeFonts", json!({"heading": h, "body": b}))).label(label).show(ui);
                     }
                 },

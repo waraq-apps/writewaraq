@@ -160,10 +160,12 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .icon(crate::icons::spec("writewaraq.crop"))
                     .selected(crate::crop::active(app).is_some())
                     .show(ui);
-                for (i, side) in ["L", "T", "R", "B"].into_iter().enumerate() {
-                    Text::new(tl!(side)).role(TypeRole::Caption).show(ui);
+                // The short caption beside each field (L, T, R, B in English; the side's word in Arabic, from the
+                // catalog's `crop` rows), and the side's full name for the field itself.
+                for (i, (side, name)) in [("L", "Left"), ("T", "Top"), ("R", "Right"), ("B", "Bottom")].into_iter().enumerate() {
+                    Text::new(crate::i18n::tc("crop", side)).role(TypeRole::Caption).show(ui);
                     let mut v = Some(f64::from(crop0[i]) * 100.0);
-                    let out = NumberField::new(tl!(side), Bind::bound(&mut v)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Percent).range(0.0..=95.0).show(ui);
+                    let out = NumberField::new(tl!(name), Bind::bound(&mut v)).step_arrows(waraq::ui::text::StepArrows::Trailing).unit_kind(UnitKind::Percent).range(0.0..=95.0).show(ui);
                     apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                         let Some(v) = v else { return };
                         let mut c = crop0;
