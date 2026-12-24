@@ -418,3 +418,63 @@ fn clicking_the_font_arrow_toggles_dropdown_and_field_click_keeps_it_open() {
     h.run_steps(2);
     assert!(h.query_by_label("All Fonts").is_none(), "dropdown closes on arrow click toggle");
 }
+
+/// 0.20.14's Arabic Page Setup at 150% drew «عمودي», «أفقي» and «في» without the two dots under the final ya
+/// («عمودى»): the text itself is right (U+064A). The dots hang lowest of the line (IBM Plex Sans Arabic draws them down to
+/// 440 units under the baseline, under its 220-unit typographic descent), so a label box that clips its paint to a
+/// line shorter than the glyphs cuts them away. At 100, 125 and 150%, those words as radio labels (as Page Setup draws
+/// them) keep all their ink inside the rectangle that clips it.
+#[test]
+fn arabic_side_labels_keep_the_dots_under_a_final_ya_at_100_125_and_150_percent() {
+    use waraq::ui::choice::{Radio, RadioGroup};
+    use waraq::ui::contract::{Bind, FieldLayout, ShowContainer as _, SideLabel};
+    use waraq::ui::layout_components::Stack;
+    use waraq::ui::runtime::env::Label;
+    fn texts(shape: &egui::Shape, clip: egui::Rect, out: &mut Vec<(String, egui::Rect, egui::Rect, f32)>) {
+        match shape {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| texts(s, clip, out)),
+            egui::Shape::Text(t) => {
+                let row = t.galley.rows.first().map_or(0.0, |r| r.height());
+                out.push((t.galley.text().to_string(), t.galley.mesh_bounds.translate(t.pos.to_vec2()), clip, row));
+            }
+            _ => {}
+        }
+    }
+    let words = ["عمودي", "أفقي", "عدد الأحرف في السطر"];
+    for ppp in [1.0_f32, 1.25, 1.5] {
+        let mut h = crate::test_harness::builder().with_size(vec2(420.0, 200.0)).with_pixels_per_point(ppp).build_ui(move |ui| {
+            ui.ctx().global_style_mut(|s| s.right_to_left = true);
+            waraq::ui::runtime::env::with_env(ui, |o| o.direction = Some(waraq::i18n::Direction::Rtl), |ui| {
+                let mut chosen = 0_u8;
+                RadioGroup::new(Label::from("الاتجاه".to_string()), Bind::bound(&mut chosen)).show(ui, |ui, _| {
+                    Stack::new().show(ui, |ui, cx| {
+                        for (at, word) in words.iter().enumerate() {
+                            let side = SideLabel::new().layout(FieldLayout::After);
+                            cx.labelled(ui, at, Label::from(word.to_string()), side, Radio::new(at as u8));
+                        }
+                    });
+                });
+            });
+            ui.ctx().global_style_mut(|s| s.right_to_left = false);
+        });
+        h.run_steps(3);
+        let mut found = Vec::new();
+        for clipped in &h.output().shapes {
+            texts(&clipped.shape, clipped.clip_rect, &mut found);
+        }
+        for word in words {
+            let (_, ink, clip, row) = found
+                .iter()
+                .find(|(text, ..)| text.contains(word))
+                .unwrap_or_else(|| panic!("at {ppp}: {word:?} is not drawn; drawn: {:?}", found.iter().map(|f| &f.0).collect::<Vec<_>>()));
+            assert!(
+                ink.bottom() <= clip.bottom() + 0.5 / ppp && ink.top() >= clip.top() - 0.5 / ppp,
+                "at {ppp}: {word:?} is cut: its ink spans {:.2}..{:.2}, its clip {:.2}..{:.2} (text row {row:.2} points tall)",
+                ink.top(),
+                ink.bottom(),
+                clip.top(),
+                clip.bottom()
+            );
+        }
+    }
+}
