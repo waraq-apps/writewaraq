@@ -443,6 +443,12 @@ pub fn location(loc: &str) -> String {
 
 /// A label with an action after a fixed English prefix, e.g. `Undo Typing`: both parts translated
 /// where the catalog has them.
+/// `text` shown as a menu row's label as it reads: a menu row takes `&` for its access letter, so a name that
+/// carries one ("Spelling & Grammar", a quick part or source title a user typed) has it doubled.
+pub fn menu_text(text: &str) -> String {
+    text.replace('&', "&&")
+}
+
 pub fn prefixed(prefix: &str, rest: &str) -> String {
     if rest.is_empty() {
         return t(prefix).to_string();

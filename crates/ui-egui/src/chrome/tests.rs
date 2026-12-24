@@ -1385,3 +1385,26 @@ fn status_bar_version_tracks_layout_inputs_outside_rev_and_ignores_expired_messa
     app.session.prefs.marks.hidden = !app.session.prefs.marks.hidden;
     assert_ne!(app.ribbon_slot_version(), Some(rb1), "prefs.marks.hidden");
 }
+
+/// 0.20.14's Quick Access Toolbar menu drew "Spelling  Grammar": a menu row reads `&` as its access-letter mark,
+/// and the command's name went in as it was. The row now reads "Spelling & Grammar", as the ribbon button does.
+#[test]
+fn the_quick_access_menu_shows_spelling_and_grammar_with_its_ampersand() {
+    fn texts(shape: &egui::Shape, out: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| texts(s, out)),
+            egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+            _ => {}
+        }
+    }
+    let mut h = harness(new_app());
+    let at = h.get_by_label("Customize Quick Access Toolbar").rect().center();
+    click_at(&mut h, at, egui::PointerButton::Primary);
+    crate::test_harness::frames(&mut h, 3);
+    let mut drawn = Vec::new();
+    for clipped in &h.output().shapes {
+        texts(&clipped.shape, &mut drawn);
+    }
+    let spelling: Vec<&String> = drawn.iter().filter(|t| t.starts_with("Spelling")).collect();
+    assert!(spelling.iter().any(|t| t.as_str() == "Spelling & Grammar"), "the menu's row reads {spelling:?}");
+}

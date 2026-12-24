@@ -12,7 +12,7 @@ use crate::WordApp;
 
 /// One row bound to the command `id` run with `params`, labelled `label`.
 fn row(ui: &mut Ui, label: &str, id: &str, params: Value) {
-    MenuItem::command(CommandRef::with_params(id, params)).label(label.to_string()).show(ui);
+    MenuItem::command(CommandRef::with_params(id, params)).label(crate::i18n::menu_text(label)).show(ui);
 }
 
 /// The rows of a ribbon control's context menu: put its command on (or take it off) the Quick Access Toolbar, then the

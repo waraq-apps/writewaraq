@@ -186,7 +186,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     let glossary = app.session.doc.glossary.iter().filter(|e| e.gallery == writewaraq_doc::QUICK_PARTS_GALLERY);
                     parts.extend(glossary.filter(|e| seen.insert(e.name.clone())).map(|e| e.name.clone()));
                     for name in parts {
-                        MenuItem::command(CommandRef::with_params("insert.quickParts", json!({"insert": name}))).label(name).show(ui);
+                        MenuItem::command(CommandRef::with_params("insert.quickParts", json!({"insert": &name}))).label(crate::i18n::menu_text(&name)).show(ui);
                     }
                     MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "field"}))).label(crate::tl!("Field…")).show(ui);
                 },

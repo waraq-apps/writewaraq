@@ -258,7 +258,7 @@ fn qat_menu(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
             let on = app.session.ribbon.qat().contains(&id);
             let key = if on { "qatRemove" } else { "qatAdd" };
             MenuItem::command(CommandRef::with_params("tools.customizeRibbon", json!({ key: id })))
-                .label(tl!(spec.label).to_string())
+                .label(crate::i18n::menu_text(tl!(spec.label)))
                 .check(on)
                 .show(ui);
         }

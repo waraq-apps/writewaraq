@@ -92,7 +92,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             |ui, _| {
                 for s in &app.session.doc.sources {
                     let label = format!("{} — {}", s.author, s.title);
-                    MenuItem::command(CommandRef::with_params("references.citation", json!({"tag": s.tag}))).label(label).show(ui);
+                    MenuItem::command(CommandRef::with_params("references.citation", json!({"tag": s.tag}))).label(crate::i18n::menu_text(&label)).show(ui);
                 }
                 if !app.session.doc.sources.is_empty() {
                     Divider::horizontal().show(ui);
