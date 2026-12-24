@@ -3149,7 +3149,7 @@ fn arabic_page_setup_keeps_the_dots_under_every_ya_at_100_125_and_150_percent() 
         for clipped in &h.output().shapes {
             texts(&clipped.shape, clipped.clip_rect, &mut found);
         }
-        assert!(found.iter().any(|(t, ..)| t.contains("عمودي")), "at {ppp}: «عمودي» is drawn");
+        assert!(found.iter().any(|(t, ..)| t.contains("عمودي")), "at {ppp}: «عمودي» is drawn; drawn: {:?}", found.iter().map(|f| &f.0).collect::<Vec<_>>());
         let cut: Vec<String> = found
             .iter()
             .filter(|(t, ..)| t.contains('ي'))
