@@ -3129,19 +3129,21 @@ fn arabic_page_setup_keeps_the_dots_under_every_ya_at_100_125_and_150_percent() 
             _ => {}
         }
     }
-    for ppp in [1.0_f32, 1.25, 1.5] {
-        let mut app = app_with("Page");
+    // The window sizes of the gate pictures: 1920 x 1080 at 100%, 1280 x 720 at 150%.
+    for (ppp, size) in [(1.0_f32, egui::vec2(1920.0, 1080.0)), (1.25, egui::vec2(1536.0, 864.0)), (1.5, egui::vec2(1280.0, 720.0))] {
+        crate::i18n::apply_language(ar);
+        let host = waraq::host::Host::builder(crate::app_for(&ar)).i18n(crate::i18n::catalogs()).lang(ar.waraq_lang()).build();
+        let mut app = app_with("Page").with_host(std::sync::Arc::new(host));
         app.ui.language = "ar".into();
         // The dialog takes its words when it opens: open it in the first Arabic frame.
         let mut opened = false;
-        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_pixels_per_point(ppp).build_ui_state(
+        let mut h = crate::test_harness::builder().with_size(size).with_pixels_per_point(ppp).build_ui_state(
             move |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
                 crate::i18n::apply_language(ar);
                 if !opened {
                     opened = true;
-                    crate::i18n::embedded_host(&ctx);
                     app.run("ui.dialog", json!({"name": "pageSetup"})).unwrap();
                 }
                 ctx.global_style_mut(|s| s.right_to_left = true);
