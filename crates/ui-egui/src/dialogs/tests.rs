@@ -3112,3 +3112,50 @@ fn the_paragraph_dialog_reads_the_outline_level() {
     app.run("para.outlineLevel", serde_json::json!({"level": 2})).unwrap();
     assert!(level(&app).flatten().is_some_and(|l| l > 0), "a heading level");
 }
+
+/// The Arabic Page Setup of 0.20.14 at 150% drew «عمودي», «أفقي» and «في» without the dots under the final ya. A side
+/// label alone keeps them (widgets::tests::arabic_side_labels_…), so this draws the dialog itself, with the real Arabic
+/// catalog, at 100, 125 and 150%: no text that holds a ya may have ink outside the rectangle that clips it.
+#[test]
+fn arabic_page_setup_keeps_the_dots_under_every_ya_at_100_125_and_150_percent() {
+    let Some(ar) = crate::i18n::Lang::from_code("ar") else {
+        eprintln!("skipped: built without the waraq-i18n Arabic catalog (set WARAQ_I18N_DIR to a checkout)");
+        return;
+    };
+    fn texts(shape: &egui::Shape, clip: egui::Rect, out: &mut Vec<(String, egui::Rect, egui::Rect)>) {
+        match shape {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| texts(s, clip, out)),
+            egui::Shape::Text(t) => out.push((t.galley.text().to_string(), t.galley.mesh_bounds.translate(t.pos.to_vec2()), clip)),
+            _ => {}
+        }
+    }
+    for ppp in [1.0_f32, 1.25, 1.5] {
+        let mut app = app_with("Page");
+        app.run("ui.dialog", json!({"name": "pageSetup"})).unwrap();
+        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_pixels_per_point(ppp).build_ui_state(
+            move |ui, app: &mut WordApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                crate::i18n::apply_language(ar);
+                ctx.global_style_mut(|s| s.right_to_left = true);
+                waraq::ui::runtime::env::with_env(ui, |o| o.direction = Some(waraq::i18n::Direction::Rtl), |ui| app.ui(ui));
+                ctx.global_style_mut(|s| s.right_to_left = false);
+                crate::i18n::apply_language(crate::i18n::Lang::EN);
+            },
+            app,
+        );
+        h.run_steps(4);
+        let mut found = Vec::new();
+        for clipped in &h.output().shapes {
+            texts(&clipped.shape, clipped.clip_rect, &mut found);
+        }
+        assert!(found.iter().any(|(t, ..)| t.contains("عمودي")), "at {ppp}: «عمودي» is drawn");
+        let cut: Vec<String> = found
+            .iter()
+            .filter(|(t, ..)| t.contains('ي'))
+            .filter(|(_, ink, clip)| ink.bottom() > clip.bottom() + 0.5 / ppp || ink.top() < clip.top() - 0.5 / ppp)
+            .map(|(t, ink, clip)| format!("{t:?} ink {:.2}..{:.2} clip {:.2}..{:.2}", ink.top(), ink.bottom(), clip.top(), clip.bottom()))
+            .collect();
+        assert!(cut.is_empty(), "at {ppp}: cut text: {cut:#?}");
+    }
+}
