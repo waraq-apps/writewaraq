@@ -720,7 +720,7 @@ fn print_preview_fills_the_page_beside_the_settings() {
     a.run("text.insert", json!({"text": "Some text"})).unwrap();
     let mut h = file_page(a, "print");
     h.run_steps(6);
-    let pane = h.query_all_by_label("Sheet 1 of 1").map(|node| node.rect()).max_by(|a, b| a.height().total_cmp(&b.height()));
+    let pane = h.query_all_by_label("Page 1 of 1").map(|node| node.rect()).max_by(|a, b| a.height().total_cmp(&b.height()));
     let pane = pane.expect("the preview shows the first sheet");
     assert!(pane.height() > 500.0, "the preview takes the page's height: {pane:?}");
     let pdf = h.get_by_label("PDF document (*.pdf)").rect();
@@ -954,7 +954,7 @@ fn print_settings_buttons_stay_clear_of_the_bar_and_the_preview() {
     let mut h = harness(a, egui::vec2(700.0, 500.0));
     h.run_steps(6);
     let column = h.query_all_by_label("Print").map(|n| n.rect()).max_by(|a, b| a.height().total_cmp(&b.height())).expect("the settings column");
-    let pane = h.query_all_by_label("Sheet 1 of 1").map(|n| n.rect()).max_by(|a, b| a.height().total_cmp(&b.height())).expect("the preview");
+    let pane = h.query_all_by_label("Page 1 of 1").map(|n| n.rect()).max_by(|a, b| a.height().total_cmp(&b.height())).expect("the preview");
     assert!(pane.min.x >= column.max.x + 8.0, "a gap between the column and the preview: {column:?} {pane:?}");
     for name in ["Save these pages as PDF…", "PDF document (*.pdf)"] {
         let button = h.get_by_label(name).rect();

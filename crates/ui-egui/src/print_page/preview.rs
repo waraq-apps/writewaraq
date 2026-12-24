@@ -154,7 +154,10 @@ pub(super) fn show(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>) {
     // The sheet is drawn for the pane at fit; zoomed in, it is stretched, up to the store's limit.
     let request = ThumbRequest::for_cell(room.max_elem(), ctx.pixels_per_point());
     let state = thumbnails(&ctx).state(&ctx, &SheetSource::new(app, lay, &sheets), &page, &request, Priority::VISIBLE);
-    let label = crate::i18n::fmt(tl!("Sheet {page} of {pages}"), &[("page", &(page + 1).to_string()), ("pages", &total.to_string())]);
+    // One page on each sheet (the default): the sheets are the document's pages, and Word counts pages. Several pages on
+    // a sheet, or a booklet, count sheets.
+    let caption = if app.print.settings.pages_per_sheet == "1" { tl!("Page {page} of {pages}") } else { tl!("Sheet {page} of {pages}") };
+    let label = crate::i18n::fmt(caption, &[("page", &(page + 1).to_string()), ("pages", &total.to_string())]);
     let mut view = app.print.view.clone();
     let mut step = None;
     // The pane takes the room the settings column leaves, the bar under it (production: the sheet at the page's
