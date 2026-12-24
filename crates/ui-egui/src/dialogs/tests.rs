@@ -3130,7 +3130,8 @@ fn arabic_page_setup_keeps_the_dots_under_every_ya_at_100_125_and_150_percent() 
         }
     }
     for ppp in [1.0_f32, 1.25, 1.5] {
-        let app = app_with("Page");
+        let mut app = app_with("Page");
+        app.ui.language = "ar".into();
         // The dialog takes its words when it opens: open it in the first Arabic frame.
         let mut opened = false;
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_pixels_per_point(ppp).build_ui_state(
@@ -3140,6 +3141,7 @@ fn arabic_page_setup_keeps_the_dots_under_every_ya_at_100_125_and_150_percent() 
                 crate::i18n::apply_language(ar);
                 if !opened {
                     opened = true;
+                    crate::i18n::embedded_host(&ctx);
                     app.run("ui.dialog", json!({"name": "pageSetup"})).unwrap();
                 }
                 ctx.global_style_mut(|s| s.right_to_left = true);
