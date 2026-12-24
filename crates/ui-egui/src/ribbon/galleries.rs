@@ -79,11 +79,11 @@ fn crop_left(img: &ColorImage, width: usize) -> ColorImage {
 /// the interface's label size under it.
 const STYLE_TILE_ASPECT: (u16, u16) = (17, 12);
 
-/// The Home strip's picture shape: 0.20.12's 68-point width at the medium thumbnail's height (`size.thumb.md`, 34 points
-/// in the standard density), since a captioned tile now keeps room for two caption lines (`wrap_names`): the tile is then
-/// as tall as 0.20.12's and the Home ribbon as tall as every other tab's. A named size, not a custom one: the gallery
+/// The Home strip's picture width: 0.20.12's 68 points, at the medium thumbnail's height (`size.thumb.md`: 34 points
+/// in the standard density, 24 in the compact one), since a captioned tile now keeps room for two caption lines
+/// (`wrap_names`): the tile is then as tall as 0.20.12's and the Home ribbon as tall as every other tab's. A named size, not a custom one: the gallery
 /// measures a custom size but paints it at the medium height, which drew 0.20.14's samples at two thirds of their size.
-const STYLE_STRIP_SAMPLE: (u16, u16) = (68, 34);
+const STYLE_STRIP_W: u16 = 68;
 
 /// The room kept above and below a sample's letters, in points, so the tile centres the letters themselves.
 const STYLE_SAMPLE_PAD: f32 = 2.0;
@@ -273,10 +273,13 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
         // Each tile shows the sample's first letters at their size, centred in a picture as wide as `STYLE_TILE_W`
         // (68 by 34 points), so the sample is not scaled down, with the style's name under it.
         body_gallery(ui, |ui| {
+            // The medium thumbnail is 34 points tall in the standard density and 24 in the compact one (a 1280-point
+            // window): the picture keeps its 68-point width in both, so the samples are never scaled down to fit it.
+            let tall = waraq::ui::runtime::env::Env::of(ui).tokens.size.thumb.md.round().clamp(1.0, f32::from(u16::MAX));
             Gallery::new(tl!("Styles"), &items, Some(&current))
                 .tiles(8, 3)
                 .thumb(ThumbSize::Medium)
-                .aspect(ThumbAspect::new(STYLE_STRIP_SAMPLE.0, STYLE_STRIP_SAMPLE.1))
+                .aspect(ThumbAspect::new(STYLE_STRIP_W, tall as u16))
                 // The name in the interface's label size under the sample, as 0.20.12 drew it. A long name wraps onto a
                 // second line instead of widening every tile: wider tiles cost the Clipboard and Editing words at 150%.
                 .caption(CaptionPlace::Below)

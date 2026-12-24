@@ -212,6 +212,12 @@ fn import_html(html: &str) -> Result<Document, String> {
     let (left, right) = blockquote_margins(html);
     for b in &mut doc.body {
         each_para(Arc::make_mut(b), 0, &mut |p| {
+            // A paragraph the HTML gives no direction (a browser's or a chat's copy) is read as a typed one: Arabic,
+            // Hebrew… as its first letters make it right to left.
+            if p.props.bidi.is_none() && writewaraq_doc::bidi::first_strong_is_rtl(&p.text) {
+                p.props.bidi = Some(true);
+                p.touch();
+            }
             if p.props.style.as_deref() == Some("Quote") {
                 p.props.style = None;
                 p.props.indent_left.get_or_insert(left);
@@ -534,7 +540,17 @@ pub fn insert_as_is(s: &mut Session, mut frag: Fragment) -> Result<(), CmdError>
         }
     }
     let before_props = track.then(|| s.doc.para_at(&at).map(|p| p.props.clone())).flatten();
+    let starts_para = super::direction_unset(s, &at);
     let end = s.doc.insert_fragment(&at, &frag)?;
+    // As typed text does: pasted Arabic, Hebrew… as the first letters of a paragraph whose direction nothing sets
+    // makes it right to left. The pasted text's first paragraph joins that paragraph and keeps its properties.
+    if starts_para
+        && let Ok(p) = s.doc.para_mut(at.story, &at.path)
+        && writewaraq_doc::bidi::first_strong_is_rtl(&p.text)
+    {
+        p.props.bidi = Some(true);
+        p.touch();
+    }
     if track && let Some(before) = before_props {
         crate::cmd::fmt_revisions::record_para_props(s, at.story, &at.path, &before)?;
     }
