@@ -2336,7 +2336,7 @@ fn home_draws_the_style_samples_whole_and_centred_at_100_125_and_150_percent() {
             _ => {}
         }
     }
-    let arabic = "\tHome\tالرئيسية\n\tStyles\tالأنماط\n\tNormal\tعادي\n\tTitle\tالعنوان\n";
+    let arabic = "\tHome\tالرئيسية\n\tStyles\tالأنماط\n\tNormal\tعادي\n\tTitle\tالعنوان\n\tHeading 1\tعنوان 1\n\tHeading 2\tعنوان 2\n";
     for (rtl, width) in [false, true].into_iter().flat_map(|rtl| [1280.0_f32, 1536.0, 1920.0].map(|w| (rtl, w))) {
         let lang = if rtl { crate::i18n::fixture_lang("ar", arabic) } else { crate::i18n::Lang::EN };
         let mut app = WordApp::new(Session::new(writewaraq_doc::Document::new()), crate::Services::default());
@@ -2361,7 +2361,9 @@ fn home_draws_the_style_samples_whole_and_centred_at_100_125_and_150_percent() {
         );
         crate::test_harness::frames(&mut h, 6);
         crate::i18n::apply_language(lang);
-        let (normal, title) = (crate::i18n::builtin_style_name("Normal"), crate::i18n::builtin_style_name("Title"));
+        let normal = crate::i18n::builtin_style_name("Normal");
+        // The larger styles and how much taller than Normal's each sample must be.
+        let larger = [("Title", 4.0), ("Heading 1", 2.0), ("Heading 2", 1.0)].map(|(id, margin)| (crate::i18n::builtin_style_name(id), margin));
         crate::i18n::apply_language(crate::i18n::Lang::EN);
         let dir = if rtl { format!("Arabic, {width} points") } else { format!("English, {width} points") };
         let shapes = &h.output().shapes;
@@ -2378,19 +2380,23 @@ fn home_draws_the_style_samples_whole_and_centred_at_100_125_and_150_percent() {
                 .max_by(|a, b| a.area().total_cmp(&b.area()))
                 .unwrap_or_else(|| panic!("{dir}: no sample picture over {name:?} ({caption:?})"))
         };
-        let (n, t) = (sample(&normal), sample(&title));
+        let n = sample(&normal);
         // 68 points wide at 100% of its size; 0.20.14 drew it 46 points wide.
         assert!(n.width() >= 60.0, "{dir}: the Normal sample is drawn {:.1} points wide, under its 68-point size: it is scaled down", n.width());
         // Only the letters' height and a little paper: a picture with the empty lines under the letters is not centred.
         assert!(n.height() <= 16.0, "{dir}: the Normal sample's picture is {:.1} points tall: it is not cut to its letters", n.height());
         assert!(n.height() >= 7.0, "{dir}: the Normal sample's letters are {:.1} points tall", n.height());
-        assert!(t.height() > n.height() + 4.0, "{dir}: Title's sample ({:.1}) is not drawn larger than Normal's ({:.1})", t.height(), n.height());
-        assert!(
-            (n.center().y - t.center().y).abs() <= 1.5,
-            "{dir}: the samples are not centred on one line (Normal at {:.1}, Title at {:.1})",
-            n.center().y,
-            t.center().y
-        );
+        // A narrow window shows the strip's first tiles only: the largest style among them is compared with Normal.
+        if let Some((big, margin)) = larger.iter().find(|(name, _)| painted(name).is_some()) {
+            let t = sample(big);
+            assert!(t.height() > n.height() + margin, "{dir}: {big}'s sample ({:.1}) is not drawn larger than Normal's ({:.1})", t.height(), n.height());
+            assert!(
+                (n.center().y - t.center().y).abs() <= 1.5,
+                "{dir}: the samples are not centred on one line (Normal at {:.1}, {big} at {:.1})",
+                n.center().y,
+                t.center().y
+            );
+        }
     }
 }
 

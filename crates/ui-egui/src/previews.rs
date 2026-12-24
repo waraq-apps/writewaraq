@@ -291,7 +291,9 @@ pub(crate) fn math_picture<'a>(label: impl Into<Label>, key: u64, thumbnails: &'
 fn math_image_fitted(nodes: &writewaraq_doc::math::Arg, display: bool, pt: f32, w: f32, h: f32, ppp: f32) -> Option<ColorImage> {
     let mut pt = pt;
     let mut img = math_image(nodes, display, pt, w, h, ppp)?;
-    for _ in 0..5 {
+    // An equation wider than its tile wraps or is cut, so its ink measures little wider than the tile and each
+    // step shrinks it by a tenth only: a wide template in a small tile (sinh⁻¹ in 30 points) needs more than five.
+    for _ in 0..12 {
         let Some(room) = ink_room(&img) else { break };
         // Clipped ink under-measures, so always step down by at least a tenth.
         pt *= room.min(0.9);
