@@ -30,6 +30,8 @@ from pathlib import Path
 
 from PIL import ImageGrab
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # window titles are Arabic
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 OLD, NEW, OUT = (Path(a).resolve() for a in sys.argv[1:4])
 OUT.mkdir(parents=True, exist_ok=True)
 PORT = 7981
@@ -195,6 +197,13 @@ def stop(p, limit=SLOW_CLOSE_LIMIT):
     if p.poll() is None:
         shot(f"not-closing-{len(STARTS)}")
         stacks(p.pid, f"not-closing-{len(STARTS)}-{p.pid}-stacks")
+        try:
+            p.wait(240)
+            late = f"ended by itself after {time.time() - began:.0f} s"
+        except subprocess.TimeoutExpired:
+            late = f"still there after {time.time() - began:.0f} s"
+            stacks(p.pid, f"not-closing-{len(STARTS)}-{p.pid}-stacks-later")
+        RESULTS.append(("NOTE", f"the stuck program: {late}", ""))
         p.kill()
         raise RuntimeError(f"the program did not close within {limit} s")
     ended = time.time() - began

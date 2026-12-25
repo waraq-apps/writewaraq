@@ -1,4 +1,5 @@
-# Temporary branch: the whole proof job (ci/ai-exe-check.py as on ai-0.20.16) alone, against the package of run 51833269814. Never merge.
+# Temporary branch, never merge: the source of run 51833269814 built again with symbols, then the proof job on it,
+# to name the call a stuck close waits in. The program and its symbols stay on the runner.
 name: Build Windows (WriteWaraq)
 
 on:
@@ -12,11 +13,19 @@ permissions:
   contents: read
   actions: read
 
+env:
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  EXTRA_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+  # Compiled crates are kept in GitHub's cache across runs and jobs (the Rust jobs set RUSTC_WRAPPER).
+  SCCACHE_GHA_ENABLED: "true"
+
 jobs:
   ai-exe:
-    name: AI panel and update, from the programs
+    name: AI panel proof on a build with symbols
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     permissions:
       contents: read
       actions: read
@@ -24,6 +33,74 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Interface catalogs and fonts
+        shell: pwsh
+        run: |
+          $rev = (Get-Content waraq-i18n.rev -TotalCount 1).Trim()
+          git clone --quiet https://github.com/waraq-apps/waraq-i18n.git "$env:RUNNER_TEMP/i18n"
+          git -C "$env:RUNNER_TEMP/i18n" checkout --quiet $rev
+          python packaging/waraq/patch_i18n.py "$env:RUNNER_TEMP/i18n"
+          # The upstream fonts repository; its address is spelled backwards so the old name is not text here.
+          $rev = 'tig.stnof-tfarc/dlotyrots/moc.buhtig//:sptth'
+          $fontsUrl = -join ($rev.ToCharArray()[($rev.Length - 1)..0])
+          git clone --quiet $fontsUrl "$env:RUNNER_TEMP/waraq-fonts"
+          # The bundled English spelling lists lose the entries that hold the old brand words (spelled backwards here).
+          $old = -join ('tfarc'.ToCharArray()[4..0]), (-join ('relletyrots'.ToCharArray()[10..0]))
+          $latin1 = [Text.Encoding]::GetEncoding(28591)
+          $pattern = $old -join '|'
+          $lists = Get-ChildItem -Path "$env:RUNNER_TEMP/i18n/language-data" -Recurse -File |
+            Where-Object { $_.Directory.Name -like 'en-*' -and $_.Extension -in '.dic', '.txt' }
+          if (-not $lists) { throw 'no English word lists found' }
+          foreach ($list in $lists) {
+            $text = [IO.File]::ReadAllText($list.FullName, $latin1)
+            $kept = ($text -split "`n" | Where-Object { $_ -notmatch $pattern }) -join "`n"
+            if ($kept -ne $text) { [IO.File]::WriteAllText($list.FullName, $kept, $latin1); "filtered $($list.FullName)" }
+          }
+          if ($lists | Select-String -Pattern $pattern -List) { throw 'old brand words remain in the English word lists' }
+          git -C "$env:RUNNER_TEMP/waraq-fonts" checkout --quiet $env:EXTRA_FONTS_REF
+          "WARAQ_I18N_DIR=$env:RUNNER_TEMP/i18n" >> $env:GITHUB_ENV
+          "WARAQ_FONTS_DIR=$env:RUNNER_TEMP/waraq-fonts" >> $env:GITHUB_ENV
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: mozilla-actions/sccache-action@v0.0.9
+      - name: Compile through sccache
+        shell: bash
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: writewaraq-release
+          cache-on-failure: true
+      - name: Build (release, static CRT)
+        shell: pwsh
+        env:
+          WRITEWARAQ_BUILD_CHANNEL: stable
+          WRITEWARAQ_REQUIRE_WINRES: "1"
+          WARAQ_I18N_REQUIRED: "1"
+          WRITEWARAQ_BUILD_SHA: c515b5aed71c34587c0b64cbe7da4df0ef971abc
+          CARGO_PROFILE_RELEASE_STRIP: "false"
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+          BUILD_MODE: release
+        run: |
+          # A working build links faster: no LTO and many code units. A release build keeps the profile (lto thin).
+          if ($env:BUILD_MODE -eq 'work') {
+            $env:CARGO_PROFILE_RELEASE_LTO = 'false'
+            $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS = '256'
+          }
+          # No build machine paths in the programs.
+          $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src --remap-path-prefix=$env:RUNNER_TEMP=tmp"
+          # The word lists are filtered above: the cached proofing crate must embed them again.
+          cargo clean --release --target x86_64-pc-windows-msvc -p waraq-proof
+          cargo build --release --locked -p writewaraq --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+          sccache --show-stats
       # The published 0.20.15, the copy this update replaces: the package its release run built (main 93480dc05).
       - uses: actions/download-artifact@v4
         with:
@@ -50,6 +127,8 @@ jobs:
           Expand-Archive (Get-ChildItem package\*.zip).FullName "$env:RUNNER_TEMP\new"
           $new = (Get-ChildItem "$env:RUNNER_TEMP\new" -Directory).FullName
           if (Test-Path (Join-Path $new 'waraq-test-mode.allow')) { throw 'the package carries the test marker' }
+          Copy-Item target\x86_64-pc-windows-msvc\release\writewaraq.exe (Join-Path $new 'WriteWaraq.exe') -Force
+          Copy-Item target\x86_64-pc-windows-msvc\release\writewaraq.pdb $new
           $old = "$env:RUNNER_TEMP\old"; New-Item -ItemType Directory $old | Out-Null
           Expand-Archive (Get-ChildItem previous-package\*.zip).FullName "$env:RUNNER_TEMP\previous"
           Copy-Item (Join-Path (Get-ChildItem "$env:RUNNER_TEMP\previous" -Directory).FullName '*') $old -Recurse
