@@ -1,0 +1,131 @@
+{
+ "commands": [
+  {
+   "command": "layout.size",
+   "params": {
+    "name": "A4"
+   }
+  },
+  {
+   "command": "para.rtl",
+   "params": {}
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "تم تسليم 25 نسخة اليوم\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "افتح برنامج WriteWaraq الآن\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "الاسم (عبدالله) في القائمة\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "التاريخ 25/12/2026 م\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "نسبة الإنجاز 75% من الخطة\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "اتصل على 0551234567 للحجز\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "The report is called تقرير in Arabic\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "شكراً جزيلاً لكم\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "para.align",
+   "params": {
+    "value": "justify"
+   }
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "نص مضبوط من الجهتين يمتد على السطر كله حتى تتمدد الحروف والكلمات بين الهامشين الأيمن والأيسر في هذه الفقرة\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "para.align",
+   "params": {
+    "value": "start"
+   }
+  },
+  {
+   "command": "para.numbering",
+   "params": {}
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "البند الأول في القائمة\n",
+    "paragraphs": true
+   }
+  },
+  {
+   "command": "para.numbering",
+   "params": {}
+  },
+  {
+   "command": "insert.table",
+   "params": {
+    "rows": 1,
+    "cols": 1
+   }
+  },
+  {
+   "command": "text.insert",
+   "params": {
+    "text": "خلية 3 في الجدول"
+   }
+  },
+  {
+   "command": "select.all",
+   "params": {}
+  },
+  {
+   "command": "format.font",
+   "params": {
+    "name": "Arial"
+   }
+  }
+ ],
+ "save": [
+  "text-lines.docx",
+  "text-lines.pdf"
+ ]
+}
