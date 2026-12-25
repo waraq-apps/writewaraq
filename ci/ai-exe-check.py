@@ -97,7 +97,15 @@ def stop(p):
     except Exception as e:  # noqa: BLE001
         print("quit:", e)
     try:
-        p.wait(60)
+        p.wait(20)
+        return
+    except subprocess.TimeoutExpired:
+        pass
+    # As the close button would: a window message, not a kill.
+    subprocess.run(["taskkill", "/PID", str(p.pid)], capture_output=True)
+    try:
+        p.wait(40)
+        RESULTS.append(("NOTE", "app.quit did not end the program; closing its window did", ""))
     except subprocess.TimeoutExpired:
         p.kill()
         raise RuntimeError("the program did not close within 60 s")
@@ -108,7 +116,11 @@ def clipboard():
 
 
 def click(label):
-    wait(f"the button {label!r}", lambda: call("ui.click", {"label": label}) is not None, 20)
+    try:
+        wait(f"the button {label!r}", lambda: call("ui.click", {"label": label}) is not None, 20)
+    except RuntimeError:
+        (OUT / "ui-at-failure.json").write_text(json.dumps(call("ui.inspect"), ensure_ascii=False, indent=1), encoding="utf-8")
+        raise
     time.sleep(1.5)
 
 
@@ -210,7 +222,7 @@ def print_from_exe():
     wait("the print page accepting the job", submitted, 30)
     wait("the printer's file", lambda: out.exists() and out.stat().st_size > 1000, 90)
     shutil.copy(out, OUT / "printed-from-exe.pdf")
-    run("ui.printCancel")
+    run("ui.backstage", value=False)
 
 
 step("print from the program to the file printer", print_from_exe)
@@ -222,6 +234,9 @@ def fresh():
 
 
 def open_panel():
+    # The buttons are found by their English names; Arabic is pictured further down.
+    run("ui.language", value="en")
+    time.sleep(2)
     fresh()
     run("ui.assistant", provider="Claude")
     time.sleep(10)
