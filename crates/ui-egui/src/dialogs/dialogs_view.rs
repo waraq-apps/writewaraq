@@ -127,7 +127,9 @@ impl StackDialog for WordCountDialog {
         let stats = self.stats.clone().unwrap_or(Value::Null);
         let include = &mut self.include_text_boxes;
         let pending_toggle = &mut self.toggled;
+        // It only informs, and the text-box tick is applied on the pass it changes: it closes with the app.
         let shown = Dialog::new(tl!("Word Count").to_string())
+            .closes_with_app(true)
             .buttons([FooterButton::new(tl!("Close").to_string(), DialogRole::Accept)])
             .show(ui, |ui, _| {
                 // A plain two-column table, the label and its count, both at the start, as the old dialog showed them:

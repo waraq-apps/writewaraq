@@ -246,7 +246,9 @@ impl StackDialog for FontBox {
         let opted = Cell::new(None::<bool>);
         let add = Cell::new(false);
         let current = *dont_show;
+        // It only informs, and the opt-out is kept as soon as it is ticked: it closes with the app.
         let shown = Dialog::new(tl!("Get the Missing Fonts"))
+            .closes_with_app(true)
             .footer(|ui, _| {
                 let box_state = Checkbox::new(Bind::given(current)).label(tl!("Don't show this again")).id_salt("dont_show").show(ui);
                 if let Some(on) = box_state.value().copied() {

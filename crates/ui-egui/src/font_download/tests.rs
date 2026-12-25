@@ -321,3 +321,100 @@ fn a_long_unbroken_name_stays_inside_its_card() {
     assert!(button.max.x < dialog.max.x, "button reaches the dialog's edge: {button:?} {dialog:?}");
     assert!(name.min.x >= shown.min.x - 1.0 && name.width() > 0.0, "{name:?} {shown:?}");
 }
+
+/// How the app is asked to close. In the harness the window's X, Alt+F4 and the Windows close message (WM_CLOSE)
+/// all reach the app as the root window's close request, as eframe delivers them; the menu's Quit and the control
+/// channel's `app.quit` first set `quit_requested`, then the driver closes the root window.
+#[derive(Clone, Copy, Debug)]
+enum Closing {
+    TitleBarX,
+    AltF4,
+    WmClose,
+    Quit,
+    ControlQuit,
+}
+
+/// An app with the fonts box open over a document, unsaved when `changed`, run as the desktop driver runs it.
+fn box_over(changed: bool) -> egui_kittest::Harness<'static, WordApp> {
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::from_text("Lanterns")), crate::Services::default());
+    if changed {
+        a.session.run("text.insert", &json!({"text": "Harbour"})).unwrap();
+    } else {
+        a.session.dirty = false;
+    }
+    let row = Row {
+        font: "Harbour Face".into(),
+        shown_as: vec!["Carlito".into()],
+        download: "Harbour Face".into(),
+        publisher: "Lantern Works".into(),
+        url: "https://example.org/harbour".into(),
+        restricted: false,
+    };
+    open_with(&mut a, None, FontBox::new(vec![row], false), DialogHooks { prepare: None, settle });
+    let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| a);
+    h.run_steps(4);
+    assert_eq!(shown(&h).as_deref(), Some("fontDownload"), "the box is open");
+    h
+}
+
+/// Whether the window asks about unsaved changes: the Save question of a close that waits.
+fn asks_to_save(a: &WordApp) -> bool {
+    a.closing
+        .as_ref()
+        .and_then(|c| c.prompt)
+        .is_some_and(|id| a.dialog_host.get_by_id::<waraq::ui::dialog::HostedUnsavedChangesDialog>(id).is_some())
+}
+
+/// Asks `h` to close as `how` does, and returns the root window's commands over the frames after it.
+fn close_as(h: &mut egui_kittest::Harness<'static, WordApp>, how: Closing) -> Vec<egui::ViewportCommand> {
+    match how {
+        Closing::TitleBarX | Closing::AltF4 | Closing::WmClose => {}
+        Closing::Quit => {
+            let _ = h.state_mut().run("ui.quit", json!({}));
+        }
+        Closing::ControlQuit => {
+            let ctx = h.ctx.clone();
+            let (req, _rx) = waraq::automation::control::ControlRequest::new("app.quit", json!({}));
+            let _ = crate::control::handle(h.state_mut(), &ctx, &req);
+        }
+    }
+    h.input_mut().viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
+    let mut sent = Vec::new();
+    for _ in 0..6 {
+        h.step();
+        sent.extend(h.output().viewport_output.get(&egui::ViewportId::ROOT).into_iter().flat_map(|v| v.commands.iter().cloned()));
+        h.input_mut().viewports.entry(egui::ViewportId::ROOT).or_default().events.clear();
+    }
+    sent
+}
+
+/// The fonts box only informs, so it never holds a close of the app: with nothing unsaved the app closes and the box
+/// goes with it, whichever way the close came.
+#[test]
+fn the_fonts_box_closes_with_the_app() {
+    for how in [Closing::TitleBarX, Closing::AltF4, Closing::WmClose, Closing::Quit, Closing::ControlQuit] {
+        let mut h = box_over(false);
+        let sent = close_as(&mut h, how);
+        assert!(!sent.iter().any(|c| matches!(c, egui::ViewportCommand::CancelClose)), "{how:?}: the close was refused: {sent:?}");
+        assert_eq!(shown(&h), None, "{how:?}: the box went with the app");
+        assert!(!asks_to_save(h.state()), "{how:?}: nothing to ask about");
+    }
+}
+
+/// A changed document is still asked about: the box goes, so the Save question can be seen and answered, and the
+/// window stays open until it is. The control channel's `app.quit` refuses outright without `force`, as before.
+#[test]
+fn with_the_fonts_box_open_a_changed_document_is_still_asked_about() {
+    for how in [Closing::TitleBarX, Closing::AltF4, Closing::WmClose, Closing::Quit] {
+        let mut h = box_over(true);
+        let sent = close_as(&mut h, how);
+        assert!(sent.iter().any(|c| matches!(c, egui::ViewportCommand::CancelClose)), "{how:?}: the window stays open: {sent:?}");
+        assert!(asks_to_save(h.state()), "{how:?}: the Save question is asked");
+        assert!(h.state().dialog_host.get::<FontBox>().is_none(), "{how:?}: the box went");
+    }
+    let mut h = box_over(true);
+    let ctx = h.ctx.clone();
+    let (req, _rx) = waraq::automation::control::ControlRequest::new("app.quit", json!({}));
+    let _ = crate::control::handle(h.state_mut(), &ctx, &req);
+    assert!(!h.state().quit_requested, "app.quit without force keeps the changed document");
+}
