@@ -118,7 +118,7 @@ pub(crate) struct CommandStatesCache {
 impl CommandStatesCache {
     fn new(registry: Arc<writewaraq_engine::Registry>, lang: &'static str) -> Self {
         let registered = registry.all().iter().map(|spec| (spec.id, spec.location, spec.label, CommandRef::new(spec.id), None)).collect();
-        let ui_commands = ["ui.collapseRibbon", "ui.resetInterfaceSize", "ui.print", "ui.printSubmit"]
+        let ui_commands = ["ui.collapseRibbon", "ui.resetInterfaceSize", "ui.print", "ui.printSubmit", "ui.assistant"]
             .into_iter()
             .chain(GATED_UI_COMMANDS.iter().map(|(id, _)| *id))
             .map(|id| (id, CommandRef::new(id), None))
@@ -246,6 +246,8 @@ impl WordApp {
                 interface(CommandRef::new("ui.collapseRibbon"), "Collapse the Ribbon", "Mod+Alt+R");
             }
             interface(CommandRef::new("ui.resetInterfaceSize"), "Reset Interface Size", "Mod+Shift+0");
+            #[cfg(not(target_arch = "wasm32"))]
+            defs.push(CommandDef::new(CommandRef::new("ui.assistant"), tl!("AI"), Scope::app()));
             // The File keytips fire it (one badge per page); without an entry it shows its id as its label.
             defs.push(CommandDef::new(CommandRef::new("ui.backstage"), tl!("File"), Scope::app()));
             for (id, label) in GATED_UI_COMMANDS {

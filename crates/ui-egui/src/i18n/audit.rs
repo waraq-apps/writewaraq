@@ -265,6 +265,10 @@ impl<'a> Exempt<'a> {
         }
         // Layout › Size: the paper names are the industry's (Letter, A4, B5 (JIS)) and stay as they are in every language.
         names.extend(writewaraq_geom::PAPER_SIZES.iter().filter(|(n, ..)| !n.starts_with("Envelope ")).map(|(n, ..)| n.to_string()));
+        // The AI assistants: the panel crate carries its own Arabic and English wording, and the
+        // three product names stay as they are in every language.
+        #[cfg(not(target_arch = "wasm32"))]
+        names.extend(crate::ai::PANEL_TEXTS.iter().map(|t| t.to_string()));
         for m in crate::credits::MODELS {
             names.extend([m.company, m.model, m.version].map(str::to_string));
         }

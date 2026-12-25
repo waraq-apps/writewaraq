@@ -172,6 +172,9 @@ impl WordApp {
                 agents: _,
             #[cfg(not(target_arch = "wasm32"))]
                 licence: _,
+            // The AI assistants panel belongs to the program, not to a window.
+            #[cfg(not(target_arch = "wasm32"))]
+                ai: _,
             // The update bar belongs to the program, not to a window.
             #[cfg(not(target_arch = "wasm32"))]
                 update_bar: _,
@@ -250,6 +253,8 @@ impl WordApp {
             // App-wide: preferences, recent lists, and the settings the session owns while
             // running.
             ribbon_collapsed: _,
+            // The AI assistants' model and consent settings: app-wide.
+            ai: _,
             word_tab_set: _,
             quick_access_toolbar: _,
             recent: _,

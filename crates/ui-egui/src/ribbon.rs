@@ -183,7 +183,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         Entry::new(CommandRef::with_params("review.trackChanges", json!({"value": true})), tl!("Reviewing — edits become suggestions").to_string())
             .checked(track),
     ];
-    let ends = [
+    let mut ends = vec![
         // The strip lays these out start to end, so Share, the old strip's outermost button, comes last. Comments and
         // Editing are plain (ghost) buttons, as in v0.18.1; Share is a filled accent button.
         StripEnd::command(tl!("Comments").to_string(), crate::icons::spec("comment"), CommandRef::new("view.commentsPane")),
@@ -195,6 +195,15 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         )
         .variant(Variant::PRIMARY),
     ];
+    // «AI»: the one place the assistants are always found, at every width and on every tab. It comes first of the
+    // strip's end items; in a narrow window it keeps its icon and gives up its word, as the others do.
+    #[cfg(not(target_arch = "wasm32"))]
+    let assistants: Vec<Entry<CommandRef>> = crate::ai::providers()
+        .into_iter()
+        .map(|p| Entry::new(CommandRef::with_params("ui.assistant", json!({"provider": p.name()})), tl!(p.name()).to_string()))
+        .collect();
+    #[cfg(not(target_arch = "wasm32"))]
+    ends.insert(0, StripEnd::menu(tl!("AI").to_string(), crate::icons::spec("sparkle"), &assistants));
     // The context menu's body captures these, never `app`, which the row body borrows.
     let qat: Vec<String> = app.session.ribbon.qat().into_iter().map(str::to_string).collect();
     let qat_shown = app.ui.quick_access_toolbar;

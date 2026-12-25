@@ -20,6 +20,9 @@ pub(crate) struct Shared {
 
 /// The shared ids this app draws, one value glyph each.
 pub(super) static SHARED: &[Shared] = &[
+    Shared { id: "ai_chatgpt" },
+    Shared { id: "ai_claude" },
+    Shared { id: "ai_gemini" },
     Shared { id: "painter" },
     Shared { id: "grow" },
     Shared { id: "shrink" },
@@ -311,6 +314,7 @@ pub(super) static SHARED: &[Shared] = &[
     Shared { id: "close" },
     Shared { id: "columns" },
     Shared { id: "comment" },
+    Shared { id: "sparkle" },
     Shared { id: "copy" },
     Shared { id: "cut" },
     Shared { id: "find" },
@@ -356,6 +360,9 @@ pub(super) static SHARED: &[Shared] = &[
 /// paragraph direction (`para.alignLeft` is visual, `Align::visual`): the set's physical `align_left`/`align_right`
 /// (v1.7.1), which never mirror; see [`on_the_page`].
 pub(super) static MAP: &[(&str, &str)] = &[
+    ("ai_chatgpt", "ai_chatgpt"),
+    ("ai_claude", "ai_claude"),
+    ("ai_gemini", "ai_gemini"),
     ("painter", "painter"),
     ("grow", "grow"),
     ("shrink", "shrink"),
@@ -647,6 +654,7 @@ pub(super) static MAP: &[(&str, &str)] = &[
     ("closeOutline", "close"),
     ("columns", "columns"),
     ("comment", "comment"),
+    ("sparkle", "sparkle"),
     ("copy", "copy"),
     ("cut", "cut"),
     ("find", "find"),
@@ -781,6 +789,20 @@ impl Shared {
         let handle = ctx.load_texture(format!("shared-icon-{}-{px}-{dark}-{mirrored}", self.id), image, TextureOptions::LINEAR);
         ctx.data_mut(|d| d.get_temp_mut_or_default::<Made>(store).insert(key, handle.clone()));
         Some(handle)
+    }
+}
+
+/// A provider's mark in the assistants panel, from the set, beside the provider's name.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn paint_mark(ui: &egui::Ui, rect: Rect, provider: waraq_ai::Provider, dark: bool) {
+    let id = match provider {
+        waraq_ai::Provider::Claude => "ai_claude",
+        waraq_ai::Provider::ChatGpt => "ai_chatgpt",
+        waraq_ai::Provider::Gemini => "ai_gemini",
+    };
+    let square = drawn_square(rect, ui.ctx().pixels_per_point());
+    if let Some(texture) = SHARED.iter().find(|s| s.id == id).and_then(|s| s.texture(ui.ctx(), square, dark, false)) {
+        ui.painter().image(texture.id(), square, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
     }
 }
 

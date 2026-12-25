@@ -681,6 +681,11 @@ impl WordApp {
                 crate::updates_ui::check(self);
                 Value::Null
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            "ui.assistant" => {
+                crate::ai::command(self, s("provider"));
+                Value::Null
+            }
             "ui.tab" => {
                 let tab = s("tab").unwrap_or("Home").to_string();
                 if tab == "File" {
@@ -1374,6 +1379,7 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "view.ruler"
             | "view.numeral"
             | "ui.tab"
+            | "ui.assistant"
             | "ui.backstage"
             | "ui.dialog"
             | "ui.closeDialog"

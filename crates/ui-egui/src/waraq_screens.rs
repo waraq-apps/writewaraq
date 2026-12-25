@@ -771,3 +771,214 @@ fn popup_screens() {
         steps(&mut h);
     }
 }
+
+/// The assistants panel beside the document: each assistant, in Arabic and English, light and dark. The page itself is
+/// the provider's own and cannot be drawn headless, so the picture shows our bar, the panel's frame and its notice.
+#[test]
+#[ignore = "writes pictures for review"]
+#[cfg(not(target_arch = "wasm32"))]
+fn ai_panel_screens() {
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
+    std::fs::create_dir_all(&dir).expect("the folder");
+    for provider in crate::ai::providers() {
+        for code in ["ar", "en"] {
+            for dark in [false, true] {
+                let name = format!("ai-{}-{code}-{}", provider.name().to_lowercase(), if dark { "dark" } else { "light" });
+                picture_set(code, dark, "Home", None, None, move |app| crate::ai::toggle(app, provider), &name, &dir);
+                let name = format!("{name}-api");
+                picture_set(code, dark, "Home", None, None, move |app| crate::ai::show_api_mode(app, provider), &name, &dir);
+                // The same two at 150%: a 1920 × 1080 screen drawn at 1.5, named with the scale.
+                let big = (egui::vec2(1280.0, 720.0), 1.5);
+                let at = format!("{}-150", name.trim_end_matches("-api"));
+                shoot(code, dark, "Home", None, None, move |app| crate::ai::toggle(app, provider), big, &at, &dir);
+                shoot(code, dark, "Home", None, None, move |app| crate::ai::show_api_mode(app, provider), big, &format!("{at}-api"), &dir);
+            }
+        }
+    }
+}
+
+/// The «AI» menu open at the end of the tab row, in a narrow window and a wide one, at 100% and at 150%.
+#[test]
+#[ignore = "writes pictures for review"]
+#[cfg(not(target_arch = "wasm32"))]
+fn ai_menu_screens() {
+    use egui_kittest::kittest::Queryable;
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
+    std::fs::create_dir_all(&dir).expect("the folder");
+    for (code, button) in [("ar", "الذكاء"), ("en", "AI")] {
+        for dark in [false, true] {
+            for (at, size, scale) in [
+                ("narrow", egui::vec2(683.0, 720.0), 1.0_f32),
+                ("narrow-150", egui::vec2(683.0, 520.0), 1.5),
+                ("wide", egui::vec2(1920.0, 1080.0), 1.0),
+                ("wide-150", egui::vec2(1280.0, 720.0), 1.5),
+            ] {
+                let name = format!("ai-menu-{code}-{}-{at}", if dark { "dark" } else { "light" });
+                if !wanted(&name) {
+                    continue;
+                }
+                let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
+                crate::i18n::apply_language(lang);
+                let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
+                let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+                let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
+                app.ui.language = code.into();
+                app.stub_update_check();
+                let _ = app.run("ui.theme", serde_json::json!({"value": if dark { "dark" } else { "light" }}));
+                let mut h = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+                    .with_size(size)
+                    .with_pixels_per_point(scale)
+                    .allow_missing_glyphs()
+                    .with_accessibility_check(false)
+                    .build_eframe(|_| app);
+                for _ in 0..30 {
+                    h.step();
+                    std::thread::sleep(std::time::Duration::from_millis(80));
+                }
+                // The topmost of that name: a compact group on Home carries it too.
+                h.query_all_by_role_and_label(egui::accesskit::Role::Button, button)
+                    .min_by(|a, b| a.rect().min.y.total_cmp(&b.rect().min.y))
+                    .expect("the AI button on the tab row")
+                    .click();
+                for _ in 0..10 {
+                    h.step();
+                    std::thread::sleep(std::time::Duration::from_millis(60));
+                }
+                let image = h.render().expect("the window renders");
+                image.save(dir.join(format!("{name}.png"))).expect("the picture is saved");
+            }
+        }
+    }
+}
+
+/// The web-mode edit flow: «إرسال المحدد» (instruction and selection on the clipboard), then the bar that appears when
+/// a reply is copied, then the one-click replace with its Undo. The page itself is not drawn in pictures.
+#[test]
+#[ignore = "writes pictures for review"]
+#[cfg(all(not(target_arch = "wasm32"), windows))]
+fn ai_flow_screens() {
+    use egui_kittest::kittest::Queryable;
+    type H = egui_kittest::Harness<'static, WordApp>;
+    fn steps(h: &mut H, n: usize) {
+        for _ in 0..n {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(60));
+        }
+    }
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
+    std::fs::create_dir_all(&dir).expect("the folder");
+    for code in ["ar", "en"] {
+        for (dark, big) in [(false, false), (true, false), (false, true), (true, true)] {
+            let theme = if dark { "dark" } else { "light" };
+            let name = format!("ai-flow-{code}-{theme}{}", if big { "-150" } else { "" });
+            if !wanted(&name) {
+                continue;
+            }
+            let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
+            crate::i18n::apply_language(lang);
+            let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
+            let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+            let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
+            app.ui.language = code.into();
+            app.stub_update_check();
+            let _ = app.run("ui.theme", serde_json::json!({"value": theme}));
+            let _ = app.run("select.paragraph", serde_json::json!({}));
+            crate::ai::toggle(&mut app, crate::ai::providers()[0]);
+            let mut h: H = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+                .with_size(if big { egui::vec2(1280.0, 720.0) } else { egui::vec2(1440.0, 900.0) })
+                .with_pixels_per_point(if big { 1.5 } else { 1.0 })
+                .allow_missing_glyphs()
+                .with_accessibility_check(false)
+                .build_eframe(|_| app);
+            steps(&mut h, 20);
+            let send = if code == "ar" { "نسخ المحدد للمحادثة" } else { "Copy selection for the chat" };
+            h.get_by_label(send).click();
+            steps(&mut h, 6);
+            image_of(&mut h, &dir, &format!("{name}-1-sent"));
+            let reply = if code == "ar" { "يلتقي الجميع كل خميس مساءً في المطبعة القديمة ليصنعوا أشياء جميلة معًا." } else { "Every Thursday evening, everyone meets in the old print shop to make things together." };
+            crate::ai::show_copied_reply(h.state_mut(), reply);
+            steps(&mut h, 6);
+            image_of(&mut h, &dir, &format!("{name}-2-offer"));
+            let replace = if code == "ar" { "استبدال المحدد بالرد" } else { "Replace selection with reply" };
+            h.get_by_label(replace).click();
+            steps(&mut h, 8);
+            image_of(&mut h, &dir, &format!("{name}-3-replaced"));
+            let undo = if code == "ar" { "تراجع" } else { "Undo" };
+            // The title bar has its own Undo; the panel's is below the ribbon.
+            h.query_all_by_label(undo).find(|n| n.rect().min.y > 160.0).expect("the panel's Undo").click();
+            steps(&mut h, 8);
+            image_of(&mut h, &dir, &format!("{name}-4-undone"));
+            let longer = if code == "ar" { "يلتقي الجميع كل خميس مساءً.\n\nثم يصنعون أشياء جميلة معًا في المطبعة القديمة.\n\nوالباب مفتوح للجميع." } else { "Every Thursday evening, everyone meets.\n\nThey make things together in the old print shop.\n\nThe door is open to all." };
+            crate::ai::show_copied_reply(h.state_mut(), longer);
+            steps(&mut h, 6);
+            let after = if code == "ar" { "إدراج بعد المحدد" } else { "Insert after selection" };
+            h.get_by_label(after).click();
+            steps(&mut h, 8);
+            image_of(&mut h, &dir, &format!("{name}-5-inserted"));
+            crate::ai::toggle(h.state_mut(), crate::ai::providers()[0]);
+            steps(&mut h, 8);
+            image_of(&mut h, &dir, &format!("{name}-6-closed"));
+        }
+    }
+    fn image_of(h: &mut H, dir: &std::path::Path, name: &str) {
+        let image = h.render().expect("the window renders");
+        image.save(dir.join(format!("{name}.png"))).expect("the picture is saved");
+    }
+}
+
+/// The panel after an answer: the three reply buttons, then the insert with its notice and Undo. The provider is a
+/// mock that answers at once; nothing leaves the machine.
+#[test]
+#[ignore = "writes pictures for review"]
+#[cfg(not(target_arch = "wasm32"))]
+fn ai_reply_screens() {
+    use egui_kittest::kittest::Queryable;
+    type H = egui_kittest::Harness<'static, WordApp>;
+    fn steps(h: &mut H, n: usize) {
+        for _ in 0..n {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+    let dir = std::path::PathBuf::from(std::env::var_os("WARAQ_SCREENS_DIR").expect("WARAQ_SCREENS_DIR"));
+    std::fs::create_dir_all(&dir).expect("the folder");
+    for code in ["ar", "en"] {
+        for dark in [false, true] {
+            let theme = if dark { "dark" } else { "light" };
+            let name = format!("ai-reply-{code}-{theme}");
+            if !wanted(&name) {
+                continue;
+            }
+            let lang = Lang::from_code(code).unwrap_or_else(|| panic!("no {code} catalog: set WARAQ_I18N_DIR"));
+            crate::i18n::apply_language(lang);
+            let session = writewaraq_engine::Session::new(writewaraq_engine::sample::sample_document());
+            let host = waraq::host::Host::builder(crate::app_for(&lang)).i18n(crate::i18n::catalogs()).lang(lang.waraq_lang()).build();
+            let mut app = WordApp::new(session, Default::default()).with_host(std::sync::Arc::new(host));
+            app.ui.language = code.into();
+            app.stub_update_check();
+            let _ = app.run("ui.theme", serde_json::json!({"value": theme}));
+            crate::ai::show_mock_chat(&mut app, if code == "ar" { "هذه صياغة أوضح للفقرة: يلتقي الجميع كل خميس في المطبعة القديمة ليصنعوا أشياء جميلة معًا." } else { "Here is a tighter version: every Thursday evening, everyone meets in the old print shop to make things together." });
+            let mut h: H = crate::test_harness::builder_with_fonts(move || crate::ui_fonts(lang))
+                .with_size(egui::vec2(1440.0, 900.0))
+                .allow_missing_glyphs()
+                .with_accessibility_check(false)
+                .build_eframe(|_| app);
+            steps(&mut h, 40);
+            h.get_by_role(egui::accesskit::Role::MultilineTextInput).click();
+            steps(&mut h, 3);
+            h.get_by_role(egui::accesskit::Role::MultilineTextInput).type_text("Rewrite the first paragraph");
+            steps(&mut h, 3);
+            h.key_press(egui::Key::Enter);
+            steps(&mut h, 30);
+            image_of(&mut h, &dir, &name);
+            let insert = if code == "ar" { "إدراج في المستند" } else { "Insert into document" };
+            h.get_by_label(insert).click();
+            steps(&mut h, 10);
+            image_of(&mut h, &dir, &format!("{name}-inserted"));
+        }
+    }
+    fn image_of(h: &mut H, dir: &std::path::Path, name: &str) {
+        let image = h.render().expect("the window renders");
+        image.save(dir.join(format!("{name}.png"))).expect("the picture is saved");
+    }
+}

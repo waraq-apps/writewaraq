@@ -41,6 +41,8 @@ pub struct Prefs {
     /// Ribbon › Quick Access Toolbar) brings it back. Kept between runs.
     pub quick_access_toolbar: bool,
     pub recent: Vec<String>,
+    /// The AI assistants' settings (the model chosen and the consent given, per assistant). Never a key: those stay in the Credential Manager.
+    pub ai: std::collections::BTreeMap<String, String>,
     /// Documents pinned on File › Home, newest pin first.
     pub pinned: Vec<String>,
     /// Symbols inserted from the Symbol dialog, most recent first (#321).
@@ -189,6 +191,7 @@ impl Default for Prefs {
             ribbon_collapsed: false,
             quick_access_toolbar: true,
             recent: Vec::new(),
+            ai: Default::default(),
             pinned: Vec::new(),
             recent_symbols: Vec::new(),
             date_time_format: String::new(),

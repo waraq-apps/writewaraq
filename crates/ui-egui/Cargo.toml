@@ -53,13 +53,24 @@ zbus = "=5.19.0"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 # The licence lock of the Waraq apps (private repository; CI fetches it with a read-only deploy key).
-waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.2.4" }
+waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.3.0" }
+# The AI assistants panel (waraq-libs crates/ai-panel): the provider's own web chat in a
+# side panel, and the person's own API key as the advanced mode.
+waraq-ai = { package = "waraq-ai-panel", git = "https://github.com/waraq-apps/waraq-libs", rev = "e832d8a825bd8c12c0b4f96056cb559f77c315d2" }
+# Reads the clipboard when the person asks to insert or replace from it.
+arboard = { workspace = true }
 # The in-app notice of a newer version (waraq-libs crates/update-notice); the Waraq Hub installs it.
 # The shared Waraq icon set (waraq-libs crates/icons); it has no dependencies of its own.
 waraq-icons = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.7.3", version = "=0.1.0" }
 waraq-update-notice = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.11-update-notice" }
 # The native file dialogs (rfd) and the self-updater (ureq, ring) do not build for wasm32.
 waraq = { workspace = true, features = ["dialogs", "update"] }
+
+# The embedded web chat (WebView2) and the key store (Credential Manager) are Windows only.
+[target.'cfg(windows)'.dependencies]
+# Reads which clipboard formats are present (password managers mark what they copy as private).
+clipboard-win = "5.4"
+waraq-ai = { package = "waraq-ai-panel", git = "https://github.com/waraq-apps/waraq-libs", rev = "e832d8a825bd8c12c0b4f96056cb559f77c315d2", features = ["web", "keystore"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # The browser clock (`SystemTime::now()`/`Instant::now()` panic on wasm32).

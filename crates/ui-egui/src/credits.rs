@@ -72,6 +72,10 @@ pub fn about_info() -> AboutInfo {
     about_info_for(crate::os_window::identity(), option_env!("WRITEWARAQ_BUILD_SHA"))
 }
 
+/// The number of a trial copy, shown after the version in About so that a screenshot says which copy it is. Each
+/// copy handed out takes a new one. `None` on every branch that is published.
+const TRIAL_COPY: Option<&str> = None;
+
 /// The About tab's three lines for `identity`: (name, blurb, version line). A Nightly window's
 /// are English only: they are not one of the stable catalogs' strings.
 fn about_text(identity: crate::os_window::LaunchIdentity, commit: Option<&str>) -> (String, String, String) {
@@ -88,9 +92,13 @@ fn about_text(identity: crate::os_window::LaunchIdentity, commit: Option<&str>) 
         crate::os_window::LaunchIdentity::Stable => {
             // The dialog's own "Version {version}" words the line, so this is the number and the build only; a build
             // without a baked commit shows the number alone.
-            let version = match commit.filter(|s| !s.is_empty()) {
-                Some(sha) => crate::i18n::fmt(tl!("{version} ({build})"), &[("version", env!("CARGO_PKG_VERSION")), ("build", sha.get(..8).unwrap_or(sha))]),
+            let number = match TRIAL_COPY {
+                Some(trial) => format!("{}-{trial}", env!("CARGO_PKG_VERSION")),
                 None => env!("CARGO_PKG_VERSION").to_string(),
+            };
+            let version = match commit.filter(|s| !s.is_empty()) {
+                Some(sha) => crate::i18n::fmt(tl!("{version} ({build})"), &[("version", number.as_str()), ("build", sha.get(..8).unwrap_or(sha))]),
+                None => number,
             };
             (
                 tl!("WriteWaraq").to_string(),

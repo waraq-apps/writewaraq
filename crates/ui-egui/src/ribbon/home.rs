@@ -785,6 +785,47 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::ai::group_fits_home(app) {
+        row.group(ribbon_group("assistants", "AI", "sparkle", None), |ui| assistants(ui, app));
+    }
+}
+
+/// The three assistants. They give up their width before any other group loses its labels: as soon as the row
+/// asks for the compact level, the group is one menu button.
+#[cfg(not(target_arch = "wasm32"))]
+fn assistants(ui: &mut Ui, app: &mut WordApp) {
+    let tip = |name: &str| tl!("Open the %1 assistant beside the document").replace("%1", name);
+    let compact = waraq::ui::runtime::env::Env::of(ui).get::<waraq::ui::buttons::GroupLevel>() == waraq::ui::buttons::GroupLevel::Compact;
+    if compact {
+        let face = Button::new(tl!("AI").to_string()).icon(crate::icons::spec("sparkle")).tooltip(tl!("AI").to_string()).arrangement(Arrangement::Stacked);
+        menu_button(ui, face, tl!("AI").to_string(), None, |ui, _| {
+            for provider in crate::ai::providers() {
+                let name = provider.name();
+                if MenuItem::new(tl!(name).to_string()).icon(crate::icons::spec(mark(provider))).show(ui).ran {
+                    crate::ai::toggle(app, provider);
+                }
+            }
+        });
+        return;
+    }
+    for provider in crate::ai::providers() {
+        let name = provider.name();
+        let button = Button::new(tl!(name).to_string()).icon(crate::icons::spec(mark(provider))).tooltip(tip(name)).arrangement(Arrangement::Stacked);
+        if button.show(ui).clicked() {
+            crate::ai::toggle(app, provider);
+        }
+    }
+}
+
+/// Our own neutral mark of each assistant, a different shape for each.
+#[cfg(not(target_arch = "wasm32"))]
+fn mark(provider: waraq_ai::Provider) -> &'static str {
+    match provider {
+        waraq_ai::Provider::Claude => "ai_claude",
+        waraq_ai::Provider::ChatGpt => "ai_chatgpt",
+        waraq_ai::Provider::Gemini => "ai_gemini",
+    }
 }
 
 #[cfg(test)]
