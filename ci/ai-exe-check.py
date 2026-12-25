@@ -30,6 +30,8 @@ from pathlib import Path
 
 from PIL import ImageGrab
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # window titles are Arabic
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 OLD, NEW, OUT = (Path(a).resolve() for a in sys.argv[1:4])
 OUT.mkdir(parents=True, exist_ok=True)
 PORT = 7981
