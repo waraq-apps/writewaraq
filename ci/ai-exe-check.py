@@ -29,6 +29,7 @@ PORT = 7981
 TOKEN = "a1" * 32
 SETTINGS = Path(os.environ["APPDATA"]) / "WriteWaraq"
 RESULTS = []
+STARTS = []
 
 FIRST = "The garden opens early and the gate stays green all morning."
 REPLY = "A first invented reply for the replace step of this check."
@@ -85,7 +86,10 @@ def wait(what, fn, seconds=30):
 
 
 def start(exe, *files):
-    p = subprocess.Popen([str(exe), "--control", str(PORT), "--control-token", TOKEN, *map(str, files)])
+    STARTS.append(exe)
+    log = (OUT / f"log-{len(STARTS)}.txt").open("w", encoding="utf-8")
+    env = {**os.environ, "RUST_LOG": "info"}
+    p = subprocess.Popen([str(exe), "--control", str(PORT), "--control-token", TOKEN, *map(str, files)], stdout=log, stderr=log, env=env)
     wait("the control channel", lambda: call("ui.inspect") is not None, 180)
     time.sleep(3)
     return p
@@ -101,6 +105,13 @@ def stop(p):
         return
     except subprocess.TimeoutExpired:
         pass
+    # What it shows while it stays open: a question nobody answered, or a window that does nothing.
+    shot(f"not-closing-{len(STARTS)}")
+    try:
+        seen = json.dumps(call("ui.inspect", timeout=10), ensure_ascii=False, indent=1)
+    except Exception as e:  # noqa: BLE001
+        seen = f"the control channel does not answer: {e}"
+    (OUT / f"not-closing-{len(STARTS)}.json").write_text(seen, encoding="utf-8")
     # As the close button would: a window message, not a kill.
     subprocess.run(["taskkill", "/PID", str(p.pid)], capture_output=True)
     try:
@@ -136,6 +147,7 @@ p = start(OLD / "writewaraq.exe", recent)
 def old_settings():
     run("ui.theme", value="dark")
     run("ui.statusCount", value="characters")
+    run("ui.language", value="en")
     time.sleep(3)
 
 
@@ -164,11 +176,13 @@ def settings_kept():
     count = run("ui.statusCount")
     assert theme["theme"] == "dark", theme
     assert count["statusCount"] == "characters", count
+    language = run("ui.language")
+    assert language["language"] == "en", language["language"]
     now = "".join(f.read_text(encoding="utf-8", errors="replace") for f in SETTINGS.glob("*.toml"))
     assert "old-recent.txt" in now, "the recent file is gone"
 
 
-step("update: theme, status count and the recent file are kept", settings_kept)
+step("update: theme, chosen language, status count and the recent file are kept", settings_kept)
 
 doc = work / "new.docx"
 
@@ -234,9 +248,6 @@ def fresh():
 
 
 def open_panel():
-    # The buttons are found by their English names; Arabic is pictured further down.
-    run("ui.language", value="en")
-    time.sleep(2)
     fresh()
     run("ui.assistant", provider="Claude")
     time.sleep(10)
@@ -260,6 +271,9 @@ def replace():
     call("ui.clipboard", {"text": REPLY})
     time.sleep(2)
     shot("panel-offer")
+    (OUT / "ui-offer.json").write_text(json.dumps(call("ui.inspect"), ensure_ascii=False, indent=1), encoding="utf-8")
+    time.sleep(4)
+    shot("panel-offer-later")
     click("Replace selection with reply")
     wait("the replaced text", lambda: REPLY in text() and FIRST not in text(), 15)
     run("edit.undo")
@@ -295,6 +309,11 @@ def other_panels():
 
 step("the other two assistants and Arabic, unreachable", other_panels)
 step("new version: closes", lambda: stop(p))
+p.poll() is None and p.kill()
+
+# The new program started the way the old one was (with a file), so the two closes compare.
+p = start(NEW / "WriteWaraq.exe", recent)
+step("new version, opened with a file: closes", lambda: stop(p))
 p.poll() is None and p.kill()
 
 report = "\n".join(f"{r}  {n}  {d}".rstrip() for r, n, d in RESULTS)
