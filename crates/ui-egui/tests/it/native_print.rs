@@ -479,7 +479,8 @@ fn print_range_changes_start_at_the_first_planned_sheet() {
         h.run_steps(4);
         assert_eq!(page_of(h.state_mut())["range"], range);
         assert_eq!(page_of(h.state_mut())["preview"], 0, "{range}, {per_sheet} pages per sheet");
-        let preview_label = format!("Sheet 1 of {sheets}");
+        // One page per sheet names the preview by its page, several by the sheet (0.20.15).
+        let preview_label = if per_sheet == "1" { format!("Page 1 of {sheets}") } else { format!("Sheet 1 of {sheets}") };
         assert!(h.query(By::new().role(egui::accesskit::Role::Group).label(&preview_label)).is_some());
         if range == "custom" {
             h.state_mut().run("ui.printPage", json!({"preview": sheets - 1})).unwrap();
