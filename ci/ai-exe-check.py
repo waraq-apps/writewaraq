@@ -113,6 +113,20 @@ def close_dialogs():
         time.sleep(1)
 
 
+def stacks(pid, name):
+    """Where each thread of a program that stays open is, from the runner's debugger: read only, then let go."""
+    debugger = Path(os.environ["ProgramFiles(x86)"]) / "Windows Kits" / "10" / "Debuggers" / "x64" / "cdb.exe"
+    if not debugger.exists():
+        (OUT / f"{name}.txt").write_text("this runner has no debugger", encoding="utf-8")
+        return
+    env = {**os.environ, "_NT_SYMBOL_PATH": "srv*C:\\symbols*https://msdl.microsoft.com/download/symbols"}
+    try:
+        seen = subprocess.run([str(debugger), "-pv", "-p", str(pid), "-c", "~*kc 50; qd"], capture_output=True, text=True, errors="replace", env=env, timeout=600).stdout
+    except (OSError, subprocess.TimeoutExpired) as e:
+        seen = f"the debugger failed: {e}"
+    (OUT / f"{name}.txt").write_text(seen, encoding="utf-8")
+
+
 def stop(p):
     try:
         close_dialogs()
@@ -134,12 +148,14 @@ def stop(p):
     except Exception as e:  # noqa: BLE001
         seen = f"the control channel does not answer: {e}"
     (OUT / f"not-closing-{len(STARTS)}.json").write_text(seen, encoding="utf-8")
+    stacks(p.pid, f"not-closing-{len(STARTS)}-{p.pid}-stacks")
     # As the close button would: a window message, not a kill.
     subprocess.run(["taskkill", "/PID", str(p.pid)], capture_output=True)
     try:
         p.wait(40)
         RESULTS.append(("NOTE", "app.quit did not end the program; closing its window did", ""))
     except subprocess.TimeoutExpired:
+        stacks(p.pid, f"not-closing-{len(STARTS)}-{p.pid}-stacks-after-close")
         p.kill()
         raise RuntimeError("the program did not close within 60 s")
 
@@ -272,6 +288,28 @@ def maximise(pid, how=3):
 
     user32.EnumWindows(kind(top), 0)
     time.sleep(2)
+
+
+def window_corner(pid, title_start):
+    """The top left corner on screen of the program's window whose title starts so."""
+    user32 = ctypes.windll.user32
+    kind = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    found = []
+
+    def top(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        title = ctypes.create_unicode_buffer(300)
+        user32.GetWindowTextW(hwnd, title, 300)
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and title.value.startswith(title_start):
+            box = wintypes.RECT()
+            user32.GetWindowRect(hwnd, ctypes.byref(box))
+            found.append((box.left, box.top))
+        return True
+
+    user32.EnumWindows(kind(top), 0)
+    assert found, f"no window titled {title_start!r}"
+    return found[0]
 
 
 def shows(program, count, what):
@@ -769,12 +807,8 @@ def ar_styles():
     shows(p, 1, "narrow")
     shot("ar-narrow")
     try:
-        for label in ("الأنماط", "المزيد"):
-            try:
-                click(label)
-                break
-            except RuntimeError:
-                continue
+        left, top = window_corner(p.pid, "arabic")
+        mouse(left + 137, top + 139, press=True)
         time.sleep(2)
         shot("d-styles-more")
         shows(p, 0, "the Styles list is open")
