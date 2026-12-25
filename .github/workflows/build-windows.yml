@@ -619,11 +619,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # The published 0.20.14, the version of the installed copy.
+      # The published 0.20.15, the copy this update replaces.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 191a88076bb3882e1f3769c5c1cf27dee6cc7ac2
+          ref: 93480dc05c8dec374f5c6a09a2e29f2844822a52
           path: previous
       - uses: webfactory/ssh-agent@v0.9.0
         with:
