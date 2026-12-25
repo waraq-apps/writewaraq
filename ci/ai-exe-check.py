@@ -178,6 +178,39 @@ def page_processes():
     return out.strip() or "0"
 
 
+STUCK_SEEN = set()
+
+
+def cdb(args, out):
+    debugger = Path(os.environ["ProgramFiles(x86)"]) / "Windows Kits" / "10" / "Debuggers" / "x64" / "cdb.exe"
+    env = {**os.environ, "_NT_SYMBOL_PATH": f"{NEW};srv*C:\\symbols*https://msdl.microsoft.com/download/symbols"}
+    try:
+        seen = subprocess.run([str(debugger), *args], capture_output=True, text=True, errors="replace", env=env, timeout=900).stdout
+    except (OSError, subprocess.TimeoutExpired) as e:
+        seen = f"the debugger failed: {e}"
+    (OUT / f"{out}.txt").write_text(seen, encoding="utf-8")
+
+
+def stuck(p, n, began):
+    """What a program that stays open waits in, from a full memory dump that stays on the runner (its text is kept)."""
+    build = "old" if str(p.args[0]).startswith(str(OLD)) else "new"
+    dump = Path(os.environ["RUNNER_TEMP"]) / f"stuck-{build}-{n}.dmp"
+    # The main thread's wait: at the system call r10 is the handle and r8 the time limit (0 means none).
+    ask = "~*kc 60; ~0s; r; !handle @r10 f; dq @r8 L1"
+    cdb(["-pv", "-p", str(p.pid), "-c", f"{ask}; .dump /o /ma {dump}; qd"], f"stuck-{build}-{n}-live")
+    if build not in STUCK_SEEN:
+        cdb(["-z", str(dump), "-c", "!analyze -v -hang; !locks; !uniqstack -p; q"], f"stuck-{build}-{n}-dump")
+    size = dump.stat().st_size // 1_000_000 if dump.exists() else 0
+    wait_for = 600 if build not in STUCK_SEEN else 60
+    STUCK_SEEN.add(build)
+    try:
+        p.wait(wait_for)
+        return f"{build} build, dump {size} MB, ended by itself after {time.time() - began:.0f} s"
+    except subprocess.TimeoutExpired:
+        cdb(["-pv", "-p", str(p.pid), "-c", f"{ask}; qd"], f"stuck-{build}-{n}-later")
+        return f"{build} build, dump {size} MB, STILL RUNNING after {time.time() - began:.0f} s"
+
+
 def stop(p, limit=SLOW_CLOSE_LIMIT):
     """Closes as "Restart now" does (ui.quit) and says how long the windows and the program took to go."""
     try:
@@ -196,14 +229,7 @@ def stop(p, limit=SLOW_CLOSE_LIMIT):
         time.sleep(0.1)
     if p.poll() is None:
         shot(f"not-closing-{len(STARTS)}")
-        stacks(p.pid, f"not-closing-{len(STARTS)}-{p.pid}-stacks")
-        try:
-            p.wait(240)
-            late = f"ended by itself after {time.time() - began:.0f} s"
-        except subprocess.TimeoutExpired:
-            late = f"still there after {time.time() - began:.0f} s"
-            stacks(p.pid, f"not-closing-{len(STARTS)}-{p.pid}-stacks-later")
-        RESULTS.append(("NOTE", f"the stuck program: {late}", ""))
+        RESULTS.append(("NOTE", f"the stuck program: {stuck(p, len(STARTS), began)}", ""))
         p.kill()
         raise RuntimeError(f"the program did not close within {limit} s")
     ended = time.time() - began
