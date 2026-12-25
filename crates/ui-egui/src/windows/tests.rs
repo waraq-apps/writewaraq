@@ -971,6 +971,62 @@ fn closing_one_of_two_windows_on_a_document_asks_nothing() {
     assert!(a.quit_requested, "one prompt for the document");
 }
 
+/// Only the whole app's quit is accepted (the desktop driver then writes everything out and starts its exit guard):
+/// never one of two windows closing, never while the Save Changes prompt holds the close, and once it is answered.
+#[test]
+fn only_the_whole_apps_quit_is_accepted() {
+    let mut rig = Rig::new();
+    let mut a = app("Kept");
+    rig.frames(&mut a, 2);
+    a.run("view.newWindow", json!({})).unwrap();
+    rig.frames(&mut a, 2);
+    let child = a.active_viewport();
+    rig.close(child);
+    rig.frames(&mut a, 2);
+    assert_eq!(a.window_count(), 1, "the window closed");
+    assert!(!a.quit_accepted, "one window of several closing is no quit");
+
+    rig.close(ViewportId::ROOT);
+    rig.frames(&mut a, 2);
+    assert_eq!(prompt(&a).as_deref(), Some("saveChanges"), "the modified document asks");
+    assert!(!a.quit_accepted, "the prompt holds the quit");
+    a.run("ui.saveChanges", json!({"answer": "dontSave"})).unwrap();
+    rig.close(ViewportId::ROOT);
+    rig.frames(&mut a, 2);
+    assert!(a.quit_accepted, "answered, the quit is accepted");
+}
+
+/// A quit with nothing unsaved is accepted at once; a save or export still waiting for its answer holds that back.
+#[test]
+fn a_save_waiting_for_its_answer_holds_back_the_accepted_quit() {
+    let mut rig = Rig::new();
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
+    rig.frames(&mut a, 2);
+    let document = a.session.document_id();
+    let rev = a.session.rev();
+    a.saves_in_flight.push(crate::SaveInFlight {
+        ticket: waraq::host::PickId(u64::MAX),
+        name: "Kept.pdf".into(),
+        document,
+        marked_saved: false,
+        rev,
+        undo_stamp: None,
+    });
+    rig.close(ViewportId::ROOT);
+    rig.frames(&mut a, 2);
+    assert!(!a.quit_accepted, "an export waiting for its answer holds it back");
+
+    let mut a = WordApp::new(Session::new(writewaraq_doc::Document::new()), Services::default());
+    let mut rig = Rig::new();
+    rig.frames(&mut a, 2);
+    rig.close(ViewportId::ROOT);
+    rig.frames(&mut a, 2);
+    assert!(a.quit_accepted, "nothing unsaved and nothing running: accepted");
+    assert!(a.quit_holds(), "and it stands while nothing changes");
+    a.run("text.insert", json!({"text": "after the quit"})).unwrap();
+    assert!(!a.quit_holds() && !a.quit_accepted, "a new edit means the app lives on");
+}
+
 /// #3274: a programmatic `file.close` on a document shown in two windows closes the window
 /// alone, as the window's own close does: the document and its work stay open, so nothing is
 /// lost and the control channel must not refuse it as unsaved work it would never lose.
