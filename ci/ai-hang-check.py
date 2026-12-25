@@ -189,45 +189,56 @@ def more(state="open"):
         time.sleep(4)
 
 
+def both_up():
+    """Waits until both document windows are on screen, moving the pointer so an idle program draws them."""
+    began, i = time.time(), 0
+    while len(windows(program.pid)) < 2 and time.time() - began < 90:
+        i += 1
+        mouse(600 + i % 40, 600)
+        time.sleep(0.3)
+    n = len(windows(program.pid))
+    assert n == 2, f"{n} window(s) after 90 s: {windows(program.pid)}"
+    return time.time() - began
+
+
 def two_windows(label, exe, state, how):
-    """The person has pressed New: two document windows, then Restart now or the close buttons."""
     try:
         fresh(exe)
+        if state != "never":
+            panel(state)
         run("file.new")
-        time.sleep(4)
-        maximise(program.pid)
-        panel(state)
-        count = len(windows(program.pid))
+        first = both_up()
+        time.sleep(5)
+        titles = windows(program.pid)
         if how == "ui.quit":
             gone, ended = close_and_time(how)
-            say(f"two windows, {label}, panel {state}, {how}: windows gone after {gone} s, ended after {ended} s; windows before {count}")
+            say(f"{label}, panel {state}, two windows {titles}, second up after {first:.0f} s, {how}: windows gone after {gone} s, ended after {ended} s")
         else:
+            maximise(program.pid)
+            time.sleep(3)
             times = []
             while program.poll() is None and windows(program.pid) and len(times) < 3:
-                maximise(program.pid)
-                time.sleep(1)
                 n = len(windows(program.pid))
                 mouse(1895, 11)
                 time.sleep(0.5)
                 began = time.time()
                 mouse(1895, 11, press=True)
-                while program.poll() is None and len(windows(program.pid)) >= n and time.time() - began < 60:
+                while program.poll() is None and len(windows(program.pid)) >= n and time.time() - began < 90:
                     time.sleep(0.1)
                 times.append(f"{time.time() - began - 0.5:.1f}")
-                time.sleep(3)
-            program.wait(60)
-            say(f"two windows, {label}, panel {state}, {how}: each window gone after {times} s; windows before {count}; page processes left {page_processes()}")
+                time.sleep(5)
+            program.wait(90)
+            say(f"{label}, panel {state}, two windows, second up after {first:.0f} s, {how}: each window gone after {times} s; page processes left {page_processes()}")
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
-        say(f"ERROR two windows {label} {state} {how}: {str(e)[:200]}")
+        say(f"ERROR {label} {state} {how}: {str(e)[:200]}")
     finally:
         program.poll() is None and program.kill()
         time.sleep(4)
 
 
 serve()
-more()
-for _ in range(2):
+for _ in range(3):
     for how in ("ui.quit", "close button"):
         two_windows("0.20.15", old, "never", how)
         for state in ("never", "open", "closed"):
