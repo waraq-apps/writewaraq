@@ -22,15 +22,21 @@ pub(crate) struct AiState {
     /// The assistant shown, or none while the panel is closed.
     shown: Option<Provider>,
     panel: Option<Panel>,
+    /// The window the panel belongs to: the one that opened it. Only that window draws it.
+    owner: Option<u64>,
+    /// What the theme answers were when last logged: the interface's, and this part of the window's own.
+    themes: Option<(bool, bool)>,
 }
 
-/// Opens the panel on `provider`, or closes it when that assistant is already the one shown.
+/// Opens the panel on `provider` in this window, or closes it when this window already shows that assistant.
 pub(crate) fn toggle(app: &mut WordApp, provider: Provider) {
-    if app.ai.shown == Some(provider) {
+    let window = app.windows.shown();
+    if app.ai.shown == Some(provider) && app.ai.owner == Some(window) {
         app.ai.shown = None;
         return;
     }
     app.ai.shown = Some(provider);
+    app.ai.owner = Some(window);
     if let Some(panel) = app.ai.panel.as_mut() {
         panel.open(provider);
     }
@@ -140,8 +146,9 @@ fn private_on_clipboard() -> bool {
 /// The window the page sits in: this window's own handle, from the framework. It is `None` until the OS window is
 /// found (the next frame has it), and the panel says so and offers «فتح في المتصفح».
 #[cfg(windows)]
-fn parent(app: &WordApp, ctx: &egui::Context) -> Option<waraq_ai::Parent> {
-    let viewport = app.active_viewport();
+fn parent(ctx: &egui::Context) -> Option<waraq_ai::Parent> {
+    // The window being drawn now, which need not be the active one.
+    let viewport = ctx.viewport_id();
     waraq::ui::runtime::windows::WindowHost::of(ctx).raw_window_handle(viewport).map(waraq_ai::Parent::new)
 }
 
@@ -149,7 +156,17 @@ fn parent(app: &WordApp, ctx: &egui::Context) -> Option<waraq_ai::Parent> {
 pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
     let Some(provider) = app.ai.shown else { return };
     let ar = crate::i18n::current().code() == "ar";
-    let dark = ui.visuals().dark_mode;
+    let window = app.windows.shown();
+    if *app.ai.owner.get_or_insert(window) != window {
+        return;
+    }
+    // The program's own answer: a part of a window can carry egui's light style in a dark interface.
+    let dark = app.ui_is_dark();
+    let themes = (dark, ui.visuals().dark_mode);
+    if app.ai.themes != Some(themes) {
+        app.ai.themes = Some(themes);
+        log::info!("ai panel: interface dark={}, this ui dark={}, context dark={}", themes.0, themes.1, ui.ctx().global_style().visuals.dark_mode);
+    }
     let allowed = app.licence.as_ref().is_none_or(|g| g.allows("ai"));
     let mut panel = app.ai.panel.take().unwrap_or_else(|| Panel::new(provider, Arc::new(waraq_ai::UreqTransport::new()), store()));
     // The header mark comes from the family's icon set, as the ribbon's does.
@@ -157,15 +174,13 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
     // The model chosen and the consent given, per assistant, are kept with the other preferences.
     let mut settings = std::mem::take(&mut app.ui.ai);
     let ctx = ui.ctx().clone();
-    #[cfg(windows)]
-    let handle = parent(app, &ctx);
     let lang = if ar { Lang::Ar } else { Lang::En };
     let mut closed = false;
     let place = if ar { egui::Panel::left("waraq_ai_panel") } else { egui::Panel::right("waraq_ai_panel") };
     place.default_size(380.0).min_size(300.0).resizable(true).frame(egui::Frame::NONE.fill(waraq_ai::Skin::of(provider, dark).bg)).show(ui, |ui| {
         let mut host = WriteHost { app: &mut *app, settings: &mut settings, allowed, ctx };
         #[cfg(windows)]
-        let events = panel.ui_web(ui, &mut host, lang, dark, handle.as_ref());
+        let events = panel.ui_web(ui, &mut host, lang, dark);
         // Elsewhere the advanced mode (the person's own API key) is the panel.
         #[cfg(not(windows))]
         let events = panel.ui(ui, &mut host, lang, dark, false);
@@ -175,6 +190,49 @@ pub(crate) fn side(app: &mut WordApp, ui: &mut Ui) {
     app.ui.ai = settings;
     if closed {
         app.ai.shown = None;
+    }
+}
+
+/// Puts the provider's page where the panel left room, or hides it. Every frame of every window ends here: the
+/// page is a window of its own above everything this program paints, so it is hidden whenever the panel was not
+/// drawn (closed, the File page, no document, the licence screen) or a dialog or list is over it.
+#[cfg(windows)]
+pub(crate) fn place(app: &mut WordApp, ctx: &egui::Context, window: u64) {
+    if app.ai.owner != Some(window) {
+        return;
+    }
+    // A command that brought another window in ended the drawing: hide until this window draws whole.
+    let moved = app.windows.shown() != window;
+    let dialog = !app.dialog_host.is_empty();
+    let lang = if crate::i18n::current().code() == "ar" { Lang::Ar } else { Lang::En };
+    let handle = app.ai.shown.and_then(|_| parent(ctx));
+    let Some(panel) = app.ai.panel.as_mut() else { return };
+    panel.place_page(ctx, handle.as_ref(), lang, |room| moved || dialog || layer_over(ctx, room));
+}
+
+/// Whether a menu, list or floating window of the program reaches over `room`. Hover tips don't count.
+#[cfg(windows)]
+fn layer_over(ctx: &egui::Context, room: egui::Rect) -> bool {
+    let over = ctx.memory(|m| {
+        m.areas().visible_layer_ids().into_iter().find(|layer| {
+            matches!(layer.order, egui::Order::Middle | egui::Order::Foreground) && m.area_rect(layer.id).is_some_and(|r| r.intersects(room.shrink(1.0)))
+        })
+    });
+    if let Some(layer) = over {
+        log::debug!("ai panel: page hidden under {layer:?}");
+    }
+    over.is_some()
+}
+
+/// The panel closes with the window it belongs to; its page goes with that window.
+pub(crate) fn follow_windows(app: &mut WordApp) {
+    if app.ai.owner.is_some_and(|w| !app.windows.has(w)) {
+        app.ai.owner = None;
+        app.ai.shown = None;
+        #[cfg(windows)]
+        if let Some(panel) = app.ai.panel.as_mut() {
+            panel.drop_pages();
+        }
     }
 }
 
@@ -194,6 +252,9 @@ pub(crate) const PANEL_TEXTS: &[&str] = &[
     "Open in browser",
     "Replace selection from clipboard",
     "Replace selection with reply",
+    "Select some text in the document first.",
+    "The site could not be reached. Check your internet connection.",
+    "Try again",
     "Share the whole document",
     "Text that will go into the document",
     "The page can't be shown here. Use \u{201c}Open in browser\u{201d}.",

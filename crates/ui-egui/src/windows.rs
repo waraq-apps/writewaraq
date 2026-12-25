@@ -150,6 +150,11 @@ impl Windows {
         self.native = false;
     }
 
+    /// Whether the window with key `key` is still open.
+    pub(crate) fn has(&self, key: u64) -> bool {
+        self.id_of(key).is_some()
+    }
+
     /// The key of the window whose state is in [`WordApp`]'s fields.
     pub(crate) fn shown(&self) -> u64 {
         self.shown.get()
@@ -655,6 +660,8 @@ impl WordApp {
     fn after_windows(&mut self) {
         self.prune_windows();
         self.settle_windows();
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::ai::follow_windows(self);
         if let Some(active) = self.windows.list.active().map(WindowId::get) {
             self.enter_window(active);
             self.session.windows.current = Some(active);

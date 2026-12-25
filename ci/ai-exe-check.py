@@ -4,21 +4,28 @@ usage: python ai-exe-check.py OLD_DIR NEW_DIR OUT_DIR
 
 OLD_DIR holds the previous release's writewaraq.exe, NEW_DIR the new package's WriteWaraq.exe. The previous program
 writes its settings and a recent file; the new one opens over them. Then the new program opens, edits, saves, reopens,
-undoes, exports, prints, and runs the AI panel's clipboard steps with the providers' hosts unreachable.
+undoes, exports, prints, and runs the AI panel: its clipboard steps, and when its page window shows or hides.
 
-The runner only: it edits the hosts file, sets the default printer and uses the clipboard with invented text. No
-provider page is loaded, scripted or read. The licence is the licence library's own CI test mode (WARAQ_TEST=1 plus
+The runner only: it edits the hosts file, trusts a certificate of its own, sets the default printer and uses the
+clipboard with invented text. The providers' names point at a page this script serves, so no provider page is loaded,
+scripted or read. The licence is the licence library's own CI test mode (WARAQ_TEST=1 plus
 the marker file next to the program), so this run says nothing about a real account.
 """
 
+import ctypes
+import datetime
+import http.server
 import json
 import os
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
+import threading
 import time
 import traceback
+from ctypes import wintypes
 from pathlib import Path
 
 from PIL import ImageGrab
@@ -122,6 +129,115 @@ def stop(p):
         raise RuntimeError("the program did not close within 60 s")
 
 
+HOSTS = ["claude.ai", "chatgpt.com", "gemini.google.com"]
+REQUESTS = []  # (host, Accept-Language) of every page the stand-in served
+SERVERS = []
+PAGE = b"""<!doctype html><meta charset="utf-8"><title>stand-in</title>
+<body style="font:16px sans-serif;background:#bfe3bf;margin:12px"><h2>STAND-IN PAGE (runner)</h2>
+<p>not the provider</p><p id="n" style="font-size:28px"></p><textarea style="width:90%;height:80px">typed here</textarea>
+<script>document.getElementById('n').textContent='load '+Math.floor(Math.random()*1e6)</script>"""
+
+
+def make_certificate():
+    """A certificate for the stand-in, trusted on this runner only."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Waraq CI stand-in")])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1)).not_valid_after(now + datetime.timedelta(days=2))
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName(h) for h in HOSTS]), False)
+            .add_extension(x509.BasicConstraints(ca=True, path_length=0), True)
+            .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), False)
+            .sign(key, hashes.SHA256()))
+    work = Path(os.environ["RUNNER_TEMP"])
+    pem = work / "stand-in.pem"
+    pem.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL, serialization.NoEncryption()) + cert.public_bytes(serialization.Encoding.PEM))
+    cer = work / "stand-in.cer"
+    cer.write_bytes(cert.public_bytes(serialization.Encoding.DER))
+    subprocess.run(["certutil", "-addstore", "-f", "Root", str(cer)], check=True, capture_output=True)
+    return pem
+
+
+class StandIn(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):  # noqa: N802
+        if self.path != "/favicon.ico":
+            REQUESTS.append((self.headers.get("Host", ""), self.headers.get("Accept-Language", "")))
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(PAGE)
+
+    def log_message(self, *args):
+        pass
+
+
+class Server6(http.server.ThreadingHTTPServer):
+    address_family = socket.AF_INET6
+
+
+def serve():
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(make_certificate())
+    for cls, address in ((http.server.ThreadingHTTPServer, "127.0.0.1"), (Server6, "::1")):
+        server = cls((address, 443), StandIn)
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        SERVERS.append(server)
+
+
+def stop_serving():
+    for server in SERVERS:
+        server.shutdown()
+        server.server_close()
+    SERVERS.clear()
+
+
+def pages(pid):
+    """The program's page windows that show on screen, each as the title of the window it is in."""
+    user32 = ctypes.windll.user32
+    kind = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    found = []
+
+    def text(fn, hwnd):
+        buffer = ctypes.create_unicode_buffer(300)
+        fn(hwnd, buffer, 300)
+        return buffer.value
+
+    def top(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid:
+            title = text(user32.GetWindowTextW, hwnd)
+
+            def child(inner, _):
+                if text(user32.GetClassNameW, inner) == "WRY_WEBVIEW" and user32.IsWindowVisible(inner):
+                    found.append(title)
+                return True
+
+            user32.EnumChildWindows(hwnd, kind(child), 0)
+        return True
+
+    user32.EnumWindows(kind(top), 0)
+    return found
+
+
+def shows(program, count, what):
+    """Waits until exactly `count` page windows show, and that it stays so."""
+    wait(f"{what}: {count} page window(s) showing, found {pages(program.pid)}", lambda: len(pages(program.pid)) == count, 30)
+    time.sleep(2)
+    assert len(pages(program.pid)) == count, f"{what}: {pages(program.pid)}"
+
+
+def set_clipboard(value):
+    subprocess.run(["powershell", "-NoProfile", "-Command", "Set-Clipboard -Value $env:CLIP"], env={**os.environ, "CLIP": value}, check=True)
+
+
 def clipboard():
     return subprocess.run(["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"], capture_output=True, text=True, encoding="utf-8").stdout
 
@@ -164,7 +280,8 @@ def recent_was_saved():
 
 step("previous version: the recent file is in its settings", recent_was_saved)
 
-# The new package over the same settings, with the providers unreachable.
+# The new package over the same settings, with the runner's own page where the providers' sites would be.
+serve()
 p = start(NEW / "WriteWaraq.exe")
 call("ui.resize", {"width": 1000, "height": 700})
 time.sleep(2)
@@ -247,33 +364,37 @@ def fresh():
     run("text.insert", text=FIRST)
 
 
+def assistant(name="Claude"):
+    run("ui.assistant", provider=name)
+    time.sleep(2)
+
+
 def open_panel():
     fresh()
-    run("ui.assistant", provider="Claude")
-    time.sleep(10)
-    shot("panel-claude-no-internet-en")
+    assistant()
+    shows(p, 1, "panel open")
+    time.sleep(3)
+    shot("panel-open")
 
 
-step("AI panel opens with the provider unreachable", open_panel)
+step("panel opens with a page window", open_panel)
 
 
 def copy_selection():
     run("select.all")
+    set_clipboard("marker before copy, two words")
     click("Copy selection for the chat")
-    wait("the selection on the clipboard", lambda: FIRST in clipboard(), 20)
+    wait("the selection alone on the clipboard", lambda: clipboard().strip() == FIRST, 20)
 
 
-step("panel: copy selection for the chat", copy_selection)
+step("panel: copy puts the selection, and nothing else, on the clipboard", copy_selection)
 
 
 def replace():
     run("select.all")
-    call("ui.clipboard", {"text": REPLY})
-    time.sleep(2)
+    set_clipboard(REPLY)
+    time.sleep(3)
     shot("panel-offer")
-    (OUT / "ui-offer.json").write_text(json.dumps(call("ui.inspect"), ensure_ascii=False, indent=1), encoding="utf-8")
-    time.sleep(4)
-    shot("panel-offer-later")
     click("Replace selection with reply")
     wait("the replaced text", lambda: REPLY in text() and FIRST not in text(), 15)
     run("edit.undo")
@@ -285,8 +406,8 @@ step("panel: replace selection with the reply, one undo", replace)
 
 def insert_after():
     run("select.all")
-    call("ui.clipboard", {"text": AFTER})
-    time.sleep(2)
+    set_clipboard(AFTER)
+    time.sleep(3)
     click("Insert after selection")
     wait("both texts", lambda: AFTER in text() and FIRST in text(), 15)
     run("edit.undo")
@@ -296,18 +417,135 @@ def insert_after():
 step("panel: insert after the selection, one undo", insert_after)
 
 
-def other_panels():
-    for provider in ("ChatGPT", "Gemini"):
-        run("ui.assistant", provider=provider)
-        time.sleep(8)
-        shot(f"panel-{provider.lower()}-no-internet-en")
+def no_selection():
+    run("select.collapse", end=True)
+    set_clipboard("marker before copy, two words")
+    time.sleep(3)
+    click("Dismiss")
+    click("Copy selection for the chat")
+    shot("g-no-selection")
+    assert clipboard().strip() == "marker before copy, two words", "something was copied with nothing selected"
+
+
+step("(g) nothing selected: nothing is copied", no_selection)
+
+
+def closed_from_menu():
+    before = len(REQUESTS)
+    assistant()
+    shows(p, 0, "closed")
+    shot("a-closed")
+    assistant()
+    shows(p, 1, "reopened")
+    shot("a-reopened")
+    assert len(REQUESTS) == before, "the page was loaded again, so the conversation was lost"
+
+
+step("(a) closed from the AI menu the page is gone; reopened it is the same page", closed_from_menu)
+
+
+def file_print():
+    before = len(REQUESTS)
+    run("file.print")
+    shows(p, 0, "File > Print")
+    shot("b-print")
+    run("ui.backstage", value=False)
+    shows(p, 1, "back from File")
+    assert len(REQUESTS) == before
+
+
+step("(b) File > Print hides the page", file_print)
+
+
+def dialog():
+    run("ui.dialog", name="font")
+    shows(p, 0, "a dialog")
+    shot("c-dialog")
+    run("ui.closeDialog")
+    shows(p, 1, "dialog closed")
+
+
+step("(c) a dialog hides the page", dialog)
+
+
+def two_documents():
+    first = [d for d in run("view.switchWindows")["documents"] if d["active"]][0]
+    owner = pages(p.pid)
+    run("file.new")
+    time.sleep(4)
+    shows(p, 1, "a second document")
+    assert pages(p.pid) == owner, f"the page moved: {owner} -> {pages(p.pid)}"
+    shot("e-two-documents")
+    run("view.switchWindows", id=first["id"])
+    run("file.close", force=True)
+    shows(p, 0, "the panel's window closed")
+    shot("e-first-closed")
+    run("select.all")
+    assistant()
+    shows(p, 1, "panel reopened in the other window")
+    time.sleep(3)
+    shot("e-reopened-in-second")
+
+
+step("(e) two documents: the panel stays in its window, and works again after that window closes", two_documents)
+
+
+def themes():
+    run("ui.theme", value="light")
+    time.sleep(3)
+    shot("f-light")
+    run("ui.theme", value="dark")
+    time.sleep(3)
+    shot("f-dark")
+
+
+step("(f) light and dark pictures", themes)
+
+
+def arabic_styles():
     run("ui.language", value="ar")
     time.sleep(4)
-    shot("panel-gemini-no-internet-ar")
+    shows(p, 1, "Arabic")
+    shot("arabic-panel")
+    # The button's name in Arabic or English, or the whole group where it is folded at this width.
+    for label in ("المزيد", "More", "الأنماط"):
+        try:
+            click(label)
+            break
+        except RuntimeError:
+            continue
+    time.sleep(2)
+    shot("d-styles-more")
+    shows(p, 0, "the Styles list is open")
+
+
+step("(d) the Arabic Styles More list hides the page", arabic_styles)
+
+
+def smartscreen_and_language():
+    lines = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | ForEach-Object CommandLine"], capture_output=True, text=True).stdout
+    (OUT / "webview-command-lines.txt").write_text(lines, encoding="utf-8")
+    (OUT / "stand-in-requests.txt").write_text("\n".join(f"{h}  {l}" for h, l in REQUESTS), encoding="utf-8")
+    assert "--lang=ar" in lines, "no page process with the Arabic language"
+    assert "msSmartScreenProtection" not in lines, "SmartScreen protection is switched off"
+    assert REQUESTS[0][1].startswith("en"), REQUESTS[0]
+    assert REQUESTS[-1][1].startswith("ar"), REQUESTS[-1]
+
+
+step("SmartScreen stays on, and the page is asked for in the interface's language", smartscreen_and_language)
+
+
+def offline():
+    run("ui.backstage", value=False)
+    stop_serving()
+    assistant("Gemini")
+    time.sleep(8)
+    shot("h-no-internet-ar")
+    shows(p, 0, "no internet")
     run("ui.language", value="en")
 
 
-step("the other two assistants and Arabic, unreachable", other_panels)
+step("(h) no internet in Arabic: our own line, no browser page", offline)
 step("new version: closes", lambda: stop(p))
 p.poll() is None and p.kill()
 

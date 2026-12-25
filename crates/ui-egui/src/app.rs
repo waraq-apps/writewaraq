@@ -479,6 +479,8 @@ impl WordApp {
         // The licence screen (sign in, code, waiting, expired) fills the window until the person may use the program.
         #[cfg(not(target_arch = "wasm32"))]
         if self.licence_blocks_frame(ui) {
+            #[cfg(windows)]
+            crate::ai::place(self, ui.ctx(), self.windows.shown());
             return;
         }
         let roots = self.frame_roots(ui.ctx()).or_else(|| self.pass_roots.clone());
@@ -526,6 +528,9 @@ impl WordApp {
             // Typing and formatting land here, after `logic` has reported.
             self.report_dirty();
         }
+        // Last, when everything that can cover it is drawn.
+        #[cfg(windows)]
+        crate::ai::place(self, &ctx, window);
         // The synthetic step this frame took is done even when drawing ended early.
         self.control_ui(&ctx);
     }

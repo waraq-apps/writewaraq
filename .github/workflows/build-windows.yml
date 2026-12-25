@@ -670,13 +670,13 @@ jobs:
           foreach ($d in $old, $new) { New-Item -ItemType File (Join-Path $d 'waraq-test-mode.allow') | Out-Null }
           ./ci/print-check/setup-file-printer.ps1
           (New-Object -ComObject WScript.Network).SetDefaultPrinter($env:WARAQ_CI_PRINTER)
-          # No internet for the three providers on this runner: their pages are never loaded.
+          # The providers' names point at this runner, where the script serves its own page: theirs are never loaded.
           $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
           foreach ($h in 'claude.ai', 'chatgpt.com', 'chat.openai.com', 'gemini.google.com', 'accounts.google.com') {
             Add-Content $hosts "`n127.0.0.1 $h`n::1 $h"
           }
           ipconfig /flushdns | Out-Null
-          python -m pip install --quiet pillow
+          python -m pip install --quiet pillow cryptography
           python ci/ai-exe-check.py $old $new "$env:RUNNER_TEMP\ai-exe"
           if ($LASTEXITCODE -ne 0) { throw 'a step failed: see report.txt' }
       - uses: actions/upload-artifact@v4
