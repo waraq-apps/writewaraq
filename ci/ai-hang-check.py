@@ -134,18 +134,59 @@ def reopened_after_first_closed(p):
     opened(p)
 
 
+def timed(name, use, exe, dump=False, how="quit"):
+    """How long a close takes, split at the moment the control channel goes (the app's own exit work has run)."""
+    shutil.rmtree(SETTINGS, ignore_errors=True)
+    shutil.rmtree(PROFILES, ignore_errors=True)
+    p = None
+    n = len(LINES) + 1
+    try:
+        p = start(exe)
+        maximise(p.pid)
+        close_dialogs()
+        run("file.new")
+        use(p)
+        close_dialogs()
+        began = time.time()
+        if how == "quit":
+            call("app.quit", {"force": True})
+        else:
+            run("ui.quit")
+        gone = dumped = None
+        while p.poll() is None and time.time() - began < 90:
+            if gone is None:
+                try:
+                    socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
+                except OSError:
+                    gone = time.time() - began
+            if dump and not dumped and time.time() - began > 6:
+                stacks(p.pid, f"slow-{n}-stacks")
+                dumped = True
+            time.sleep(0.25)
+        total = "over 90" if p.poll() is None else f"{time.time() - began:.1f}"
+        went = "never" if gone is None else f"{gone:.1f} s"
+        LINES.append(f"{n}. {name} [{how}{', dumped' if dumped else ''}]: control gone after {went}, process ended after {total} s")
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        LINES.append(f"{n}. ERROR: {name}: {str(e)[:200]}")
+    finally:
+        p and p.poll() is None and p.kill()
+        time.sleep(5)
+    print(LINES[-1], flush=True)
+
+
 serve()
-for how in ("close button",):
-    scenario("panel never opened", never, how=how)
-    scenario("panel open", opened, how=how)
-    scenario("panel opened and closed", opened_closed, how=how)
-    scenario("panel open", opened, how=how, lang="en")
-    scenario("panel open, the language switched", switched, how=how)
-for _ in range(4):
-    scenario("panel never opened", never)
-    scenario("panel open", opened)
-    scenario("panel open, a second document window", second_window)
-    scenario("panel reopened after its first window closed", reopened_after_first_closed, lang="en")
-    scenario("panel open, the language switched", switched)
+new, old = NEW / "WriteWaraq.exe", OLD / "writewaraq.exe"
+for _ in range(3):
+    timed("0.20.15, no panel in it", never, old)
+    timed("new, panel never opened", never, new)
+    timed("new, panel open", opened, new)
+    timed("new, panel opened and closed", opened_closed, new)
+    timed("new, language switched with panel open", switched, new)
+timed("new, panel never opened", never, new, how="ui.quit")
+timed("new, panel open", opened, new, how="ui.quit")
+timed("new, panel open", opened, new, dump=True)
+timed("new, language switched with panel open", switched, new, dump=True)
+timed("new, panel never opened", never, new, dump=True)
 (OUT / "hang-report.txt").write_text("\n".join(LINES) + "\n", encoding="utf-8")
 print("\n".join(LINES))
