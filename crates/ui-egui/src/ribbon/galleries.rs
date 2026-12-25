@@ -74,6 +74,11 @@ fn crop_left(img: &ColorImage, width: usize) -> ColorImage {
     ColorImage::new([keep, h], pixels)
 }
 
+/// The Styles tiles' sample shape: about 69 by 56 points at the ribbon's height, the narrower tiles of 0.20.13 that
+/// leave the Editing group room, still wide enough for the 68-point sample; the name is the tile's own caption, in
+/// the interface's label size under it.
+const STYLE_TILE_ASPECT: (u16, u16) = (17, 12);
+
 /// The Home strip's picture width: 0.20.12's 68 points, at the medium thumbnail's height (`size.thumb.md`: 34 points
 /// in the standard density, 24 in the compact one), since a captioned tile now keeps room for two caption lines
 /// (`wrap_names`): the tile is then as tall as 0.20.12's and the Home ribbon as tall as every other tab's. A named size, not a custom one: the gallery
@@ -225,21 +230,18 @@ fn styles_more(ui: &mut Ui, cx: &mut BodyCx<'_>, entries: &[(String, String)], m
     let faces: Vec<(egui::TextureId, egui::Vec2)> =
         keys.iter().map(|key| pictures.get(key).map_or_else(|| (egui::TextureId::default(), egui::Vec2::ZERO), |t| (t.id(), t.size_vec2() / ppp))).collect();
     ui.data_mut(|d| d.insert_temp(store, pictures));
-    let tall = waraq::ui::runtime::env::Env::of(ui).tokens.size.thumb.md.round().clamp(1.0, f32::from(u16::MAX)) as u16;
     let out = TileGrid::new(tl!("Styles"))
         .select(SelectMode::None)
         .activate(ActivateOn::Click)
         .card_columns(STYLE_COLUMNS)
-        // The Home strip's sample shape (68 points by the medium thumbnail's height), so every sample is drawn at its
-        // own size, as in the strip and in Word's list: the 17:12 tile was narrower than a sample and drew it smaller.
-        .thumb_size(ThumbSize::Medium)
+        .thumb_size(ThumbSize::Large)
         .natural_height(true)
         // The whole name in the label size, wrapped onto a second line before it is cut (M8).
         .caption(CaptionPlace::BelowWrapped)
         .show_items(ui, &Indexed(entries.len()), &mut |at, _| {
             let name = entries.get(*at).map(|(_, name)| name.clone()).unwrap_or_default();
             let (texture, size) = faces.get(*at).copied().unwrap_or((egui::TextureId::default(), egui::Vec2::ZERO));
-            Tile::new(name).thumb(ThumbAspect::new(STYLE_STRIP_W, tall), move |cx, r| {
+            Tile::new(name).thumb(ThumbAspect::new(STYLE_TILE_ASPECT.0, STYLE_TILE_ASPECT.1), move |cx, r| {
                 let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
                 cx.painter.image(texture, sample_rect(r, size), uv, Color32::WHITE);
             })
