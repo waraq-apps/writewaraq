@@ -150,8 +150,8 @@ shot("new-first-start")
 def settings_kept():
     theme = run("ui.theme")
     count = run("ui.statusCount")
-    assert "dark" in json.dumps(theme), theme
-    assert "characters" in json.dumps(count), count
+    assert theme["theme"] == "dark", theme
+    assert count["statusCount"] == "characters", count
     now = "".join(f.read_text(encoding="utf-8", errors="replace") for f in SETTINGS.glob("*.toml"))
     assert "old-recent.txt" in now, "the recent file is gone"
 

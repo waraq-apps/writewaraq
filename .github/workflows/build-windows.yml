@@ -610,7 +610,7 @@ jobs:
 
   ai-exe:
     name: AI panel and update, from the programs
-    # The new package over the previous release's settings, then driven through its control channel.
+    # The new package over the published release's settings, then driven through its control channel.
     needs: build
     if: ${{ !cancelled() && needs.build.result == 'success' && !inputs.lock && !inputs.upload_only && !inputs.i18n_report }}
     runs-on: windows-latest
@@ -619,11 +619,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # 0.20.15, the version the installed copy updates from.
+      # The published 0.20.14, the version of the installed copy.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: ef324301b73b28704eb602f927e74335bf8e88e7
+          ref: 191a88076bb3882e1f3769c5c1cf27dee6cc7ac2
           path: previous
       - uses: webfactory/ssh-agent@v0.9.0
         with:
