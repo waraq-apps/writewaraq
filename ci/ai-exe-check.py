@@ -134,8 +134,10 @@ REQUESTS = []  # (host, Accept-Language) of every page the stand-in served
 SERVERS = []
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>stand-in</title>
 <body style="font:16px sans-serif;background:#bfe3bf;margin:12px"><h2>STAND-IN PAGE (runner)</h2>
-<p>not the provider</p><p id="n" style="font-size:28px"></p><textarea style="width:90%;height:80px">typed here</textarea>
-<script>document.getElementById('n').textContent='load '+Math.floor(Math.random()*1e6)</script>"""
+<p>not the provider</p><p id="n" style="font-size:28px"></p><textarea id="t" style="width:90%;height:80px"></textarea>
+<script>document.getElementById('n').textContent='load '+Math.floor(Math.random()*1e6)
+const t=document.getElementById('t');t.oninput=()=>fetch('/typed',{method:'POST',body:t.value})</script>"""
+TYPED = [""]  # what the stand-in's text box holds, newest last
 
 
 def make_certificate():
@@ -173,6 +175,11 @@ class StandIn(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(PAGE)
 
+    def do_POST(self):  # noqa: N802
+        TYPED.append(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8"))
+        self.send_response(204)
+        self.end_headers()
+
     def log_message(self, *args):
         pass
 
@@ -201,6 +208,7 @@ def stop_serving():
 def pages(pid):
     """The program's page windows that show on screen, each as the title of the window it is in."""
     user32 = ctypes.windll.user32
+    user32.SetProcessDPIAware()
     kind = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
     found = []
 
@@ -232,6 +240,67 @@ def shows(program, count, what):
     wait(f"{what}: {count} page window(s) showing, found {pages(program.pid)}", lambda: len(pages(program.pid)) == count, 30)
     time.sleep(2)
     assert len(pages(program.pid)) == count, f"{what}: {pages(program.pid)}"
+
+
+def page_box(pid):
+    """Where the showing page window is on screen: (left, top, right, bottom)."""
+    user32 = ctypes.windll.user32
+    kind = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    found = []
+
+    def child(hwnd, _):
+        name = ctypes.create_unicode_buffer(100)
+        user32.GetClassNameW(hwnd, name, 100)
+        if name.value == "WRY_WEBVIEW" and user32.IsWindowVisible(hwnd):
+            box = wintypes.RECT()
+            user32.GetWindowRect(hwnd, ctypes.byref(box))
+            found.append((box.left, box.top, box.right, box.bottom))
+        return True
+
+    def top(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid:
+            user32.EnumChildWindows(hwnd, kind(child), 0)
+        return True
+
+    user32.EnumWindows(kind(top), 0)
+    assert len(found) == 1, found
+    return found[0]
+
+
+def mouse(x, y, press=False):
+    """The runner's own pointer, as a person's would move and click."""
+    user32 = ctypes.windll.user32
+    user32.SetCursorPos(int(x), int(y))
+    user32.mouse_event(0x0001, 0, 0, 0, 0)
+    if press:
+        time.sleep(0.2)
+        user32.mouse_event(0x0002, 0, 0, 0, 0)
+        time.sleep(0.1)
+        user32.mouse_event(0x0004, 0, 0, 0, 0)
+        time.sleep(1)
+
+
+def type_keys(words):
+    """Real key presses to whatever has the keyboard: lower-case letters and spaces."""
+    for ch in words:
+        code = 0x20 if ch == " " else ord(ch.upper())
+        ctypes.windll.user32.keybd_event(code, 0, 0, 0)
+        ctypes.windll.user32.keybd_event(code, 0, 2, 0)
+        time.sleep(0.05)
+    time.sleep(1.5)
+
+
+def traces(roots):
+    """Files under `roots` that carry any mark of the stand-in: its certificate's name, its page or a hosts line."""
+    marks = [m.encode(enc) for m in ("Waraq CI stand-in", "STAND-IN PAGE", "127.0.0.1 claude.ai") for enc in ("utf-8", "utf-16-le")]
+    found = []
+    for root in roots:
+        for f in Path(root).rglob("*"):
+            if f.is_file() and any(mark in f.read_bytes() for mark in marks):
+                found.append(str(f))
+    return found
 
 
 def set_clipboard(value):
@@ -281,6 +350,13 @@ def recent_was_saved():
 step("previous version: the recent file is in its settings", recent_was_saved)
 
 # The new package over the same settings, with the runner's own page where the providers' sites would be.
+def package_is_clean():
+    assert not traces([NEW]), traces([NEW])
+    assert not [f for f in NEW.rglob("*") if f.suffix.lower() in (".pem", ".cer", ".crt", ".pfx")]
+
+
+step("the package carries nothing of the runner's stand-in page", package_is_clean)
+
 serve()
 p = start(NEW / "WriteWaraq.exe")
 call("ui.resize", {"width": 1000, "height": 700})
@@ -468,6 +544,56 @@ def dialog():
 step("(c) a dialog hides the page", dialog)
 
 
+def half_typed():
+    left, top, right, _ = page_box(p.pid)
+    mouse(left + (right - left) * 0.4, top + 160, press=True)
+    time.sleep(1)
+    type_keys("half")
+    wait(f"the typing in the page, got {TYPED[-1]!r}", lambda: TYPED[-1] == "half", 15)
+    run("ui.dialog", name="font")
+    shows(p, 0, "a dialog over typed text")
+    run("ui.closeDialog")
+    shows(p, 1, "dialog closed")
+    type_keys(" typed")
+    shot("i-half-typed")
+    wait(f"the typing going on where it was, got {TYPED[-1]!r}", lambda: TYPED[-1] == "half typed", 15)
+
+
+step("half-typed text stays, and the keyboard returns to the page after a dialog", half_typed)
+
+
+def back_to_document():
+    left, top, _, bottom = page_box(p.pid)
+    mouse(left - 250, (top + bottom) / 2, press=True)
+    type_keys("zebra")
+    shot("j-back-to-document")
+    assert "zebra" in text() and TYPED[-1] == "half typed", (text(), TYPED[-1])
+    run("edit.undo")
+
+
+step("clicking the document takes the keyboard back from the page", back_to_document)
+
+
+def no_blink():
+    left, top, right, bottom = page_box(p.pid)
+    hidden = samples = 0
+    # Over the tabs and ribbon (where tips appear), down through the document, then across the page.
+    path = [(x, y) for y in (top - 120, top - 70, top - 30, (top + bottom) // 2) for x in range(60, left, 45)]
+    path += [(x, (top + bottom) // 2) for x in range(left, right, 25)]
+    for i, (x, y) in enumerate(path):
+        mouse(x, y)
+        # Rest now and then, long enough for a tip to open.
+        for _ in range(12 if i % 6 == 0 else 1):
+            time.sleep(0.08)
+            samples += 1
+            hidden += len(pages(p.pid)) != 1
+    (OUT / "no-blink.txt").write_text(f"{hidden} hidden of {samples} samples", encoding="utf-8")
+    assert hidden == 0, f"the page blinked: hidden in {hidden} of {samples} samples"
+
+
+step("moving the pointer never hides the page", no_blink)
+
+
 def two_documents():
     first = [d for d in run("view.switchWindows")["documents"] if d["active"]][0]
     owner = pages(p.pid)
@@ -547,6 +673,16 @@ def offline():
 
 step("(h) no internet in Arabic: our own line, no browser page", offline)
 step("new version: closes", lambda: stop(p))
+
+
+def nothing_left():
+    source = [Path(__file__).parent.parent / d for d in ("crates", "apps", "assets")]
+    settings = [d for d in Path(os.environ["APPDATA"]).iterdir() if "araq" in d.name.lower()]
+    found = traces([d for d in source if d.is_dir()] + settings)
+    assert not found, found
+
+
+step("nor do the product's source and settings", nothing_left)
 p.poll() is None and p.kill()
 
 # The new program started the way the old one was (with a file), so the two closes compare.
