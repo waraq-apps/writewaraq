@@ -562,8 +562,10 @@ step("(c) a dialog hides the page", dialog)
 
 
 def half_typed():
-    left, top, right, _ = page_box(p.pid)
-    mouse(left + (right - left) * 0.4, top + 160, press=True)
+    # Into the stand-in's text box, which sits about 215 pixels down the page; near its left edge, as the window is
+    # wider than the runner's screen.
+    left, top, _, _ = page_box(p.pid)
+    mouse(left + 100, top + 215, press=True)
     time.sleep(1)
     type_keys("half")
     wait(f"the typing in the page, got {TYPED[-1]!r}", lambda: TYPED[-1] == "half", 15)

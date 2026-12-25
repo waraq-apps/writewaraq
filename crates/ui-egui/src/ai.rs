@@ -208,6 +208,9 @@ pub(crate) fn place(app: &mut WordApp, ctx: &egui::Context, window: u64) {
     let handle = app.ai.shown.and_then(|_| parent(ctx));
     let Some(panel) = app.ai.panel.as_mut() else { return };
     panel.place_page(ctx, handle.as_ref(), lang, |room| moved || dialog || layer_over(ctx, room));
+    if let Some(why) = panel.take_page_problem() {
+        log::warn!("ai panel: the page could not be made: {why}");
+    }
 }
 
 /// Whether a menu, list or floating window of the program reaches over `room`. Hover tips don't count.

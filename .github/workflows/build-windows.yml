@@ -615,42 +615,20 @@ jobs:
     if: ${{ !cancelled() && needs.build.result == 'success' && !inputs.lock && !inputs.upload_only && !inputs.i18n_report }}
     runs-on: windows-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # The published 0.20.15, the copy this update replaces.
-      - uses: actions/checkout@v4
+      # The published 0.20.15, the copy this update replaces: the package its release run built (main 93480dc05).
+      - uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
-          ref: 93480dc05c8dec374f5c6a09a2e29f2844822a52
-          path: previous
-      - uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
-      - name: Fetch the private licence library over SSH
-        shell: bash
-        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: mozilla-actions/sccache-action@v0.0.9
-      - name: Compile through sccache
-        shell: bash
-        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
-      - name: Build the previous version
-        shell: pwsh
-        working-directory: previous
-        env:
-          CARGO_PROFILE_RELEASE_LTO: "false"
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "256"
-          CARGO_PROFILE_RELEASE_DEBUG: "0"
-        run: |
-          $rev = (Get-Content waraq-i18n.rev -TotalCount 1).Trim()
-          git clone --quiet https://github.com/waraq-apps/waraq-i18n.git "$env:RUNNER_TEMP/i18n-previous"
-          git -C "$env:RUNNER_TEMP/i18n-previous" checkout --quiet $rev
-          python packaging/waraq/patch_i18n.py "$env:RUNNER_TEMP/i18n-previous"
-          $env:WARAQ_I18N_DIR = "$env:RUNNER_TEMP/i18n-previous"
-          cargo build --release --locked -p writewaraq
-          if ($LASTEXITCODE -ne 0) { throw "the previous version did not build" }
+          name: WriteWaraq-0.20.15-waraq.1-windows-x64-portable
+          run-id: 51799250951
+          github-token: ${{ github.token }}
+          path: previous-package
       - uses: actions/download-artifact@v4
         with:
           pattern: WriteWaraq-*-windows-x64-portable
@@ -666,7 +644,8 @@ jobs:
           $new = (Get-ChildItem "$env:RUNNER_TEMP\new" -Directory).FullName
           if (Test-Path (Join-Path $new 'waraq-test-mode.allow')) { throw 'the package carries the test marker' }
           $old = "$env:RUNNER_TEMP\old"; New-Item -ItemType Directory $old | Out-Null
-          Copy-Item previous\target\release\writewaraq.exe $old
+          Expand-Archive (Get-ChildItem previous-package\*.zip).FullName "$env:RUNNER_TEMP\previous"
+          Copy-Item (Join-Path (Get-ChildItem "$env:RUNNER_TEMP\previous" -Directory).FullName '*') $old -Recurse
           foreach ($d in $old, $new) { New-Item -ItemType File (Join-Path $d 'waraq-test-mode.allow') | Out-Null }
           ./ci/print-check/setup-file-printer.ps1
           (New-Object -ComObject WScript.Network).SetDefaultPrinter($env:WARAQ_CI_PRINTER)
