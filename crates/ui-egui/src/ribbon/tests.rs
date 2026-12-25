@@ -1711,7 +1711,7 @@ fn the_styles_gallery_reads_from_the_right_in_a_right_to_left_interface() {
 
 /// 0.20.15 gate: the Styles gallery's More list painted each sample over its whole 17:12 tile, while the sample picture is
 /// cut to its letters' height: Normal's letters were drawn 30 pixels tall instead of about 13. Every sample in the list is
-/// now drawn at its picture's own width-to-height ratio, never larger than the picture, at 100% and at 150%.
+/// now drawn at its picture's own width-to-height ratio and at its own size (as in the Home strip), at 100% and 150%.
 #[test]
 fn the_styles_more_list_draws_each_sample_at_its_own_proportions() {
     use egui::accesskit::Role;
@@ -1762,7 +1762,12 @@ fn the_styles_more_list_draws_each_sample_at_its_own_proportions() {
                 rect.width(),
                 rect.height()
             );
-            assert!(rect.height() <= h_px as f32 / ppp + 0.5, "at {ppp}: a {w}x{h_px} sample is drawn larger than itself ({rect:?})");
+            assert!(
+                (rect.height() - h_px as f32 / ppp).abs() <= 0.5,
+                "at {ppp}: a {w}x{h_px} sample is drawn {:.1} points tall, not at its own {:.1}",
+                rect.height(),
+                h_px as f32 / ppp
+            );
         }
     }
 }
