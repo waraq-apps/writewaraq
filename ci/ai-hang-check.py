@@ -159,15 +159,77 @@ def styles(exe, label, state):
         time.sleep(4)
 
 
+def more(state="open"):
+    """(d): More inside the folded Styles strip, with the panel open."""
+    try:
+        fresh(new)
+        maximise(program.pid, 9)
+        call("ui.resize", {"width": 1000, "height": 700})
+        time.sleep(3)
+        panel(state)
+        left, top = window_corner(program.pid, "")
+        mouse(left + 137, top + 139, press=True)
+        time.sleep(2)
+        shot("more-strip")
+        strip = len(pages(program.pid))
+        mouse(left + 32, top + 256, press=True)
+        time.sleep(2)
+        shot("more-list")
+        listed = len(pages(program.pid))
+        type_keys_escape()
+        type_keys_escape()
+        time.sleep(2)
+        shot("more-closed")
+        say(f"Styles More: page windows with the strip {strip}, with More {listed}, after Escape {len(pages(program.pid))}")
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        say(f"ERROR Styles More: {str(e)[:200]}")
+    finally:
+        program.poll() is None and program.kill()
+        time.sleep(4)
+
+
+def two_windows(label, exe, state, how):
+    """The person has pressed New: two document windows, then Restart now or the close buttons."""
+    try:
+        fresh(exe)
+        run("file.new")
+        time.sleep(4)
+        maximise(program.pid)
+        panel(state)
+        count = len(windows(program.pid))
+        if how == "ui.quit":
+            gone, ended = close_and_time(how)
+            say(f"two windows, {label}, panel {state}, {how}: windows gone after {gone} s, ended after {ended} s; windows before {count}")
+        else:
+            times = []
+            while program.poll() is None and windows(program.pid) and len(times) < 3:
+                maximise(program.pid)
+                time.sleep(1)
+                n = len(windows(program.pid))
+                mouse(1895, 11)
+                time.sleep(0.5)
+                began = time.time()
+                mouse(1895, 11, press=True)
+                while program.poll() is None and len(windows(program.pid)) >= n and time.time() - began < 60:
+                    time.sleep(0.1)
+                times.append(f"{time.time() - began - 0.5:.1f}")
+                time.sleep(3)
+            program.wait(60)
+            say(f"two windows, {label}, panel {state}, {how}: each window gone after {times} s; windows before {count}; page processes left {page_processes()}")
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        say(f"ERROR two windows {label} {state} {how}: {str(e)[:200]}")
+    finally:
+        program.poll() is None and program.kill()
+        time.sleep(4)
+
+
 serve()
-styles(old, "0.20.15", "never")
-styles(new, "new", "never")
-styles(new, "new", "open")
+more()
 for _ in range(2):
-    for how in ("close button", "Alt+F4", "ui.quit"):
-        closing("0.20.15", old, "never", how)
+    for how in ("ui.quit", "close button"):
+        two_windows("0.20.15", old, "never", how)
         for state in ("never", "open", "closed"):
-            closing("new", new, state, how)
-for how in ("close button", "Alt+F4", "ui.quit"):
-    signed_in_after(how)
+            two_windows("new", new, state, how)
 (OUT / "hang-report.txt").write_text("\n".join(LINES) + "\n", encoding="utf-8")

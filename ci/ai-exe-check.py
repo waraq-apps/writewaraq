@@ -808,12 +808,17 @@ def ar_styles():
     shot("ar-narrow")
     try:
         left, top = window_corner(p.pid, "arabic")
-        mouse(left + 137, top + 139, press=True)
+        mouse(left + 137, top + 139, press=True)  # the folded Styles button: its strip ends above the page
+        time.sleep(2)
+        shot("d-styles-strip")
+        shows(p, 1, "the Styles strip is open above the page")
+        mouse(left + 32, top + 256, press=True)  # More, in that strip: its list comes down over the panel
         time.sleep(2)
         shot("d-styles-more")
-        shows(p, 0, "the Styles list is open")
+        shows(p, 0, "the Styles More list is open")
         type_keys_escape()
-        shows(p, 1, "the Styles list closed")
+        type_keys_escape()
+        shows(p, 1, "the Styles lists closed")
     finally:
         maximise(p.pid)
 
