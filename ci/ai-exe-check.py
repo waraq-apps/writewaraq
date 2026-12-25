@@ -145,8 +145,9 @@ def stop(p):
 
 
 HOSTS = ["claude.ai", "chatgpt.com", "gemini.google.com"]
-REQUESTS = []  # (host, Accept-Language) of every page the stand-in served
+REQUESTS = []  # (host, Accept-Language, came with the stand-in's own cookie) of every page it served
 SERVERS = []
+CERTIFICATE = []
 PAGE = b"""<!doctype html><meta charset="utf-8"><title>stand-in</title>
 <body style="font:16px sans-serif;background:#bfe3bf;margin:12px"><h2>STAND-IN PAGE (runner)</h2>
 <p>not the provider</p><p id="n" style="font-size:28px"></p><textarea id="t" style="width:90%;height:80px"></textarea>
@@ -183,10 +184,12 @@ def make_certificate():
 class StandIn(http.server.BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
         if self.path != "/favicon.ico":
-            REQUESTS.append((self.headers.get("Host", ""), self.headers.get("Accept-Language", "")))
+            REQUESTS.append((self.headers.get("Host", ""), self.headers.get("Accept-Language", ""), "standin=1" in self.headers.get("Cookie", "")))
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        # The stand-in for a sign-in: kept in the page's profile, as a provider's would be.
+        self.send_header("Set-Cookie", "standin=1; Max-Age=86400; Path=/; Secure; SameSite=Lax")
         self.end_headers()
         self.wfile.write(PAGE)
 
@@ -205,7 +208,9 @@ class Server6(http.server.ThreadingHTTPServer):
 
 def serve():
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    context.load_cert_chain(make_certificate())
+    if not CERTIFICATE:
+        CERTIFICATE.append(make_certificate())
+    context.load_cert_chain(CERTIFICATE[0])
     for cls, address in ((http.server.ThreadingHTTPServer, "127.0.0.1"), (Server6, "::1")):
         server = cls((address, 443), StandIn)
         server.socket = context.wrap_socket(server.socket, server_side=True)
@@ -248,6 +253,25 @@ def pages(pid):
 
     user32.EnumWindows(kind(top), 0)
     return found
+
+
+def maximise(pid, how=3):
+    """The program's windows fill the screen, so a picture holds the whole panel."""
+    user32 = ctypes.windll.user32
+    user32.SetProcessDPIAware()
+    kind = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+    def top(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        title = ctypes.create_unicode_buffer(300)
+        user32.GetWindowTextW(hwnd, title, 300)
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and "WriteWaraq" in title.value:
+            user32.ShowWindow(hwnd, how)
+        return True
+
+    user32.EnumWindows(kind(top), 0)
+    time.sleep(2)
 
 
 def shows(program, count, what):
@@ -305,6 +329,12 @@ def type_keys(words):
         ctypes.windll.user32.keybd_event(code, 0, 2, 0)
         time.sleep(0.05)
     time.sleep(1.5)
+
+
+def type_keys_escape():
+    ctypes.windll.user32.keybd_event(0x1B, 0, 0, 0)
+    ctypes.windll.user32.keybd_event(0x1B, 0, 2, 0)
+    time.sleep(1)
 
 
 def traces(roots):
@@ -375,8 +405,7 @@ step("the package carries nothing of the runner's stand-in page", package_is_cle
 
 serve()
 p = start(NEW / "WriteWaraq.exe")
-call("ui.resize", {"width": 1000, "height": 700})
-time.sleep(2)
+maximise(p.pid)
 shot("new-first-start")
 
 
@@ -618,6 +647,7 @@ def two_documents():
     owner = pages(p.pid)
     run("file.new")
     time.sleep(4)
+    maximise(p.pid)
     shows(p, 1, "a second document")
     assert pages(p.pid) == owner, f"the page moved: {owner} -> {pages(p.pid)}"
     shot("e-two-documents")
@@ -647,51 +677,218 @@ def themes():
 step("(f) light and dark pictures", themes)
 
 
-def arabic_styles():
-    run("ui.language", value="ar")
-    time.sleep(4)
-    shows(p, 1, "Arabic")
-    shot("arabic-panel")
-    # The button's name in Arabic or English, or the whole group where it is folded at this width.
-    for label in ("المزيد", "More", "الأنماط"):
-        try:
-            click(label)
-            break
-        except RuntimeError:
-            continue
-    time.sleep(2)
-    shot("d-styles-more")
-    shows(p, 0, "the Styles list is open")
+step("new version: closes", lambda: stop(p))
 
 
-step("(d) the Arabic Styles More list hides the page", arabic_styles)
+# A program that is Arabic from its first start, as the owner's is: no settings and no page profile left behind.
+time.sleep(5)
+shutil.rmtree(SETTINGS, ignore_errors=True)
+PAGE_PROFILES = Path(os.environ["LOCALAPPDATA"]) / "Waraq" / "ai"
+shutil.rmtree(PAGE_PROFILES, ignore_errors=True)
+REQUESTS.clear()
+p = start(NEW / "WriteWaraq.exe")
+maximise(p.pid)
+LOG = OUT / f"log-{len(STARTS)}.txt"
+doc_ar = work / "arabic.docx"
+COPY_AR, REPLACE_AR, DISMISS_AR = "نسخ المحدد للمحادثة", "استبدال المحدد بالرد", "تجاهل"
+
+
+def ar_open():
+    assert run("ui.language")["language"] == "ar"
+    close_dialogs()
+    run("file.new")
+    run("text.insert", text=FIRST)
+    run("file.saveAs", path=str(doc_ar))
+    run("file.closeDocument")
+    run("file.open", path=str(doc_ar))
+    assert FIRST in text()
+    maximise(p.pid)
+
+
+step("Arabic from the start: open", ar_open)
+
+
+def ar_panel():
+    close_dialogs()
+    assistant()
+    shows(p, 1, "panel open")
+    time.sleep(3)
+    shot("ar-panel-open")
+    wait("the page served in Arabic", lambda: REQUESTS and REQUESTS[0][1].startswith("ar"), 15)
+
+
+step("Arabic from the start: the panel opens and the page is asked for in Arabic", ar_panel)
+
+
+def ar_copy_replace():
+    run("select.all")
+    set_clipboard("marker before copy, two words")
+    click(COPY_AR)
+    wait("the selection alone on the clipboard", lambda: clipboard().strip() == FIRST, 20)
+    set_clipboard(REPLY)
+    time.sleep(3)
+    shot("ar-panel-offer")
+    click(REPLACE_AR)
+    wait("the replaced text", lambda: REPLY in text() and FIRST not in text(), 15)
+    run("edit.undo")
+    wait("one undo restoring the text", lambda: FIRST in text() and REPLY not in text(), 15)
+
+
+step("Arabic from the start: copy, replace, one undo", ar_copy_replace)
+
+
+def ar_close_print_dialog():
+    before = len(REQUESTS)
+    assistant()
+    shows(p, 0, "closed")
+    shot("ar-closed")
+    assistant()
+    shows(p, 1, "reopened")
+    shot("ar-reopened")
+    run("file.print")
+    shows(p, 0, "File > Print")
+    shot("ar-print")
+    run("ui.backstage", value=False)
+    shows(p, 1, "back from File")
+    run("ui.dialog", name="font")
+    shows(p, 0, "a dialog")
+    shot("ar-dialog")
+    run("ui.closeDialog")
+    shows(p, 1, "dialog closed")
+    assert len(REQUESTS) == before, "the page was loaded again"
+
+
+step("Arabic from the start: close and reopen, print and a dialog hide the page", ar_close_print_dialog)
+
+
+def ar_styles():
+    # At this narrow width the styles fold into one button above the panel, so its list opens over the page.
+    maximise(p.pid, 9)  # back from maximised
+    call("ui.resize", {"width": 1000, "height": 700})
+    time.sleep(3)
+    shows(p, 1, "narrow")
+    shot("ar-narrow")
+    try:
+        for label in ("الأنماط", "المزيد"):
+            try:
+                click(label)
+                break
+            except RuntimeError:
+                continue
+        time.sleep(2)
+        shot("d-styles-more")
+        shows(p, 0, "the Styles list is open")
+        type_keys_escape()
+        shows(p, 1, "the Styles list closed")
+    finally:
+        maximise(p.pid)
+
+
+step("(d) the Arabic Styles list hides the page", ar_styles)
 
 
 def smartscreen_and_language():
     lines = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | ForEach-Object CommandLine"], capture_output=True, text=True).stdout
     (OUT / "webview-command-lines.txt").write_text(lines, encoding="utf-8")
-    (OUT / "stand-in-requests.txt").write_text("\n".join(f"{h}  {l}" for h, l in REQUESTS), encoding="utf-8")
     assert "--lang=ar" in lines, "no page process with the Arabic language"
     assert "msSmartScreenProtection" not in lines, "SmartScreen protection is switched off"
-    assert REQUESTS[0][1].startswith("en"), REQUESTS[0]
-    assert REQUESTS[-1][1].startswith("ar"), REQUESTS[-1]
 
 
-step("SmartScreen stays on, and the page is asked for in the interface's language", smartscreen_and_language)
+step("SmartScreen stays on, and the page process is Arabic", smartscreen_and_language)
+
+
+def recovers(lang, what):
+    """The page shows again, was asked for in `lang`, and still carries the sign-in stand-in."""
+    shows(p, 1, what)
+    wait(f"{what}: a fresh page in {lang}, got {REQUESTS[-1:]}", lambda: REQUESTS and REQUESTS[-1][1].startswith(lang), 15)
+    assert REQUESTS[-1][2], f"{what}: the sign-in did not survive"
+
+
+def switch_open():
+    run("ui.language", value="en")
+    recovers("en", "switched with the panel open")
+    shot("lang-switched-open")
+
+
+step("language switched with the panel open: the page comes back, signed in", switch_open)
+
+
+def switch_closed():
+    assistant()
+    shows(p, 0, "closed")
+    run("ui.language", value="ar")
+    time.sleep(2)
+    assistant()
+    recovers("ar", "switched with the panel closed")
+
+
+step("language switched with the panel closed: the page comes back, signed in", switch_closed)
+
+
+def switch_twice():
+    run("ui.language", value="en")
+    time.sleep(0.3)
+    run("ui.language", value="ar")
+    shows(p, 1, "switched twice in a row")
+    time.sleep(8)
+    shows(p, 1, "still there")
+    assert REQUESTS[-1][2], "the sign-in did not survive"
+    shot("lang-switched-twice")
+
+
+step("language switched twice in a row: the page stays usable", switch_twice)
+
+
+def second_program():
+    global PORT
+    first_port, PORT = PORT, PORT + 1
+    other = None
+    try:
+        # A copy of its own, in the other language, while the first keeps the page profile open in Arabic.
+        other = start(NEW / "WriteWaraq.exe")
+        run("ui.language", value="en")
+        maximise(other.pid)
+        close_dialogs()
+        run("file.new")
+        assistant()
+        shows(other, 1, "the second program's panel")
+        shot("two-programs")
+        shows(p, 1, "the first program's panel")
+        assert REQUESTS[-1][2], "the sign-in is not there in the second program"
+        stop(other)
+    finally:
+        other and other.poll() is None and other.kill()
+        PORT = first_port
+
+
+step("a second program in the other language shows its panel too", second_program)
 
 
 def offline():
-    run("ui.backstage", value=False)
+    close_dialogs()
+    run("ui.language", value="ar")
+    time.sleep(3)
+    shows(p, 1, "the page loads before the network is cut")
+    seen = LOG.read_text(encoding="utf-8", errors="replace").count("could not be made")
     stop_serving()
     assistant("Gemini")
-    time.sleep(8)
+    time.sleep(10)
     shot("h-no-internet-ar")
     shows(p, 0, "no internet")
-    run("ui.language", value="en")
+    assert LOG.read_text(encoding="utf-8", errors="replace").count("could not be made") == seen, "the page was not made, which is another fault"
+    # The network is back: the line's own button loads the page.
+    before = len(REQUESTS)
+    serve()
+    click("أعد المحاولة")
+    shows(p, 1, "tried again")
+    assert len(REQUESTS) > before and REQUESTS[-1][0].startswith("gemini"), REQUESTS[-1:]
+    shot("h-back")
 
 
-step("(h) no internet in Arabic: our own line, no browser page", offline)
-step("new version: closes", lambda: stop(p))
+step("(h) no internet in Arabic: our own line, and Try again brings the page", offline)
+step("Arabic program: closes", lambda: stop(p))
+p.poll() is None and p.kill()
+(OUT / "stand-in-requests.txt").write_text("\n".join(f"{h}  {l}  signed-in={c}" for h, l, c in REQUESTS), encoding="utf-8")
 
 
 def nothing_left():

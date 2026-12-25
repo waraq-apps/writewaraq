@@ -649,6 +649,8 @@ jobs:
           foreach ($d in $old, $new) { New-Item -ItemType File (Join-Path $d 'waraq-test-mode.allow') | Out-Null }
           ./ci/print-check/setup-file-printer.ps1
           (New-Object -ComObject WScript.Network).SetDefaultPrinter($env:WARAQ_CI_PRINTER)
+          # A larger screen, so the pictures hold the whole window.
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null } catch { Write-Host "the screen stays as it is: $_" }
           # The providers' names point at this runner, where the script serves its own page: theirs are never loaded.
           $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
           foreach ($h in 'claude.ai', 'chatgpt.com', 'chat.openai.com', 'gemini.google.com', 'accounts.google.com') {
