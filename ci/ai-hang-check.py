@@ -16,10 +16,37 @@ def page_processes():
     return out.strip() or "0"
 
 
+def windows(pid):
+    """The titles of the program's windows that show on screen, front one first."""
+    user32 = ctypes.windll.user32
+    kind = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    found = []
+
+    def top(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        title = ctypes.create_unicode_buffer(300)
+        user32.GetWindowTextW(hwnd, title, 300)
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and "WriteWaraq" in title.value:
+            found.append(title.value)
+        return True
+
+    user32.EnumWindows(kind(top), 0)
+    return found
+
+
+def answers():
+    try:
+        return f"control answers, dialogs {[d.get('key') for d in call('ui.inspect', timeout=10).get('dialogs') or []]}"
+    except Exception as e:  # noqa: BLE001
+        return f"control gone ({type(e).__name__})"
+
+
 def scenario(name, use, how="quit", lang="ar"):
     shutil.rmtree(SETTINGS, ignore_errors=True)
     shutil.rmtree(PROFILES, ignore_errors=True)
     p = None
+    n = len(LINES) + 1
     try:
         p = start(NEW / "WriteWaraq.exe")
         if lang != "ar":
@@ -27,24 +54,35 @@ def scenario(name, use, how="quit", lang="ar"):
         maximise(p.pid)
         close_dialogs()
         run("file.new")
+        maximise(p.pid)
         use(p)
         close_dialogs()
+        before = windows(p.pid)
+        clicks = 0
+        began = time.time()
         if how == "quit":
             call("app.quit", {"force": True})
         else:
-            subprocess.run(["taskkill", "/PID", str(p.pid)], capture_output=True)
+            # The person's own click on the close button, once for each window.
+            while p.poll() is None and windows(p.pid) and clicks < 4:
+                maximise(p.pid)
+                began = time.time()
+                mouse(1895, 11, press=True)
+                clicks += 1
+                time.sleep(3)
         try:
             p.wait(30)
-            result = "closed"
+            result = f"closed in {time.time() - began:.0f} s"
         except subprocess.TimeoutExpired:
-            result = "STAYS OPEN"
-            shot(f"hang-{len(LINES) + 1}")
-            stacks(p.pid, f"hang-{len(LINES) + 1}-stacks")
-        time.sleep(5)
-        LINES.append(f"{len(LINES) + 1}. {result}: {name} [{lang}, {how}]; page processes left: {page_processes()}")
+            result = f"STAYS OPEN, windows {windows(p.pid)}, {answers()}"
+            shot(f"hang-{n}")
+            stacks(p.pid, f"hang-{n}-stacks")
+            time.sleep(10)
+            stacks(p.pid, f"hang-{n}-stacks-later")
+        LINES.append(f"{n}. {result}: {name} [{lang}, {how}, {clicks} clicks]; windows before {len(before)}; page processes left: {page_processes()}")
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
-        LINES.append(f"{len(LINES) + 1}. ERROR: {name}: {str(e)[:200]}")
+        LINES.append(f"{n}. ERROR: {name}: {str(e)[:200]}")
     finally:
         p and p.poll() is None and p.kill()
         time.sleep(5)
@@ -85,16 +123,29 @@ def hidden_by_file(p):
     shows(p, 0, "File > Print")
 
 
+def reopened_after_first_closed(p):
+    first = [d for d in run("view.switchWindows")["documents"] if d["active"]][0]
+    opened(p)
+    run("file.new")
+    time.sleep(4)
+    run("view.switchWindows", id=first["id"])
+    run("file.close", force=True)
+    shows(p, 0, "closed with its window")
+    opened(p)
+
+
 serve()
-for lang in ("ar", "en"):
-    scenario("panel never opened", never, lang=lang)
-    scenario("panel opened and closed", opened_closed, lang=lang)
-    scenario("panel open", opened, lang=lang)
-scenario("panel open, then the language switched", switched)
-scenario("panel open, a second document window", second_window)
-scenario("panel hidden under the File page", hidden_by_file)
-for lang in ("ar", "en"):
-    scenario("panel open", opened, how="close message", lang=lang)
-    scenario("panel opened and closed", opened_closed, how="close message", lang=lang)
+for how in ("close button",):
+    scenario("panel never opened", never, how=how)
+    scenario("panel open", opened, how=how)
+    scenario("panel opened and closed", opened_closed, how=how)
+    scenario("panel open", opened, how=how, lang="en")
+    scenario("panel open, the language switched", switched, how=how)
+for _ in range(4):
+    scenario("panel never opened", never)
+    scenario("panel open", opened)
+    scenario("panel open, a second document window", second_window)
+    scenario("panel reopened after its first window closed", reopened_after_first_closed, lang="en")
+    scenario("panel open, the language switched", switched)
 (OUT / "hang-report.txt").write_text("\n".join(LINES) + "\n", encoding="utf-8")
 print("\n".join(LINES))
