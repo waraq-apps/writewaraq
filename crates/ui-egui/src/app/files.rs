@@ -297,7 +297,18 @@ impl WordApp {
 
     /// Whether the window may close now, for the platform's close request: `Hold` while a close
     /// operation runs or only one window of several closes, else as [`Self::close_requested`].
+    /// A `Close` with nothing left running (no print being sent, no save or export waiting for its
+    /// answer, no Save Changes prompt) marks the whole app's quit as accepted ([`Self::quit_accepted`]).
     pub fn close_decision(&mut self) -> CloseDecision {
+        let decision = self.decide_close();
+        if decision == CloseDecision::Close && !self.printing.busy() && self.saves_in_flight.is_empty() && self.closing.is_none() {
+            self.quit_accepted = true;
+        }
+        decision
+    }
+
+    /// [`Self::close_decision`]'s answer.
+    fn decide_close(&mut self) -> CloseDecision {
         if self.raise_closing().is_some() {
             return CloseDecision::Hold;
         }

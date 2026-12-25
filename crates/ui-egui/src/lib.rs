@@ -525,6 +525,10 @@ pub struct WordApp {
     /// A quit ([`WordApp::quit`]) went ahead with nothing unsaved. The root close that ends it checks once more,
     /// because a focused field's typed text commits to its document only on that close (#8790).
     pub(crate) quit_recheck: bool,
+    /// The whole app's quit was accepted: the close decision let the app close, with no print being sent, no save
+    /// or export waiting for its answer and no Save Changes prompt open. Never set by one window of several closing.
+    /// The desktop driver then writes everything out and starts its exit guard ([`WordApp::close_decision`]).
+    pub quit_accepted: bool,
     pub autosave: bool,
     /// The document's fonts that aren't installed, for the status bar and the font box, and the
     /// layout they were read from.
