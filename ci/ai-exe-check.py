@@ -102,7 +102,22 @@ def start(exe, *files):
     return p
 
 
+def close_dialogs():
+    """Closes what the program opened on its own (the runner lacks a font, so it offers to get it), and says so."""
+    for _ in range(4):
+        open_now = call("ui.inspect").get("dialogs") or []
+        if not open_now:
+            return
+        RESULTS.append(("NOTE", f"the dialog {open_now[0].get('key')!r} was open and was closed", ""))
+        run("ui.closeDialog")
+        time.sleep(1)
+
+
 def stop(p):
+    try:
+        close_dialogs()
+    except Exception as e:  # noqa: BLE001
+        print("dialogs:", e)
     try:
         call("app.quit", {"force": True})
     except Exception as e:  # noqa: BLE001
@@ -313,7 +328,8 @@ def clipboard():
 
 def click(label):
     try:
-        wait(f"the button {label!r}", lambda: call("ui.click", {"label": label}) is not None, 20)
+        # A click answers with nothing; a failed one raises.
+        wait(f"the button {label!r}", lambda: call("ui.click", {"label": label}) or True, 20)
     except RuntimeError:
         (OUT / "ui-at-failure.json").write_text(json.dumps(call("ui.inspect"), ensure_ascii=False, indent=1), encoding="utf-8")
         raise
@@ -436,6 +452,7 @@ step("print from the program to the file printer", print_from_exe)
 
 
 def fresh():
+    close_dialogs()
     run("file.new")
     run("text.insert", text=FIRST)
 
