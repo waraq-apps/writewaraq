@@ -46,8 +46,8 @@ AFTER = "A second invented reply for the insert step of this check."
 def step(name, fn):
     """Runs one check; a failure is recorded and the rest still run."""
     try:
-        fn()
-        RESULTS.append(("PASS", name, ""))
+        seen = fn()
+        RESULTS.append(("PASS", name, seen if isinstance(seen, str) else ""))
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         RESULTS.append(("FAIL", name, str(e)[:600]))
@@ -56,7 +56,26 @@ def step(name, fn):
 
 
 def shot(name):
-    ImageGrab.grab().save(OUT / f"{name}.png")
+    """A picture of the screen as it is now. The runner draws in software, so a frame can be seconds behind: two answers
+    from the program mean a frame finished in between, then the screen (without the clock) has to stop changing."""
+    try:
+        for _ in range(2):
+            call("ui.inspect", timeout=15)
+    except Exception:  # noqa: BLE001
+        pass  # no program running, or one that no longer answers: the screen as it stands
+    time.sleep(2)
+    seen, last = ImageGrab.grab(), time.time()
+    began = time.time()
+    while time.time() - began < 30:
+        time.sleep(1)
+        now = ImageGrab.grab()
+        box = (0, 0, now.width, now.height - 60)
+        if now.crop(box).tobytes() != seen.crop(box).tobytes():
+            last = time.time()
+        seen = now
+        if time.time() - last >= 2:
+            break
+    seen.save(OUT / f"{name}.png")
 
 
 def call(method, params=None, timeout=60):
@@ -127,37 +146,59 @@ def stacks(pid, name):
     (OUT / f"{name}.txt").write_text(seen, encoding="utf-8")
 
 
-def stop(p):
+CLOSE_LIMIT = 3  # one window: 0.3 to 0.8 s measured, the published 0.20.15 and this build alike, plus 2 s
+# After a second document or a long session the software drawing of the runner is slow, the published version too
+# (9 to 60 s measured there); with the panel used this build takes 24 to 32 s for the first window, 17 to 19 for the next.
+SLOW_CLOSE_LIMIT = 60
+
+
+def windows(pid):
+    """The titles of the program's windows that show on screen."""
+    user32 = ctypes.windll.user32
+    kind = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    found = []
+
+    def top(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        title = ctypes.create_unicode_buffer(300)
+        user32.GetWindowTextW(hwnd, title, 300)
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and "WriteWaraq" in title.value:
+            found.append(title.value)
+        return True
+
+    user32.EnumWindows(kind(top), 0)
+    return found
+
+
+def page_processes():
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object { $_.CommandLine -like '*Waraq*' }).Count"], capture_output=True, text=True).stdout
+    return out.strip() or "0"
+
+
+def stop(p, limit=SLOW_CLOSE_LIMIT):
+    """Closes as "Restart now" does (ui.quit) and says how long the windows and the program took to go."""
     try:
         close_dialogs()
     except Exception as e:  # noqa: BLE001
         print("dialogs:", e)
+    began = time.time()
     try:
-        call("app.quit", {"force": True})
+        run("ui.quit", force=True)
     except Exception as e:  # noqa: BLE001
         print("quit:", e)
-    try:
-        p.wait(20)
-        return
-    except subprocess.TimeoutExpired:
-        pass
-    # What it shows while it stays open: a question nobody answered, or a window that does nothing.
-    shot(f"not-closing-{len(STARTS)}")
-    try:
-        seen = json.dumps(call("ui.inspect", timeout=10), ensure_ascii=False, indent=1)
-    except Exception as e:  # noqa: BLE001
-        seen = f"the control channel does not answer: {e}"
-    (OUT / f"not-closing-{len(STARTS)}.json").write_text(seen, encoding="utf-8")
-    stacks(p.pid, f"not-closing-{len(STARTS)}-{p.pid}-stacks")
-    # As the close button would: a window message, not a kill.
-    subprocess.run(["taskkill", "/PID", str(p.pid)], capture_output=True)
-    try:
-        p.wait(40)
-        RESULTS.append(("NOTE", "app.quit did not end the program; closing its window did", ""))
-    except subprocess.TimeoutExpired:
-        stacks(p.pid, f"not-closing-{len(STARTS)}-{p.pid}-stacks-after-close")
+    gone = None
+    while p.poll() is None and time.time() - began < limit:
+        if gone is None and not windows(p.pid):
+            gone = time.time() - began
+        time.sleep(0.1)
+    if p.poll() is None:
+        shot(f"not-closing-{len(STARTS)}")
+        stacks(p.pid, f"not-closing-{len(STARTS)}-{p.pid}-stacks")
         p.kill()
-        raise RuntimeError("the program did not close within 60 s")
+        raise RuntimeError(f"the program did not close within {limit} s")
+    ended = time.time() - began
+    return f"windows gone after {ended if gone is None else gone:.1f} s, ended after {ended:.1f} s (limit {limit} s)"
 
 
 HOSTS = ["claude.ai", "chatgpt.com", "gemini.google.com"]
@@ -940,12 +981,117 @@ def nothing_left():
 step("nor do the product's source and settings", nothing_left)
 p.poll() is None and p.kill()
 
+# Each way a person closes, with the time it takes; every one starts a fresh program.
+def fresh(exe):
+    shutil.rmtree(SETTINGS, ignore_errors=True)
+    program = start(exe)
+    maximise(program.pid)
+    close_dialogs()
+    time.sleep(2)
+    return program
+
+
+def key(code, up=False):
+    ctypes.windll.user32.keybd_event(code, 0, 2 if up else 0, 0)
+
+
+def use_panel(program, state):
+    if state != "never used":
+        run("ui.assistant", provider="Claude")
+        shows(program, 1, "open")
+        time.sleep(4)
+    if state == "closed":
+        run("ui.assistant", provider="Claude")
+        shows(program, 0, "closed")
+        time.sleep(1)
+
+
+def click_close():
+    mouse(1895, 11)
+    time.sleep(0.5)
+    began = time.time()
+    mouse(1895, 11, press=True)
+    return began + 0.5  # mouse() waits this long around its own press
+
+
+def gone_after(program, began, count, limit):
+    """Seconds until the program shows fewer windows than it did."""
+    while program.poll() is None and len(windows(program.pid)) >= count:
+        if time.time() - began >= limit:
+            raise RuntimeError(f"a window is still there after {limit} s: {windows(program.pid)}")
+        time.sleep(0.1)
+    return time.time() - began
+
+
+def closes_like_a_person(exe, state, how):
+    program = fresh(exe)
+    try:
+        use_panel(program, state)
+        if how == "close button":
+            began = click_close()
+        elif how == "Alt+F4":
+            mouse(1500, 11, press=True)  # the title bar, so the window has the keyboard
+            began = time.time()
+            key(0x12)
+            key(0x73)
+            key(0x73, up=True)
+            key(0x12, up=True)
+        else:
+            return stop(program, CLOSE_LIMIT)
+        gone = gone_after(program, began, 1, CLOSE_LIMIT)
+        program.wait(CLOSE_LIMIT)
+        ended = time.time() - began
+        time.sleep(5)
+        left = page_processes()
+        assert left == "0", f"{left} page process(es) left behind"
+        return f"windows gone after {gone:.1f} s, ended after {ended:.1f} s (limit {CLOSE_LIMIT} s)"
+    finally:
+        program.poll() is None and program.kill()
+        time.sleep(3)
+
+
+def closes_two_windows(exe, state):
+    program = fresh(exe)
+    try:
+        use_panel(program, state)
+        run("file.new")
+        began, i = time.time(), 0
+        while len(windows(program.pid)) < 2:
+            assert time.time() - began < 90, f"one window after 90 s: {windows(program.pid)}"
+            i += 1
+            mouse(600 + i % 40, 600)  # an idle program draws the new window when the pointer moves
+            time.sleep(0.3)
+        maximise(program.pid)
+        time.sleep(3)
+        times = []
+        while program.poll() is None and windows(program.pid) and len(times) < 3:
+            count = len(windows(program.pid))
+            times.append(f"{gone_after(program, click_close(), count, SLOW_CLOSE_LIMIT):.1f}")
+            time.sleep(5)
+        program.wait(SLOW_CLOSE_LIMIT)
+        left = page_processes()
+        assert left == "0", f"{left} page process(es) left behind"
+        return f"each window gone after {', '.join(times)} s (limit {SLOW_CLOSE_LIMIT} s)"
+    finally:
+        program.poll() is None and program.kill()
+        time.sleep(3)
+
+
+serve()
+step("0.20.15: close button, one window", lambda: closes_like_a_person(OLD / "writewaraq.exe", "never used", "close button"))
+for how in ("close button", "Alt+F4", "Restart now (ui.quit)"):
+    for state in ("open", "closed"):
+        step(f"panel {state}: {how}, one window", lambda how=how, state=state: closes_like_a_person(NEW / "WriteWaraq.exe", state, how))
+step("0.20.15: close button, two windows", lambda: closes_two_windows(OLD / "writewaraq.exe", "never used"))
+for state in ("open", "closed"):
+    step(f"panel {state}: close button, two windows", lambda state=state: closes_two_windows(NEW / "WriteWaraq.exe", state))
+
 # The new program started the way the old one was (with a file), so the two closes compare.
 p = start(NEW / "WriteWaraq.exe", recent)
 step("new version, opened with a file: closes", lambda: stop(p))
 p.poll() is None and p.kill()
 
-report = "\n".join(f"{r}  {n}  {d}".rstrip() for r, n, d in RESULTS)
+report = f"package sha256 {os.environ.get('PACKAGE_SHA256', 'not given')}\n" + "\n".join(f"{r}  {n}  {d}".rstrip() for r, n, d in RESULTS)
 (OUT / "report.txt").write_text(report + "\n", encoding="utf-8")
 print(report)
 sys.exit(1 if any(r == "FAIL" for r, _, _ in RESULTS) else 0)
