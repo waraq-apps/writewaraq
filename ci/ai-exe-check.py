@@ -813,7 +813,7 @@ def ar_styles():
         shot("d-styles-strip")
         shows(p, 1, "the Styles strip is open above the page")
         mouse(left + 32, top + 256, press=True)  # More, in that strip: its list comes down over the panel
-        time.sleep(2)
+        time.sleep(8)  # the runner draws in software: the picture has to show the list itself
         shot("d-styles-more")
         shows(p, 0, "the Styles More list is open")
         type_keys_escape()
