@@ -849,9 +849,19 @@ def ar_styles():
     shot("ar-narrow")
     try:
         left, top = window_corner(p.pid, "arabic")
-        mouse(left + 137, top + 139, press=True)  # the folded Styles button: its strip ends above the page
-        time.sleep(2)
-        shot("d-styles-strip")
+        # Where the strip comes down, under the folded button: it has to change, or the click did not register.
+        under = (left + 20, top + 200, left + 680, top + 270)
+        shut = ImageGrab.grab().crop(under).tobytes()
+        for _ in range(3):
+            mouse(left + 137, top + 139)  # to the button first, as a pointer arrives
+            call("ui.inspect")
+            time.sleep(1)
+            mouse(left + 137, top + 139, press=True)  # the folded Styles button: its strip ends above the page
+            time.sleep(2)
+            shot("d-styles-strip")
+            if ImageGrab.grab().crop(under).tobytes() != shut:
+                break
+        assert ImageGrab.grab().crop(under).tobytes() != shut, "three clicks on the folded Styles opened no strip"
         shows(p, 1, "the Styles strip is open above the page")
         mouse(left + 32, top + 256, press=True)  # More, in that strip: its list comes down over the panel
         time.sleep(8)  # the runner draws in software: the picture has to show the list itself
