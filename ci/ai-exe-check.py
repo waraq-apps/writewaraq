@@ -38,6 +38,7 @@ PORT = 7981
 TOKEN = "a1" * 32
 SETTINGS = Path(os.environ["APPDATA"]) / "WriteWaraq"
 PART = os.environ.get("PART", "main")  # main, close or state: see the workflow
+PAGE_PROFILES = Path(os.environ["LOCALAPPDATA"]) / "Waraq" / "ai"
 RESULTS = []
 STARTS = []
 
@@ -812,7 +813,6 @@ if PART == "main":
     # A program that is Arabic from its first start, as the owner's is: no settings and no page profile left behind.
     time.sleep(5)
     shutil.rmtree(SETTINGS, ignore_errors=True)
-    PAGE_PROFILES = Path(os.environ["LOCALAPPDATA"]) / "Waraq" / "ai"
     shutil.rmtree(PAGE_PROFILES, ignore_errors=True)
     REQUESTS.clear()
     p = start(NEW / "WriteWaraq.exe")
