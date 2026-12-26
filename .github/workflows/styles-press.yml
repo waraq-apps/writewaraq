@@ -1,0 +1,64 @@
+name: Styles press (temporary)
+on:
+  push:
+    branches: [ai-styles-press]
+jobs:
+  press:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # The published 0.20.15, the copy this update replaces: the package its release run built (main 93480dc05).
+      - uses: actions/download-artifact@v4
+        with:
+          name: WriteWaraq-0.20.15-waraq.1-windows-x64-portable
+          run-id: 51799250951
+          github-token: ${{ github.token }}
+          path: previous-package
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: WriteWaraq-*-windows-x64-portable
+          merge-multiple: true
+          path: package
+          run-id: 51935483178
+          github-token: ${{ github.token }}
+      - name: Run the programs
+        shell: pwsh
+        env:
+          WARAQ_TEST: "1"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive (Get-ChildItem package\*.zip).FullName "$env:RUNNER_TEMP\new"
+          $new = (Get-ChildItem "$env:RUNNER_TEMP\new" -Directory).FullName
+          if (Test-Path (Join-Path $new 'waraq-test-mode.allow')) { throw 'the package carries the test marker' }
+          $old = "$env:RUNNER_TEMP\old"; New-Item -ItemType Directory $old | Out-Null
+          Expand-Archive (Get-ChildItem previous-package\*.zip).FullName "$env:RUNNER_TEMP\previous"
+          Copy-Item (Join-Path (Get-ChildItem "$env:RUNNER_TEMP\previous" -Directory).FullName '*') $old -Recurse
+          foreach ($d in $old, $new) { New-Item -ItemType File (Join-Path $d 'waraq-test-mode.allow') | Out-Null }
+          ./ci/print-check/setup-file-printer.ps1
+          (New-Object -ComObject WScript.Network).SetDefaultPrinter($env:WARAQ_CI_PRINTER)
+          # A larger screen, so the pictures hold the whole window.
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null } catch { Write-Host "the screen stays as it is: $_" }
+          # The providers' names point at this runner, where the script serves its own page: theirs are never loaded.
+          $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+          foreach ($h in 'claude.ai', 'chatgpt.com', 'chat.openai.com', 'gemini.google.com', 'accounts.google.com') {
+            Add-Content $hosts "`n127.0.0.1 $h`n::1 $h"
+          }
+          ipconfig /flushdns | Out-Null
+          python -m pip install --quiet pillow cryptography uiautomation
+          $env:PACKAGE_SHA256 = (Get-FileHash (Get-ChildItem package\*.zip).FullName).Hash.ToLower()
+          $env:PART = 'press'
+          python ci/ai-exe-check.py $old $new "$env:RUNNER_TEMP\ai-exe"
+          if ($LASTEXITCODE -ne 0) { throw 'a step failed: see report.txt' }
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ai-exe-press
+          path: ${{ runner.temp }}/ai-exe
+          if-no-files-found: warn
+          retention-days: 3
