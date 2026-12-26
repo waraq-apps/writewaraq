@@ -181,8 +181,9 @@ impl App {
     /// (0.20.16). Such a step brings its own time limit (3 s, reading the window messages while it waits): a browser
     /// view's objects can be closed only on the window thread, and its exit message arrives only while that thread
     /// reads messages.
-    #[allow(clippy::unused_self, reason = "the AI panels' step goes here")]
-    fn before_leaving(&mut self) {}
+    fn before_leaving(&mut self) {
+        self.app.close_assistant_pages();
+    }
 }
 
 /// Hides every window of the calling thread (eframe's windows are the main thread's), so the app is gone from the

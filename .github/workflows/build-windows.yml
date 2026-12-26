@@ -609,7 +609,7 @@ jobs:
           retention-days: 1
 
   ai-exe:
-    name: AI panel and update, from the programs
+    name: AI panel and update, from the programs (${{ matrix.part }})
     # The new package over the published release's settings, then driven through its control channel.
     needs: build
     if: ${{ !cancelled() && needs.build.result == 'success' && !inputs.lock && !inputs.upload_only && !inputs.i18n_report }}
@@ -618,6 +618,11 @@ jobs:
     permissions:
       contents: read
       actions: read
+    # Parts that need nothing from each other, side by side on the same package: one proof when all are green.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [main, close, state]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -658,12 +663,14 @@ jobs:
           }
           ipconfig /flushdns | Out-Null
           python -m pip install --quiet pillow cryptography
+          $env:PACKAGE_SHA256 = (Get-FileHash (Get-ChildItem package\*.zip).FullName).Hash.ToLower()
+          $env:PART = '${{ matrix.part }}'
           python ci/ai-exe-check.py $old $new "$env:RUNNER_TEMP\ai-exe"
           if ($LASTEXITCODE -ne 0) { throw 'a step failed: see report.txt' }
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: ai-exe
+          name: ai-exe-${{ matrix.part }}
           path: ${{ runner.temp }}/ai-exe
           if-no-files-found: warn
           retention-days: 3
