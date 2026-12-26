@@ -16,8 +16,10 @@ pub(crate) const DELAY: Duration = Duration::from_secs(10);
 /// The guard: started, stood down and started again as the quit is accepted and withdrawn.
 pub(crate) struct ExitNet {
     delay: Duration,
-    /// What ends the process.
+    /// What ends the process when the guard fires.
     end: Arc<dyn Fn() + Send + Sync>,
+    /// What ends the process once everything is written ([`ExitNet::leave_now`]).
+    leave: Arc<dyn Fn() + Send + Sync>,
     /// Changes on every start and stand-down: a started guard fires only while it still holds the value it was started
     /// with.
     turn: Arc<AtomicU64>,
@@ -26,8 +28,10 @@ pub(crate) struct ExitNet {
 
 impl ExitNet {
     /// A guard that runs `end` `delay` after it is started, unless it is stood down first.
+    /// [`ExitNet::leave_now`] runs `end` as well.
     pub(crate) fn new(delay: Duration, end: impl Fn() + Send + Sync + 'static) -> ExitNet {
-        ExitNet { delay, end: Arc::new(end), turn: Arc::new(AtomicU64::new(0)), armed: false }
+        let end: Arc<dyn Fn() + Send + Sync> = Arc::new(end);
+        ExitNet { delay, leave: Arc::clone(&end), end, turn: Arc::new(AtomicU64::new(0)), armed: false }
     }
 
     /// The guard on this process. Everything is written by the time it fires; it removes the control file (`control`)
@@ -35,10 +39,19 @@ impl ExitNet {
     /// lock and a listening socket, both released by the system when the process ends, so the next start is the
     /// first instance again.
     pub(crate) fn process(control: Option<PathBuf>) -> ExitNet {
-        ExitNet::new(DELAY, move || {
+        let (fired, left) = (control.clone(), control);
+        let mut net = ExitNet::new(DELAY, move || {
             log::warn!("exit: the process was still running {} s after its quit was accepted; ending it", DELAY.as_secs());
-            leave(control.as_deref());
-        })
+            leave(fired.as_deref());
+        });
+        net.leave = Arc::new(move || leave(left.as_deref()));
+        net
+    }
+
+    /// Ends the process now: everything is written. On a Windows desktop this skips the graphics teardown, whose dx12
+    /// queue wait has no time limit. Under test it runs what the test gave [`ExitNet::new`].
+    pub(crate) fn leave_now(&self) {
+        (self.leave)();
     }
 
     /// Whether the guard is started.
@@ -113,6 +126,15 @@ mod tests {
         while ends.load(Ordering::SeqCst) == 0 && std::time::Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));
         }
+    }
+
+    /// Leaving now runs the end at once, with no guard started.
+    #[test]
+    fn leaving_now_ends_at_once() {
+        let (net, ends) = counted(Duration::from_secs(3600));
+        net.leave_now();
+        assert_eq!(ends.load(Ordering::SeqCst), 1);
+        assert!(!net.armed());
     }
 
     #[test]

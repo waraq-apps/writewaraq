@@ -77,6 +77,8 @@ struct App {
     exit: Option<Box<dyn FnOnce()>>,
     /// Ends the process if it is still running a while after its quit was accepted and everything was written out.
     exit_net: exit_net::ExitNet,
+    /// The app's context, for the window placement writes at exit ([`App::write_out`]), which `on_exit` is not given.
+    ctx: egui::Context,
 }
 
 impl App {
@@ -132,8 +134,10 @@ impl App {
 
     /// What must be on disk before the process ends: the jobs being sent reach the spooler first, recovery finishes
     /// its copies and drops those no document needs, and the preferences are written. Runs when the quit is accepted
-    /// and again in [`Self::finish`], which then finds nothing left.
+    /// and again in [`Self::finish`], which then finds nothing left. The window placement goes too: the write in flight is
+    /// waited for and a change its interval still held back is written (the runtime writes it on a thread of its own).
     fn write_out(&mut self) {
+        waraq::ui::runtime::windows::finish_placement_writes(&self.ctx);
         self.spool.shutdown();
         self.app.session.finish_recovery();
         if let Err(e) = self.settings.lock().flush() {
@@ -141,8 +145,22 @@ impl App {
         }
     }
 
-    /// Everything that must happen before the process ends, whichever way the window closes.
+    /// Everything that must happen before the process ends, whichever way the window closes. eframe calls it from
+    /// `save_and_destroy` once its own storage (window settings, egui memory, `App::save`) is saved and flushed; the
+    /// graphics teardown comes after it. Everything is written out first, so that a Windows shutdown, the exit guard or
+    /// Task Manager ending the program during the step before leaving loses nothing; the step's own changes are written
+    /// by a second pass, which finds nothing else left.
+    ///
+    /// On Windows the windows are hidden before that step, so the program is gone from the screen at once, and the
+    /// process ends here instead of going on into the graphics teardown: dropping the wgpu queue waits in dx12's
+    /// `Queue::wait_for_idle` with no time limit while the software renderer is still drawing. Nothing after this point
+    /// saves anything (the app, its host and its windows keep no state that is written on drop). The exit guard stays
+    /// as the second line.
     fn finish(&mut self) {
+        self.write_out();
+        #[cfg(windows)]
+        hide_this_threads_windows();
+        self.before_leaving();
         self.write_out();
         if let Some(file) = self.control.take() {
             file.remove();
@@ -154,6 +172,29 @@ impl App {
         if let Some(exit) = self.exit.take() {
             exit();
         }
+        #[cfg(windows)]
+        self.exit_net.leave_now();
+    }
+
+    /// The one place for a step that must run on the main thread before the process ends, once everything is written
+    /// out and the windows are hidden: the AI panels close their browser views here so that the sign-in is saved
+    /// (0.20.16). Such a step brings its own time limit (3 s, reading the window messages while it waits): a browser
+    /// view's objects can be closed only on the window thread, and its exit message arrives only while that thread
+    /// reads messages.
+    #[allow(clippy::unused_self, reason = "the AI panels' step goes here")]
+    fn before_leaving(&mut self) {}
+}
+
+/// Hides every window of the calling thread (eframe's windows are the main thread's), so the app is gone from the
+/// screen and the taskbar while the process ends.
+#[cfg(windows)]
+fn hide_this_threads_windows() {
+    let hidden = winsafe::EnumThreadWindows(winsafe::GetCurrentThreadId(), |window: winsafe::HWND| {
+        window.ShowWindow(winsafe::co::SW::HIDE);
+        true
+    });
+    if let Err(e) = hidden {
+        log::warn!("exit: couldn't hide the windows: {e}");
     }
 }
 
@@ -1006,6 +1047,7 @@ fn main() -> eframe::Result {
             control: control_server,
             instance,
             exit_net: exit_net::ExitNet::process(control_file),
+            ctx: ctx.clone(),
             exit: Some(Box::new(move || {
                 nightly_session::finish_once(&session_for_exit, noticed_for_exit.load(std::sync::atomic::Ordering::Relaxed));
             })),
@@ -1190,12 +1232,19 @@ mod smoke {
         /// The app as `main` builds it, minus the window: the runtime installed before the first
         /// frame, a desktop host with a file service and a print spool, one blank document.
         fn new() -> Run {
+            let (settings, _) = prefs::open(false, &mut Store::in_memory());
+            // Never ends the test process: its delay outlasts the test, and leaving at the end of `finish` does nothing.
+            let net = exit_net::ExitNet::new(std::time::Duration::from_secs(24 * 3600), || {});
+            Run::with(settings, net, Arc::new(Mutex::new(Store::in_memory())))
+        }
+
+        /// [`Run::new`] over these settings, this exit guard and this window placement store.
+        fn with(settings: SharedSettings<Prefs>, exit_net: exit_net::ExitNet, placement: Arc<Mutex<Store>>) -> Run {
             let ctx = egui::Context::default();
             // The test finds the prompt's button in the AccessKit tree, which egui builds only once AccessKit is on
             // (a screen reader turns it on in the app; `Frames::over` keeps the context's own options).
             ctx.enable_accesskit();
             let (files, panels) = FileService::new(Wake::new(|| {}));
-            let (settings, _) = prefs::open(false, &mut Store::in_memory());
             let lang = writewaraq_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
             let host = Arc::new(
                 Host::builder(writewaraq_ui_egui::app_for(&lang))
@@ -1207,7 +1256,7 @@ mod smoke {
             );
             let spec = InstallSpec::new(ShellInfo::current(), Arc::new(SystemWindows))
                 .app_id("com.waraqapps.writewaraq")
-                .placement(Arc::new(Mutex::new(Store::in_memory())));
+                .placement(placement);
             embed::install(&ctx, spec, &writewaraq_ui_egui::ui_fonts(lang)).map_err(|e| e.to_string()).unwrap();
             let mut frames = Frames::over(ctx.clone());
             frames.screen(egui::vec2(1440.0, 920.0));
@@ -1228,8 +1277,8 @@ mod smoke {
                     control: None,
                     instance: None,
                     exit: None,
-                    // Never ends the test process: its delay outlasts the test.
-                    exit_net: exit_net::ExitNet::new(std::time::Duration::from_secs(24 * 3600), || {}),
+                    exit_net,
+                    ctx: ctx.clone(),
                 },
                 frames,
                 ctx,
@@ -1311,15 +1360,20 @@ mod smoke {
         assert!(run.app.app.dialog_host_mut().shows_modal(), "the Save Changes prompt shows");
 
         let tree = run.frames.tree();
-        // The framework words the answer "Don't Save" on every OS (waraq-libs 92ed66b43).
-        let dont_save = "Don't Save";
+        // The framework words the answer "Don't Save" on every OS (waraq-libs 92ed66b43); the English catalog may write
+        // its apostrophe as a typographic one.
+        let dont_save = |name: &str| name.replace('\u{2019}', "'").eq_ignore_ascii_case("Don't Save");
         // A button is named by the label inside it (`labelled_by`) as often as by its own name, and the label's own
         // node is no button: the testing module's `name` and `is_interactive` read it as the fixture's `by_label` does.
-        let button = tree
-            .keys()
-            .into_iter()
-            .find(|key| waraq::ui::testing::access::name(&tree, *key) == Some(dont_save) && waraq::ui::testing::access::is_interactive(&tree, *key))
-            .expect("the prompt has a button for Don't Save");
+        let buttons: Vec<_> = tree.keys().into_iter().filter(|key| waraq::ui::testing::access::is_interactive(&tree, *key)).collect();
+        let button = buttons
+            .iter()
+            .copied()
+            .find(|key| waraq::ui::testing::access::name(&tree, *key).is_some_and(dont_save))
+            .unwrap_or_else(|| {
+                let names: Vec<_> = buttons.iter().map(|key| waraq::ui::testing::access::name(&tree, *key)).collect();
+                panic!("the prompt has a button for Don't Save; the named controls are {names:?}")
+            });
         let press = egui::Event::AccessKitActionRequest(egui::accesskit::ActionRequest {
             action: egui::accesskit::Action::Click,
             target_tree: egui::accesskit::TreeId::ROOT,
@@ -1339,6 +1393,132 @@ mod smoke {
             assert!(closed, "Don't Save lets the close through");
         }
         assert!(run.app.app.quit_accepted && run.app.exit_net.armed(), "the accepted quit writes out and starts the exit guard");
+    }
+
+    /// `finish` writes everything out, the window placement too (a change the runtime's write interval still held back
+    /// reaches the file), and then, on Windows, leaves at once; elsewhere it returns and eframe goes on as before.
+    #[test]
+    fn finish_writes_everything_out_then_leaves_on_windows() {
+        let left = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let seen = Arc::clone(&left);
+        let (settings, _) = prefs::open(false, &mut Store::in_memory());
+        let net = exit_net::ExitNet::new(std::time::Duration::from_secs(24 * 3600), move || {
+            seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        });
+        let dir = std::env::temp_dir().join(format!("wc-finish-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join(restore::FILE_NAME);
+        let placement = Arc::new(Mutex::new(Store::at(&file)));
+        let mut run = Run::with(settings, net, Arc::clone(&placement));
+        run.settle();
+        let place = waraq::behavior::placement::Placement::new([1234.0, 777.0], 1.0);
+        placement.lock().unwrap().set("finish-test", &place);
+        eframe::App::on_exit(&mut run.app);
+        assert_eq!(Store::at(&file).get("finish-test"), Some(place), "the window placement held back is written at exit");
+        assert_eq!(left.load(std::sync::atomic::Ordering::SeqCst), usize::from(cfg!(windows)), "Windows leaves at the end of finish");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The normal quit on Windows, in a process of its own (this test binary run again): a recovery copy exists and a
+    /// setting is changed just before the quit; the quit is answered with Don't Save and accepted; eframe's `on_exit`
+    /// ends the process from `finish`. Then: exit code 0, the setting is on disk, no recovery copy is left (the next
+    /// start offers nothing to recover), the control file is gone and the next start is the first instance again.
+    #[cfg(windows)]
+    #[test]
+    fn the_normal_quit_ends_the_process_with_everything_written() {
+        const CHILD: &str = "WRITEWARAQ_QUIT_CHILD";
+        const MARK: &str = "quit-test-setting-written";
+        let name = "smoke::the_normal_quit_ends_the_process_with_everything_written";
+        if let Some(dir) = std::env::var_os(CHILD) {
+            quit_child(std::path::Path::new(&dir), MARK);
+        }
+        let dir = std::env::temp_dir().join(format!("wc-quit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = format!("writewaraq-quit-test-{}", std::process::id());
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([name, "--exact", "--test-threads=1"])
+            .env(CHILD, &dir)
+            .env("WRITEWARAQ_PROFILE_DIR", &dir)
+            .env("WRITEWARAQ_QUIT_APP", &app)
+            .env_remove("WRITEWARAQ_NO_PREFS")
+            .status()
+            .unwrap();
+        assert_eq!(status.code(), Some(0), "the quit ends the process from finish with exit code 0 (3 to 8: a step of the child failed)");
+        let files = files_under(&dir);
+        assert!(
+            files.iter().filter(|f| !f.starts_with(dir.join("recovery"))).any(|f| std::fs::read_to_string(f).is_ok_and(|s| s.contains(MARK))),
+            "the setting changed just before the quit is on disk: {files:?}"
+        );
+        assert!(!files.iter().any(|f| is_snapshot(f)), "no recovery copy is left for the next start to offer: {files:?}");
+        assert!(!dir.join("control.token").exists(), "the control file is removed");
+        match waraq_single_instance::claim(&app, &[]) {
+            waraq_single_instance::Launch::Primary(_) => {}
+            _ => panic!("the next start is the first instance again, not 'already running'"),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The child of [`the_normal_quit_ends_the_process_with_everything_written`]: never returns. Exit codes 3 to 8 say
+    /// which step failed; 0 is the quit ending the process from `finish`.
+    #[cfg(windows)]
+    fn quit_child(dir: &std::path::Path, mark: &str) -> ! {
+        let app = std::env::var("WRITEWARAQ_QUIT_APP").unwrap_or_default();
+        let waraq_single_instance::Launch::Primary(instance) = waraq_single_instance::claim(&app, &[]) else {
+            std::process::exit(3);
+        };
+        let control = dir.join("control.token");
+        std::fs::write(&control, "token").unwrap();
+        let (settings, _) = prefs::open(true, &mut Store::in_memory());
+        let mut run = Run::with(settings, exit_net::ExitNet::process(Some(control)), Arc::new(Mutex::new(Store::in_memory())));
+        run.app.instance = Some(instance);
+        if run.app.app.session.enable_recovery(dir.join("recovery"), Arc::new(|| {})).is_err() {
+            std::process::exit(4);
+        }
+        run.settle();
+        run.app.app.run("text.insert", json!({"text": "Words for recovery"})).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while !files_under(&dir.join("recovery")).iter().any(|f| is_snapshot(f)) {
+            if std::time::Instant::now() > deadline {
+                std::process::exit(5);
+            }
+            run.settle();
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        run.app.settings.lock().update(|p| p.editing.custom_dictionary = Some(mark.into()));
+        if run.close_request_is_let_through() {
+            std::process::exit(6);
+        }
+        run.settle();
+        run.app.app.run("ui.saveChanges", json!({"answer": "dontSave"})).unwrap();
+        run.settle();
+        if !run.close_request_is_let_through() || !run.app.exit_net.armed() {
+            std::process::exit(7);
+        }
+        eframe::App::on_exit(&mut run.app);
+        std::process::exit(8);
+    }
+
+    /// Every file under `dir`, at any depth.
+    #[cfg(windows)]
+    fn files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+        let mut out = Vec::new();
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                out.extend(files_under(&path));
+            } else {
+                out.push(path);
+            }
+        }
+        out
+    }
+
+    /// A recovery copy: `snapshot-….json`, or one still being written (`pending-….tmp`).
+    #[cfg(windows)]
+    fn is_snapshot(path: &std::path::Path) -> bool {
+        path.file_name().and_then(|n| n.to_str()).is_some_and(|n| (n.starts_with("snapshot-") && n.ends_with(".json")) || n.starts_with("pending-"))
     }
 
     /// An accepted quit starts the exit guard; a document opened from outside afterwards (a second start, a drop)
