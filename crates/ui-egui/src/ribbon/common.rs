@@ -116,19 +116,15 @@ fn two_rows_aligned(ui: &mut Ui, centred: bool, mut row: impl FnMut(&mut Ui, usi
 /// Shows a ribbon gallery with the old ribbon's 20-point small rows for its column of scroll buttons, in the middle of
 /// the ribbon's body. A gallery is as high as its tiles or that column of three, whichever is taller, and its tiles
 /// take that height: with the ribbon's 24-point rows the column would outgrow the tiles and stretch them out of shape.
-/// The body's height left over is shared above and under the gallery, so it leaves no band of its own over the title.
+/// The group centres it in the body's height (waraq-libs v1.0.38), so it leaves no band of its own over the title.
 /// `None` when the gallery wasn't shown this pass.
 pub(crate) fn gallery_rows<R>(ui: &mut Ui, mut show: impl FnMut(&mut Ui) -> R) -> Option<R> {
-    // lean: the old ribbon's 20-point rows, so the column of three scroll buttons fits a 60-point gallery, and the
-    // centring below assumes that height; the framework should give a gallery its row height and centre it itself
-    // (waraq-apps/waraq-libs#4369).
+    // lean: the old ribbon's 20-point rows, so the column of three scroll buttons fits a 60-point gallery; the framework
+    // should give a gallery its row height itself (waraq-apps/waraq-libs#4369).
     const ROW: u8 = 20;
-    let body = 3.0 * f32::from(super::RIBBON_LOOK.row) + 2.0 * Gap::Tight.points(ui);
-    let air = ((body - 3.0 * f32::from(ROW)) / 2.0).max(0.0);
     Stack::new()
         .gap(Gap::None)
         .show(ui, |ui, _| {
-            ui.add_space(air);
             waraq::ui::runtime::env::with_env(
                 ui,
                 |overrides| {
