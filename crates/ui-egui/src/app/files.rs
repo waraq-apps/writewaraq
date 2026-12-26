@@ -297,44 +297,7 @@ impl WordApp {
 
     /// Whether the window may close now, for the platform's close request: `Hold` while a close
     /// operation runs or only one window of several closes, else as [`Self::close_requested`].
-    /// A `Close` with nothing left running (no print being sent, no save or export waiting for its
-    /// answer, no Save Changes prompt) marks the whole app's quit as accepted ([`Self::quit_accepted`]).
     pub fn close_decision(&mut self) -> CloseDecision {
-        let decision = self.decide_close();
-        if decision == CloseDecision::Close && !self.printing.busy() && self.saves_in_flight.is_empty() && self.closing.is_none() {
-            if !self.quit_accepted {
-                self.quit_snapshot = Some(QuitSnapshot::of(&self.session));
-            }
-            self.quit_accepted = true;
-        } else if decision == CloseDecision::Hold {
-            self.withdraw_quit();
-        }
-        decision
-    }
-
-    /// Whether the accepted quit still stands. It falls when the app lives on: a Save Changes prompt opens, a print
-    /// is being sent, a save or export waits for its answer, a document opens (from outside, too), one closes, or the
-    /// active document is edited. Read every frame by the desktop driver, which stops its exit guard when it falls.
-    pub fn quit_holds(&mut self) -> bool {
-        if self.quit_accepted
-            && (self.closing.is_some()
-                || self.printing.busy()
-                || !self.saves_in_flight.is_empty()
-                || !self.quit_snapshot.as_ref().is_some_and(|s| s.stands(&self.session)))
-        {
-            self.withdraw_quit();
-        }
-        self.quit_accepted
-    }
-
-    /// The quit no longer stands.
-    fn withdraw_quit(&mut self) {
-        self.quit_accepted = false;
-        self.quit_snapshot = None;
-    }
-
-    /// [`Self::close_decision`]'s answer.
-    fn decide_close(&mut self) -> CloseDecision {
         if self.raise_closing().is_some() {
             return CloseDecision::Hold;
         }
@@ -963,24 +926,4 @@ pub(crate) fn suggested_stem(text: &str) -> Option<String> {
     }
     let words = words.trim_matches(|c: char| c == '.' || c.is_whitespace()).to_string();
     (!words.is_empty()).then_some(words)
-}
-
-/// The documents as a quit was accepted ([`WordApp::quit_holds`]).
-pub(crate) struct QuitSnapshot {
-    /// The open documents and whether each had unsaved changes.
-    documents: Vec<(u64, bool)>,
-    /// The active document and its revision.
-    active: (u64, u64),
-}
-
-impl QuitSnapshot {
-    fn of(session: &writewaraq_engine::Session) -> QuitSnapshot {
-        QuitSnapshot { documents: session.documents().iter().map(|d| (d.id, d.dirty)).collect(), active: (session.document_id(), session.rev()) }
-    }
-
-    /// Whether `session` is as the quit left it: no document opened since and none edited. Documents may have closed.
-    fn stands(&self, session: &writewaraq_engine::Session) -> bool {
-        let unchanged = session.documents().iter().all(|d| self.documents.iter().any(|&(id, dirty)| id == d.id && (dirty || !d.dirty)));
-        unchanged && (session.document_id() != self.active.0 || session.rev() == self.active.1)
-    }
 }

@@ -193,8 +193,6 @@ impl WordApp {
             frame_ms: _,
             quit_requested: _,
             quit_recheck: _,
-            quit_accepted: _,
-            quit_snapshot: _,
             autosave: _,
             zotero: _,
             ctx: _,

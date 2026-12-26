@@ -461,7 +461,6 @@ fn quit_commits_the_focused_fields_draft_before_asking() {
     host_close(&mut h);
     let a = h.state();
     assert_eq!(prompt(a), Some("saveChanges"), "root close asks about the committed title");
-    assert!(!a.quit_accepted, "a quit that turned into a prompt is not accepted");
 
     // The app menu's Quit (⌘Q), then the close the host sends once `quit_requested` is set.
     let mut h = typed_title();
@@ -477,12 +476,10 @@ fn quit_commits_the_focused_fields_draft_before_asking() {
         a.quit_requested
     );
     assert_eq!(caption(a).as_deref(), Some("Prices"), "the prompt is about the committed title");
-    assert!(!a.quit_accepted, "ui.quit's clean start turned into a prompt: not accepted");
 
     // Don't Save answers the quit: it is not asked again, though the last document stays open and modified.
     h.state_mut().run("ui.saveChanges", json!({"answer": "dontSave"})).unwrap();
     assert!(h.state().quit_requested, "Don't Save quits");
     host_close(&mut h);
     assert!(h.state().quit_requested && prompt(h.state()).is_none(), "the answered quit is not asked about again");
-    assert!(h.state_mut().quit_holds(), "the answered quit is accepted and stands");
 }

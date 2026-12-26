@@ -45,11 +45,6 @@ impl Control {
 pub struct TokenFile(Option<PathBuf>);
 
 impl TokenFile {
-    /// The file this run wrote, for the exit guard to remove if it ends the process.
-    pub fn path(&self) -> Option<PathBuf> {
-        self.0.clone()
-    }
-
     /// Removes the file this run wrote.
     pub fn remove(self) {
         remove(self.0.as_deref());

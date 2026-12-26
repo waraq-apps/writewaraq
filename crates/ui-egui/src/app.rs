@@ -17,7 +17,6 @@ mod commands;
 mod control;
 mod files;
 pub(crate) use files::Closing;
-pub(crate) use files::QuitSnapshot;
 #[cfg(test)]
 pub(crate) use files::suggested_stem;
 pub(crate) mod fonts;
@@ -140,8 +139,6 @@ impl WordApp {
             frame_ms: 0.0,
             quit_requested: false,
             quit_recheck: false,
-            quit_accepted: false,
-            quit_snapshot: None,
             autosave: true,
             zotero: zotero::ZoteroLink::default(),
             ctx: None,

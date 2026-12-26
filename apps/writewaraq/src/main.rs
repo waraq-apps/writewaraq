@@ -19,7 +19,6 @@ mod build_channel;
 mod build_flavor;
 mod control_server;
 mod default_apps;
-mod exit_net;
 mod launch_profile;
 #[cfg(target_os = "macos")]
 mod native_menu;
@@ -75,8 +74,6 @@ struct App {
     /// The app binary's last step as the app leaves, run once at the end of `finish` (a Nightly
     /// quit ends the process inside AppKit's terminate, after eframe's `on_exit`).
     exit: Option<Box<dyn FnOnce()>>,
-    /// Ends the process if it is still running a while after its quit was accepted and everything was written out.
-    exit_net: exit_net::ExitNet,
 }
 
 impl App {
@@ -107,18 +104,6 @@ impl App {
         // The decision holds the close while a Save Changes prompt is open; a closure over
         // `close_requested` would ask again on every frame of the prompt.
         embed::logic(ctx, || self.app.close_decision());
-        // The whole app's quit is accepted: everything is written out now, then the exit guard starts, before any
-        // window or its graphics goes. One window of several closing never gets here.
-        // It stands down as soon as the quit no longer stands (a prompt, a document opened from outside, a new edit):
-        // the app lives on, and recovery, which `write_out` left running, makes its copies as before.
-        if self.app.quit_holds() {
-            if !self.exit_net.armed() {
-                self.write_out();
-                self.exit_net.arm();
-            }
-        } else if self.exit_net.disarm() {
-            log::warn!("exit: the accepted quit no longer stands; the exit guard stands down");
-        }
     }
 
     /// One pass of the root window's UI.
@@ -130,20 +115,14 @@ impl App {
         self.panels.pump_with(self.app.dialog_host_mut(), frame);
     }
 
-    /// What must be on disk before the process ends: the jobs being sent reach the spooler first, recovery finishes
-    /// its copies and drops those no document needs, and the preferences are written. Runs when the quit is accepted
-    /// and again in [`Self::finish`], which then finds nothing left.
-    fn write_out(&mut self) {
+    /// Everything that must happen before the process ends, whichever way the window closes.
+    fn finish(&mut self) {
+        // Jobs being sent finish first, so the spooler has them before the process exits.
         self.spool.shutdown();
         self.app.session.finish_recovery();
         if let Err(e) = self.settings.lock().flush() {
             log::warn!("preferences: {e}");
         }
-    }
-
-    /// Everything that must happen before the process ends, whichever way the window closes.
-    fn finish(&mut self) {
-        self.write_out();
         if let Some(file) = self.control.take() {
             file.remove();
         }
@@ -994,7 +973,6 @@ fn main() -> eframe::Result {
                 );
             noticed_in_window.store(true, std::sync::atomic::Ordering::Relaxed);
         }
-        let control_file = control_server.as_ref().and_then(control_server::TokenFile::path);
         Ok(Box::new(App {
             #[cfg(target_os = "macos")]
             native_menu: native_menu::install(&ctx, &app),
@@ -1005,7 +983,6 @@ fn main() -> eframe::Result {
             spool,
             control: control_server,
             instance,
-            exit_net: exit_net::ExitNet::process(control_file),
             exit: Some(Box::new(move || {
                 nightly_session::finish_once(&session_for_exit, noticed_for_exit.load(std::sync::atomic::Ordering::Relaxed));
             })),
@@ -1228,8 +1205,6 @@ mod smoke {
                     control: None,
                     instance: None,
                     exit: None,
-                    // Never ends the test process: its delay outlasts the test.
-                    exit_net: exit_net::ExitNet::new(std::time::Duration::from_secs(24 * 3600), || {}),
                 },
                 frames,
                 ctx,
@@ -1306,7 +1281,6 @@ mod smoke {
         run.app.app.run("text.insert", json!({"text": "unsaved"})).unwrap();
         run.settle();
         assert!(!run.close_request_is_let_through(), "a modified document holds the close");
-        assert!(!run.app.exit_net.armed(), "a held close starts no exit guard");
         run.settle();
         assert!(run.app.app.dialog_host_mut().shows_modal(), "the Save Changes prompt shows");
 
@@ -1338,35 +1312,6 @@ mod smoke {
         } else {
             assert!(closed, "Don't Save lets the close through");
         }
-        assert!(run.app.app.quit_accepted && run.app.exit_net.armed(), "the accepted quit writes out and starts the exit guard");
-    }
-
-    /// An accepted quit starts the exit guard; a document opened from outside afterwards (a second start, a drop)
-    /// stands it down, and it never fires on the program that lives on.
-    #[test]
-    fn a_document_opened_after_the_accepted_quit_stands_the_exit_guard_down() {
-        use std::sync::atomic::{AtomicUsize, Ordering};
-        let mut run = Run::new();
-        let ends = Arc::new(AtomicUsize::new(0));
-        let seen = Arc::clone(&ends);
-        run.app.exit_net = exit_net::ExitNet::new(std::time::Duration::from_millis(300), move || {
-            seen.fetch_add(1, Ordering::SeqCst);
-        });
-        run.settle();
-        let _ = run.close_request_is_let_through();
-        assert!(run.app.app.quit_accepted && run.app.exit_net.armed(), "nothing unsaved: the quit is accepted and the guard starts");
-
-        let dir = std::env::temp_dir().join(format!("wc-exit-guard-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("opened.txt");
-        std::fs::write(&path, "Opened words").unwrap();
-        run.sender.dropped(vec![DroppedFile { path: Some(path), name: "opened.txt".into(), bytes: None }]);
-        run.settle();
-        let _ = std::fs::remove_dir_all(dir);
-        assert!(!run.app.exit_net.armed(), "the opened document stands the guard down");
-        std::thread::sleep(std::time::Duration::from_millis(900));
-        assert_eq!(ends.load(Ordering::SeqCst), 0, "the guard never fires on the program that lives on");
-        assert!(run.app.app.session.doc.plain_text(writewaraq_doc::StoryRef::Body).contains("Opened words"), "the document is open");
     }
 
     /// A native menu selection reaches the hosted About dialog, including its credits, and Escape
