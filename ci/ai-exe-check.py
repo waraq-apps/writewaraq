@@ -401,7 +401,7 @@ def page_box(pid):
     return found[0]
 
 
-def mouse(x, y, press=False):
+def mouse(x, y, press=False, pause=1):
     """The runner's own pointer, as a person's would move and click."""
     user32 = ctypes.windll.user32
     user32.SetCursorPos(int(x), int(y))
@@ -410,7 +410,7 @@ def mouse(x, y, press=False):
         time.sleep(0.2)
         user32.mouse_event(0x0002, 0, 0, 0, 0)  # down and up together: two slow frames apart reads as a long press
         user32.mouse_event(0x0004, 0, 0, 0, 0)
-        time.sleep(1)
+        time.sleep(pause)
 
 
 def type_keys(words):
@@ -702,18 +702,24 @@ def half_typed():
 step("half-typed text stays, and the keyboard returns to the page after a dialog", half_typed)
 
 
-def back_to_document():
-    left, top, _, bottom = page_box(p.pid)
-    mouse(left - 250, (top + bottom) / 2, press=True)
-    call("ui.inspect")  # two answers: a frame has seen the click and given the keyboard back
-    call("ui.inspect")
+def click_and_type(what):
+    """The keyboard is in the page; a click on the document and typing with no pause at all: every letter has to land
+    in the document and none in the page."""
+    left, top, right, bottom = page_box(p.pid)
+    mouse(left + 100, top + 215, press=True)  # into the stand-in's text box
+    type_keys("here")
+    wait(f"{what}: the typing in the page, got {TYPED[-1]!r}", lambda: "here" in TYPED[-1], 15)
+    typed = TYPED[-1]
+    width = ctypes.windll.user32.GetSystemMetrics(0)
+    x = left - 250 if left > width - right else right + 250  # the side of the panel the document is on
+    mouse(x, (top + bottom) / 2, press=True, pause=0)
     type_keys("zebra")
-    shot("j-back-to-document")
-    assert "zebra" in text() and TYPED[-1] == "half typed", (text(), TYPED[-1])
+    shot(f"j-back-to-document-{what}")
+    assert "zebra" in text() and TYPED[-1] == typed, f"{what}: the page holds {TYPED[-1]!r}, the document {text()[:300]}"
     run("edit.undo")
 
 
-step("clicking the document takes the keyboard back from the page", back_to_document)
+step("clicking the document takes the keyboard back from the page", lambda: click_and_type("english"))
 
 
 def no_blink():
@@ -734,6 +740,33 @@ def no_blink():
 
 
 step("moving the pointer never hides the page", no_blink)
+
+
+def second_window_keyboard(what):
+    """As click_and_type, with a second document window open behind the panel's one; that window is closed after."""
+    def current():
+        return [d for d in run("view.switchWindows")["documents"] if d["active"]][0]["id"]
+
+    first = current()
+    run("file.new")
+    time.sleep(4)
+    second = current()
+    run("view.switchWindows", id=first)
+    time.sleep(3)
+    maximise(p.pid)
+    run("view.switchWindows", id=first)
+    time.sleep(3)
+    try:
+        shows(p, 1, f"{what}: back in the panel's window")
+        click_and_type(what)
+    finally:
+        run("view.switchWindows", id=second)
+        run("file.close", force=True)
+        run("view.switchWindows", id=first)
+        time.sleep(3)
+
+
+step("two windows: clicking the document takes the keyboard back from the page", lambda: second_window_keyboard("two-windows-english"))
 
 
 def two_documents():
@@ -829,6 +862,8 @@ def ar_copy_replace():
 
 
 step("Arabic from the start: copy, replace, one undo", ar_copy_replace)
+step("Arabic: clicking the document takes the keyboard back from the page", lambda: click_and_type("arabic"))
+step("Arabic, two windows: clicking the document takes the keyboard back from the page", lambda: second_window_keyboard("two-windows-arabic"))
 
 
 def ar_close_print_dialog():

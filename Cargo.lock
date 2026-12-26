@@ -7854,13 +7854,15 @@ dependencies = [
 [[package]]
 name = "waraq-ai-panel"
 version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?rev=93952e452398c1996c857d36f4a744d00c24dc94#93952e452398c1996c857d36f4a744d00c24dc94"
+source = "git+https://github.com/waraq-apps/waraq-libs?rev=3938ba742bbbe13b54594d4f579dd230871854db#3938ba742bbbe13b54594d4f579dd230871854db"
 dependencies = [
  "egui",
  "keyring",
  "serde_json",
  "ureq",
  "webview2-com",
+ "windows-core",
+ "windows-sys 0.61.2",
  "wry",
 ]
 

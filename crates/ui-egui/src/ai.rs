@@ -227,6 +227,21 @@ fn layer_over(ctx: &egui::Context, room: egui::Rect) -> bool {
     over.is_some()
 }
 
+impl WordApp {
+    /// For the very end of the app, before the process is ended: closes the panel's pages and waits up to three
+    /// seconds for their browser processes, so the sign-in is on disk. `false` when the three seconds ran out.
+    pub fn close_assistant_pages(&mut self) -> bool {
+        #[cfg(windows)]
+        if let Some(panel) = self.ai.panel.as_mut()
+            && !panel.close_pages(std::time::Duration::from_secs(3))
+        {
+            log::warn!("ai panel: its browser was still running after 3 s");
+            return false;
+        }
+        true
+    }
+}
+
 /// The panel closes with the window it belongs to; its page goes with that window.
 pub(crate) fn follow_windows(app: &mut WordApp) {
     if app.ai.owner.is_some_and(|w| !app.windows.has(w)) {
