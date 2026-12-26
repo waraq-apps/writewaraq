@@ -622,7 +622,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [main, close, state]
+        part: [main, close, state, press]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -662,7 +662,7 @@ jobs:
             Add-Content $hosts "`n127.0.0.1 $h`n::1 $h"
           }
           ipconfig /flushdns | Out-Null
-          python -m pip install --quiet pillow cryptography
+          python -m pip install --quiet pillow cryptography uiautomation
           $env:PACKAGE_SHA256 = (Get-FileHash (Get-ChildItem package\*.zip).FullName).Hash.ToLower()
           $env:PART = '${{ matrix.part }}'
           python ci/ai-exe-check.py $old $new "$env:RUNNER_TEMP\ai-exe"

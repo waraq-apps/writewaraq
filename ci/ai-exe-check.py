@@ -1305,6 +1305,136 @@ if PART == "close":
         step(f"panel {state}: close button, two windows", lambda state=state: closes_two_windows(NEW / "WriteWaraq.exe", state))
     step("twenty-four quits in a row", many_closes)
 
+PRESS_TEXT = "Press here."
+PRESS_WORDS = {"en": ("Styles", "More", "Bold"), "ar": ("الأنماط", "المزيد", "غامق")}
+
+
+def buttons(pid, name):
+    """The buttons of that name as Windows accessibility has them: the screen rectangle of the real control."""
+    import uiautomation as auto
+
+    found = []
+    for control, _ in auto.WalkControl(auto.ControlFromHandle(app_window(pid)), maxDepth=40):
+        if control.ControlTypeName == "ButtonControl" and control.Name.strip().startswith(name):
+            r = control.BoundingRectangle
+            if r.right > r.left:
+                found.append((r.left, r.top, r.right, r.bottom))
+    return found
+
+
+def proper_press(rect):
+    """Pointer moved, a frame, down, a frame, up: a click as a hand makes it."""
+    user32 = ctypes.windll.user32
+    user32.SetCursorPos((rect[0] + rect[2]) // 2, (rect[1] + rect[3]) // 2)
+    user32.mouse_event(0x0001, 0, 0, 0, 0)
+    call("ui.inspect")
+    user32.mouse_event(0x0002, 0, 0, 0, 0)
+    call("ui.inspect")
+    user32.mouse_event(0x0004, 0, 0, 0, 0)
+    call("ui.inspect")
+    time.sleep(1.5)
+
+
+def press_count(exe, language, panel, tries=10):
+    program = fresh(exe)
+    try:
+        run("ui.language", value=language)
+        time.sleep(3)
+        close_dialogs()
+        styles, more, bold = PRESS_WORDS[language]
+        run("file.new")
+        run("text.insert", text=PRESS_TEXT)
+        run("file.saveAs", path=str(work / f"press-{len(STARTS)}.docx"))
+        if panel != "never opened":
+            run("ui.assistant", provider="Claude")
+            shows(program, 1, "open")
+            time.sleep(4)
+        maximise(program.pid, 9)
+        for width in (1000, 920, 840, 760):
+            call("ui.resize", {"width": width, "height": 700})
+            time.sleep(3)
+            folded = buttons(program.pid, styles)
+            if folded and not buttons(program.pid, more):
+                break
+        else:
+            shot(f"press-not-folded-{language}")
+            raise AssertionError(f"{styles!r} never folded: {folded}")
+        target = min(folded, key=lambda r: r[1])
+
+        def into_page():
+            if panel == "keyboard in the page":
+                left, top, _, _ = page_box(program.pid)
+                mouse(left + 100, top + 215, press=True)  # the stand-in's text box
+
+        def opened():
+            return [r for r in buttons(program.pid, more) if r[1] >= target[1]]
+
+        first = second = never = listed = 0
+        for n in range(tries):
+            into_page()
+            proper_press(target)
+            strip = opened()
+            if strip:
+                first += 1
+            else:
+                never += 1
+                if never <= 2:
+                    shot(f"press-lost-{language}-{panel.split()[0]}-{n}")
+                proper_press(target)
+                strip = opened()
+                if strip:
+                    second, never = second + 1, never - 1
+            if strip:
+                before = len(buttons(program.pid, ""))
+                proper_press(strip[0])
+                time.sleep(3)
+                listed += len(buttons(program.pid, "")) > before
+                type_keys_escape()
+                type_keys_escape()
+        bolded = None
+        if panel == "keyboard in the page":
+            maximise(program.pid)
+            time.sleep(3)
+            bolded = 0
+            for _ in range(tries):
+                run("file.save")
+                run("edit.selectAll")
+                into_page()
+                button = buttons(program.pid, bold)
+                assert button, f"no {bold!r} button"
+                proper_press(min(button, key=lambda r: r[1]))
+                if call("ui.inspect")["dirty"]:
+                    bolded += 1
+                    run("edit.undo")
+    finally:
+        program.kill()
+        time.sleep(3)
+    lost = tries - first
+    told = f"opened by the first press {first}/{tries}, by the second {second}, neither {never}, More list {listed}/{first + second}"
+    return lost, told + (f"; Bold by the first press {bolded}/{tries}" if bolded is not None else "")
+
+
+PRESSED = {}  # language -> first presses lost by 0.20.15
+
+
+def press_step(exe, language, panel):
+    lost, told = press_count(exe, language, panel)
+    if str(exe).startswith(str(OLD)):
+        PRESSED[language] = lost
+    else:
+        assert not lost or PRESSED.get(language), f"0.20.15 loses none and this loses {lost}: {told}"
+    return told
+
+
+if PART == "press":
+    serve()
+    for language in ("en", "ar"):
+        step(f"0.20.15, {language}: real presses on the folded Styles",
+             lambda language=language: press_step(OLD / "writewaraq.exe", language, "never opened"))
+        for panel in ("never opened", "open", "keyboard in the page"):
+            step(f"new, {language}, panel {panel}: real presses on the folded Styles",
+                 lambda language=language, panel=panel: press_step(NEW / "WriteWaraq.exe", language, panel))
+
 if PART == "state":
     serve()
     for how in ("close button", "Restart now (ui.quit)"):
