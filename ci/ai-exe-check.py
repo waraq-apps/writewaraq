@@ -1170,6 +1170,119 @@ def sign_in_survives_an_abrupt_end():
 
 step("the sign-in stand-in survives the program being ended from outside after 10 s", sign_in_survives_an_abrupt_end)
 
+def app_window(pid):
+    user32 = ctypes.windll.user32
+    kind = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    found = []
+
+    def top(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        title = ctypes.create_unicode_buffer(300)
+        user32.GetWindowTextW(hwnd, title, 300)
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and "WriteWaraq" in title.value:
+            found.append(hwnd)
+        return True
+
+    user32.EnumWindows(kind(top), 0)
+    assert len(found) == 1, f"{len(found)} windows"
+    return found[0]
+
+
+def place(pid):
+    box = wintypes.RECT()
+    ctypes.windll.user32.GetWindowRect(app_window(pid), ctypes.byref(box))
+    return (box.left, box.top, box.right, box.bottom)
+
+
+def zoom_now():
+    """The zoom in use. Asked without a value the command also opens its dialog, which is closed again."""
+    zoom = run("view.zoom")["zoom"]
+    close_dialogs()
+    return round(zoom, 2)
+
+
+KEPT = {}  # how it was closed -> what 0.20.15 still had at the next start
+
+
+def what_is_kept(exe, how):
+    """Changes as a person makes them, the window moved last, the quit at once; then what the next start has."""
+    published = str(exe).startswith(str(OLD))
+    name = f"kept-{'old' if published else 'new'}-{how.split()[0]}.docx"
+    program = fresh(exe)
+    try:
+        run("ui.statusCount", value="characters")
+        run("file.new")
+        run("text.insert", text=FIRST)
+        run("file.saveAs", path=str(work / name))
+        run("file.closeDocument")
+        run("file.open", path=str(work / name))
+        run("text.insert", text=" Kept.")
+        run("file.save")
+        run("view.zoom", value=130)
+        maximise(program.pid, 9)  # back from maximised
+        ctypes.windll.user32.SetWindowPos(app_window(program.pid), 0, 137, 91, 1180, 760, 0x0004)
+        before = place(program.pid)
+        if how == "close button":
+            ctypes.windll.user32.PostMessageW(app_window(program.pid), 0x0112, 0xF060, 0)  # what the button sends
+        else:
+            run("ui.quit", force=True)
+        program.wait(SLOW_CLOSE_LIMIT)
+    finally:
+        program.poll() is None and program.kill()
+    time.sleep(3)
+    program = start(exe)
+    try:
+        close_dialogs()
+        after = place(program.pid)
+        files = "".join(f.read_text(encoding="utf-8", errors="replace") for f in SETTINGS.glob("*.toml"))
+        kept = {
+            "window place and size": all(abs(a - b) <= 2 for a, b in zip(after, before)),
+            "zoom": zoom_now() == 1.3,
+            "recent file": name in files,
+            "setting": run("ui.statusCount")["statusCount"] == "characters",
+        }
+    finally:
+        program.kill()
+        time.sleep(3)
+    seen = ", ".join(f"{k} {'kept' if v else 'NOT kept'}" for k, v in kept.items()) + f"; window {before} then {after}"
+    if published:
+        KEPT[how] = kept
+    else:
+        lost = [k for k, v in kept.items() if KEPT[how][k] and not v]
+        assert not lost, f"lost, though 0.20.15 keeps them: {lost}; {seen}"
+    return seen
+
+
+for how in ("close button", "Restart now (ui.quit)"):
+    step(f"0.20.15: what a quit keeps, {how}", lambda how=how: what_is_kept(OLD / "writewaraq.exe", how))
+    step(f"new: what a quit keeps, {how}", lambda how=how: what_is_kept(NEW / "WriteWaraq.exe", how))
+
+
+def sign_in_survives_a_quit():
+    """A sign-in made just before the quit, which hides the windows before the panel is closed."""
+    shutil.rmtree(PAGE_PROFILES, ignore_errors=True)
+    for attempt in ("first", "after"):
+        program = fresh(NEW / "WriteWaraq.exe")
+        try:
+            before = len(REQUESTS)
+            run("ui.assistant", provider="Claude")
+            shows(program, 1, "open")
+            wait("the page asked for", lambda: len(REQUESTS) > before, 30)
+            if attempt == "after":
+                assert REQUESTS[-1][2], "the sign-in stand-in was lost by a normal quit"
+                return "the stand-in cookie was sent again"
+            run("ui.quit", force=True)
+            program.wait(SLOW_CLOSE_LIMIT)
+            time.sleep(10)
+            assert page_processes() == "0", f"{page_processes()} page process(es) left behind"
+        finally:
+            program.poll() is None and program.kill()
+            time.sleep(3)
+
+
+step("the sign-in stand-in survives a quit made straight after it", sign_in_survives_a_quit)
+
 # The new program started the way the old one was (with a file), so the two closes compare.
 p = start(NEW / "WriteWaraq.exe", recent)
 step("new version, opened with a file: closes", lambda: stop(p))
