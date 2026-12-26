@@ -62,14 +62,22 @@ env:
 
 jobs:
   lock:
-    name: Refresh Cargo.lock
+    name: Compile check
     if: inputs.lock
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: windows-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Interface catalogs
+        shell: pwsh
+        run: |
+          $rev = (Get-Content waraq-i18n.rev -TotalCount 1).Trim()
+          git clone --quiet https://github.com/waraq-apps/waraq-i18n.git "$env:RUNNER_TEMP/i18n"
+          git -C "$env:RUNNER_TEMP/i18n" checkout --quiet $rev
+          python packaging/waraq/patch_i18n.py "$env:RUNNER_TEMP/i18n"
+          "WARAQ_I18N_DIR=$env:RUNNER_TEMP/i18n" >> $env:GITHUB_ENV
       - uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
@@ -77,13 +85,37 @@ jobs:
         shell: bash
         run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
       - uses: dtolnay/rust-toolchain@stable
-      # Resolves what changed and keeps every other version as locked.
-      - run: cargo metadata --format-version 1 > /dev/null
-      - uses: actions/upload-artifact@v4
+      - uses: mozilla-actions/sccache-action@v0.0.9
+      - name: Compile through sccache
+        shell: bash
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
         with:
-          name: cargo-lock
-          path: Cargo.lock
-          retention-days: 1
+          shared-key: writewaraq-tests
+          cache-on-failure: true
+      - name: Check and regression tests
+        shell: bash
+        run: |
+          set +e; rc=0
+          cargo check --locked --workspace --all-targets || rc=1
+          cargo test --locked -p writewaraq-engine --lib -- cmd::mailings cmd::para cmd::insert cmd::edit ribbon:: tests::bidi tests::paste cmd::paste || rc=1
+          cargo test --locked -p writewaraq-fonts --lib -- word:: || rc=1
+          cargo test --locked -p writewaraq --bin writewaraq -- exit_net:: smoke:: || rc=1
+          cargo test --locked -p writewaraq-ui-egui --lib -- control::tests::quit_commits_the_focused_fields_draft_before_asking || rc=1
+          cargo test --locked -p writewaraq-layout --lib -- a_paragraph_that_flows || rc=1
+          cargo test --locked -p writewaraq-ui-egui --lib -- ribbon:: canvas:: customize_keyboard:: documents::forwarded_tests dialogs:: icons:: app:: --skip gpu || rc=1
+          cargo test --locked -p writewaraq-ui-egui --lib -- agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows:: keytips:: keys::tests::typing_ keys::tests::tab_ keys::tests::ctrl_tab_ dialogs::dialogs_chart previews:: equation_tab:: dialogs::tests::page_setup print_page:: keys::tests::a_refused_edit keys::tests::an_ended_licence keys::tests::the_owner_plan licence_text_tests:: --skip gpu || rc=1
+          cargo test --locked --workspace --test '*' --no-fail-fast -- --skip help::help_and_h_print_the_options_and_exit 2>&1 | tee integration.txt; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+          WARAQ_SCREENS_DIR="$PWD/screens" WARAQ_SCREENS_ONLY=styles-more cargo test --locked -p writewaraq-ui-egui --lib -- --ignored --exact waraq_screens::gate_screens || rc=1
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: side-check
+          path: |
+            screens
+            integration.txt
+          retention-days: 3
 
   report:
     name: Missing translations
@@ -178,8 +210,7 @@ jobs:
 
   print:
     name: Print check
-    needs: check
-    if: ${{ !inputs.lock && !inputs.upload_only && !inputs.i18n_report }}
+    if: ${{ !cancelled() }}
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
@@ -278,7 +309,7 @@ jobs:
         # A fast subset that needs no GPU: the runner has only a software adapter.
         run: >
           cargo test --locked -p writewaraq-ui-egui --lib --
-          agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows:: keytips:: keys::tests::typing_ keys::tests::a_refused_edit keys::tests::an_ended_licence keys::tests::the_owner_plan licence_text_tests::
+          agents:: credits:: updates_ui:: app::fonts:: i18n:: chrome::tests:: tests::chrome:: backstage::tests:: options::tests:: os_window:: windows:: keytips:: keys::tests::typing_ keys::tests::tab_ keys::tests::ctrl_tab_ dialogs::dialogs_chart previews:: equation_tab:: dialogs::tests::page_setup print_page:: keys::tests::a_refused_edit keys::tests::an_ended_licence keys::tests::the_owner_plan licence_text_tests::
           --skip gpu
           --skip agents::tests::the_launcher_switch_starts_and_stops_the_agent_link
           --skip agents::tests::an_agent_saves_inside_its_folder_and_is_refused_outside
