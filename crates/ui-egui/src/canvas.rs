@@ -900,6 +900,9 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
         .bodies(&bodies)
         .navigation(navigation_options(animations))
         .editor(waraq::ui::primitives::EditorPurpose::Text)
+        // Tab types a tab and moves between table cells, as in Word: the editor keeps it (waraq-libs v1.0.37 moves the
+        // focus on otherwise).
+        .keeps_tab(true)
         .inactive_edits(inactive_edits)
         .rulers(show_rulers)
         .snap(crate::objects::snap(app, layout))
