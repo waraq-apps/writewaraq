@@ -45,6 +45,16 @@ REPLY = "A first invented reply for the replace step of this check."
 AFTER = "A second invented reply for the insert step of this check."
 
 
+FIRED = []  # the program logs in which the exit guard ended the process
+
+
+def fired(name):
+    for log in sorted(OUT.glob("log-*.txt")):
+        if log.name not in FIRED and "ending it" in log.read_text(encoding="utf-8", errors="replace"):
+            FIRED.append(log.name)
+            RESULTS.append(("NOTE", f"the exit guard fired during {name!r} ({log.name})", ""))
+
+
 def step(name, fn):
     """Runs one check; a failure is recorded and the rest still run."""
     try:
@@ -55,6 +65,7 @@ def step(name, fn):
         RESULTS.append(("FAIL", name, str(e)[:600]))
         shot("fail-" + str(len(RESULTS)))
     print(f"{RESULTS[-1][0]}  {name}  {RESULTS[-1][2]}", flush=True)
+    fired(name)
 
 
 def shot(name):
@@ -148,7 +159,8 @@ def stacks(pid, name):
     (OUT / f"{name}.txt").write_text(seen, encoding="utf-8")
 
 
-CLOSE_LIMIT = 3  # one window: 0.3 to 0.8 s measured, the published 0.20.15 and this build alike, plus 2 s
+CLOSE_EXTRA = 2  # one window: this build may take this much longer than the published 0.20.15 on the same runner
+PUBLISHED = {}  # how a person closes -> seconds 0.20.15 took on this runner
 # After a second document or a long session the software drawing of the runner is slow, the published version too
 # (9 to 60 s measured there); with the panel used this build takes 24 to 32 s for the first window, 17 to 19 for the next.
 SLOW_CLOSE_LIMIT = 60
@@ -396,8 +408,7 @@ def mouse(x, y, press=False):
     user32.mouse_event(0x0001, 0, 0, 0, 0)
     if press:
         time.sleep(0.2)
-        user32.mouse_event(0x0002, 0, 0, 0, 0)
-        time.sleep(0.1)
+        user32.mouse_event(0x0002, 0, 0, 0, 0)  # down and up together: two slow frames apart reads as a long press
         user32.mouse_event(0x0004, 0, 0, 0, 0)
         time.sleep(1)
 
@@ -694,6 +705,8 @@ step("half-typed text stays, and the keyboard returns to the page after a dialog
 def back_to_document():
     left, top, _, bottom = page_box(p.pid)
     mouse(left - 250, (top + bottom) / 2, press=True)
+    call("ui.inspect")  # two answers: a frame has seen the click and given the keyboard back
+    call("ui.inspect")
     type_keys("zebra")
     shot("j-back-to-document")
     assert "zebra" in text() and TYPED[-1] == "half typed", (text(), TYPED[-1])
@@ -854,16 +867,13 @@ def ar_styles():
         # Where the strip comes down, under the folded button: it has to change, or the click did not register.
         under = (left + 20, top + 200, left + 680, top + 270)
         shut = ImageGrab.grab().crop(under).tobytes()
-        for _ in range(3):
-            mouse(left + 137, top + 139)  # to the button first, as a pointer arrives
-            call("ui.inspect")
-            time.sleep(1)
-            mouse(left + 137, top + 139, press=True)  # the folded Styles button: its strip ends above the page
-            time.sleep(2)
-            shot("d-styles-strip")
-            if ImageGrab.grab().crop(under).tobytes() != shut:
-                break
-        assert ImageGrab.grab().crop(under).tobytes() != shut, "three clicks on the folded Styles opened no strip"
+        mouse(left + 137, top + 139)  # to the button first, as a pointer arrives
+        call("ui.inspect")
+        time.sleep(1)
+        mouse(left + 137, top + 139, press=True)  # the folded Styles button: its strip ends above the page
+        time.sleep(2)
+        shot("d-styles-strip")
+        assert ImageGrab.grab().crop(under).tobytes() != shut, "a click on the folded Styles opened no strip"
         shows(p, 1, "the Styles strip is open above the page")
         mouse(left + 32, top + 256, press=True)  # More, in that strip: its list comes down over the panel
         time.sleep(8)  # the runner draws in software: the picture has to show the list itself
@@ -1036,6 +1046,8 @@ def gone_after(program, began, count, limit):
 
 
 def closes_like_a_person(exe, state, how):
+    published = str(exe).startswith(str(OLD))
+    limit = SLOW_CLOSE_LIMIT if published else PUBLISHED[how] + CLOSE_EXTRA
     program = fresh(exe)
     try:
         use_panel(program, state)
@@ -1049,14 +1061,18 @@ def closes_like_a_person(exe, state, how):
             key(0x73, up=True)
             key(0x12, up=True)
         else:
-            return stop(program, CLOSE_LIMIT)
-        gone = gone_after(program, began, 1, CLOSE_LIMIT)
-        program.wait(CLOSE_LIMIT)
+            began = time.time()
+            run("ui.quit", force=True)
+        gone = gone_after(program, began, 1, SLOW_CLOSE_LIMIT)
+        program.wait(SLOW_CLOSE_LIMIT)
         ended = time.time() - began
+        if published:
+            PUBLISHED[how] = ended
+        assert ended <= limit, f"windows gone after {gone:.1f} s, ended after {ended:.1f} s, over the limit of {limit:.1f} s"
         time.sleep(5)
         left = page_processes()
         assert left == "0", f"{left} page process(es) left behind"
-        return f"windows gone after {gone:.1f} s, ended after {ended:.1f} s (limit {CLOSE_LIMIT} s)"
+        return f"windows gone after {gone:.1f} s, ended after {ended:.1f} s (limit {limit:.1f} s)"
     finally:
         program.poll() is None and program.kill()
         time.sleep(3)
@@ -1090,7 +1106,8 @@ def closes_two_windows(exe, state):
 
 
 serve()
-step("0.20.15: close button, one window", lambda: closes_like_a_person(OLD / "writewaraq.exe", "never used", "close button"))
+for how in ("close button", "Alt+F4", "Restart now (ui.quit)"):
+    step(f"0.20.15: {how}, one window", lambda how=how: closes_like_a_person(OLD / "writewaraq.exe", "never used", how))
 for how in ("close button", "Alt+F4", "Restart now (ui.quit)"):
     for state in ("open", "closed"):
         step(f"panel {state}: {how}, one window", lambda how=how, state=state: closes_like_a_person(NEW / "WriteWaraq.exe", state, how))
@@ -1098,11 +1115,32 @@ step("0.20.15: close button, two windows", lambda: closes_two_windows(OLD / "wri
 for state in ("open", "closed"):
     step(f"panel {state}: close button, two windows", lambda state=state: closes_two_windows(NEW / "WriteWaraq.exe", state))
 
+def sign_in_survives_an_abrupt_end():
+    shutil.rmtree(PAGE_PROFILES, ignore_errors=True)
+    for attempt in ("first", "after"):
+        program = fresh(NEW / "WriteWaraq.exe")
+        try:
+            before = len(REQUESTS)
+            run("ui.assistant", provider="Claude")
+            shows(program, 1, "open")
+            wait("the page asked for", lambda: len(REQUESTS) > before, 30)
+            if attempt == "after":
+                assert REQUESTS[-1][2], "the sign-in stand-in was lost when the program was ended from outside"
+                return "the stand-in cookie was sent again"
+            time.sleep(10)
+        finally:
+            program.kill()  # as the guard does: no orderly end
+            time.sleep(8)
+
+
+step("the sign-in stand-in survives the program being ended from outside after 10 s", sign_in_survives_an_abrupt_end)
+
 # The new program started the way the old one was (with a file), so the two closes compare.
 p = start(NEW / "WriteWaraq.exe", recent)
 step("new version, opened with a file: closes", lambda: stop(p))
 p.poll() is None and p.kill()
 
+RESULTS.append(("NOTE", f"the exit guard fired {len(FIRED)} time(s) in this proof", ""))
 report = f"package sha256 {os.environ.get('PACKAGE_SHA256', 'not given')}\n" + "\n".join(f"{r}  {n}  {d}".rstrip() for r, n, d in RESULTS)
 (OUT / "report.txt").write_text(report + "\n", encoding="utf-8")
 print(report)
